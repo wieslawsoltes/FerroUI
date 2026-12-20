@@ -1,0 +1,161 @@
+/-!
+  # FerroLean.Bindings.Avalonia.BoundaryMap
+
+  The places where the C ABI and .NET meet, as data: who has the state, who writes it, the form it has in
+  memory, which way it crosses and why, on which thread, and what keeps it alive. `today` is what the code of
+  `bindings/avalonia` does; `planned` is the design with a table of state, sets of changes and islands.
+  `BoundaryRules` checks both against the rules of the architecture, `BoundaryPage` writes the page.
+-/
+
+namespace FerroLean.Bindings.Avalonia.BoundaryMap
+
+inductive Area where
+  | values | objectValues | directProperties | sources | bindings | styles | classes | markup | tree | items | selection
+  | input | nativeEvents | layoutOverrides | layoutResults | drawing | media | pixels | text | dispatcher | release
+  | peers | startUp | signals | commandRing | frames | culture | popups | changes
+  deriving DecidableEq, Repr
+
+inductive Side where
+  | rust | net
+  deriving DecidableEq, Repr
+
+/-- How the state crosses. -/
+inductive Way where
+  | readInPlace | writeInPlace | changeSet | call | leafCall | callBack
+  deriving DecidableEq, Repr
+
+inductive Thread where
+  | ui | any | render
+  deriving DecidableEq, Repr
+
+/-- What keeps the state alive. -/
+inductive Alive where
+  /-- FerroUI, through its tree or its store. -/
+  | owner
+  /-- A handle that a .NET object counts and gives back. -/
+  | countedHandle
+  /-- .NET keeps it, and FerroUI knows it by a weak handle. -/
+  | weakHandle
+  /-- FerroUI or a table without an owner keeps an object of .NET. -/
+  | strongHandle
+  /-- As long as the process. -/
+  | process
+  /-- As long as the call. -/
+  | call
+  deriving DecidableEq, Repr
+
+/-- Why the boundary is crossed by a call at all. -/
+inductive Reason where
+  /-- Memory says it: no call. -/
+  | noCall
+  /-- Code of the application runs. -/
+  | applicationCode
+  /-- The engine works: layout, a tree that changes, text, a picture. -/
+  | engineWork
+  /-- Many changes go with one call. -/
+  | batch
+  | startUp
+  /-- Only because the state is not where it is needed. -/
+  | missingState
+  deriving DecidableEq, Repr
+
+structure Boundary where
+  area : Area
+  state : String
+  /-- Who has the state. Two names are two stores. -/
+  owners : List Side
+  writers : List Side
+  form : String
+  ways : List Way
+  reason : Reason
+  thread : Thread := .ui
+  alive : Alive
+  /-- Whether everything goes through the C ABI and its generated table. -/
+  throughAbi : Bool := true
+  /-- The bytes .NET keeps for each element because of this boundary; for styles with one style of two values. -/
+  netBytes : Nat := 0
+  deriving Repr
+
+def today : List Boundary := [
+  { area := .values, state := "Values of properties: numbers, states, structs", owners := [.rust], writers := [.rust],
+    form := "8 slots in the object, an arena for more than 8 bytes", ways := [.readInPlace, .call, .callBack],
+    reason := .missingState, alive := .owner },
+  { area := .objectValues, state := "Values that are objects of .NET", owners := [.rust, .net], writers := [.rust, .net],
+    form := "a counted pointer to the number and the serial of a place; a second property of FerroUI gets some of them too",
+    ways := [.readInPlace, .call, .callBack], reason := .missingState, alive := .weakHandle },
+  { area := .directProperties, state := "Values of direct properties", owners := [.net, .rust], writers := [.net, .rust],
+    form := "a field, a dictionary of objects, and the property of FerroUI", ways := [.call, .callBack],
+    reason := .missingState, alive := .weakHandle },
+  { area := .sources, state := "Sources that .NET gives values from", owners := [.rust], writers := [.net],
+    form := "in the store of the object, a table has weak references under numbers", ways := [.call, .callBack], reason := .applicationCode,
+    alive := .owner },
+  { area := .bindings, state := "Binding expressions", owners := [.rust], writers := [.rust, .net],
+    form := "steps of a path in FerroUI, values as records of 24 bytes", ways := [.call, .callBack],
+    reason := .applicationCode, alive := .weakHandle },
+  { area := .styles, state := "Styles, themes and what they give", owners := [.net, .rust], writers := [.net, .rust],
+    form := "objects for each element, style and setter; a source for each value", netBytes := 488, ways := [.call, .callBack],
+    reason := .missingState, alive := .weakHandle },
+  { area := .classes, state := "Style classes and pseudo classes", owners := [.net, .rust], writers := [.net, .rust],
+    form := "a list of texts on both sides", ways := [.call, .callBack], reason := .missingState, alive := .owner },
+  { area := .markup, state := "Documents of markup", owners := [.rust], writers := [.rust],
+    form := "a tree of nodes in FerroUI, which has .NET make each object", ways := [.call, .callBack],
+    reason := .applicationCode, alive := .process },
+  { area := .tree, state := "Parents and children", owners := [.net, .rust], writers := [.net, .rust],
+    form := "two lists of .NET for each parent, references in FerroUI", netBytes := 16, ways := [.call, .callBack],
+    reason := .missingState, alive := .countedHandle },
+  { area := .items, state := "Items of a list and their containers", owners := [.net], writers := [.net],
+    form := "FerroUI has tokens; containers by handle", ways := [.call, .callBack], reason := .applicationCode,
+    alive := .weakHandle },
+  { area := .selection, state := "Selected items", owners := [.rust], writers := [.rust, .net],
+    form := "the model of FerroUI; what changed is told as indexes", ways := [.call, .callBack],
+    reason := .applicationCode, alive := .owner },
+  { area := .input, state := "Input and routed events", owners := [.rust], writers := [.rust, .net],
+    form := "one event struct for a route", ways := [.callBack, .call], reason := .applicationCode, alive := .call },
+  { area := .nativeEvents, state := "Handlers of events of FerroUI", owners := [.net], writers := [.net],
+    form := "a static table of delegates, the number is the token", ways := [.callBack, .call],
+    reason := .applicationCode, alive := .strongHandle },
+  { area := .layoutOverrides, state := "Measure and arrange that a class overrides", owners := [.net], writers := [.net],
+    form := "a slot of the virtual table", ways := [.callBack, .call], reason := .applicationCode, alive := .weakHandle },
+  { area := .layoutResults, state := "Bounds, sizes and their validity", owners := [.rust], writers := [.rust],
+    form := "fields of the object, copied into a struct of 104 bytes", ways := [.leafCall, .callBack],
+    reason := .missingState, alive := .owner },
+  { area := .drawing, state := "What a Render override draws", owners := [.rust], writers := [.net],
+    form := "a call for each operation, the canvas of the frame for custom drawing", ways := [.callBack, .call],
+    reason := .applicationCode, alive := .call },
+  { area := .media, state := "Brushes, geometries, pens, effects", owners := [.rust], writers := [.net],
+    form := "counted handles", ways := [.call], reason := .engineWork, alive := .countedHandle },
+  { area := .pixels, state := "Pixels of bitmaps and frames", owners := [.rust], writers := [.rust, .net],
+    form := "rows of bytes, read as a span or copied into a buffer of .NET",
+    ways := [.readInPlace, .call], reason := .engineWork, alive := .countedHandle },
+  { area := .text, state := "Text that is formatted", owners := [.rust], writers := [.net],
+    form := "characters and runs, pinned while they are read", ways := [.call], reason := .engineWork,
+    alive := .countedHandle },
+  { area := .dispatcher, state := "Jobs", owners := [.net], writers := [.net],
+    form := "a place in the queue of FerroUI for each job", ways := [.call, .callBack], reason := .applicationCode,
+    thread := .any, alive := .process },
+  { area := .release, state := "Handles that .NET gives back", owners := [.net], writers := [.net],
+    form := "a queue, 64 handles for a call", ways := [.call], reason := .batch, thread := .any, alive := .process },
+  { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.net],
+    form := "a map by address to a weak handle", netBytes := 560, ways := [.call], reason := .missingState, alive := .weakHandle },
+  { area := .startUp, state := "Functions of the ABI, their fingerprint, sizes and offsets", owners := [.rust],
+    writers := [.rust], form := "a table of addresses, read once", ways := [.readInPlace, .call], reason := .startUp,
+    alive := .process },
+  { area := .signals, state := "Numbers that both sides watch", owners := [.rust], writers := [.rust, .net],
+    form := "columns of 64 bits with bits for what changed", ways := [.readInPlace, .writeInPlace, .changeSet],
+    reason := .batch, thread := .any, alive := .process },
+  { area := .commandRing, state := "Writes that wait for one call", owners := [.net], writers := [.net],
+    form := "records of 16 bytes and more", ways := [.writeInPlace, .call], reason := .batch, alive := .process },
+  { area := .frames, state := "Descriptions of a whole tree", owners := [.net], writers := [.net],
+    form := "records of 8 bytes and more", ways := [.call], reason := .batch, alive := .call },
+  { area := .culture, state := "Conventions for numbers and dates", owners := [.net], writers := [.net],
+    form := "a struct of texts, sent when it changes", ways := [.call], reason := .startUp, alive := .process },
+  { area := .popups, state := "Popups, flyouts and menus", owners := [.rust], writers := [.rust, .net],
+    form := "told when they open and close", ways := [.call, .callBack], reason := .applicationCode,
+    alive := .weakHandle } ]
+
+/-- Each boundary is named once, and its state has an owner and a writer. -/
+theorem boundaries_are_named_once_with_an_owner :
+    (today.map (·.area)).Nodup ∧ today.all (fun b => !b.owners.isEmpty && !b.writers.isEmpty && !b.ways.isEmpty) = true := by
+  decide
+
+end FerroLean.Bindings.Avalonia.BoundaryMap

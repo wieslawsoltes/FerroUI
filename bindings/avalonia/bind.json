@@ -132,10 +132,20 @@
       "ferro_text_layout_size"
     ],
     "Avalonia.Controls": [
+      "ferro_visual_point_to_client",
+      "ferro_visual_point_to_screen",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"
     ]
   },
+  "through": {
+    "Avalonia.Controls.Selection.SelectionModel`1": "Avalonia.Controls.Selection.ISelectionModel"
+  },
+  "idle": [
+    "Avalonia.Controls.TextBox.CopyGesture",
+    "Avalonia.Controls.TextBox.CutGesture",
+    "Avalonia.Controls.TextBox.PasteGesture"
+  ],
   "kernel": [
     "ferro_culture_info_get_culture_info",
     "ferro_culture_info_current_formatting",

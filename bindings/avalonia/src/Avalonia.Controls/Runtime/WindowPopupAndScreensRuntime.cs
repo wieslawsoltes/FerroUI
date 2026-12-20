@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
+using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
 using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
@@ -28,94 +29,85 @@ namespace Avalonia.Controls
         }
     }
 
-    internal sealed class FerroHeadlessScreen : Screen
+    /// <summary>A screen as FerroUI has it now.</summary>
+    internal sealed class FerroScreen : Screen
     {
-        public FerroHeadlessScreen()
+        private readonly FerroScreenRow _row;
+
+        public FerroScreen(in FerroScreenRow row)
         {
-            Scaling = 1.0;
-            Bounds = new PixelRect(0, 0, 1920, 1080);
-            WorkingArea = new PixelRect(0, 0, 1920, 1080);
-            IsPrimary = true;
+            _row = row;
+            Bounds = new PixelRect(row.X, row.Y, row.Width, row.Height);
+            WorkingArea = new PixelRect(row.WorkingX, row.WorkingY, row.WorkingWidth, row.WorkingHeight);
+            (Scaling, CurrentOrientation, IsPrimary) = (row.Scaling, (ScreenOrientation)row.Orientation, row.IsPrimary != 0);
         }
 
-        public override bool Equals(Screen? other) => ReferenceEquals(this, other);
-        public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+        public override bool Equals(Screen? other) => other is FerroScreen { _row: var row } && row.Equals(_row);
+        public override int GetHashCode() => _row.GetHashCode();
     }
 
+    /// <summary>The screens of a platform of .NET, or those of FerroUI.</summary>
     public partial class Screens
     {
-        private static readonly Screen s_defaultScreen = new FerroHeadlessScreen();
         private readonly IScreenImpl? _impl;
-
-        public Screens(IScreenImpl iScreenImpl)
-        {
-            _impl = iScreenImpl;
-        }
+        private readonly TopLevel? _owner;
 
         protected internal Screens() { }
+        public Screens(IScreenImpl iScreenImpl) => _impl = iScreenImpl;
+        internal Screens(TopLevel owner) => _owner = owner;
 
-        public IReadOnlyList<Screen> All => _impl?.AllScreens ?? new[] { s_defaultScreen };
-        public Screen? Primary => All.FirstOrDefault(s => s.IsPrimary) ?? All.FirstOrDefault();
+        public IReadOnlyList<Screen> All => _impl?.AllScreens ?? Read(_owner, out _);
+        public Screen? Primary => All.FirstOrDefault(static screen => screen.IsPrimary);
         public int ScreenCount => All.Count;
-        public event EventHandler? Changed;
 
-        public Task<bool> RequestScreenDetails() => Task.FromResult(true);
-
-        public Screen? ScreenFromBounds(PixelRect bounds)
-            => _impl?.ScreenFromRect(bounds) ?? Primary;
-
-        public Screen? ScreenFromPoint(PixelPoint point)
-            => _impl?.ScreenFromPoint(point) ?? Primary;
+        public Task<bool> RequestScreenDetails() => _impl?.RequestScreenDetails() ?? Task.FromResult(true);
+        public Screen? ScreenFromBounds(PixelRect bounds) => _impl is null ? ScreenHelper.ScreenFromRect(bounds, All) : _impl.ScreenFromRect(bounds);
+        public Screen? ScreenFromPoint(PixelPoint point) => _impl is null ? ScreenHelper.ScreenFromPoint(point, All) : _impl.ScreenFromPoint(point);
 
         public Screen? ScreenFromTopLevel(TopLevel topLevel)
         {
-            if (topLevel is null) throw new ArgumentNullException(nameof(topLevel));
-            return Primary;
+            ArgumentNullException.ThrowIfNull(topLevel);
+            if (_impl != null && topLevel.PlatformImpl is { } impl) return _impl.ScreenFromTopLevel(impl);
+            return Read(topLevel, out int current) is var all && current >= 0 ? all[current] : null;
         }
+
+        public Screen? ScreenFromWindow(WindowBase window) => ScreenFromTopLevel(window);
 
         public Screen? ScreenFromVisual(Visual visual)
         {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            return Primary;
+            ArgumentNullException.ThrowIfNull(visual);
+            return TopLevel.GetTopLevel(visual) is { } root ? ScreenFromTopLevel(root) : null;
         }
 
-        public Screen? ScreenFromWindow(WindowBase window)
+        private static unsafe Screen[] Read(TopLevel? window, out int current)
         {
-            if (window is null) throw new ArgumentNullException(nameof(window));
-            return Primary;
+            current = -1;
+            if (window is null || window.FerroHandle == 0 || !FerroNative.IsAvailable) return [];
+            var rows = stackalloc FerroScreenRow[16];
+            int at, count = Math.Min(16, FerroImports.Screens(window.FerroHandle, rows, 16, &at));
+            var screens = new Screen[count];
+            for (int i = 0; i < count; i++) screens[i] = new FerroScreen(rows[i]);
+            current = count > 0 ? at : -1;
+            return screens;
         }
     }
 
-    public partial class WindowBase
+    public unsafe partial class WindowBase
     {
-        internal PixelPoint PositionInternal;
-
-        internal PixelPoint EffectivePosition =>
-            (this is not PopupRoot && TopLevel.SupportsWindowPositioningProvider?.Invoke() == false) ? PixelPoint.Origin : PositionInternal;
-
-        public double DesktopScaling =>
-            (TopLevel.UseLogicalDesktopCoordinatesProvider?.Invoke() == true) ? 1.0 : RenderScaling;
-
         public new Screens Screens => base.Screens;
-
-        internal void RaisePositionChanged(PixelPoint pos)
-            => PositionChanged?.Invoke(this, new PixelPointEventArgs(pos));
 
         internal override PixelPoint PointToScreenCore(Point point)
         {
-            var scale = DesktopScaling;
-            return new PixelPoint(
-                EffectivePosition.X + (int)Math.Round(point.X * scale),
-                EffectivePosition.Y + (int)Math.Round(point.Y * scale));
+            PixelPoint place;
+            FerroAbi.Check(FerroAbi.ferro_visual_point_to_screen(FerroHandle, point, &place));
+            return place;
         }
 
         internal override Point PointToClientCore(PixelPoint point)
         {
-            var scale = DesktopScaling;
-            if (scale <= 0) scale = 1.0;
-            return new Point(
-                (point.X - EffectivePosition.X) / scale,
-                (point.Y - EffectivePosition.Y) / scale);
+            Point place;
+            FerroAbi.Check(FerroAbi.ferro_visual_point_to_client(FerroHandle, point, &place));
+            return place;
         }
     }
 }
@@ -127,9 +119,7 @@ namespace Avalonia.Controls.Primitives
     {
         internal PopupRoot() { }
 
-        public TopLevel? ParentTopLevel => null;
         public void SetChild(Control? control) => Content = control;
-        public void Dispose() { }
     }
 
     /// <summary>The layers over the content of a window, which FerroUI makes: those of its tree hold them.</summary>
@@ -154,13 +144,11 @@ namespace Avalonia.Controls.Primitives
 
     public partial class OverlayLayer
     {
-        public Size AvailableSize => Bounds.Size;
         public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of(visual, 1, static () => new OverlayLayer());
     }
 
     public partial class TextSelectorLayer
     {
-        public Size AvailableSize => Bounds.Size;
         public void Add(Control control) => Children.Add(control);
         public void Remove(Control control) => Children.Remove(control);
         public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of(visual, 2, static () => new TextSelectorLayer());
@@ -189,18 +177,6 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        public event EventHandler<EventArgs>? Closed;
-        public event EventHandler? Opened;
-
-        public bool IsOpen
-        {
-            get => GetValue(IsOpenProperty);
-            set => SetValue(IsOpenProperty, value);
-        }
-
-        public IReadOnlyList<Popup> OpenedPopups => _opened;
-        private readonly List<Popup> _opened = new();
-
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
@@ -219,16 +195,6 @@ namespace Avalonia.Controls.Primitives
                 if (change.OldValue is Control before) ReleaseLogicalChild(before);
                 if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
             }
-        }
-
-        public void Open() => SetCurrentValue(IsOpenProperty, true);
-        public void Close() => SetCurrentValue(IsOpenProperty, false);
-
-        public bool IsInsidePopup(Visual? visual)
-        {
-            for (StyledElement? element = visual; element != null; element = (element as Visual)?.VisualParent ?? element.Parent)
-                if (ReferenceEquals(element, this) || ReferenceEquals(element, Child)) return true;
-            return false;
         }
     }
 }

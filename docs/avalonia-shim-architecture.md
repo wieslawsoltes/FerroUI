@@ -6,6 +6,8 @@
 
 Unlike traditional wrapper bindings (`FerroUI.Bindings`), `FerroUI.Avalonia.*` ships as a **bait-and-switch NuGet package suite** whose compiled assemblies carry the exact upstream Avalonia assembly identities (`Avalonia.Base`, `Avalonia.Controls`, `Avalonia.Desktop`, `Avalonia.Markup`, `Avalonia.Markup.Xaml`, `Avalonia.Themes.Fluent`, `Avalonia.Themes.Simple`, `Avalonia.Controls.ColorPicker`, `Avalonia.Fonts.Inter`, `Avalonia.Skia`, `Avalonia.Headless`, etc., public-signed with `PublicKeyToken=c8d484a7012f9a8b` and `7ecde292c616a9f3` for `Avalonia.Remote.Protocol`). Existing Avalonia applications, XAML views, ViewModels, third-party Avalonia libraries, and **Avalonia ControlCatalog** compile and execute unmodified directly on FerroUI's native Rust visual tree, layout engine, styling system, themes, windowing backends, and GPU/software rendering backends—while also exposing **100% of FerroUI's 184 Rust crates** (Vello, ProGPU, ProGPU.Rust, Quartz, Direct2D, TreeDataGrid, Dock, Charts, LiveCharts, Edit/TextMate, Markdown, WebView, Pdf, Inking, Motion, Media/Camera/Video/Qr, Media3D/Rendering3D, Pretext, ProTranslate, Reactive/ReactiveUI/DynamicData/Splat, WinUI/Material/MacOS themes, DevTools, HotReload, MCP, etc.).
 
+The whole boundary on one page, with diagrams, costs, lifetimes, and links to the code and the proofs, is [the map of the boundary](avalonia-boundary-map.md). It is written from a model that the gate compares with the code: a change of a boundary changes the model, the code and that page in one commit. [The map of performance](performance-map.md) has every benchmark of the repository as a workload over the same model, with what limits it and what would change that.
+
 ---
 
 ## 2. Mandatory Requirements Traceability Matrix
@@ -37,11 +39,13 @@ These rules are not guidelines. A change that breaks one of them is not merged, 
 5. **No work for the collector.** All state and all work that can be on the Rust side of the boundary is there. The .NET object of an element is the pointer and the handle of its element; values, children, styles, bindings between elements, animations and layout are FerroUI's, and .NET reads them through shared memory. What stays in .NET is what only .NET has: the objects of the application and the calls of its code.
 6. **Performance is part of the work.** The way with the fewest calls, copies and allocations is the one to take, with an algorithm whose cost grows with the work and not with the size of the tree. What is slower than the official packages is a defect with an entry in the report.
 7. **Generated code is unsafe where that is faster.** It may read the memory of FerroUI through pointers, use vector instructions, and call without telling the collector. The generator answers for what the compiler cannot check: the sizes and offsets are compared with those of the library when it is loaded, the fingerprint ties the library to the generated code, a handle keeps its object alive, and objects are touched on the UI thread only. Handwritten code has no such licence.
-8. **Where code comes from, in this order:** generated from FerroUI's model and ABI; then, for what exists in .NET only, upstream source linked unchanged, with its license notice; written by hand last, and small. The number of handwritten lines only goes down.
+8. **State flows; it is not called across.** The state of the interface is data in memory that both sides own together, in forms both read and write as they are: tables with the layout of C, slots, bitmaps of what changed, rings. The C ABI describes that data and what may be done with it; a function is for what data cannot say. Work goes over many elements at once, and what nobody asked for costs nothing. Both sides use all they have for it: .NET its unsafe code in generated files and spans where code is written by hand, `Vector128` to `Vector512`, `ref struct`, function pointers, calls without the transition of the collector, native and frozen memory; Rust its `#[repr(C)]` tables, slices, arenas and vector code. Every copy, every transition of the collector and every call for a single element needs a reason in the change that adds it; one without a reason is a defect. The choice is made by measuring both ways in one program.
+9. **What is shared is proven first.** A form or a protocol that both sides of the boundary rely on has a model and laws in Lean 4 (`formal/`) before or with its code: the layout and the encoding of values, who owns and frees what, what a filter may miss, that a set of changes loses none, that a handle never finds another object, the order of events. The laws say what the code may leave out: a check, a copy or a call that a law makes needless is removed, and one that no law covers stays. Source contracts tie the laws to the Rust and C# code, and vectors made from the model are replayed against both. [The map of the boundary](avalonia-boundary-map.md) shows every boundary with its laws, its code and what is still open; a change of one changes the model, the code and the map in one commit. The boundary as a whole is a model too: a map of every place where .NET and the C ABI meet, with the owner of the state, its form, the way it crosses and what that costs in calls, copies, allocations and bytes. A new boundary or an experiment is an entry in the map before it is code, and the rules of this section are predicates on it.
+10. **Where code comes from, in this order:** generated from FerroUI's model and ABI; then, for what exists in .NET only, upstream source linked unchanged, with its license notice; written by hand last, and small. The number of handwritten lines only goes down.
 
 ### 2.2 Mandatory Techniques for Performance
 
-Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, scrolling, building elements, drawing) uses the first technique of its group that applies. "State" says whether the code has it already; a technique that is not there yet is added when its group is touched, not worked around.
+Rules 4 to 8 in detail. A change on a hot path (property access, layout, input, scrolling, building elements, drawing) uses the first technique of its group that applies. "State" says whether the code has it already; a technique that is not there yet is added when its group is touched, not worked around.
 
 **Reading without a call**
 
@@ -64,6 +68,15 @@ Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, 
 | One call for many changes: the command ring, frames, batches of releases | Building elements, animation, release | In use |
 
 Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 ns as a call, 1.4 ns as a call without the transition. A form with the result in a register is no faster for a number and slower for a struct (3.9 against 1.4 ns), so the ABI has one form only. Reading a property from its slot takes 0.9 ns, one that is not set 0.7 ns; a dictionary of boxed values in C# takes 5.6 ns, and the call `ferro_get_f64` 14 ns.
+
+**State that flows**
+
+| Technique | Use it for | State |
+|---|---|---|
+| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; both sides load and store | Layout, look, input and tree of elements | Being designed and measured |
+| Changes as sets: a bitmap of rows for each group of columns, with an epoch, taken in bulk before layout, styles and drawing | Invalidation, events nobody handles at once | Being designed and measured |
+| Spans over the memory of FerroUI (`ReadOnlySpan<T>` of a slice), with vector instructions over whole columns | Children, sizes, pixels, numbers of lists | Pixels, ranges and paths; the rest next |
+| Text as `ReadOnlySpan<byte>` or `ReadOnlySpan<char>` where it lies; a `string` only where the public API returns one | Text of controls, names, formats | Partly |
 
 **Being called as rarely as possible**
 
@@ -310,6 +323,10 @@ The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a
 ### 4.5 Recorded Facts
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
+
+### 4.4.1 Members of the Classes of Elements
+
+`ElementBinder.cs` gives the members of the controls that nobody wrote their calls of the C ABI: methods that are not virtual, properties that can only be read, and lists of elements. What FerroUI gives back becomes an object through `FerroObjects.Take`: the one it has, or a new one of its class (`FerroClasses.g.cs`, by the numbers of the classes). Where .NET must not have an object for an element of FerroUI, as the panel of a template of FerroUI, the member is written by hand; `idle` in `bind.json` names members that stay without a body. Virtual members are not bound: FerroUI calls them.
 
 ### 4.5 Linked Upstream Source
 

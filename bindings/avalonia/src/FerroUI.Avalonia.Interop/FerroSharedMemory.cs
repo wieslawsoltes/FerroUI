@@ -64,6 +64,14 @@ public sealed unsafe class FerroSharedSignals
     private void ThrowOutOfRange(int slot)
         => throw new ArgumentOutOfRangeException(nameof(slot), $"Signal slot {slot} is outside capacity {_capacity}.");
 
+    /// <summary>A slot whose value goes to a property of an element with <see cref="Apply"/>.</summary>
+    public static FerroSignal<T> Bind<T>(ulong handle, long propertyId) where T : unmanaged
+    {
+        var signals = GetOrInit();
+        int slot = signals.AllocSlot(typeof(T) == typeof(double) ? FerroSignalKind.F64 : typeof(T) == typeof(bool) ? FerroSignalKind.Bool : FerroSignalKind.I64);
+        return new FerroSignal<T>(signals, slot, signals.BindProperty(slot, handle, propertyId));
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int AllocSlot(FerroSignalKind kind)
     {
@@ -652,5 +660,24 @@ public sealed unsafe class FerroSharedRing
         _pos = 0;
         Volatile.Write(ref *_ring->WritePos, bytes);
         return FerroNative.Api->RingFlush();
+    }
+}
+
+/// <summary>A slot of the shared signals that is bound to a property: a write is a store in shared memory.</summary>
+public readonly struct FerroSignal<T>(FerroSharedSignals signals, int slot, long binding) : IDisposable where T : unmanaged
+{
+    public void Write(T value)
+    {
+        if (typeof(T) == typeof(double)) signals.WriteF64(slot, Unsafe.As<T, double>(ref value));
+        else if (typeof(T) == typeof(bool)) signals.WriteBool(slot, Unsafe.As<T, bool>(ref value));
+        else signals.WriteI64(slot, Unsafe.SizeOf<T>() == 4 ? Unsafe.As<T, int>(ref value) : Unsafe.As<T, long>(ref value));
+    }
+
+    public long Apply() => signals.Apply();
+
+    public void Dispose()
+    {
+        signals.Unbind(binding);
+        signals.FreeSlot(slot);
     }
 }

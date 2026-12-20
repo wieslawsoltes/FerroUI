@@ -102,6 +102,12 @@ public partial interface IFerroElement
     /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (<c>slots.rs</c>), else NULL.</summary>
     void ElementPropertyChanged(int property, in FerroValue value, nint old) { }
 
+    /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>
+    void ElementValueChanged(int property, int priority, int flags, nint values) { }
+
+    /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
+    bool ElementCoerce(int property, nint value) { return default; }
+
     /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) or a list it fills of elements that are no children (4).</summary>
     void ElementMade(int what) { }
 }
@@ -243,7 +249,10 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, ulong, byte, void> Attached;
     public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
-    public delegate* unmanaged[Cdecl]<void*, int*, int, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
+    public delegate* unmanaged[Cdecl]<void*, int*, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, void*, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, ulong*, int, void> FindElement;
@@ -280,7 +289,10 @@ public static unsafe partial class FerroElementBridge
         PopupEvent = &OnPopupEvent,
         Attached = &OnAttached,
         PropertyChanged = &OnPropertyChanged,
+        ValueChanged = &OnValueChanged,
+        Coerce = &OnCoerce,
         SelectionChanged = &OnSelectionChanged,
+        TreeSelectionChanged = &OnTreeSelectionChanged,
         ClassChanged = &OnClassChanged,
         Made = &OnMade,
         FindElement = &OnFindElement,
@@ -450,6 +462,20 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementPropertyChanged(property, in *value, (nint)old); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnValueChanged(void* data, int property, int priority, int flags, void* values)
+    {
+        try { Of(data)?.ElementValueChanged(property, priority, flags, (nint)values); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static byte OnCoerce(void* data, int property, void* value)
+    {
+        try { return Of(data)?.ElementCoerce(property, (nint)value) == true ? (byte)1 : (byte)0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

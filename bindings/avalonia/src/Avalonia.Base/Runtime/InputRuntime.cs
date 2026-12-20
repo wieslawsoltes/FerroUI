@@ -553,7 +553,6 @@ namespace Avalonia.Input
             => (HoldingState, Position, PointerType) = (state, position, type);
 
         protected internal HoldingRoutedEventArgs() { }
-
     }
 
     public partial class FocusChangingEventArgs
@@ -707,14 +706,10 @@ namespace Avalonia
 
     public partial class StyledProperty<TValue>
     {
-        internal override unsafe void Adopt(AvaloniaObject target, in FerroValue value, nint old)
+        internal override void Adopt(AvaloniaObject target, in FerroValue value, nint old)
         {
-            if (target.IsInSlot(this))
-            {
-                // It is the value already: what is told is the change, also one that .NET makes itself.
-                if (old != 0) target.RaiseTold(this, Unsafe.ReadUnaligned<TValue>((void*)old), Unsafe.ReadUnaligned<TValue>((void*)(old + 32)));
-                return;
-            }
+            // What lies in the property of FerroUI itself is told as it changes.
+            if (!NeedsSync) return;
             if (target.IsWriting(this) || !TryRead<TValue>(in value, out var result) || EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
             using (target.Adopting(this)) target.SetCurrentValue(this, result);
         }
@@ -762,29 +757,6 @@ namespace Avalonia
         }
 
         internal bool IsWriting(AvaloniaProperty property) => ReferenceEquals(s_writing.Target, this) && ReferenceEquals(s_writing.Property, property);
-
-        /// <summary>Whether the change that begins is the one written last: what FerroUI made of it is asked for at its end.</summary>
-        private bool TakeWritten(AvaloniaProperty property)
-        {
-            if (!ReferenceEquals(s_written.Target, this) || !ReferenceEquals(s_written.Property, property)) return false;
-            s_written = default;
-            return true;
-        }
-
-        /// <summary>Whether FerroUI coerced a state that was just written back to the one before, which it tells nobody: then
-        /// .NET keeps the state too, and nothing changed.</summary>
-        private bool KeepsOld<T>(StyledProperty<T> property, T oldValue, T value)
-        {
-            if (_ferroHandle == 0 || IsSyncSuspended || !FerroNative.IsAvailable || !property.IsReportedBy(this)) return false;
-            bool state = Unsafe.As<T, bool>(ref value);
-            if (FerroElementBridge.GetBool(_ferroHandle, property.FerroPropertyId, state) == state) return false;
-            // Told meanwhile: .NET has the value FerroUI has.
-            if (!EqualityComparer<T>.Default.Equals(GetValue(property), value)) return false;
-            var priority = TryGetEffectiveSlot(property.Id, out _, out var set) ? set : Avalonia.Data.BindingPriority.Unset;
-            _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, Avalonia.Data.BindingPriority)>(2);
-            _overriddenCurrentValues[property.Id] = (oldValue, oldValue, priority);
-            return true;
-        }
 
         internal readonly struct AdoptionOfValue((AvaloniaObject?, AvaloniaProperty?) before) : IDisposable
         {

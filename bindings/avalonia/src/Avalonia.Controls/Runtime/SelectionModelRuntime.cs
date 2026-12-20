@@ -9,1205 +9,396 @@ using Avalonia.Collections;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
 using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
-    public partial class ItemsSourceView
-    {
-        private IList _source = Array.Empty<object?>();
-        private INotifyCollectionChanged? _incc;
-
-        public static ItemsSourceView Empty { get; } = new(Array.Empty<object?>());
-
-        protected internal ItemsSourceView() { }
-
-        internal ItemsSourceView(IEnumerable items)
-        {
-            SetSource(items);
-        }
-
-        internal void SetSource(IEnumerable? items)
-        {
-            if (_incc != null)
-            {
-                _incc.CollectionChanged -= OnInnerCollectionChanged;
-                _incc = null;
-            }
-
-            if (items == null)
-            {
-                _source = Array.Empty<object?>();
-            }
-            else if (items is IList list)
-            {
-                _source = list;
-            }
-            else
-            {
-                var copy = new List<object?>();
-                foreach (var item in items) copy.Add(item);
-                _source = copy;
-            }
-
-            if (items is INotifyCollectionChanged incc)
-            {
-                _incc = incc;
-                _incc.CollectionChanged += OnInnerCollectionChanged;
-            }
-        }
-
-        private void OnInnerCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => CollectionChanged?.Invoke(this, e);
-        private protected void RaiseReset() => CollectionChanged?.Invoke(this, new(NotifyCollectionChangedAction.Reset));
-
-        public int Count => _source.Count;
-        public object? this[int index] => _source[index];
-        public IList Source => _source;
-        public event NotifyCollectionChangedEventHandler? CollectionChanged;
-
-        public bool Contains(object? item) => _source.Contains(item);
-        public object? GetAt(int index) => _source[index];
-        public int IndexOf(object? item) => _source.IndexOf(item);
-
-        public IEnumerator<object?> GetEnumerator()
-        {
-            for (int i = 0; i < _source.Count; i++)
-                yield return _source[i];
-        }
-
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        object? IList.this[int index] { get => _source[index]; set => throw new NotSupportedException(); }
-        bool IList.IsReadOnly => true;
-        bool IList.IsFixedSize => true;
-        int IList.Add(object? value) => throw new NotSupportedException();
-        void IList.Clear() => throw new NotSupportedException();
-        void IList.Insert(int index, object? value) => throw new NotSupportedException();
-        void IList.Remove(object? value) => throw new NotSupportedException();
-        void IList.RemoveAt(int index) => throw new NotSupportedException();
-        object ICollection.SyncRoot => _source.SyncRoot;
-        bool ICollection.IsSynchronized => _source.IsSynchronized;
-        void ICollection.CopyTo(Array array, int index) => _source.CopyTo(array, index);
-
-        public static ItemsSourceView GetOrCreate(IEnumerable? items)
-            => items is ItemsSourceView existing ? existing : (items == null ? Empty : new ItemsSourceView(items));
-
-        public static ItemsSourceView<T> GetOrCreate<T>(IEnumerable? items)
-            => items is ItemsSourceView<T> existing ? existing : (items == null ? ItemsSourceView<T>.Empty : new ItemsSourceView<T>(items));
-
-        public static ItemsSourceView<T> GetOrCreate<T>(IEnumerable<T>? items)
-            => items is ItemsSourceView<T> existing ? existing : (items == null ? ItemsSourceView<T>.Empty : new ItemsSourceView<T>(items));
-    }
-
-    public sealed partial class ItemsSourceView<T>
-    {
-        public static new ItemsSourceView<T> Empty { get; } = new(Array.Empty<T>());
-        internal ItemsSourceView() { }
-        internal ItemsSourceView(IEnumerable items) : base(items) { }
-
-        public new T this[int index]
-        {
-            get
-            {
-                var v = base[index];
-                return v is T t ? t : default!;
-            }
-        }
-
-        public new T GetAt(int index) => this[index];
-
-        public new IEnumerator<T> GetEnumerator()
-        {
-            for (int i = 0; i < Count; i++)
-                yield return this[i];
-        }
-    }
-
     public partial class ListBox
     {
-        public static readonly DirectProperty<ListBox, IScrollable?> ScrollProperty =
-            AvaloniaProperty.RegisterDirect<ListBox, IScrollable?>(nameof(Scroll), o => o.Scroll);
+        public new static readonly DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty = SelectingItemsControl.SelectedItemsProperty;
+        public new static readonly DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty = SelectingItemsControl.SelectionProperty;
 
-        public new static readonly DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty =
-            SelectingItemsControl.SelectedItemsProperty;
-
-        public new static readonly StyledProperty<SelectionMode> SelectionModeProperty =
-            SelectingItemsControl.SelectionModeProperty;
-
-        public new static readonly DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty =
-            SelectingItemsControl.SelectionProperty;
-
-        private IScrollable? _scroll;
-
-        public IScrollable? Scroll
-        {
-            get => _scroll;
-            private set => SetAndRaise(ScrollProperty, ref _scroll, value);
-        }
-
-        public new IList? SelectedItems
-        {
-            get => base.SelectedItems;
-            set => base.SelectedItems = value;
-        }
-
-        public new ISelectionModel Selection
-        {
-            get => base.Selection;
-            set => base.Selection = value;
-        }
-
-        public new SelectionMode SelectionMode
-        {
-            get => base.SelectionMode;
-            set => base.SelectionMode = value;
-        }
-
-        public void SelectAll() => Selection.SelectAll();
-        public void UnselectAll() => Selection.Clear();
+        public new IList? SelectedItems { get => base.SelectedItems; set => base.SelectedItems = value; }
+        public new ISelectionModel Selection { get => base.Selection; set => base.Selection = value; }
+        public IScrollable? Scroll { get; private set; }
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
+            var before = Scroll;
             Scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
+            RaisePropertyChanged(ScrollProperty, before, Scroll);
+        }
+    }
+
+    /// <summary>The items that leave a list with the change FerroUI is being told: it names them by their places among them.</summary>
+    internal static class LeavingItems
+    {
+        [ThreadStatic] private static IList? s_items;
+
+        public static IList? Now => s_items;
+
+        public static void Tell(IList? items, Action change)
+        {
+            var before = s_items;
+            s_items = items;
+            try { change(); }
+            finally { s_items = before; }
         }
 
-        protected override void OnKeyDown(KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-        }
+        /// <summary>The item FerroUI gives an index.</summary>
+        public static object? At(IList? items, int index)
+            => index >= 0 ? index < items?.Count ? items[index] : null : s_items is { } leaving && -1 - index is >= 0 and var place && place < leaving.Count ? leaving[place] : null;
     }
 }
 
 namespace Avalonia.Controls.Selection
 {
-    public abstract partial class SelectionModelSelectionChangedEventArgs
-    {
-        public IReadOnlyList<object?> DeselectedItems => GetUntypedDeselectedItems();
-        public IReadOnlyList<object?> SelectedItems => GetUntypedSelectedItems();
-    }
-
-    public partial class SelectionModelSelectionChangedEventArgs<T>
-    {
-        private readonly IReadOnlyList<int> _deselectedIndexes;
-        private readonly IReadOnlyList<int> _selectedIndexes;
-        private readonly IReadOnlyList<T?> _deselectedItems;
-        private readonly IReadOnlyList<T?> _selectedItems;
-
-        public SelectionModelSelectionChangedEventArgs(
-            IReadOnlyList<int>? deselectedIndices = null,
-            IReadOnlyList<int>? selectedIndices = null,
-            IReadOnlyList<T?>? deselectedItems = null,
-            IReadOnlyList<T?>? selectedItems = null)
-        {
-            _deselectedIndexes = deselectedIndices ?? Array.Empty<int>();
-            _selectedIndexes = selectedIndices ?? Array.Empty<int>();
-            _deselectedItems = deselectedItems ?? Array.Empty<T?>();
-            _selectedItems = selectedItems ?? Array.Empty<T?>();
-        }
-
-        protected internal SelectionModelSelectionChangedEventArgs()
-            : this(null, null, null, null) { }
-
-        public override IReadOnlyList<int> DeselectedIndexes => _deselectedIndexes;
-        public new IReadOnlyList<T?> DeselectedItems => _deselectedItems;
-        public override IReadOnlyList<int> SelectedIndexes => _selectedIndexes;
-        public new IReadOnlyList<T?> SelectedItems => _selectedItems;
-
-        protected override IReadOnlyList<object?> GetUntypedDeselectedItems()
-            => _deselectedItems.Select(x => (object?)x).ToList();
-
-        protected override IReadOnlyList<object?> GetUntypedSelectedItems()
-            => _selectedItems.Select(x => (object?)x).ToList();
-    }
-
-    internal interface ISourceOfSelection
-    {
-        bool IsSourceChanging { get; }
-    }
-
-    public abstract partial class SelectionNodeBase<T> : ISourceOfSelection
+    public abstract partial class SelectionNodeBase<T>
     {
         private IEnumerable? _source;
-        private ItemsSourceView<T>? _itemsView;
-        private bool _rangesEnabled;
-        internal readonly SortedSet<int> _selected = new();
 
-        protected internal ItemsSourceView<T>? ItemsView
+        protected IEnumerable? Source { get => _source; set => SetSource(value); }
+
+        private protected virtual void SetSource(IEnumerable? value)
         {
-            get => _itemsView;
-            set => _itemsView = value;
-        }
-
-        protected bool RangesEnabled
-        {
-            get => _rangesEnabled;
-            set => _rangesEnabled = value;
-        }
-
-        protected IEnumerable? Source
-        {
-            get => _source;
-            set => SetSourceCore(value);
-        }
-
-        internal void SetSourceCore(IEnumerable? value)
-        {
-            if (ReferenceEquals(_source, value)) return;
-            if (_itemsView != null)
-                _itemsView.CollectionChanged -= OnSourceCollectionChangedHandler;
-
+            if (ItemsView is { } before) before.CollectionChanged -= OnItemsChanged;
             _source = value;
-            _itemsView = value != null ? ItemsSourceView.GetOrCreate<T>(value) : null;
-
-            if (_itemsView != null)
-                _itemsView.CollectionChanged += OnSourceCollectionChangedHandler;
+            ItemsView = value is null ? null : ItemsSourceView.GetOrCreate<T>(value);
+            if (ItemsView is { } now) now.CollectionChanged += OnItemsChanged;
         }
 
-        /// <summary>The model follows a change of its source: FerroUI, which follows it too, is not told.</summary>
-        bool ISourceOfSelection.IsSourceChanging => _isSourceChanging;
-        private bool _isSourceChanging;
-
-        private void OnSourceCollectionChangedHandler(object? sender, NotifyCollectionChangedEventArgs e)
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            _isSourceChanging = true;
-            try
-            {
-                OnSourceCollectionChangeStarted();
-                OnSourceCollectionChanged(e);
-                OnSourceCollectionChangeFinished();
-            }
-            finally { _isSourceChanging = false; }
-        }
-
-        protected int CommitSelect(int begin, int end)
-        {
-            if (begin > end) (begin, end) = (end, begin);
-            int added = 0;
-            for (int i = begin; i <= end; i++)
-            {
-                if (_selected.Add(i)) added++;
-            }
-            return added;
-        }
-
-        protected int CommitDeselect(int begin, int end)
-        {
-            if (begin > end) (begin, end) = (end, begin);
-            int removed = 0;
-            for (int i = begin; i <= end; i++)
-            {
-                if (_selected.Remove(i)) removed++;
-            }
-            return removed;
+            OnSourceCollectionChangeStarted();
+            OnSourceCollectionChanged(e);
+            OnSourceCollectionChangeFinished();
         }
     }
 
-    public partial class SelectionModel<T>
+    /// <summary>A model of any type of items, for the control that gets it.</summary>
+    internal interface IFerroSelection
+    {
+        void GiveTo(SelectingItemsControl control);
+    }
+
+    /// <summary>FerroUI selects, and follows the items; what they are is known here.</summary>
+    public partial class SelectionModel<T> : IFerroModel, IFerroSelection
     {
         public partial struct BatchUpdateOperation
         {
             private SelectionModel<T>? _owner;
-            public BatchUpdateOperation(SelectionModel<T> owner)
-            {
-                _owner = owner;
-                _owner?.BeginBatchUpdate();
-            }
+
+            public BatchUpdateOperation(SelectionModel<T> owner) => (_owner = owner).BeginBatchUpdate();
+
             public void Dispose()
             {
-                var o = _owner;
+                _owner?.EndBatchUpdate();
                 _owner = null;
-                o?.EndBatchUpdate();
             }
         }
 
-        private bool _singleSelect = true;
-        private int _selectedIndex = -1;
-        private int _anchorIndex = -1;
-        private int _batchDepth;
-        private bool _sourceInitialized;
-        private bool _hasPendingSelectedItem;
-        private T? _pendingSelectedItem;
-        private List<int>? _batchStartSelection;
-        private Dictionary<int, T?>? _batchStartItems;
-        private int _batchStartSelectedIndex = -1;
-        private int _batchStartAnchorIndex = -1;
-        private int _batchStartCount;
-        private EventHandler<SelectionModelSelectionChangedEventArgs>? _untypedSelectionChanged;
+        private static readonly string[] s_names = [nameof(SelectedIndex), nameof(SelectedIndexes), nameof(SelectedItem), nameof(SelectedItems), nameof(AnchorIndex), nameof(Count), nameof(SingleSelect), nameof(Source)];
+
+        private readonly FerroModel _model;
+        private bool _isOfControl;
+        private (bool Is, T? Item) _wanted;
+        private IReadOnlyList<IndexRange>? _ranges;
+        private EventHandler<SelectionModelSelectionChangedEventArgs>? _selectionChanged;
 
         public SelectionModel()
         {
             RangesEnabled = true;
+            _model = new FerroModel(this);
         }
 
-        public SelectionModel(IEnumerable<T>? source) : this()
+        /// <summary>The model of a control.</summary>
+        internal SelectionModel(SelectingItemsControl control)
         {
-            Source = source;
+            _isOfControl = true;
+            _model = new FerroModel(this, control.EnsureElement());
+            SetSource(control.ItemsView);
         }
 
-        public int Count => _selected.Count;
+        internal ulong FerroHandle => _model.Handle;
+        internal void Select(int[] ranges, int selectedIndex, int anchor) => _model.Set(ranges, selectedIndex, anchor);
+        internal IReadOnlyList<IndexRange> Ranges => _ranges ??= RangesOf(_model.Ranges());
 
-        public bool SingleSelect
+        public new IEnumerable? Source { get => base.Source; set => base.Source = value; }
+
+        private protected override void SetSource(IEnumerable? value)
         {
-            get => _singleSelect;
-            set
-            {
-                if (_singleSelect == value) return;
-                _singleSelect = value;
-                if (value && _selected.Count > 1)
-                {
-                    int keep = SelectedIndex;
-                    using (BatchUpdate())
-                    {
-                        var toRemove = _selected.Where(i => i != keep).ToList();
-                        foreach (var idx in toRemove) _selected.Remove(idx);
-                        _selectedIndex = keep;
-                    }
-                }
-                RaisePropertyChanged(nameof(SingleSelect));
-            }
+            if (ReferenceEquals(base.Source, value)) return;
+            var before = ItemsView;
+            base.SetSource(value);
+            if (!_isOfControl) LeavingItems.Tell(before, () => _model.SetSource(ItemsView?.Count ?? -1));
+            if (!_wanted.Is || ItemsView is null) return;
+            var item = _wanted.Item;
+            _wanted = default;
+            SelectedItem = item;
         }
 
-        public new IEnumerable? Source
+        /// <summary>The control has the model from now on, and tells FerroUI of its items.</summary>
+        void IFerroSelection.GiveTo(SelectingItemsControl control)
         {
-            get => base.Source;
-            set
-            {
-                if (ReferenceEquals(base.Source, value)) return;
-
-                bool hadSource = _sourceInitialized || base.Source != null;
-                var oldItems = SnapshotSelectedItems();
-                var oldIndexes = _selected.ToList();
-                var oldSelIdx = _selectedIndex;
-                var oldAnchor = _anchorIndex;
-                var oldCount = Count;
-
-                base.SetSourceCore(value);
-                _sourceInitialized = value != null;
-                RaisePropertyChanged(nameof(Source));
-
-                if (!hadSource && value != null)
-                {
-                    if (_hasPendingSelectedItem)
-                    {
-                        var pending = _pendingSelectedItem;
-                        _hasPendingSelectedItem = false;
-                        _pendingSelectedItem = default;
-                        _selected.Clear();
-                        int found = pending != null && ItemsView != null ? ItemsView.IndexOf(pending) : -1;
-                        if (found >= 0)
-                        {
-                            _selected.Add(found);
-                            _selectedIndex = found;
-                            _anchorIndex = found;
-                        }
-                        else
-                        {
-                            _selectedIndex = -1;
-                            _anchorIndex = -1;
-                        }
-                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
-                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
-                        if (Count != oldCount) RaisePropertyChanged(nameof(Count));
-                        RaisePropertyChanged(nameof(SelectedItem));
-                        RaisePropertyChanged(nameof(SelectedItems));
-                        RaisePropertyChanged(nameof(SelectedIndexes));
-                        return;
-                    }
-
-                    // Initializing source after pre-selection: retain valid indexes, remove invalid ones
-                    int maxCount = ItemsView?.Count ?? 0;
-                    var invalid = _selected.Where(i => i < 0 || i >= maxCount).ToList();
-                    if (invalid.Count > 0)
-                    {
-                        foreach (var idx in invalid) _selected.Remove(idx);
-                        if (_selectedIndex < 0 || !_selected.Contains(_selectedIndex))
-                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        if (_anchorIndex >= maxCount || (_anchorIndex >= 0 && !_selected.Contains(_anchorIndex)))
-                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        var deselectedItems = invalid.Select(_ => default(T)).ToList();
-                        RaiseSelectionChanged(invalid, Array.Empty<int>(), deselectedItems, Array.Empty<T?>());
-                    }
-                    if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
-                    if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
-                    if (Count != oldCount) RaisePropertyChanged(nameof(Count));
-                    RaisePropertyChanged(nameof(SelectedItem));
-                    RaisePropertyChanged(nameof(SelectedItems));
-                    RaisePropertyChanged(nameof(SelectedIndexes));
-                }
-                else
-                {
-                    _hasPendingSelectedItem = false;
-                    _pendingSelectedItem = default;
-                    // Replacing source: reset selection
-                    if (oldIndexes.Count > 0 || _selectedIndex != -1)
-                    {
-                        _selected.Clear();
-                        _selectedIndex = -1;
-                        _anchorIndex = -1;
-                        RaiseSelectionChanged(oldIndexes, Array.Empty<int>(), oldItems, Array.Empty<T?>());
-                        RaisePropertyChanged(nameof(SelectedIndex));
-                        RaisePropertyChanged(nameof(SelectedItem));
-                        RaisePropertyChanged(nameof(SelectedItems));
-                        RaisePropertyChanged(nameof(SelectedIndexes));
-                        RaisePropertyChanged(nameof(AnchorIndex));
-                        RaisePropertyChanged(nameof(Count));
-                    }
-                    SourceReset?.Invoke(this, EventArgs.Empty);
-                }
-            }
+            if (Source is { } own && !ReferenceEquals(ItemsView!.Source, control.ItemsView.Source)) throw new ArgumentException("The supplied ISelectionModel already has an assigned Source but this collection is different to the Items on the control.");
+            _isOfControl = true;
+            _model.GiveTo(control.EnsureElement());
+            SetSource(control.ItemsView);
         }
-
-        public int AnchorIndex
-        {
-            get => _anchorIndex;
-            set
-            {
-                if (ItemsView != null)
-                {
-                    if (value < -1 || value >= ItemsView.Count) value = -1;
-                }
-                else if (value < -1) value = -1;
-                if (_anchorIndex != value)
-                {
-                    _anchorIndex = value;
-                    if (_batchDepth == 0) RaisePropertyChanged(nameof(AnchorIndex));
-                }
-            }
-        }
-
-        public int SelectedIndex
-        {
-            get => _selectedIndex;
-            set
-            {
-                _hasPendingSelectedItem = false;
-                _pendingSelectedItem = default;
-                if (value < 0 || (ItemsView != null && value >= ItemsView.Count))
-                {
-                    if (_selected.Count == 0 && _selectedIndex == -1) return;
-                    using (BatchUpdate())
-                    {
-                        _selected.Clear();
-                        _selectedIndex = -1;
-                        if (value >= 0)
-                            _anchorIndex = -1;
-                    }
-                    return;
-                }
-
-                using (BatchUpdate())
-                {
-                    _selected.Clear();
-                    _selected.Add(value);
-                    _selectedIndex = value;
-                    _anchorIndex = value;
-                }
-            }
-        }
-
-        public IReadOnlyList<int> SelectedIndexes => _selected.ToList();
 
         public T? SelectedItem
         {
-            get
-            {
-                if (ItemsView == null && _hasPendingSelectedItem)
-                    return _pendingSelectedItem;
-                int idx = SelectedIndex;
-                return idx >= 0 ? GetItemAt(idx) : default;
-            }
+            get => ItemsView is null ? _wanted.Item : SelectedIndex is >= 0 and var index && index < ItemsView.Count ? ItemsView[index] : default;
             set
             {
-                if (ItemsView == null)
-                {
-                    _selected.Clear();
-                    _selectedIndex = -1;
-                    _anchorIndex = -1;
-                    _hasPendingSelectedItem = value != null;
-                    _pendingSelectedItem = value;
-                    return;
-                }
-                if (value == null)
-                {
-                    SelectedIndex = -1;
-                    return;
-                }
-                int idx = ItemsView.IndexOf(value);
-                SelectedIndex = idx;
-            }
-        }
-
-        public IReadOnlyList<T?> SelectedItems
-        {
-            get
-            {
-                var list = new List<T?>(_selected.Count);
-                foreach (var idx in _selected)
-                    list.Add(GetItemAt(idx));
-                return list;
-            }
-        }
-
-        object? ISelectionModel.SelectedItem
-        {
-            get => SelectedItem;
-            set => SelectedItem = value is T t ? t : default;
-        }
-
-        IReadOnlyList<object?> ISelectionModel.SelectedItems
-        {
-            get
-            {
-                var list = new List<object?>(_selected.Count);
-                foreach (var idx in _selected)
-                    list.Add(GetItemAt(idx));
-                return list;
-            }
-        }
-
-        public event EventHandler<SelectionModelIndexesChangedEventArgs>? IndexesChanged;
-        public event EventHandler? LostSelection;
-        public event PropertyChangedEventHandler? PropertyChanged;
-        public event EventHandler<SelectionModelSelectionChangedEventArgs<T>>? SelectionChanged;
-        public event EventHandler? SourceReset;
-
-        event EventHandler<SelectionModelSelectionChangedEventArgs>? ISelectionModel.SelectionChanged
-        {
-            add => _untypedSelectionChanged += value;
-            remove => _untypedSelectionChanged -= value;
-        }
-
-        protected void RaisePropertyChanged(string propertyName)
-            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-
-        public BatchUpdateOperation BatchUpdate() => new(this);
-
-        public void BeginBatchUpdate()
-        {
-            if (_batchDepth++ == 0)
-            {
-                _batchStartSelection = _selected.ToList();
-                _batchStartItems = new Dictionary<int, T?>();
-                foreach (var idx in _batchStartSelection)
-                    _batchStartItems[idx] = GetItemAt(idx);
-                _batchStartSelectedIndex = _selectedIndex;
-                _batchStartAnchorIndex = _anchorIndex;
-                _batchStartCount = Count;
-            }
-        }
-
-        public void EndBatchUpdate()
-        {
-            if (_batchDepth == 0)
-                throw new InvalidOperationException("No batch update in progress.");
-            if (--_batchDepth > 0)
-                return;
-
-            var before = _batchStartSelection ?? new List<int>();
-            var beforeItems = _batchStartItems ?? new Dictionary<int, T?>();
-            var beforeSet = new HashSet<int>(before);
-
-            var deselectedIdx = new List<int>();
-            var deselectedItems = new List<T?>();
-            var selectedIdx = new List<int>();
-            var selectedItems = new List<T?>();
-
-            foreach (var idx in before)
-            {
-                if (!_selected.Contains(idx))
-                {
-                    deselectedIdx.Add(idx);
-                    deselectedItems.Add(beforeItems.TryGetValue(idx, out var it) ? it : default);
-                }
-            }
-            foreach (var idx in _selected)
-            {
-                if (!beforeSet.Contains(idx))
-                {
-                    selectedIdx.Add(idx);
-                    selectedItems.Add(GetItemAt(idx));
-                }
-            }
-
-            _batchStartSelection = null;
-            _batchStartItems = null;
-
-            bool selectionChanged = deselectedIdx.Count > 0 || selectedIdx.Count > 0;
-            if (selectionChanged)
-            {
-                if (_selectedIndex != _batchStartSelectedIndex) RaisePropertyChanged(nameof(SelectedIndex));
-                RaisePropertyChanged(nameof(SelectedItem));
-                RaisePropertyChanged(nameof(SelectedIndexes));
-                RaisePropertyChanged(nameof(SelectedItems));
-                if (Count != _batchStartCount) RaisePropertyChanged(nameof(Count));
-                if (_anchorIndex != _batchStartAnchorIndex) RaisePropertyChanged(nameof(AnchorIndex));
-                RaiseSelectionChanged(deselectedIdx, selectedIdx, deselectedItems, selectedItems);
-            }
-            else if (_anchorIndex != _batchStartAnchorIndex)
-            {
-                RaisePropertyChanged(nameof(AnchorIndex));
-            }
-        }
-
-        public bool IsSelected(int index) => _selected.Contains(index);
-
-        public void Select(int index)
-        {
-            if (index < 0) return;
-            if (ItemsView != null && index >= ItemsView.Count) return;
-            _hasPendingSelectedItem = false;
-            _pendingSelectedItem = default;
-
-            using (BatchUpdate())
-            {
-                if (_singleSelect)
-                {
-                    _selected.Clear();
-                    _selectedIndex = index;
-                }
-                else if (_selectedIndex < 0)
-                {
-                    _selectedIndex = index;
-                }
-                _selected.Add(index);
-                _anchorIndex = index;
-            }
-        }
-
-        public void Deselect(int index)
-        {
-            if (index < 0 || !_selected.Contains(index)) return;
-            using (BatchUpdate())
-            {
-                _selected.Remove(index);
-                if (_selectedIndex == index)
-                    _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
-                if (_selected.Count == 0)
-                    _anchorIndex = -1;
-            }
-        }
-
-        public void SelectRange(int start, int end)
-        {
-            if (start > end) (start, end) = (end, start);
-            if (ItemsView != null)
-            {
-                if (ItemsView.Count == 0 || end < 0 || start >= ItemsView.Count)
-                    return;
-                start = Math.Clamp(start, 0, ItemsView.Count - 1);
-                end = Math.Clamp(end, 0, ItemsView.Count - 1);
-            }
-            else
-            {
-                if (end < 0) return;
-                if (start < 0) start = 0;
-            }
-            _hasPendingSelectedItem = false;
-            _pendingSelectedItem = default;
-
-            using (BatchUpdate())
-            {
-                if (_singleSelect)
-                {
-                    _selected.Clear();
-                    _selected.Add(end);
-                    _selectedIndex = end;
-                }
+                if (ItemsView is { } items) SelectedIndex = items.IndexOf(value);
                 else
                 {
-                    for (int i = start; i <= end; i++)
-                        _selected.Add(i);
-                    if (_selectedIndex < 0) _selectedIndex = start;
+                    Clear();
+                    _wanted = (true, value);
                 }
-                if (_anchorIndex < 0) _anchorIndex = start;
             }
         }
 
-        public void DeselectRange(int start, int end)
-        {
-            if (start > end) (start, end) = (end, start);
-            using (BatchUpdate())
-            {
-                for (int i = start; i <= end; i++)
-                    _selected.Remove(i);
-                if (_selectedIndex >= start && _selectedIndex <= end)
-                    _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
-                if (_selected.Count == 0) _anchorIndex = -1;
-            }
-        }
+        public IReadOnlyList<int> SelectedIndexes => new SelectedIndexes<T>(this);
+        public IReadOnlyList<T?> SelectedItems => ItemsView is null && _wanted.Is ? [_wanted.Item] : new SelectedItems<T>(this);
 
-        public void SelectAll()
-        {
-            if (ItemsView == null || ItemsView.Count == 0) return;
-            if (_singleSelect) return;
-            SelectRange(0, ItemsView.Count - 1);
-        }
+        object? ISelectionModel.SelectedItem { get => SelectedItem; set { if (value is T item) SelectedItem = item; else SelectedIndex = -1; } }
+        IReadOnlyList<object?> ISelectionModel.SelectedItems => new SelectedItems<T>.Untyped(SelectedItems);
+        event EventHandler<SelectionModelSelectionChangedEventArgs>? ISelectionModel.SelectionChanged { add => _selectionChanged += value; remove => _selectionChanged -= value; }
 
-        public void Clear()
-        {
-            _hasPendingSelectedItem = false;
-            _pendingSelectedItem = default;
-            if (_selected.Count == 0 && _anchorIndex == -1 && _selectedIndex == -1) return;
-            bool hadSelection = _selected.Count > 0;
-            using (BatchUpdate())
-            {
-                _selected.Clear();
-                _selectedIndex = -1;
-                _anchorIndex = -1;
-                if (hadSelection && _selected.Count == 0)
-                    LostSelection?.Invoke(this, EventArgs.Empty);
-            }
-        }
-
-        private T? GetItemAt(int index)
-        {
-            if (ItemsView != null && index >= 0 && index < ItemsView.Count)
-                return ItemsView[index];
-            return default;
-        }
-
-        private List<T?> SnapshotSelectedItems()
-        {
-            var res = new List<T?>(_selected.Count);
-            foreach (var i in _selected) res.Add(GetItemAt(i));
-            return res;
-        }
-
-        private void RaiseSelectionChanged(
-            IReadOnlyList<int> deselectedIndexes,
-            IReadOnlyList<int> selectedIndexes,
-            IReadOnlyList<T?> deselectedItems,
-            IReadOnlyList<T?> selectedItems)
-        {
-            var args = new SelectionModelSelectionChangedEventArgs<T>(deselectedIndexes, selectedIndexes, deselectedItems, selectedItems);
-            SelectionChanged?.Invoke(this, args);
-            _untypedSelectionChanged?.Invoke(this, args);
-        }
-
-        protected override void OnSourceReset()
-        {
-            bool hadSelection = _selected.Count > 0 || _selectedIndex != -1 || _anchorIndex != -1;
-            int oldSelIdx = _selectedIndex;
-            int oldAnchor = _anchorIndex;
-            int oldCount = Count;
-
-            _selected.Clear();
-            _selectedIndex = -1;
-            _anchorIndex = -1;
-
-            if (hadSelection)
-            {
-                if (oldSelIdx != -1) RaisePropertyChanged(nameof(SelectedIndex));
-                RaisePropertyChanged(nameof(SelectedItem));
-                RaisePropertyChanged(nameof(SelectedIndexes));
-                RaisePropertyChanged(nameof(SelectedItems));
-                if (oldCount != 0) RaisePropertyChanged(nameof(Count));
-                if (oldAnchor != -1) RaisePropertyChanged(nameof(AnchorIndex));
-            }
-
-            SourceReset?.Invoke(this, EventArgs.Empty);
-        }
+        public BatchUpdateOperation BatchUpdate() => new(this);
+        protected void RaisePropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
         protected override void OnSourceCollectionChanged(NotifyCollectionChangedEventArgs e)
         {
-            switch (e.Action)
+            if (!_isOfControl) LeavingItems.Tell(e.OldItems, () => _model.ItemsChanged(FerroItemsChange.Of(e, ItemsView!.Count)));
+        }
+
+        private static IndexRange[] RangesOf(ReadOnlySpan<int> pairs)
+        {
+            var ranges = new IndexRange[pairs.Length / 2];
+            for (int i = 0; i < ranges.Length; i++) ranges[i] = new IndexRange(pairs[i * 2], pairs[i * 2 + 1]);
+            return ranges;
+        }
+
+        void IFerroModel.OnModelEvent(FerroModelEvent what, ReadOnlySpan<int> values)
+        {
+            _ranges = null;
+            switch (what)
             {
-                case NotifyCollectionChangedAction.Add:
-                {
-                    int addIndex = e.NewStartingIndex;
-                    int addCount = e.NewItems?.Count ?? 0;
-                    if (addIndex >= 0 && addCount > 0)
-                    {
-                        var shifted = _selected.Where(i => i >= addIndex).ToList();
-                        if (ItemsView != null)
-                        {
-                            if ((_selectedIndex >= addIndex && _selectedIndex + addCount >= ItemsView.Count) ||
-                                (_anchorIndex >= addIndex && _anchorIndex + addCount >= ItemsView.Count) ||
-                                (shifted.Count > 0 && shifted[^1] + addCount >= ItemsView.Count))
-                            {
-                                break;
-                            }
-                        }
-
-                        var oldSelIdx = _selectedIndex;
-                        var oldAnchor = _anchorIndex;
-                        if (shifted.Count > 0)
-                        {
-                            foreach (var i in shifted) _selected.Remove(i);
-                            foreach (var i in shifted) _selected.Add(i + addCount);
-                            if (_selectedIndex >= addIndex) _selectedIndex += addCount;
-                            if (_anchorIndex >= addIndex) _anchorIndex += addCount;
-                            IndexesChanged?.Invoke(this, new SelectionModelIndexesChangedEventArgs(addIndex, addCount));
-                            if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
-                            RaisePropertyChanged(nameof(SelectedIndexes));
-                            if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
-                        }
-                    }
+                case FerroModelEvent.Property when values[0] < s_names.Length: RaisePropertyChanged(s_names[values[0]]); break;
+                case FerroModelEvent.Indexes:
+                    OnIndexesChanged(values[0], values[1]);
+                    IndexesChanged?.Invoke(this, new SelectionModelIndexesChangedEventArgs(values[0], values[1]));
                     break;
-                }
-                case NotifyCollectionChangedAction.Remove:
-                {
-                    int remIndex = e.OldStartingIndex;
-                    int remCount = e.OldItems?.Count ?? 0;
-                    if (remIndex >= 0 && remCount > 0)
-                    {
-                        int oldSelIdx = _selectedIndex;
-                        int oldAnchor = _anchorIndex;
-                        int oldCount = Count;
-
-                        var removedItems = new List<T?>();
-                        for (int k = 0; k < remCount; k++)
-                        {
-                            int idx = remIndex + k;
-                            if (_selected.Remove(idx))
-                                removedItems.Add(e.OldItems![k] is T t ? t : default);
-                        }
-
-                        var shifted = _selected.Where(i => i >= remIndex + remCount).ToList();
-                        if (shifted.Count > 0)
-                        {
-                            foreach (var i in shifted) _selected.Remove(i);
-                            foreach (var i in shifted) _selected.Add(i - remCount);
-                        }
-
-                        if (_selectedIndex >= remIndex && _selectedIndex < remIndex + remCount)
-                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        else if (_selectedIndex >= remIndex + remCount)
-                            _selectedIndex -= remCount;
-
-                        if (_anchorIndex >= remIndex && _anchorIndex < remIndex + remCount)
-                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        else if (_anchorIndex >= remIndex + remCount)
-                            _anchorIndex -= remCount;
-
-                        if (shifted.Count > 0)
-                            IndexesChanged?.Invoke(this, new SelectionModelIndexesChangedEventArgs(remIndex, -remCount));
-
-                        var reselectedIndexes = new List<int>();
-                        var reselectedItems = new List<T?>();
-
-                        if (removedItems.Count > 0 && _selected.Count == 0 && LostSelection != null)
-                        {
-                            var prevCount = _batchDepth;
-                            _batchDepth++;
-                            try
-                            {
-                                LostSelection.Invoke(this, EventArgs.Empty);
-                            }
-                            finally
-                            {
-                                _batchDepth = prevCount;
-                            }
-                            foreach (var idx in _selected)
-                            {
-                                reselectedIndexes.Add(idx);
-                                reselectedItems.Add(GetItemAt(idx));
-                            }
-                        }
-
-                        if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
-                            RaiseSelectionChanged(Array.Empty<int>(), reselectedIndexes, removedItems, reselectedItems);
-
-                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
-                        if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
-                        {
-                            RaisePropertyChanged(nameof(SelectedItem));
-                            RaisePropertyChanged(nameof(SelectedItems));
-                        }
-                        if (removedItems.Count > 0 || shifted.Count > 0 || reselectedIndexes.Count > 0)
-                            RaisePropertyChanged(nameof(SelectedIndexes));
-                        if (Count != oldCount) RaisePropertyChanged(nameof(Count));
-                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
-                    }
-                    break;
-                }
-                case NotifyCollectionChangedAction.Replace:
-                {
-                    int repIndex = e.NewStartingIndex >= 0 ? e.NewStartingIndex : e.OldStartingIndex;
-                    int count = e.OldItems?.Count ?? 0;
-                    int oldSelIdx = _selectedIndex;
-                    var deselectedItems = new List<T?>();
-                    for (int k = 0; k < count; k++)
-                    {
-                        int idx = repIndex + k;
-                        if (_selected.Remove(idx))
-                        {
-                            deselectedItems.Add(e.OldItems![k] is T t ? t : default);
-                        }
-                    }
-                    if (deselectedItems.Count > 0)
-                    {
-                        int oldAnchor = _anchorIndex;
-                        if (_selectedIndex >= repIndex && _selectedIndex < repIndex + count)
-                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        if (_anchorIndex >= repIndex && _anchorIndex < repIndex + count)
-                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        if (_selected.Count == 0) _anchorIndex = -1;
-                        RaiseSelectionChanged(Array.Empty<int>(), Array.Empty<int>(), deselectedItems, Array.Empty<T?>());
-                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
-                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
-                        RaisePropertyChanged(nameof(SelectedItem));
-                        RaisePropertyChanged(nameof(SelectedIndexes));
-                        RaisePropertyChanged(nameof(SelectedItems));
-                        RaisePropertyChanged(nameof(Count));
-                        if (_selected.Count == 0) LostSelection?.Invoke(this, EventArgs.Empty);
-                    }
-                    break;
-                }
-                case NotifyCollectionChangedAction.Move:
-                {
-                    int oldIdx = e.OldStartingIndex;
-                    int newIdx = e.NewStartingIndex;
-                    int count = e.OldItems?.Count ?? 1;
-                    if (oldIdx >= 0 && newIdx >= 0 && oldIdx != newIdx)
-                    {
-                        int oldSelIdx = _selectedIndex;
-                        int oldAnchor = _anchorIndex;
-                        int oldCount = Count;
-                        int insertIdx = newIdx > oldIdx ? newIdx - (count - 1) : newIdx;
-
-                        var removedItems = new List<T?>();
-                        for (int k = 0; k < count; k++)
-                        {
-                            int idx = oldIdx + k;
-                            if (_selected.Remove(idx))
-                                removedItems.Add(e.OldItems != null && k < e.OldItems.Count && e.OldItems[k] is T t ? t : default);
-                        }
-
-                        var afterRemove = new SortedSet<int>();
-                        foreach (var idx in _selected)
-                            afterRemove.Add(idx >= oldIdx + count ? idx - count : idx);
-
-                        var afterAdd = new SortedSet<int>();
-                        foreach (var idx in afterRemove)
-                            afterAdd.Add(idx >= insertIdx ? idx + count : idx);
-
-                        _selected.Clear();
-                        foreach (var idx in afterAdd) _selected.Add(idx);
-
-                        if (_selectedIndex >= oldIdx && _selectedIndex < oldIdx + count)
-                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        else if (_selectedIndex >= oldIdx + count)
-                        {
-                            int s = _selectedIndex - count;
-                            _selectedIndex = s >= insertIdx ? s + count : s;
-                        }
-                        else if (_selectedIndex >= insertIdx)
-                            _selectedIndex += count;
-
-                        if (_anchorIndex >= oldIdx && _anchorIndex < oldIdx + count)
-                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
-                        else if (_anchorIndex >= oldIdx + count)
-                        {
-                            int a = _anchorIndex - count;
-                            _anchorIndex = a >= insertIdx ? a + count : a;
-                        }
-                        else if (_anchorIndex >= insertIdx)
-                            _anchorIndex += count;
-
-                        var reselectedIndexes = new List<int>();
-                        var reselectedItems = new List<T?>();
-                        if (removedItems.Count > 0 && _selected.Count == 0 && LostSelection != null)
-                        {
-                            var prevCount = _batchDepth;
-                            _batchDepth++;
-                            try { LostSelection.Invoke(this, EventArgs.Empty); }
-                            finally { _batchDepth = prevCount; }
-                            foreach (var idx in _selected)
-                            {
-                                reselectedIndexes.Add(idx);
-                                reselectedItems.Add(GetItemAt(idx));
-                            }
-                        }
-
-                        if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
-                            RaiseSelectionChanged(Array.Empty<int>(), reselectedIndexes, removedItems, reselectedItems);
-
-                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
-                        if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
-                        {
-                            RaisePropertyChanged(nameof(SelectedItem));
-                            RaisePropertyChanged(nameof(SelectedItems));
-                        }
-                        RaisePropertyChanged(nameof(SelectedIndexes));
-                        if (Count != oldCount) RaisePropertyChanged(nameof(Count));
-                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
-                    }
-                    break;
-                }
-                case NotifyCollectionChangedAction.Reset:
-                {
+                case FerroModelEvent.Lost: LostSelection?.Invoke(this, EventArgs.Empty); break;
+                case FerroModelEvent.Reset:
                     OnSourceReset();
+                    SourceReset?.Invoke(this, EventArgs.Empty);
                     break;
-                }
+                case FerroModelEvent.Selection: OnSelectionChanged(values[0], values[1], values[3..]); break;
             }
+        }
+
+        private void OnSelectionChanged(int joined, int left, ReadOnlySpan<int> values)
+        {
+            var (selected, deselected) = (RangesOf(values[..(joined * 2)]), RangesOf(values[(joined * 2)..((joined + left) * 2)]));
+            // With other items, those that were selected are in the ones from before.
+            var before = LeavingItems.Now as ItemsSourceView<T> ?? ItemsView;
+            IReadOnlyList<T?>? gone = null;
+            if (values.Length > (joined + left) * 2)
+            {
+                var items = new List<T?>();
+                foreach (int index in values[((joined + left) * 2)..]) items.Add(LeavingItems.At(ItemsView, index) is T item ? item : default);
+                gone = items;
+            }
+            var args = new SelectionModelSelectionChangedEventArgs<T>(SelectedIndexes<T>.Create(deselected), SelectedIndexes<T>.Create(selected), gone ?? SelectedItems<T>.Create(deselected, before), SelectedItems<T>.Create(selected, ItemsView));
+            SelectionChanged?.Invoke(this, args);
+            _selectionChanged?.Invoke(this, args);
         }
     }
 }
 
 namespace Avalonia.Controls.Primitives
 {
-    public partial class TabStrip
+    /// <summary>Between a selection model an application wrote itself and the one of FerroUI, which the control works with: each change of
+    /// one is passed to the other.</summary>
+    internal sealed class SelectionAdapter : IDisposable
     {
+        private readonly ISelectionModel _theirs;
+        private readonly SelectionModel<object?> _ours;
+        private bool _isPassing;
+
+        public SelectionAdapter(SelectingItemsControl control, ISelectionModel theirs)
+        {
+            (_theirs, _ours) = (theirs, new SelectionModel<object?>());
+            ((IFerroSelection)_ours).GiveTo(control);
+            _theirs.Source = control.ItemsView.Source;
+            _ours.SingleSelect = _theirs.SingleSelect;
+            PassOn();
+            _theirs.SelectionChanged += OnTheirs;
+            _theirs.IndexesChanged += OnTheirs;
+            _theirs.SourceReset += OnTheirs;
+            _theirs.PropertyChanged += OnTheirProperty;
+            _ours.SelectionChanged += OnOurs;
+            _ours.PropertyChanged += OnOurProperty;
+        }
+
+        public void Dispose()
+        {
+            _theirs.SelectionChanged -= OnTheirs;
+            _theirs.IndexesChanged -= OnTheirs;
+            _theirs.SourceReset -= OnTheirs;
+            _theirs.PropertyChanged -= OnTheirProperty;
+            _ours.SelectionChanged -= OnOurs;
+            _ours.PropertyChanged -= OnOurProperty;
+        }
+
+        private void Pass(Action change)
+        {
+            if (_isPassing) return;
+            _isPassing = true;
+            try { change(); }
+            finally { _isPassing = false; }
+        }
+
+        private void PassOn()
+        {
+            var ranges = new List<int>();
+            foreach (int index in _theirs.SelectedIndexes)
+                if (ranges.Count > 0 && ranges[^1] + 1 == index) ranges[^1] = index;
+                else ranges.AddRange([index, index]);
+            _ours.Select([.. ranges], _theirs.SelectedIndex, _theirs.AnchorIndex);
+        }
+
+        private void OnTheirs(object? sender, EventArgs e) => Pass(PassOn);
+
+        private void OnTheirProperty(object? sender, PropertyChangedEventArgs e) => Pass(() =>
+        {
+            if (e.PropertyName is nameof(ISelectionModel.SingleSelect)) _ours.SingleSelect = _theirs.SingleSelect;
+            else if (e.PropertyName is nameof(ISelectionModel.AnchorIndex)) _ours.AnchorIndex = _theirs.AnchorIndex;
+        });
+
+        private void OnOurs(object? sender, SelectionModelSelectionChangedEventArgs<object?> e) => Pass(() =>
+        {
+            _theirs.BeginBatchUpdate();
+            foreach (int index in e.DeselectedIndexes) _theirs.Deselect(index);
+            foreach (int index in e.SelectedIndexes) _theirs.Select(index);
+            _theirs.AnchorIndex = _ours.AnchorIndex;
+            _theirs.EndBatchUpdate();
+        });
+
+        private void OnOurProperty(object? sender, PropertyChangedEventArgs e) => Pass(() =>
+        {
+            if (e.PropertyName is nameof(ISelectionModel.SingleSelect)) _theirs.SingleSelect = _ours.SingleSelect;
+            else if (e.PropertyName is nameof(ISelectionModel.AnchorIndex)) _theirs.AnchorIndex = _ours.AnchorIndex;
+        });
     }
 
+    /// <summary>FerroUI has the selection of the control. .NET has the item of an index, its value, and a list an application gives.</summary>
     public partial class SelectingItemsControl
     {
         private ISelectionModel? _selection;
-        private bool _syncingSelection;
+        private SelectionAdapter? _adapter;
         private IList? _selectedItems;
-        /// <summary>The list follows the selection or the selection the list: what is heard of the other one is the answer to it.</summary>
+        /// <summary>A value here follows another one: no change is an order.</summary>
         private bool _isFollowing;
-        private bool _hasPendingSelectedValue;
-        private object? _pendingSelectedValue;
 
         static SelectingItemsControl()
         {
-            SelectedItemProperty.OverrideMetadata<SelectingItemsControl>(
-                new DirectPropertyMetadata<object>(enableDataValidation: true));
-            // FerroUI knows an item by its index only.
+            SelectedItemProperty.OverrideMetadata<SelectingItemsControl>(new DirectPropertyMetadata<object>(enableDataValidation: true));
             SelectedItemProperty.KeepManaged();
             SelectedValueProperty.KeepManaged();
-            // The selection goes over as a whole.
-            SelectedIndexProperty.KeepManaged();
         }
-
-        public SelectingItemsControl()
-        {
-            InitSelectionModel(new SelectionModel<object?>());
-        }
-
-        private bool _isAdopting;
-        private bool _isResetting;
-        private (int[] Ranges, int SelectedIndex, int Anchor)? _reported;
-
-        /// <summary>Other items have no selection in FerroUI: they get the one of the model, or the one FerroUI makes
-        /// where there is always a selection.</summary>
-        private protected override void ResetItems(ulong handle)
-        {
-            _isResetting = true;
-            _reported = null;
-            try { base.ResetItems(handle); }
-            finally { _isResetting = false; }
-            if (_selection is { Count: > 0 }) SendSelection();
-            else if (_reported is { } reported) AdoptSelection(reported.Ranges, reported.SelectedIndex, reported.Anchor);
-        }
-
-        internal override void ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor)
-        {
-            if (_isResetting) _reported = (ranges.ToArray(), selectedIndex, anchor);
-            else AdoptSelection(ranges, selectedIndex, anchor);
-        }
-
-        /// <summary>The selection of a model as pairs of a first and a last index.</summary>
-        private static List<int> RangesOf(ISelectionModel selection)
-        {
-            var ranges = new List<int>(2);
-            foreach (var index in selection.SelectedIndexes)
-            {
-                if (ranges.Count > 0 && ranges[^1] + 1 == index) ranges[^1] = index;
-                else { ranges.Add(index); ranges.Add(index); }
-            }
-            return ranges;
-        }
-
-        private void AdoptSelection(ReadOnlySpan<int> ranges, int selectedIndex, int anchor)
-        {
-            var selection = Selection;
-            var before = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(RangesOf(selection));
-            if (before.SequenceEqual(ranges) && selection.SelectedIndex == selectedIndex) return;
-            bool adopting = _isAdopting;
-            _isAdopting = true;
-            try
-            {
-                using var batch = new SelectionBatch(selection);
-                selection.Clear();
-                if (selectedIndex >= 0) selection.Select(selectedIndex);
-                for (int i = 0; i + 1 < ranges.Length; i += 2) selection.SelectRange(ranges[i], ranges[i + 1]);
-                selection.AnchorIndex = anchor;
-            }
-            finally { _isAdopting = adopting; }
-        }
-
-        private readonly struct SelectionBatch : IDisposable
-        {
-            private readonly ISelectionModel _selection;
-            public SelectionBatch(ISelectionModel selection) { _selection = selection; selection.BeginBatchUpdate(); }
-            public void Dispose() => _selection.EndBatchUpdate();
-        }
-
-        private void SendSelection()
-        {
-            var handle = FerroHandle;
-            if (_isAdopting || _isResetting || handle == 0 || !FerroNative.IsAvailable || _selection is not { } selection) return;
-            if (selection is ISourceOfSelection { IsSourceChanging: true }) return;
-            var ranges = RangesOf(selection);
-            FerroElementBridge.SetSelection(handle, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ranges), selection.SelectedIndex, selection.AnchorIndex);
-        }
-
-        protected bool AlwaysSelected => SelectionMode.HasFlag(SelectionMode.AlwaysSelected);
 
         protected ISelectionModel Selection
         {
-            get => _selection ??= CreateDefaultSelectionModel();
+            get => _selection ??= new SelectionModel<object?>(this);
             set
             {
-                if (ReferenceEquals(_selection, value)) return;
-                var old = _selection;
-                InitSelectionModel(value ?? new SelectionModel<object?>());
-                RaisePropertyChanged(SelectionProperty, old, _selection);
+                ArgumentNullException.ThrowIfNull(value);
+                var before = Selection;
+                if (ReferenceEquals(before, value)) return;
+                _adapter?.Dispose();
+                _adapter = null;
+                if (value is IFerroSelection own) own.GiveTo(this);
+                else _adapter = new SelectionAdapter(this, value);
+                _selection = value;
+                RaisePropertyChanged(SelectionProperty, before, value);
             }
         }
 
-        private ISelectionModel CreateDefaultSelectionModel()
+        private void Follow(Action change)
         {
-            var sm = new SelectionModel<object?>();
-            InitSelectionModel(sm);
-            return sm;
+            if (_isFollowing) return;
+            _isFollowing = true;
+            try { change(); }
+            finally { _isFollowing = false; }
         }
 
-        private void InitSelectionModel(ISelectionModel model)
+        internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed)
         {
-            if (_selection != null)
+            var (selected, deselected) = (new object?[added], new object?[removed]);
+            for (int i = 0; i < added; i++) selected[i] = LeavingItems.At(ItemsView, indexes[i]);
+            for (int i = 0; i < removed; i++) deselected[i] = LeavingItems.At(ItemsView, indexes[added + i]);
+            Follow(() =>
             {
-                _selection.SelectionChanged -= OnSelectionModelSelectionChanged;
-                _selection.LostSelection -= OnSelectionModelLostSelection;
-                _selection.PropertyChanged -= OnSelectionModelPropertyChanged;
-                _selection.IndexesChanged -= OnSelectionModelIndexesChanged;
-            }
-            _selection = model;
-            _selection.SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple);
-            _selection.Source = EffectiveSource();
-            _selection.SelectionChanged += OnSelectionModelSelectionChanged;
-            _selection.LostSelection += OnSelectionModelLostSelection;
-            _selection.PropertyChanged += OnSelectionModelPropertyChanged;
-            _selection.IndexesChanged += OnSelectionModelIndexesChanged;
-            SyncPropertiesFromSelection();
-            SendSelection();
+                ShowSelectedItem();
+                if (_selectedItems is not { IsReadOnly: false, IsFixedSize: false } list) return;
+                foreach (var item in deselected) list.Remove(item);
+                foreach (var item in selected) if (!list.Contains(item)) list.Add(item);
+            });
+            RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, deselected, selected) { Source = this });
         }
 
-        private void OnSelectionModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        private void ShowSelectedItem()
         {
-            if (_syncingSelection) return;
-            if (e.PropertyName == nameof(ISelectionModel.SelectedIndex) ||
-                e.PropertyName == nameof(ISelectionModel.SelectedItem) ||
-                string.IsNullOrEmpty(e.PropertyName))
-            {
-                if (e.PropertyName == nameof(ISelectionModel.SelectedIndex)) SendSelection();
-                SyncPropertiesFromSelection(syncSelectedItemsList: false);
-            }
+            var item = LeavingItems.At(ItemsView, SelectedIndex is >= 0 and var index ? index : int.MaxValue);
+            SetCurrentValue(SelectedItemProperty, item!);
+            SetCurrentValue(SelectedValueProperty, ValueOf(item)!);
         }
 
-        private void OnSelectionModelIndexesChanged(object? sender, SelectionModelIndexesChangedEventArgs e)
+        private protected override void ResetItems(ulong handle)
         {
-            if (!_syncingSelection)
-                SyncPropertiesFromSelection(syncSelectedItemsList: false);
+            base.ResetItems(handle);
+            // What was wanted before there were items.
+            if (ItemsView.Count > 0 && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
         }
 
-        private IEnumerable? EffectiveSource()
-            => ItemsSource ?? (IEnumerable?)Items;
+        private void Select(object? item, object? value)
+        {
+            int index = item != null ? ItemsView.IndexOf(item) : -1;
+            for (int i = 0; index < 0 && item is null && value != null && i < ItemsView.Count; i++) if (Equals(ValueOf(ItemsView[i]), value)) index = i;
+            SelectedIndex = index;
+            ShowSelectedItem();
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == SelectedIndexProperty) Follow(ShowSelectedItem);
+            else if (change.Property == SelectedItemProperty && ItemsView.Count > 0) Follow(() => Select(change.NewValue, null));
+            else if (change.Property == SelectedValueProperty && ItemsView.Count > 0) Follow(() => Select(null, change.NewValue));
+            else if (change.Property == SelectedValueBindingProperty) Follow(ShowSelectedItem);
+        }
+
+        /// <summary>The value of an item, as the binding for it says.</summary>
+        private object? ValueOf(object? item)
+        {
+            if (item is null || SelectedValueBinding is not { } binding) return item;
+            using var subscription = (_value ??= new ValueReader()).Bind(ValueReader.ValueProperty, binding);
+            _value.DataContext = item;
+            return _value.GetValue(ValueReader.ValueProperty);
+        }
+
+        private ValueReader? _value;
+
+        private sealed class ValueReader : StyledElement
+        {
+            public static readonly StyledProperty<object?> ValueProperty = AvaloniaProperty.Register<ValueReader, object?>("Value");
+        }
 
         /// <summary>The selected items, as a list that can be changed too.</summary>
         protected IList? SelectedItems
@@ -1222,8 +413,7 @@ namespace Avalonia.Controls.Primitives
                 var before = _selectedItems;
                 if (before != null && ReferenceEquals(before, value)) return;
                 HaveSelectedItems(value ?? new AvaloniaList<object?>());
-                Follow(SelectFromList);
-                SyncPropertiesFromSelection(syncSelectedItemsList: false);
+                Follow(() => SelectItems(_selectedItems!, replace: true));
                 RaisePropertyChanged(SelectedItemsProperty, before!, _selectedItems!);
             }
         }
@@ -1235,212 +425,21 @@ namespace Avalonia.Controls.Primitives
             if (list is INotifyCollectionChanged now) now.CollectionChanged += OnSelectedItemsChanged;
         }
 
-        private void Follow(Action change)
+        private void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Follow(() =>
         {
-            if (_isFollowing) return;
-            _isFollowing = true;
-            try { change(); }
-            finally { _isFollowing = false; }
-        }
+            if (e.Action == NotifyCollectionChangedAction.Reset) SelectItems((IList)sender!, replace: true);
+            else if (e.Action != NotifyCollectionChangedAction.Move) SelectItems(e.NewItems ?? Array.Empty<object?>(), replace: false, e.OldItems);
+        });
 
-        private void SelectFromList()
+        private void SelectItems(IList items, bool replace, IList? others = null)
         {
             using (Selection.BatchUpdate())
             {
-                Selection.Clear();
-                Select(_selectedItems!, isSelected: true);
+                if (replace) Selection.Clear();
+                foreach (var item in others ?? Array.Empty<object?>()) if (ItemsView.IndexOf(item) is >= 0 and var index) Selection.Deselect(index);
+                foreach (var item in items) if (ItemsView.IndexOf(item) is >= 0 and var index) Selection.Select(index);
             }
-        }
-
-        private void Select(IList items, bool isSelected)
-        {
-            var source = ItemsSourceView.GetOrCreate(EffectiveSource());
-            foreach (var item in items)
-                if (source.IndexOf(item) is >= 0 and var index)
-                    if (isSelected) Selection.Select(index);
-                    else Selection.Deselect(index);
-        }
-
-        private void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Follow(() =>
-        {
-            if (e.Action == NotifyCollectionChangedAction.Reset) SelectFromList();
-            else if (e.Action != NotifyCollectionChangedAction.Move)
-                using (Selection.BatchUpdate())
-                {
-                    if (e.OldItems != null) Select(e.OldItems, isSelected: false);
-                    if (e.NewItems != null) Select(e.NewItems, isSelected: true);
-                }
-        });
-
-        public static bool GetIsSelected(Control control) => control.GetValue(IsSelectedProperty);
-        public static void SetIsSelected(Control control, bool value) => control.SetValue(IsSelectedProperty, value);
-
-        private void OnSelectionModelLostSelection(object? sender, EventArgs e) => SendSelection();
-
-        private void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
-        {
-            SendSelection();
-            if (_selectedItems is { IsReadOnly: false, IsFixedSize: false } list) Follow(() =>
-            {
-                foreach (var item in e.DeselectedItems) list.Remove(item);
-                foreach (var item in e.SelectedItems) list.Add(item);
-            });
-            SyncPropertiesFromSelection(syncSelectedItemsList: false);
-            var args = new SelectionChangedEventArgs(
-                SelectionChangedEvent,
-                e.DeselectedItems.ToList(),
-                e.SelectedItems.ToList())
-            {
-                Source = this,
-            };
-            RaiseEvent(args);
-        }
-
-        private void SyncPropertiesFromSelection(bool syncSelectedItemsList = true)
-        {
-            if (_syncingSelection) return;
-            _syncingSelection = true;
-            try
-            {
-                var sm = _selection;
-                if (sm == null) return;
-                SetCurrentValue(SelectedIndexProperty, sm.SelectedIndex);
-                SetCurrentValue(SelectedItemProperty, sm.SelectedItem!);
-                if (!_hasPendingSelectedValue)
-                    SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(sm.SelectedItem)!);
-                if (syncSelectedItemsList && _selectedItems is { IsReadOnly: false, IsFixedSize: false } list && !list.Cast<object?>().SequenceEqual(sm.SelectedItems)) Follow(() =>
-                {
-                    list.Clear();
-                    foreach (var item in sm.SelectedItems) list.Add(item);
-                });
-            }
-            finally { _syncingSelection = false; }
-        }
-
-        private object? EvaluateSelectedValue(object? item)
-        {
-            if (item == null) return null;
-            var binding = SelectedValueBinding;
-            if (binding == null) return item;
-            if (binding is ReflectionBinding rb && !string.IsNullOrEmpty(rb.Path))
-                return EvaluateSimplePath(item, rb.Path);
-            var pathProp = binding.GetType().GetProperty("Path");
-            if (pathProp?.GetValue(binding) is string p && !string.IsNullOrEmpty(p))
-                return EvaluateSimplePath(item, p);
-            return item;
-        }
-
-        private static object? EvaluateSimplePath(object root, string path)
-        {
-            object? cur = root;
-            foreach (var seg in path.Split('.'))
-            {
-                if (cur == null) return null;
-                var prop = cur.GetType().GetProperty(seg);
-                if (prop == null) return null;
-                cur = prop.GetValue(cur);
-            }
-            return cur;
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            // The model first: FerroUI gets the items with their selection.
-            if (change.Property == ItemsSourceProperty && !_syncingSelection)
-            {
-                _isResetting = true;
-                try { Selection.Source = EffectiveSource(); }
-                finally { _isResetting = false; }
-            }
-            base.OnPropertyChanged(change);
-            if (_syncingSelection) return;
-
-            if (change.Property == ItemsSourceProperty)
-            {
-                if (_hasPendingSelectedValue)
-                {
-                    var pendingVal = _pendingSelectedValue;
-                    _hasPendingSelectedValue = false;
-                    _pendingSelectedValue = null;
-                    int found = FindIndexBySelectedValue(pendingVal);
-                    if (found >= 0)
-                    {
-                        _syncingSelection = true;
-                        try { Selection.SelectedIndex = found; }
-                        finally { _syncingSelection = false; }
-                    }
-                    else
-                    {
-                        _syncingSelection = true;
-                        try { SetCurrentValue(SelectedValueProperty, null!); }
-                        finally { _syncingSelection = false; }
-                    }
-                }
-                SyncPropertiesFromSelection();
-            }
-            else if (change.Property == SelectionModeProperty)
-            {
-                Selection.SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple);
-            }
-            else if (change.Property == SelectedIndexProperty && change.NewValue is int idx)
-            {
-                _hasPendingSelectedValue = false;
-                _pendingSelectedValue = null;
-                _syncingSelection = true;
-                try { Selection.SelectedIndex = idx; }
-                finally { _syncingSelection = false; }
-                SyncPropertiesFromSelection();
-            }
-            else if (change.Property == SelectedItemProperty)
-            {
-                _hasPendingSelectedValue = false;
-                _pendingSelectedValue = null;
-                _syncingSelection = true;
-                try { Selection.SelectedItem = change.NewValue; }
-                finally { _syncingSelection = false; }
-                SyncPropertiesFromSelection();
-            }
-            else if (change.Property == SelectedValueBindingProperty)
-            {
-                if (!_hasPendingSelectedValue && Selection.SelectedIndex >= 0)
-                {
-                    _syncingSelection = true;
-                    try { SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(Selection.SelectedItem)!); }
-                    finally { _syncingSelection = false; }
-                }
-            }
-            else if (change.Property == SelectedValueProperty)
-            {
-                var targetVal = SelectedValue;
-                if (ItemsSource == null && Items.Count == 0)
-                {
-                    _hasPendingSelectedValue = targetVal != null;
-                    _pendingSelectedValue = targetVal;
-                    return;
-                }
-                _hasPendingSelectedValue = false;
-                _pendingSelectedValue = null;
-                int found = targetVal == null ? -1 : FindIndexBySelectedValue(targetVal);
-                if (found != Selection.SelectedIndex)
-                {
-                    _syncingSelection = true;
-                    try { Selection.SelectedIndex = found; }
-                    finally { _syncingSelection = false; }
-                    SyncPropertiesFromSelection();
-                }
-            }
-        }
-
-        private int FindIndexBySelectedValue(object? targetVal)
-        {
-            if (targetVal == null) return -1;
-            var view = ItemsSourceView.GetOrCreate(EffectiveSource());
-            for (int i = 0; i < view.Count; i++)
-            {
-                if (Equals(EvaluateSelectedValue(view[i]), targetVal))
-                    return i;
-            }
-            return -1;
+            ShowSelectedItem();
         }
     }
 }

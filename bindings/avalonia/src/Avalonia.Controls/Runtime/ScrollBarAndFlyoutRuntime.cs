@@ -25,20 +25,10 @@ namespace Avalonia.Controls.Primitives
     /// <summary>FerroUI places the thumb and the two buttons.</summary>
     public partial class Track
     {
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
-            if (change.Property != ThumbProperty && change.Property != DecreaseButtonProperty && change.Property != IncreaseButtonProperty) return;
-            if (change.OldValue is Control oldC)
-            {
-                ReleaseLogicalChild(oldC);
-                DetachVisualChild(oldC);
-            }
-            if (change.NewValue is Control newC)
-            {
-                AdoptLogicalChild(newC);
-                AttachVisualChild(newC);
-            }
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ThumbProperty || change.Property == DecreaseButtonProperty || change.Property == IncreaseButtonProperty) ChangeChild(change);
         }
     }
 
@@ -46,7 +36,7 @@ namespace Avalonia.Controls.Primitives
     public abstract partial class FlyoutBase : IFerroElement
     {
         private protected override void OnNativeObjectCreated(ulong handle)
-            => SetNativePeer(System.Runtime.InteropServices.GCHandle.ToIntPtr(FerroElementBridge.Attach(handle, this, FerroHooks.None)));
+            => FerroElementBridge.Attach(handle, Weak, FerroHooks.None);
 
         public bool IsOpen
         {
@@ -82,13 +72,14 @@ namespace Avalonia.Controls.Primitives
         private Popup? _popup;
 
         /// <summary>The popup FerroUI opens for the flyout.</summary>
-        public Popup Popup => _popup ??= IsOfFerro && FerroImports.FlyoutPopup(FerroHandle) is not 0 and var popup ? Popup.Of(popup) : new Popup();
+        public Popup Popup => _popup ??= Popup.Of(FerroImports.FlyoutPopup(FerroHandle));
 
-        private bool IsOfFerro => FerroHandle != 0 && FerroNative.IsAvailable;
-
-        private protected static void SetPresenterClasses(Control? presenter, Classes classes)
+        /// <summary>The classes and the theme a flyout has for its presenter.</summary>
+        private protected void DressPresenter(Classes? classes, Styling.ControlTheme? theme)
         {
-            if (presenter is null) return;
+            if (Popup.Child is not { } presenter) return;
+            if (theme != null) presenter.Theme = theme;
+            if (classes is null) return;
             foreach (var name in new List<string>(presenter.Classes))
                 if (!name.StartsWith(':') && !classes.Contains(name)) presenter.Classes.Remove(name);
             foreach (var name in classes)
@@ -121,35 +112,15 @@ namespace Avalonia.Controls.Primitives
             if (IsOpen) return false;
             Target = placementTarget;
             if (placementTarget.TemplatedParent is { } parent && this is Flyout { Content: StyledElement { TemplatedParent: null } content }) content.TemplatedParent = parent;
-            if (IsOfFerro)
-            {
-                Popup.SetPopupParent(placementTarget);
-                Popup.Child ??= CreatePresenter();
-                FerroElementBridge.ShowFlyout(FerroHandle, placementTarget.EnsureElement(), showAtPointer);
-                return IsOpen;
-            }
-            if (OnPopupEvent(0)) return false;
-            Popup.Child ??= CreatePresenter();
-            Popup.PlacementTarget = placementTarget;
-            (Popup.Placement, Popup.HorizontalOffset, Popup.VerticalOffset) = (Placement, HorizontalOffset, VerticalOffset);
             Popup.SetPopupParent(placementTarget);
-            Popup.Closed += OnPopupClosed;
-            Popup.Open();
-            OnPopupEvent(1);
-            return true;
-        }
-
-        private void OnPopupClosed(object? sender, EventArgs e)
-        {
-            Popup.Closed -= OnPopupClosed;
-            OnPopupEvent(3);
+            Popup.Child ??= CreatePresenter();
+            FerroElementBridge.ShowFlyout(FerroHandle, placementTarget.EnsureElement(), showAtPointer);
+            return IsOpen;
         }
 
         protected virtual bool HideCore(bool canCancel = true)
         {
-            if (!IsOpen) return false;
-            if (IsOfFerro) FerroElementBridge.HideFlyout(FerroHandle);
-            else if (!OnPopupEvent(2) || !canCancel) Popup.Close();
+            if (IsOpen) FerroElementBridge.HideFlyout(FerroHandle, canCancel);
             return !IsOpen;
         }
     }
@@ -170,8 +141,7 @@ namespace Avalonia.Controls
 
         protected override void OnOpening(CancelEventArgs args)
         {
-            if (_flyoutPresenterClasses != null) SetPresenterClasses(Popup.Child, _flyoutPresenterClasses);
-            if (FlyoutPresenterTheme is { } theme && Popup.Child is { } presenter) presenter.Theme = theme;
+            DressPresenter(_flyoutPresenterClasses, FlyoutPresenterTheme);
             base.OnOpening(args);
         }
     }

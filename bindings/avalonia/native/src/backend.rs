@@ -351,7 +351,9 @@ fn is_theme_available(theme: i32) -> bool {
 fn attach_theme(app: &Application, theme: i32) {
     #[cfg(feature = "themes-fluent")]
     if theme == FERRO_THEME_FLUENT {
-        app.styles().add(ferroui_themes_fluent::FluentTheme::new().as_style());
+        let fluent = ferroui_themes_fluent::FluentTheme::new();
+        app.styles().add(fluent.as_style());
+        crate::managed_theme::set_theme(Some(fluent));
         #[cfg(feature = "color-picker")]
         {
             app.styles().add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style());
@@ -399,6 +401,8 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
         return FERRO_NOT_SUPPORTED;
     }
     app.styles().clear();
+    #[cfg(feature = "themes-fluent")]
+    crate::managed_theme::set_theme(None);
     attach_theme(&app, theme);
     FERRO_OK
 }
@@ -501,6 +505,11 @@ fn resolve_renderer_auto() -> i32 {
     FERRO_RENDERER_HEADLESS_STUB
 }
 
+/// `flags` of [`ferro_avalonia_init_backend`]: windows of the headless platform stay where they are.
+const FERRO_HEADLESS_FIXED: u64 = 1;
+/// Places of the headless platform are in units, not in pixels.
+const FERRO_HEADLESS_LOGICAL: u64 = 2;
+
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
 /// without entering a blocking OS event loop. Call `ferro_avalonia_run_loop` afterwards
 /// to enter the OS desktop event loop. Idempotent once initialized. UI thread only.
@@ -522,7 +531,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
         return FERRO_OK;
     }
 
-    let _ = flags;
     let mut builder = AppBuilder::configure::<Application>();
 
     #[cfg(feature = "fonts-inter")]
@@ -552,6 +560,8 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 let use_stub = chosen_ren == FERRO_RENDERER_HEADLESS_STUB;
                 let opts = FerroHeadlessPlatformOptions {
                     use_headless_drawing: use_stub,
+                    supports_window_positioning: flags & FERRO_HEADLESS_FIXED == 0,
+                    use_logical_desktop_coordinates: flags & FERRO_HEADLESS_LOGICAL != 0,
                     ..FerroHeadlessPlatformOptions::default()
                 };
                 builder = builder.use_headless(opts);

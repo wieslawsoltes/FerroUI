@@ -7,14 +7,20 @@
 //! The types of the values are those with the same form on both sides ([`kind_of`]): numbers, states,
 //! enumerations by their number, structs with the layout of C, and the places of objects of .NET.
 
-use crate::managed_object::ManagedObject;
-use ferroui_base::data::BindingPriority;
+use crate::managed::managed_of;
+use crate::managed_object::{Form, ManagedObject};
+use crate::store::{Source, Takes};
+use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyOptions, Thickness, TypeInfo, Vector};
+use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
+use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::EnumMembers;
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
+use std::cell::RefCell;
 use std::ffi::c_void;
+use std::rc::Rc;
 use std::mem::{offset_of, size_of};
 
 /// An enumeration: its number, in 64 bits.
@@ -27,6 +33,89 @@ const _: () = {
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
     assert!(size_of::<Point>() == 16 && size_of::<Size>() == 16 && size_of::<Vector>() == 16 && size_of::<Color>() == 4);
 };
+
+/// A type of values that cross: the form they have on the way.
+trait Shared: Sized {
+    type Form: Copy;
+    fn of(form: Self::Form) -> Self;
+    fn form(&self) -> Self::Form;
+}
+
+macro_rules! plain {
+    ($($type:ty)*) => {
+        $(impl Shared for $type {
+            type Form = Self;
+            #[inline(always)]
+            fn of(form: Self) -> Self {
+                form
+            }
+            #[inline(always)]
+            fn form(&self) -> Self {
+                *self
+            }
+        })*
+    };
+}
+
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+
+impl Shared for ManagedObject {
+    type Form = Form;
+    fn of(form: Form) -> Self {
+        Self::new(form)
+    }
+    fn form(&self) -> Form {
+        ManagedObject::form(self)
+    }
+}
+
+/// Reads a value from the form at `at`.
+///
+/// # Safety
+/// `at` is the address of a form of `T`.
+#[inline(always)]
+unsafe fn taken<T: Shared>(at: *const c_void) -> T {
+    // SAFETY: the caller's.
+    T::of(unsafe { at.cast::<T::Form>().read() })
+}
+
+/// The values of a source of .NET. Who listens later gets the last one.
+struct Values<T> {
+    last: RefCell<Option<BindingValue<T>>>,
+    listeners: LightweightSubject<BindingValue<T>>,
+}
+
+impl<T: Clone + 'static> Values<T> {
+    fn new() -> Self {
+        Self { last: RefCell::new(None), listeners: LightweightSubject::new() }
+    }
+
+    fn give(&self, value: BindingValue<T>) {
+        *self.last.borrow_mut() = Some(value.clone());
+        self.listeners.on_next(value);
+    }
+}
+
+impl<T: Shared + Clone + 'static> Takes for Values<T> {
+    fn take(&self, value: Option<BindingValue<*const c_void>>) {
+        match value {
+            // SAFETY: the source was opened for this type: the address is that of its form.
+            Some(value) => self.give(value.map(|value| unsafe { taken::<T>(value) })),
+            None => self.listeners.on_completed(),
+        }
+    }
+}
+
+impl<T: Clone + 'static> IObservable<BindingValue<T>> for Values<T> {
+    fn subscribe(&self, observer: Rc<dyn IObserver<BindingValue<T>>>) -> Rc<dyn IDisposable> {
+        let last = self.last.borrow().clone();
+        let subscription = self.listeners.subscribe(observer.clone());
+        if let Some(last) = last {
+            observer.on_next(last);
+        }
+        subscription
+    }
+}
 
 macro_rules! kinds {
     ($($number:literal => $type:ty),* $(,)?) => {
@@ -46,7 +135,7 @@ macro_rules! kinds {
                 $($number => {
                     let Some(property) = property.as_styled::<$type>() else { return FERRO_INVALID_ARGUMENT };
                     // SAFETY: the caller's.
-                    let value = unsafe { value.cast::<$type>().read() };
+                    let value = unsafe { taken::<$type>(value) };
                     call(|| if current { object.set_current_value(property, value) } else { object.set_value(property, value) })
                 })*
                 ENUMERATION => {
@@ -65,7 +154,45 @@ macro_rules! kinds {
             }
         }
 
-        /// Registers a property with values of the type of `kind`.
+        /// Gives a property a value at a priority: what holds it there.
+        ///
+        /// # Safety
+        /// `value` is the address of a value of the type of `kind`.
+        pub(crate) unsafe fn put(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, priority: BindingPriority) -> Option<Rc<dyn IDisposable>> {
+            match kind {
+                // SAFETY: the caller's.
+                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { taken::<$type>(value) }, priority),)*
+                ENUMERATION => {
+                    // SAFETY: the caller's.
+                    let member = property.members()?.member(unsafe { value.cast::<i64>().read() })?;
+                    object.set_value_untyped(property, member, priority)
+                }
+                _ => None,
+            }
+        }
+
+        /// Opens a source of values of a property at a priority.
+        ///
+        /// # Safety
+        /// The source is given addresses of values of the type of `kind`.
+        pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
+            match kind {
+                $($number => {
+                    let values = Rc::new(Values::<$type>::new());
+                    let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
+                    Some(Source { next: values, lease, is_kept: false })
+                })*
+                ENUMERATION => {
+                    let members = property.members()?;
+                    let values = Rc::new(EnumerationValues { object: object.to_weak(), property, members, priority, held: RefCell::new(None) });
+                    Some(Source { next: values.clone(), lease: values, is_kept: true })
+                }
+                _ => None,
+            }
+        }
+
+        /// Registers a property with values of the type of `kind`; with `coerces` .NET is asked for what each value is
+        /// coerced to.
         ///
         /// # Safety
         /// `default` is the address of a value of the type of `kind`.
@@ -73,7 +200,7 @@ macro_rules! kinds {
             Some(match kind {
                 $($number => {
                     // SAFETY: the caller's.
-                    let default = unsafe { default.cast::<$type>().read() };
+                    let default = unsafe { taken::<$type>(default) };
                     let property = FerroProperty::register_with::<ManagedProperties, $type>(name, StyledPropertyOptions::new(default).inherits(inherits));
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
@@ -92,7 +219,34 @@ macro_rules! kinds {
             match kind {
                 $($number => match property.as_styled::<$type>() {
                     // SAFETY: the caller's.
-                    Some(property) => { property.override_default_value_for(class, unsafe { default.cast::<$type>().read() }); true }
+                    Some(property) => { property.override_default_value_for(class, unsafe { taken::<$type>(default) }); true }
+                    None => false,
+                },)*
+                _ => false,
+            }
+        }
+
+        /// Has .NET coerce the values of a property for the objects of a class: whether the property has values of the type of
+        /// `kind`.
+        fn coerce(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, number: i32) -> bool {
+            match kind {
+                $($number => match property.as_styled::<$type>() {
+                    Some(styled) => {
+                        styled.override_metadata_for(class, StyledPropertyMetadata::<$type>::new(None).with_coerce(move |object, value| {
+                            let Some((data, calls)) = managed_of(object) else { return value };
+                            let mut room: Room = [0; 8];
+                            let at = room.as_mut_ptr();
+                            let before = <$type as Shared>::form(&value);
+                            // SAFETY: the room takes the form of a value of every kind, before and after the call; .NET gave the function
+                            // and the data.
+                            unsafe {
+                                at.cast::<<$type as Shared>::Form>().write(before);
+                                // A value .NET leaves as it is stays the one it is.
+                                if (calls.coerce)(data, number, at.cast()) { taken::<$type>(at.cast()) } else { value }
+                            }
+                        }));
+                        true
+                    }
                     None => false,
                 },)*
                 _ => false,
@@ -107,7 +261,7 @@ macro_rules! kinds {
             match kind {
                 $($number => match value.downcast_ref::<$type>() {
                     // SAFETY: the caller's.
-                    Some(value) => { unsafe { out.cast::<$type>().write(*value) }; true }
+                    Some(value) => { unsafe { out.cast::<<$type as Shared>::Form>().write(value.form()) }; true }
                     None => false,
                 },)*
                 ENUMERATION => match property.members().and_then(|members| members.number_of(value)) {
@@ -136,6 +290,49 @@ kinds! {
     12 => i64,
     // The place of an object of .NET.
     13 => ManagedObject,
+}
+
+/// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
+struct EnumerationValues {
+    object: WeakRef<FerroObject>,
+    property: &'static FerroProperty,
+    members: &'static EnumMembers,
+    priority: BindingPriority,
+    held: RefCell<Option<Rc<dyn IDisposable>>>,
+}
+
+impl EnumerationValues {
+    fn replace(&self, lease: Option<Rc<dyn IDisposable>>) {
+        // The new one is there before the old one goes: the property does not change in between.
+        let before = std::mem::replace(&mut *self.held.borrow_mut(), lease);
+        if let Some(before) = before {
+            before.dispose();
+        }
+    }
+}
+
+impl Takes for EnumerationValues {
+    fn is_over(&self) -> bool {
+        self.object.upgrade().is_none()
+    }
+
+    fn take(&self, value: Option<BindingValue<*const c_void>>) {
+        let (Some(object), Some(value)) = (self.object.upgrade(), value) else { return };
+        // SAFETY: the source was opened for an enumeration: the address is that of its number.
+        let member = value.to_optional().and_then(|value| self.members.member(unsafe { value.cast::<i64>().read() }));
+        match member {
+            Some(member) => self.replace(object.set_value_untyped(self.property, member, self.priority)),
+            None if value.value_type() == BindingValueType::DO_NOTHING => {}
+            None if self.priority == BindingPriority::LocalValue => object.clear_value_untyped(self.property),
+            None => self.replace(None),
+        }
+    }
+}
+
+impl IDisposable for EnumerationValues {
+    fn dispose(&self) {
+        self.replace(None);
+    }
 }
 
 /// Room for two values of every kind.
@@ -190,6 +387,16 @@ pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroP
     unsafe { give_default(&*property, &*class, kind, default) }
 }
 
+/// Has .NET coerce the values of the property `number` for the objects of a class. UI thread only.
+///
+/// # Safety
+/// The addresses are those of a property and a type of FerroUI.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property_coerce(property: *const FerroProperty, class: *const TypeInfo, kind: u32, number: i32) -> bool {
+    // SAFETY: the caller's.
+    unsafe { coerce(&*property, &*class, kind, number) }
+}
+
 /// Where the objects keep the values.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_store_layout() -> StoreLayout {
@@ -233,7 +440,8 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
     unsafe { write(&*object, &*property, kind, value, current) }
 }
 
-/// The value a property has, whatever gives it: 0 for the default one, 1 for one it inherits, 2 for one of its own.
+/// The value a property has, whatever gives it: 0 for one without a priority (the default one, or a current value over it), 1 for
+/// one it inherits, 2 for one of its own.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`]; `out` has room for the value.
@@ -249,7 +457,11 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
     });
     match (status, given) {
         (FERRO_OK, false) => FERRO_INVALID_ARGUMENT,
-        (FERRO_OK, true) if object.is_set(property) => 2,
+        (FERRO_OK, true) => match object.value_priority(property) {
+            BindingPriority::Unset => 0,
+            BindingPriority::Inherited => 1,
+            _ => 2,
+        },
         (status, _) => status,
     }
 }

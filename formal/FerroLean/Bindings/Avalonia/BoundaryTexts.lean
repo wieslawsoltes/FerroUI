@@ -1,0 +1,76 @@
+import FerroLean.Bindings.Avalonia.BoundaryMap
+
+/-!
+  # FerroLean.Bindings.Avalonia.BoundaryTexts
+
+  The words of the page for each boundary: its name, what it is, and what is still open.
+-/
+
+namespace FerroLean.Bindings.Avalonia.BoundaryTexts
+open FerroLean.Bindings.Avalonia.BoundaryMap
+
+def title : Area → String
+  | .values => "Values" | .objectValues => "Object Values" | .directProperties => "Direct Properties"
+  | .sources => "Sources" | .bindings => "Bindings" | .styles => "Styles" | .classes => "Classes" | .markup => "Markup"
+  | .tree => "Tree" | .items => "Items" | .selection => "Selection" | .input => "Input"
+  | .nativeEvents => "Events of FerroUI" | .layoutOverrides => "Layout Overrides" | .layoutResults => "Layout Results"
+  | .drawing => "Drawing" | .media => "Media" | .pixels => "Pixels" | .text => "Text" | .dispatcher => "Dispatcher"
+  | .release => "Release" | .peers => "Object of an Element" | .startUp => "Start-Up" | .signals => "Signals"
+  | .commandRing => "Command Ring" | .frames => "Frames" | .culture => "Culture" | .popups => "Popups"
+  | .changes => "Sets of Changes"
+
+/-- The name of a boundary in the ids of the source contracts. -/
+def areaKey (a : Area) : String := (title a).toLower.map (fun c => if c = ' ' || c = '-' then '_' else c)
+
+/-- What GitHub makes of a heading with this title. -/
+def anchor (a : Area) : String := (title a).toLower.map (fun c => if c = ' ' then '-' else c)
+
+def about : Area → String
+  | .values => "An object of FerroUI has eight slots for values of its own. .NET finds the number of a property among them and reads the value where it is; a write is a call, and each change is told back."
+  | .objectValues => "A value that only .NET has, as a data context, stays in .NET at a place of the object that gave it. FerroUI counts its copies of the place, and says when none is left."
+  | .directProperties => "A direct property has its value in a field of its class. A dictionary in .NET and a property of FerroUI have it a second and a third time."
+  | .sources => "An observable or a style of .NET gives a property one value after another at a priority. The store of the object owns the source, repeats its last value to who listens later, and drops it with the object."
+  | .bindings => "FerroUI runs the path of a binding: its steps, mode, fallback and errors. .NET reads and writes the members of its own objects, hears when they change, and calls converters."
+  | .styles => "The styles and themes that .NET loads are matched in .NET, and each value they give goes to FerroUI as a source. FerroUI has an engine of its own for the elements it makes."
+  | .classes => "Each side has the list of the classes of an element. A change goes to the other side as a text."
+  | .markup => "FerroUI reads markup and builds its tree of nodes. It asks .NET for the types, and has .NET make the objects and set what is no property of FerroUI."
+  | .tree => "FerroUI has the tree that is laid out and drawn. .NET has two lists of children for each parent as well, and tells each change."
+  | .items => "The items belong to the application. FerroUI decides which are shown, and asks .NET for a container when one comes into view and when one leaves."
+  | .selection => "FerroUI has the selection of a control and of a model. .NET asks it, and is told the indexes of what came and what went."
+  | .input => "FerroUI routes an event once, and tells the .NET objects on the route that have a handler or an override. All of them see one struct."
+  | .nativeEvents => "Events of FerroUI with a .NET handler come through one function, which finds the handler in a table by its number."
+  | .layoutOverrides => "FerroUI measures and arranges. It calls .NET only for a class of the application that overrides a member of the layout."
+  | .layoutResults => "Bounds and sizes are in the element of FerroUI. .NET gets all of them as one struct when it asks for any."
+  | .drawing => "A class that overrides Render draws into the recording of FerroUI while the call runs. A custom operation gets the canvas of the frame."
+  | .media => "Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted handle of each, and sends what they are made of."
+  | .pixels => "The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them and reads or writes them there."
+  | .text => "FerroUI formats, measures and draws text. .NET describes the characters and the runs, and has the number of what was made."
+  | .dispatcher => "A job of .NET stays in .NET. It has a place in the queue of FerroUI, and runs when the turn of that place comes."
+  | .release => "A finalizer may not call FerroUI, which belongs to the UI thread. It puts the handle into a queue, and the UI thread gives 64 back with one call."
+  | .peers => "Every element of .NET has a .NET object, a weak handle and an object with a finalizer. FerroUI finds the .NET object in a map by the address of the element."
+  | .startUp => "The library gives the addresses of its functions, the sizes and offsets of what is shared, and a fingerprint. Code generated for another library does not start."
+  | .signals => "A table of numbers that both sides read and write with atomic instructions, with a bit for each that changed."
+  | .commandRing => "Writes of a job can wait as records in a buffer and go with one call."
+  | .frames => "A whole tree can be described as records in a buffer of .NET. FerroUI compares it with what is there and changes only the difference."
+  | .culture => "The conventions for numbers and dates of .NET are sent once, and again when the user changes them."
+  | .popups => "FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET."
+  | .changes => "Not in code yet: one bit for each record and kind of effect, set by who writes and taken once for a frame."
+
+/-- What is still open, beside the rules that are broken. -/
+def stillOpen : Area → String
+  | .objectValues => "A weak handle may be freed while a form with it is left; .NET does not say what its Target is then. FerroUI can count the forms of a holder (law every_question_is_defined)."
+  | .sources => "A source of an enumeration is kept by the table until .NET ends it. A full table is swept for every source that is added (law full_table_is_swept_for_each_add): let it grow when a sweep finds little. A value for a source that is gone is refused before its object is taken over, and stays at its place."
+  | .selection => "Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long."
+  | .commandRing => "The bytes are copied before they run, so that a handler can add new ones."
+  | .drawing => "Each operation is a call; records in a buffer are not measured."
+  | .layoutOverrides => "A second measure with the same size still calls .NET; the size may be compared first."
+  | .items => "Four calls of .NET for a row that comes into view; one with all rows is not designed."
+  | .changes => "The bitmap has to have levels, or a frame grows with the tree."
+  | _ => ""
+
+set_option maxRecDepth 8000 in
+/-- Every boundary is described under a title of its own, so that each link of the index has one place to go. -/
+theorem every_boundary_is_described :
+    today.all (fun b => about b.area != "") = true ∧ (today.map (fun b => title b.area)).Nodup := by decide
+
+end FerroLean.Bindings.Avalonia.BoundaryTexts

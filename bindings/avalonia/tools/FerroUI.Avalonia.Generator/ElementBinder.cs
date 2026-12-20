@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>Fills the members of the classes of elements that the emitter leaves without a body, with calls of the C ABI. What is virtual
+/// stays as it is: FerroUI calls it, through the hooks of the bridge. So does what <c>bind.json</c> names under <c>idle</c>.</summary>
+internal static partial class ElementBinder
+{
+    private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+    private const string Flush = "global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ";
+
+    public static string Fill(string code, Assembly assembly, AbiBinder binder, AbiModel model, Func<Type, string> format, BindTable table)
+    {
+        var lines = code.Split('\n');
+        var types = assembly.GetTypes().Where(t => !t.IsNested && t.IsPublic && !t.IsGenericType && binder.FormOf(t).Form == Form.Element).ToDictionary(static t => t.FullName!, StringComparer.Ordinal);
+        // A class whose members are those of an interface FerroUI has.
+        foreach (var (name, through) in table.Through) types[name.Split('`')[0]] = assembly.GetType(name)!;
+        // An element FerroUI gives back is the object it has, or one of its class.
+        foreach (var of in types.Values.SelectMany(static t => t.GetMethods(Own)).Select(static m => m.ReturnType).Distinct().Where(t => binder.FormOf(t).Form == Form.Element))
+            table.Made.TryAdd(of.FullName!, $"FerroObjects.Take<{format(of)}>({{0}})!");
+        string space = "";
+        Type? type = null;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (line.StartsWith("namespace ", StringComparison.Ordinal)) space = line[10..].Trim();
+            else if (ClassPattern().Match(line) is { Success: true } found) type = types.GetValueOrDefault($"{space}.{found.Groups[1].Value}");
+            else if (line is "    }") type = null;
+            else if (type != null && Idle().Match(line) is { Success: true } body && !line.Contains(" virtual ", StringComparison.Ordinal) && !line.Contains(" override ", StringComparison.Ordinal) && !line.Contains(" abstract ", StringComparison.Ordinal))
+                lines[i] = Body(type, table.Through.TryGetValue(type.FullName!, out var through) ? assembly.GetType(through)! : type, line, body, binder, model, format, table.Idle) ?? line;
+        }
+        Direct(lines);
+        code = string.Join('\n', lines);
+        // The structs the functions take by value have their names from the binder.
+        foreach (var taken in types.Values.SelectMany(static t => t.GetMethods(Own)).SelectMany(static m => m.GetParameters()).Select(static p => p.ParameterType).Distinct()) binder.HasLayout(taken);
+        return binder.Used.Count == 0 || code.Contains("using FerroAbi ", StringComparison.Ordinal) ? code : code.Replace("#pragma warning disable\n",
+            $"#pragma warning disable\nusing FerroAbi = global::{ShimEmitter.AbiSpace(assembly.GetName().Name!)}.FerroAbi;\nusing FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;\nusing GC = global::System.GC;\n");
+    }
+
+    /// <summary>A direct property that can be set has its accessors: its value is kept, given to FerroUI and told.</summary>
+    private static void Direct(string[] lines)
+    {
+        var fields = new Dictionary<string, (int Line, string Type, string Initial)>(StringComparer.Ordinal);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (ClassPattern().IsMatch(lines[i])) fields.Clear();
+            else if (DirectField().Match(lines[i]) is { Success: true } field) fields[field.Groups[2].Value] = (i, field.Groups[1].Value, field.Groups[3].Value);
+            else if (DirectSet().Match(lines[i]) is { Success: true } set && fields.TryGetValue(set.Groups[2].Value, out var of))
+            {
+                var name = set.Groups[2].Value;
+                lines[of.Line] = lines[of.Line].Replace($"static _ => {of.Initial}, null", $"static o => o.{name}, static (o, v) => o.{name} = v");
+                lines[i] = $"{set.Groups[1].Value}{name} {{ get => TryGetDirectStoreValue<{of.Type}>({name}Property, out var __value) ? __value : {of.Initial}; {set.Groups[3].Value}set {{ var __field = {name}; SetAndRaise({name}Property, ref __field, value); }} }}";
+            }
+        }
+    }
+
+    /// <summary>What makes the objects of the classes of elements, by the number FerroUI has for a class: for those it made itself.</summary>
+    public static string EmitClasses(Assembly assembly, AbiBinder binder, FerroApiModel ferro, Func<Type, string> format)
+    {
+        var classes = assembly.GetTypes().Where(t => t is { IsPublic: true, IsAbstract: false, IsGenericType: false } && binder.FormOf(t) is (Form.Element, { } type) && type.Name == t.Name
+            && ferro.Classes.ContainsKey(t.Name) && t.GetConstructor(Type.EmptyTypes) != null).OrderBy(static t => t.FullName, StringComparer.Ordinal);
+        return $$"""
+            // <auto-generated/>
+            #pragma warning disable
+            namespace FerroUI.Avalonia.Generated
+            {
+                internal static class {{assembly.GetName().Name!.Replace('.', '_')}}_Classes
+                {
+                    [global::System.Runtime.CompilerServices.ModuleInitializer]
+                    internal static void Add() => global::Avalonia.FerroObjects.Filling += static classes =>
+                    {
+            {{string.Concat(classes.Select(t => $"            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(t.Name)}] = static () => new {format(t)}();\n"))}}        };
+                }
+            }
+
+            """;
+    }
+
+    private static string? Body(Type type, Type owner, string line, Match idleBody, AbiBinder binder, AbiModel model, Func<Type, string> format, IReadOnlySet<string> idle)
+    {
+        var head = line[..idleBody.Index];
+        var start = head.Replace("        ", "        unsafe ");
+        if (head.EndsWith(')'))
+        {
+            var method = type.GetMethods(Own).FirstOrDefault(m => !m.IsGenericMethod && head.Contains($" {m.Name}(", StringComparison.Ordinal) && Takes(head, m, format));
+            if (method is null || idle.Contains(AbiBinder.KeyOf(type, method.Name, method.GetParameters()))) return null;
+            var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model, format) : null);
+            if (called is null && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"why {type.Name}.{method.Name}: {binder.Why}");
+            return called is null ? null : $"{start} {Flushed(called)}";
+        }
+        var property = type.GetProperties(Own).FirstOrDefault(p => head.EndsWith(" " + p.Name, StringComparison.Ordinal));
+        bool isSet = property?.SetMethod is { } set && !set.IsAssembly && !set.IsPrivate;
+        if (property?.GetMethod is null || isSet && owner == type || idle.Contains($"{type.FullName}.{property.Name}")) return null;
+        var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model, format);
+        var write = isSet ? binder.Setter(owner, property) : "";
+        return read is null || write is null ? null : $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
+    }
+
+    /// <summary>What .NET has sent before arrives before the call.</summary>
+    private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("FlushIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
+
+    private static bool Takes(string head, MethodInfo m, Func<Type, string> format)
+    {
+        int from = head.IndexOf($" {m.Name}(", StringComparison.Ordinal) + m.Name.Length + 2;
+        foreach (var p in m.GetParameters())
+        {
+            int at = head.IndexOf(format(p.ParameterType.IsByRef ? p.ParameterType.GetElementType()! : p.ParameterType) + " ", from, StringComparison.Ordinal);
+            if (at < 0) return false;
+            from = at + 1;
+        }
+var rest = head[from..];
+        return m.GetParameters().Length == 0 ? head.EndsWith("()", StringComparison.Ordinal) : rest.Count(static c => c == ',') == Commas(rest);
+    }
+
+    /// <summary>The commas of a text that are inside the arguments of a generic type.</summary>
+    private static int Commas(string text)
+    {
+        int depth = 0, inside = 0;
+        foreach (var c in text)
+        {
+            if (c == '<') depth++;
+            else if (c == '>') depth--;
+            else if (c == ',' && depth > 0) inside++;
+        }
+        return inside;
+    }
+
+    /// <summary>A list of elements: FerroUI writes their handles.</summary>
+    private static string? List(Type type, string name, Type returns, AbiBinder binder, AbiModel model, Func<Type, string> format)
+    {
+        if (!returns.IsConstructedGenericType || returns.GetGenericTypeDefinition().FullName is not ("System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IReadOnlyList`1")) return null;
+        var of = returns.GetGenericArguments()[0];
+        if (binder.FormOf(of).Form != Form.Element) return null;
+        var snake = AbiModel.Snake(name);
+        var function = model.Members.GetValueOrDefault(binder.FormOf(type).Type!.Path)?.FirstOrDefault(i => i.Function != null && i.Receiver != null && i.Name == snake)?.Function;
+        if (function is null || !model.Functions.TryGetValue(function, out var ps) || ps is not [{ Type: "FerroHandle" }, { Type: "FerroHandle*" }, { Type: "int64_t" }, { Type: "int64_t*" }]) return null;
+        binder.Used.Add(function);
+        return $"{{ long __count = 0; ulong[] __handles = []; while (true) {{ int __status; fixed (ulong* __buffer = __handles) __status = FerroAbi.{function}(FerroHandle, __buffer, __handles.Length, &__count); if (__count <= __handles.Length) {{ FerroAbi.Check(__status); break; }} __handles = new ulong[__count]; }} "
+            + $"return global::System.Array.ConvertAll(__handles[..(int)__count], static __handle => FerroObjects.Take<{format(of)}>(__handle)!); }}";
+    }
+
+    [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?RegisterDirect<.*?>\(""\w+"", static _ => (.*?), null")] private static partial Regex DirectField();
+    [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
+    [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
+    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}|\{ get => default!; \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
+}

@@ -30,17 +30,9 @@ namespace Avalonia.Controls
         private static readonly ConditionalWeakTable<object, DesignAttachment> s_attachments = new();
         private static DesignAttachment GetOrCreate(object target) => s_attachments.GetOrCreateValue(target);
 
-        public static void SetHeight(Control control, double value) => control.SetValue(HeightProperty, value);
-        public static double GetHeight(Control control) => control.GetValue(HeightProperty);
-        public static void SetWidth(Control control, double value) => control.SetValue(WidthProperty, value);
-        public static double GetWidth(Control control) => control.GetValue(WidthProperty);
-        public static void SetDataContext(Control control, object? value) => control.SetValue(DataContextProperty, value!);
-        public static object? GetDataContext(Control control) => control.GetValue(DataContextProperty);
         public static void SetDataContext(IDataTemplate control, object? value) => GetOrCreate(control).DataContext = value;
         public static object? GetDataContext(IDataTemplate control)
             => s_attachments.TryGetValue(control, out var a) ? a.DataContext : null;
-        public static void SetDesignStyle(Control control, IStyle value) => control.SetValue(DesignStyleProperty, value);
-        public static IStyle GetDesignStyle(Control control) => control.GetValue(DesignStyleProperty);
 
         public static void SetPreviewWith(AvaloniaObject target, ITemplate<Control> template)
             => GetOrCreate(target).PreviewTemplate = template;
@@ -119,39 +111,13 @@ namespace Avalonia.Controls
     {
         public static FlexAlignItems? GetAlignSelf(Layoutable layoutable) => layoutable.GetValue(AlignSelfProperty);
         public static void SetAlignSelf(Layoutable layoutable, FlexAlignItems? value) => layoutable.SetValue(AlignSelfProperty, value);
-        public static FlexBasis GetBasis(Layoutable layoutable) => layoutable.GetValue(BasisProperty);
-        public static void SetBasis(Layoutable layoutable, FlexBasis value) => layoutable.SetValue(BasisProperty, value);
-        public static double GetGrow(Layoutable layoutable) => layoutable.GetValue(GrowProperty);
-        public static void SetGrow(Layoutable layoutable, double value) => layoutable.SetValue(GrowProperty, value);
-        public static int GetOrder(Layoutable layoutable) => layoutable.GetValue(OrderProperty);
-        public static void SetOrder(Layoutable layoutable, int value) => layoutable.SetValue(OrderProperty, value);
-        public static double GetShrink(Layoutable layoutable) => layoutable.GetValue(ShrinkProperty);
-        public static void SetShrink(Layoutable layoutable, double value) => layoutable.SetValue(ShrinkProperty, value);
     }
 
     public partial class LayoutTransformControl
     {
-        public static readonly StyledProperty<ITransform?> LayoutTransformProperty =
-            AvaloniaProperty.Register<LayoutTransformControl, ITransform?>(nameof(LayoutTransform));
-
-        public static readonly StyledProperty<bool> UseRenderTransformProperty =
-            AvaloniaProperty.Register<LayoutTransformControl, bool>(nameof(UseRenderTransform));
-
         static LayoutTransformControl()
         {
             LayoutTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, e) => x.OnLayoutTransformChanged(e));
-        }
-
-        public ITransform? LayoutTransform
-        {
-            get => GetValue(LayoutTransformProperty);
-            set => SetValue(LayoutTransformProperty, value);
-        }
-
-        public bool UseRenderTransform
-        {
-            get => GetValue(UseRenderTransformProperty);
-            set => SetValue(UseRenderTransformProperty, value);
         }
 
         public Control? TransformRoot => Child;

@@ -430,8 +430,10 @@ public static unsafe class FerroHandleRegistry
                 (handles[n], peers[n++]) = entry;
             if (n == 0) return count;
             FerroNative.Api->BatchRelease(handles, n);
+            // What went with them names their weak handles, which are freed next.
+            FerroFreed.Take();
             for (int i = 0; i < n; i++)
-                if (peers[i] != 0) GCHandle.FromIntPtr(peers[i]).Free();
+                FerroWeak.Release(peers[i]);
             count += n;
         }
     }

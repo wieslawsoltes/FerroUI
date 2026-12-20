@@ -18,6 +18,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
@@ -74,6 +75,33 @@ namespace Avalonia.Controls
             if (child.VisualParent == this) using (new AdoptionScope()) VisualChildren.Remove(child);
         }
 
+        /// <summary>A property of this control has another element, which is its child in both trees and the value of <paramref name="id"/> in FerroUI.</summary>
+        private protected void ChangeChild(AvaloniaPropertyChangedEventArgs change, long id = 0)
+        {
+            if (change.OldValue is Control before)
+            {
+                ReleaseLogicalChild(before);
+                DetachVisualChild(before);
+            }
+            if (change.NewValue is Control now)
+            {
+                AdoptLogicalChild(now);
+                AttachVisualChild(now);
+            }
+            if (id == 0 || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
+            ulong child = (change.NewValue as Control)?.FerroHandle ?? 0;
+            if (FerroSharedRing.ActiveBatchRing is not { } ring) FerroNative.SetHandle(handle, id, child);
+            else if (child != 0) ring.EnqueueSetHandle(handle, id, child);
+            else ring.EnqueueClear(handle, id);
+        }
+
+        /// <summary>A header that is an element is a logical child.</summary>
+        private protected void FollowHeader(AvaloniaPropertyChangedEventArgs change)
+        {
+            if (change.OldValue is Control before) ReleaseLogicalChild(before);
+            if (change.NewValue is Control { Parent: null } now) AdoptLogicalChild(now);
+        }
+
         internal void SetPseudoClass(string name, bool active)
         {
             var h = FerroHandle;
@@ -124,41 +152,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty)
-            {
-                if (change.OldValue is Control oldC)
-                {
-                    ReleaseLogicalChild(oldC);
-                    DetachVisualChild(oldC);
-                }
-                if (change.NewValue is Control newC)
-                {
-                    AdoptLogicalChild(newC);
-                    AttachVisualChild(newC);
-                    SyncChildToNative(newC);
-                }
-                else
-                {
-                    ClearNativeChild();
-                }
-            }
-        }
-
-        private void SyncChildToNative(Control child)
-        {
-            var ph = FerroHandle;
-            var ch = child.FerroHandle;
-            if (ph == 0 || ch == 0 || !FerroNative.IsAvailable) return;
-            if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetHandle(ph, FerroIds.Properties.Child, ch);
-            else FerroNative.SetHandle(ph, FerroIds.Properties.Child, ch);
-        }
-
-        private void ClearNativeChild()
-        {
-            var ph = FerroHandle;
-            if (ph == 0 || !FerroNative.IsAvailable) return;
-            if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueClear(ph, FerroIds.Properties.Child);
-            else FerroNative.Clear(ph, FerroIds.Properties.Child);
+            if (change.Property == ChildProperty) ChangeChild(change, FerroIds.Properties.Child);
         }
     }
 
@@ -168,32 +162,10 @@ namespace Avalonia.Controls
 
     public partial class Viewbox
     {
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
-            if (change.Property == ChildProperty)
-            {
-                if (change.OldValue is Control oldC)
-                {
-                    ReleaseLogicalChild(oldC);
-                    DetachVisualChild(oldC);
-                }
-                if (change.NewValue is Control newC)
-                {
-                    AdoptLogicalChild(newC);
-                    AttachVisualChild(newC);
-                    var ph = FerroHandle;
-                    var ch = newC.FerroHandle;
-                    if (ph != 0 && ch != 0 && FerroNative.IsAvailable)
-                        FerroNative.SetHandle(ph, FerroIds.Properties.Child, ch);
-                }
-                else
-                {
-                    var ph = FerroHandle;
-                    if (ph != 0 && FerroNative.IsAvailable)
-                        FerroNative.Clear(ph, FerroIds.Properties.Child);
-                }
-            }
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ChildProperty) ChangeChild(change, FerroIds.Properties.Child);
         }
     }
 
@@ -347,7 +319,6 @@ namespace Avalonia.Controls
     public partial class Panel
     {
         private readonly Controls _children;
-        private List<Control>? _attachedSnapshot;
 
         public Panel()
         {
@@ -502,189 +473,43 @@ namespace Avalonia.Controls
             finally { _adoptingContainers = false; }
         }
 
+        /// <summary>FerroUI and both trees follow the list. It says what it removes, also when it is cleared.</summary>
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (_adoptingContainers) return;
-            var ph = FerroHandle;
-            var ring = FerroSharedRing.ActiveBatchRing;
-            bool useRing = ring != null;
-
-            void Detach(Control child, int at)
+            var (handle, ring) = (FerroHandle, FerroSharedRing.ActiveBatchRing);
+            if (e.Action == NotifyCollectionChangedAction.Move)
             {
-                if (_attachedSnapshot is { } known)
-                {
-                    if ((uint)at < (uint)known.Count && ReferenceEquals(known[at], child)) known.RemoveAt(at);
-                    else known.Remove(child);
-                }
-                ReleaseLogicalChild(child, at);
-                DetachVisualChild(child, at);
-                NativeDetachChild(ph, child, ring, useRing);
+                if (ring != null) ring.EnqueuePanelMoveChild(handle, e.OldStartingIndex, e.NewStartingIndex);
+                else FerroNative.PanelMoveChild(handle, e.OldStartingIndex, e.NewStartingIndex);
+                return;
             }
-
-            switch (e.Action)
+            // Each one is where the list had it, as those before it are gone already.
+            foreach (Control child in e.OldItems ?? Array.Empty<Control>())
             {
-                case NotifyCollectionChangedAction.Reset:
-                {
-                    if (_attachedSnapshot != null)
-                    {
-                        for (int i = 0; i < _attachedSnapshot.Count; i++)
-                        {
-                            var old = _attachedSnapshot[i];
-                            ReleaseLogicalChild(old);
-                            DetachVisualChild(old);
-                            if (old.NativePanelParentHandle == ph)
-                                old.NativePanelParentHandle = 0;
-                        }
-                        _attachedSnapshot.Clear();
-                    }
-                    if (ph != 0 && FerroNative.IsAvailable)
-                    {
-                        if (useRing) ring!.EnqueuePanelClear(ph);
-                        else FerroNative.PanelClear(ph);
-                    }
-                    if (_children.Count > 0)
-                    {
-                        _attachedSnapshot ??= new List<Control>(_children.Count);
-                        for (int i = 0; i < _children.Count; i++)
-                        {
-                            var c = _children[i];
-                            _attachedSnapshot.Add(c);
-                            AdoptLogicalChild(c);
-                            AttachVisualChild(c);
-                            NativeAttachChild(ph, c, -1, ring, useRing);
-                        }
-                    }
-                    return;
-                }
-
-                case NotifyCollectionChangedAction.Move:
-                {
-                    if (_attachedSnapshot != null && e.OldStartingIndex >= 0 && e.OldStartingIndex < _attachedSnapshot.Count)
-                    {
-                        var moved = _attachedSnapshot[e.OldStartingIndex];
-                        _attachedSnapshot.RemoveAt(e.OldStartingIndex);
-                        int dst = Math.Clamp(e.NewStartingIndex, 0, _attachedSnapshot.Count);
-                        _attachedSnapshot.Insert(dst, moved);
-                    }
-                    if (ph != 0 && FerroNative.IsAvailable && e.OldStartingIndex >= 0 && e.NewStartingIndex >= 0)
-                    {
-                        if (useRing) ring!.EnqueuePanelMoveChild(ph, e.OldStartingIndex, e.NewStartingIndex);
-                        else FerroNative.PanelMoveChild(ph, e.OldStartingIndex, e.NewStartingIndex);
-                    }
-                    return;
-                }
-
-                case NotifyCollectionChangedAction.Add:
-                {
-                    if (e.NewItems == null) return;
-                    _attachedSnapshot ??= new List<Control>(_children.Count);
-                    int baseIdx = e.NewStartingIndex;
-                    bool isAppend = baseIdx < 0 || baseIdx >= _children.Count - e.NewItems.Count;
-                    for (int i = 0; i < e.NewItems.Count; i++)
-                    {
-                        if (e.NewItems[i] is not Control c) continue;
-                        int idx = isAppend ? _attachedSnapshot.Count : Math.Clamp(baseIdx + i, 0, _attachedSnapshot.Count);
-                        _attachedSnapshot.Insert(idx, c);
-                        AdoptLogicalChild(c);
-                        AttachVisualChild(c);
-                        NativeAttachChild(ph, c, isAppend ? -1 : baseIdx + i, ring, useRing);
-                    }
-                    return;
-                }
-
-                case NotifyCollectionChangedAction.Remove:
-                {
-                    if (e.OldItems == null) return;
-                    // Each one is where the list had it, as those before it are gone already.
-                    foreach (var obj in e.OldItems)
-                        if (obj is Control c) Detach(c, e.OldStartingIndex);
-                    return;
-                }
-
-                case NotifyCollectionChangedAction.Replace:
-                {
-                    if (e.OldItems != null)
-                    {
-                        foreach (var obj in e.OldItems)
-                            if (obj is Control c) Detach(c, e.OldStartingIndex);
-                    }
-                    if (e.NewItems != null)
-                    {
-                        _attachedSnapshot ??= new List<Control>(_children.Count);
-                        int baseIdx = Math.Max(0, e.NewStartingIndex);
-                        for (int i = 0; i < e.NewItems.Count; i++)
-                        {
-                            if (e.NewItems[i] is not Control c) continue;
-                            int idx = Math.Clamp(baseIdx + i, 0, _attachedSnapshot.Count);
-                            _attachedSnapshot.Insert(idx, c);
-                            AdoptLogicalChild(c);
-                            AttachVisualChild(c);
-                            NativeAttachChild(ph, c, baseIdx + i, ring, useRing);
-                        }
-                    }
-                    return;
-                }
+                ReleaseLogicalChild(child, e.OldStartingIndex);
+                DetachVisualChild(child, e.OldStartingIndex);
+                NativeDetachChild(handle, child, ring, ring != null);
+            }
+            bool isLast = e.NewStartingIndex + (e.NewItems?.Count ?? 0) >= _children.Count;
+            for (int i = 0; i < e.NewItems?.Count; i++)
+            {
+                var child = (Control)e.NewItems[i]!;
+                AdoptLogicalChild(child);
+                AttachVisualChild(child);
+                NativeAttachChild(handle, child, isLast ? -1 : e.NewStartingIndex + i, ring, ring != null);
             }
         }
-    }
-
-    public readonly partial struct GridLength
-    {
-        private readonly double _value;
-        private readonly GridUnitType _type;
-
-        public GridLength(double value) : this(value, GridUnitType.Pixel) { }
-        public GridLength(double value, GridUnitType type) { _value = value; _type = type; }
-
-        public static GridLength Auto => new(0, GridUnitType.Auto);
-        public static GridLength Star => new(1, GridUnitType.Star);
-        public double Value => _value;
-        public GridUnitType GridUnitType => _type;
-        public bool IsAbsolute => _type == GridUnitType.Pixel;
-        public bool IsAuto => _type == GridUnitType.Auto;
-        public bool IsStar => _type == GridUnitType.Star;
-
-        public static GridLength Parse(string s)
-        {
-            s = s.Trim();
-            if (s.Equals("Auto", StringComparison.OrdinalIgnoreCase)) return Auto;
-            if (s == "*") return Star;
-            if (s.EndsWith('*')) return new(double.Parse(s[..^1], CultureInfo.InvariantCulture), GridUnitType.Star);
-            return new(double.Parse(s, CultureInfo.InvariantCulture), GridUnitType.Pixel);
-        }
-
-        public static IEnumerable<GridLength> ParseLengths(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return Array.Empty<GridLength>();
-            var seps = s.Contains(',') ? new[] { ',' } : new[] { ' ', '\t', '\r', '\n' };
-            return s.Split(seps, StringSplitOptions.RemoveEmptyEntries).Select(Parse);
-        }
-
-        public bool Equals(GridLength other) => _value.Equals(other._value) && _type == other._type;
-        public override bool Equals(object? obj) => obj is GridLength gl && Equals(gl);
-        public override int GetHashCode() => HashCode.Combine(_value, _type);
-        public override string ToString() => _type switch
-        {
-            GridUnitType.Auto => "Auto",
-            GridUnitType.Star => _value.ToString(CultureInfo.InvariantCulture) + "*",
-            _ => _value.ToString(CultureInfo.InvariantCulture),
-        };
-        public static bool operator ==(GridLength a, GridLength b) => a.Equals(b);
-        public static bool operator !=(GridLength a, GridLength b) => !a.Equals(b);
     }
 
     public partial class ColumnDefinition
     {
-        public ColumnDefinition() { }
         public ColumnDefinition(double value, GridUnitType type) { Width = new GridLength(value, type); }
-        public ColumnDefinition(GridLength width) { Width = width; }
     }
 
     public partial class RowDefinition
     {
-        public RowDefinition() { }
         public RowDefinition(double value, GridUnitType type) { Height = new GridLength(value, type); }
-        public RowDefinition(GridLength height) { Height = height; }
     }
 
     public partial class ColumnDefinitions
@@ -734,78 +559,36 @@ namespace Avalonia.Controls
             }
         }
 
-        private bool Have<T>(ref T? current, T? value) where T : class, INotifyCollectionChanged, System.Collections.IList
+        private bool Have<T>(ref T? current, T? value) where T : class, INotifyCollectionChanged
         {
             if (ReferenceEquals(current, value)) return false;
-            if (current != null)
-            {
-                current.CollectionChanged -= OnDefinitionsChanged;
-                foreach (DefinitionBase definition in current) definition.Owner = null;
-            }
+            if (current != null) current.CollectionChanged -= OnDefinitionsChanged;
             current = value;
             if (value is null) return false;
             value.CollectionChanged += OnDefinitionsChanged;
-            foreach (DefinitionBase definition in value) definition.Owner = this;
             return true;
         }
 
-        private void OnDefinitionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            foreach (DefinitionBase definition in e.OldItems ?? Array.Empty<DefinitionBase>()) definition.Owner = null;
-            foreach (DefinitionBase definition in e.NewItems ?? Array.Empty<DefinitionBase>()) definition.Owner = this;
-            SendDefinitions((System.Collections.IList)sender!);
-        }
-
-        private System.Collections.IList? ListOf(DefinitionBase definition) => definition is RowDefinition ? _rows : _columns;
+        private void OnDefinitionsChanged(object? sender, NotifyCollectionChangedEventArgs e) => SendDefinitions((System.Collections.IList)sender!);
 
         private unsafe void SendDefinitions(System.Collections.IList definitions)
         {
-            var handle = FerroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
-            Span<FerroGridDefinition> values = definitions.Count <= 32 ? stackalloc FerroGridDefinition[definitions.Count] : new FerroGridDefinition[definitions.Count];
-            for (int i = 0; i < values.Length; i++) values[i] = ((DefinitionBase)definitions[i]!).Value;
-            fixed (FerroGridDefinition* first = values) FerroImports.GridDefinitions(handle, definitions is RowDefinitions, first, values.Length);
-            foreach (DefinitionBase definition in definitions)
-                if (definition.SharedSizeGroup is { Length: > 0 }) SendGroup(definition);
-        }
-
-        /// <summary>A column or a row has another size, limit or group.</summary>
-        internal unsafe void SendDefinition(DefinitionBase definition, bool isGroup)
-        {
-            var handle = FerroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
-            var value = definition.Value;
-            if (isGroup) SendGroup(definition);
-            else FerroImports.GridDefinition(handle, definition is RowDefinition, ListOf(definition)!.IndexOf(definition), &value);
-        }
-
-        private unsafe void SendGroup(DefinitionBase definition)
-        {
-            var group = definition.SharedSizeGroup ?? "";
-            fixed (char* text = group) FerroImports.GridGroup(FerroHandle, definition is RowDefinition, ListOf(definition)!.IndexOf(definition), text, group.Length);
-        }
-
-        internal unsafe FerroGridDefinition ReadDefinition(DefinitionBase definition)
-        {
-            FerroGridDefinition value = default;
-            if (FerroHandle is not 0 and var handle && FerroNative.IsAvailable) FerroImports.GridRead(handle, definition is RowDefinition, ListOf(definition)!.IndexOf(definition), &value);
-            return value;
+            if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
+            Span<ulong> handles = definitions.Count <= 32 ? stackalloc ulong[definitions.Count] : new ulong[definitions.Count];
+            for (int i = 0; i < handles.Length; i++) handles[i] = ((DefinitionBase)definitions[i]!).FerroHandle;
+            fixed (ulong* first = handles) FerroImports.GridDefinitions(handle, definitions is RowDefinitions, first, handles.Length);
         }
 
         /// <summary>A splitter has changed the sizes.</summary>
-        internal void ReadDefinitions()
+        internal unsafe void ReadDefinitions()
         {
-            foreach (DefinitionBase definition in ((IEnumerable<DefinitionBase>?)_columns ?? []).Concat((IEnumerable<DefinitionBase>?)_rows ?? [])) definition.Read(ReadDefinition(definition));
+            double* sizes = stackalloc double[64];
+            int* units = stackalloc int[64];
+            int columns = FerroImports.GridSizes(FerroHandle, false, sizes, units, 64);
+            for (int i = 0; i < columns && i < _columns?.Count; i++) _columns[i].SetCurrentValue(ColumnDefinition.WidthProperty, new GridLength(sizes[i], (GridUnitType)units[i]));
+            int rows = FerroImports.GridSizes(FerroHandle, true, sizes, units, 64);
+            for (int i = 0; i < rows && i < _rows?.Count; i++) _rows[i].SetCurrentValue(RowDefinition.HeightProperty, new GridLength(sizes[i], (GridUnitType)units[i]));
         }
-
-        public static int GetColumn(Control element) => element.GetValue(ColumnProperty);
-        public static void SetColumn(Control element, int value) => element.SetValue(ColumnProperty, value);
-        public static int GetRow(Control element) => element.GetValue(RowProperty);
-        public static void SetRow(Control element, int value) => element.SetValue(RowProperty, value);
-        public static int GetColumnSpan(Control element) => element.GetValue(ColumnSpanProperty);
-        public static void SetColumnSpan(Control element, int value) => element.SetValue(ColumnSpanProperty, value);
-        public static int GetRowSpan(Control element) => element.GetValue(RowSpanProperty);
-        public static void SetRowSpan(Control element, int value) => element.SetValue(RowSpanProperty, value);
     }
 
     public partial class DockPanel
@@ -818,21 +601,10 @@ namespace Avalonia.Controls
                 else if (c.Parent is DockPanel dp2) dp2.InvalidateMeasure();
             });
         }
-
-        public static Dock GetDock(Control control) => control.GetValue(DockProperty);
-        public static void SetDock(Control control, Dock value) => control.SetValue(DockProperty, value);
     }
 
     public partial class Canvas
     {
-        public static double GetLeft(AvaloniaObject element) => element.GetValue(LeftProperty);
-        public static void SetLeft(AvaloniaObject element, double value) => element.SetValue(LeftProperty, value);
-        public static double GetTop(AvaloniaObject element) => element.GetValue(TopProperty);
-        public static void SetTop(AvaloniaObject element, double value) => element.SetValue(TopProperty, value);
-        public static double GetRight(AvaloniaObject element) => element.GetValue(RightProperty);
-        public static void SetRight(AvaloniaObject element, double value) => element.SetValue(RightProperty, value);
-        public static double GetBottom(AvaloniaObject element) => element.GetValue(BottomProperty);
-        public static void SetBottom(AvaloniaObject element, double value) => element.SetValue(BottomProperty, value);
     }
 
     public partial class Button
@@ -840,114 +612,24 @@ namespace Avalonia.Controls
         internal void PerformClick() => OnClick();
     }
 
+    /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
     public partial class ScrollViewer
     {
-        private bool _nativeScrollHooked;
-        private bool _readingScroll;
-        private Size _extent;
-        private Size _viewport;
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            if (handle != 0 && FerroNative.IsAvailable && !_nativeScrollHooked)
-            {
-                _nativeScrollHooked = true;
-                FerroNative.ScrollOnChanged(handle, OnNativeScrollChanged);
-            }
-        }
-
-        /// <summary>FerroUI scrolls, and limits the offset to the extent: this reads what it has.</summary>
-        private void ReadScroll()
-        {
-            Span<double> values = stackalloc double[6];
-            if (_readingScroll || !FerroElementBridge.ScrollInfo(FerroHandle, values)) return;
-            _readingScroll = true;
-            try
-            {
-                var (oldExtent, oldViewport) = (_extent, _viewport);
-                _extent = new Size(values[2], values[3]);
-                _viewport = new Size(values[4], values[5]);
-                if (oldExtent != _extent) RaisePropertyChanged(ExtentProperty, oldExtent, _extent);
-                if (oldViewport != _viewport) RaisePropertyChanged(ViewportProperty, oldViewport, _viewport);
-                var offset = new Vector(values[0], values[1]);
-                if (Offset != offset) SetCurrentValue(OffsetProperty, offset);
-            }
-            finally
-            {
-                _readingScroll = false;
-            }
+            if (handle != 0 && FerroNative.IsAvailable) FerroNative.ScrollOnChanged(handle, OnNativeScrollChanged);
         }
 
         private void OnNativeScrollChanged(double dx, double dy, double dex, double dey, double dvx, double dvy)
         {
-            ReadScroll();
             var args = new ScrollChangedEventArgs(ScrollChangedEvent, new Vector(dex, dey), new Vector(dx, dy), new Vector(dvx, dvy));
             OnScrollChanged(args);
             RaiseEvent(args);
         }
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == OffsetProperty) ReadScroll();
-        }
-
-        public void ScrollToEnd()
-        {
-            var h = FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return;
-            FerroNative.ScrollToEnd(h);
-            ReadScroll();
-        }
-
-        public void ScrollToHome() => Offset = default;
-
-        public Size Extent
-        {
-            get
-            {
-                Span<double> values = stackalloc double[6];
-                return FerroElementBridge.ScrollInfo(FerroHandle, values) ? new Size(values[2], values[3]) : _extent;
-            }
-        }
-
-        public Size Viewport
-        {
-            get
-            {
-                Span<double> values = stackalloc double[6];
-                return FerroElementBridge.ScrollInfo(FerroHandle, values) ? new Size(values[4], values[5]) : _viewport;
-            }
-        }
-
-        protected bool CanHorizontallyScroll => HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
-        protected bool CanVerticallyScroll => VerticalScrollBarVisibility != ScrollBarVisibility.Disabled;
         bool IScrollable.CanHorizontallyScroll => CanHorizontallyScroll;
         bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
-
-        public static bool GetAllowAutoHide(Control control) => control.GetValue(AllowAutoHideProperty);
-        public static void SetAllowAutoHide(Control control, bool value) => control.SetValue(AllowAutoHideProperty, value);
-        public static bool GetBringIntoViewOnFocusChange(Control control) => control.GetValue(BringIntoViewOnFocusChangeProperty);
-        public static void SetBringIntoViewOnFocusChange(Control control, bool value) => control.SetValue(BringIntoViewOnFocusChangeProperty, value);
-        public static ScrollBarVisibility GetHorizontalScrollBarVisibility(Control control) => control.GetValue(HorizontalScrollBarVisibilityProperty);
-        public static void SetHorizontalScrollBarVisibility(Control control, ScrollBarVisibility value) => control.SetValue(HorizontalScrollBarVisibilityProperty, value);
-        public static SnapPointsAlignment GetHorizontalSnapPointsAlignment(Control control) => control.GetValue(HorizontalSnapPointsAlignmentProperty);
-        public static void SetHorizontalSnapPointsAlignment(Control control, SnapPointsAlignment value) => control.SetValue(HorizontalSnapPointsAlignmentProperty, value);
-        public static SnapPointsType GetHorizontalSnapPointsType(Control control) => control.GetValue(HorizontalSnapPointsTypeProperty);
-        public static void SetHorizontalSnapPointsType(Control control, SnapPointsType value) => control.SetValue(HorizontalSnapPointsTypeProperty, value);
-        public static bool GetIsDeferredScrollingEnabled(Control control) => control.GetValue(IsDeferredScrollingEnabledProperty);
-        public static void SetIsDeferredScrollingEnabled(Control control, bool value) => control.SetValue(IsDeferredScrollingEnabledProperty, value);
-        public static bool GetIsScrollChainingEnabled(Control control) => control.GetValue(IsScrollChainingEnabledProperty);
-        public static void SetIsScrollChainingEnabled(Control control, bool value) => control.SetValue(IsScrollChainingEnabledProperty, value);
-        public static bool GetIsScrollInertiaEnabled(Control control) => control.GetValue(IsScrollInertiaEnabledProperty);
-        public static void SetIsScrollInertiaEnabled(Control control, bool value) => control.SetValue(IsScrollInertiaEnabledProperty, value);
-        public static ScrollBarVisibility GetVerticalScrollBarVisibility(Control control) => control.GetValue(VerticalScrollBarVisibilityProperty);
-        public static void SetVerticalScrollBarVisibility(Control control, ScrollBarVisibility value) => control.SetValue(VerticalScrollBarVisibilityProperty, value);
-        public static SnapPointsAlignment GetVerticalSnapPointsAlignment(Control control) => control.GetValue(VerticalSnapPointsAlignmentProperty);
-        public static void SetVerticalSnapPointsAlignment(Control control, SnapPointsAlignment value) => control.SetValue(VerticalSnapPointsAlignmentProperty, value);
-        public static SnapPointsType GetVerticalSnapPointsType(Control control) => control.GetValue(VerticalSnapPointsTypeProperty);
-        public static void SetVerticalSnapPointsType(Control control, SnapPointsType value) => control.SetValue(VerticalSnapPointsTypeProperty, value);
     }
 
     public partial class ItemsControl
@@ -1006,10 +688,8 @@ namespace Avalonia.Controls
             }
         }
 
-        public ItemsPresenter? Presenter { get; private set; }
-        internal void SetPresenterInternal(ItemsPresenter? presenter) => Presenter = presenter;
-
-        /// <summary>The panel FerroUI made from <see cref="ItemsPanel"/>.</summary>
+        /// <summary>The presenter and the panel where .NET has them. Those of a template of FerroUI are its own.</summary>
+        public ItemsPresenter? Presenter { get; internal set; }
         public Panel? ItemsPanelRoot => FerroNative.IsAvailable ? FerroElementBridge.PanelOf(FerroHandle) as Panel : null;
 
         public Generators.ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
@@ -1070,32 +750,14 @@ namespace Avalonia.Controls
             var h = FerroHandle;
             if (h == 0 || !FerroNative.IsAvailable) return;
             if (e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
-            switch (e.Action)
+            var change = FerroItemsChange.Of(e, ItemsView.Count);
+            LeavingItems.Tell(e.OldItems, () =>
             {
-                case NotifyCollectionChangedAction.Add when e.NewStartingIndex >= 0:
-                    FerroElementBridge.ItemsAdded(h, e.NewStartingIndex, e.NewItems!.Count);
-                    break;
-                case NotifyCollectionChangedAction.Remove when e.OldStartingIndex >= 0:
-                    FerroElementBridge.ItemsRemoved(h, e.OldStartingIndex, e.OldItems!.Count);
-                    break;
-                case NotifyCollectionChangedAction.Replace when e.NewStartingIndex >= 0 && e.OldItems!.Count == e.NewItems!.Count:
-                    FerroElementBridge.ItemsReplaced(h, e.NewStartingIndex, e.NewItems.Count);
-                    break;
-                case NotifyCollectionChangedAction.Move when e.OldStartingIndex >= 0 && e.NewStartingIndex >= 0:
-                    FerroElementBridge.ItemsMoved(h, e.OldStartingIndex, e.OldItems!.Count, e.NewStartingIndex);
-                    if (ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
-                    break;
-                default:
-                    ResetItems(h);
-                    break;
-            }
+                if (change.What == 4) ResetItems(h);
+                else FerroElementBridge.ItemsChanged(h, change);
+            });
+            if (change.What == 3 && ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
-        }
-
-        protected void RefreshContainers()
-        {
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) ResetItems(h);
         }
 
         private Templates.IDataTemplate? EffectiveItemTemplate => ItemTemplate ?? (DisplayMemberBinding is { } display
@@ -1152,83 +814,47 @@ namespace Avalonia.Controls
             _ => new ContentPresenter(),
         };
 
+        /// <summary>The properties of a container that show its item, and those that have the template for it.</summary>
+        private static (AvaloniaProperty[] Item, AvaloniaProperty[] Template) ShowingOf(Control container) => container switch
+        {
+            HeaderedContentControl => ([ContentControl.ContentProperty, HeaderedContentControl.HeaderProperty], [HeaderedContentControl.HeaderTemplateProperty]),
+            ContentControl => ([ContentControl.ContentProperty], [ContentControl.ContentTemplateProperty]),
+            ContentPresenter => ([ContentPresenter.ContentProperty], [ContentPresenter.ContentTemplateProperty]),
+            HeaderedItemsControl => ([HeaderedItemsControl.HeaderProperty], [HeaderedItemsControl.HeaderTemplateProperty, ItemTemplateProperty]),
+            HeaderedSelectingItemsControl => ([HeaderedSelectingItemsControl.HeaderProperty], [HeaderedSelectingItemsControl.HeaderTemplateProperty, ItemTemplateProperty]),
+            ItemsControl => ([], [ItemTemplateProperty]),
+            _ => ([], []),
+        };
+
         protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             if (ReferenceEquals(container, item)) return;
-            var template = EffectiveItemTemplate;
-            static void SetIfUnset<T>(Control target, StyledProperty<T> property, T value)
-            {
-                if (!target.IsSet(property)) target.SetCurrentValue(property, value);
-            }
-            switch (container)
-            {
-                case HeaderedContentControl hcc:
-                    SetIfUnset(hcc, ContentControl.ContentProperty, item!);
-                    if (item is not Visual) SetIfUnset(hcc, HeaderedContentControl.HeaderProperty, item!);
-                    if (template != null) SetIfUnset(hcc, HeaderedContentControl.HeaderTemplateProperty, template);
-                    break;
-                case ContentControl cc:
-                    SetIfUnset(cc, ContentControl.ContentProperty, item!);
-                    if (template != null) SetIfUnset(cc, ContentControl.ContentTemplateProperty, template);
-                    break;
-                case ContentPresenter cp:
-                    if (template != null) SetIfUnset(cp, ContentPresenter.ContentTemplateProperty, template);
-                    SetIfUnset(cp, ContentPresenter.ContentProperty, item!);
-                    break;
-                case ItemsControl ic:
-                    if (template != null) SetIfUnset(ic, ItemTemplateProperty, template);
-                    if (ItemContainerTheme is { } containerTheme) SetIfUnset(ic, ItemContainerThemeProperty, containerTheme);
-                    break;
-            }
-            if (container is HeaderedItemsControl hic)
-            {
-                SetIfUnset(hic, HeaderedItemsControl.HeaderProperty, item!);
-                SetIfUnset(hic, HeaderedItemsControl.HeaderTemplateProperty, template!);
-                hic.PrepareItemContainer(this);
-            }
-            else if (container is HeaderedSelectingItemsControl hsic)
-            {
-                SetIfUnset(hsic, HeaderedSelectingItemsControl.HeaderProperty, item!);
-                SetIfUnset(hsic, HeaderedSelectingItemsControl.HeaderTemplateProperty, template!);
-                hsic.PrepareItemContainer(this);
-            }
+            var (shows, templates) = ShowingOf(container);
+            // The template before what it shows. The content of a control with a header is in it, but an element is in one place only.
+            if (EffectiveItemTemplate is { } template) foreach (var property in templates) SetIfUnset(container, property, template);
+            foreach (var property in shows) if (property != HeaderedContentControl.HeaderProperty || item is not Visual) SetIfUnset(container, property, item);
+            if (container is ItemsControl && ItemContainerTheme is { } theme) SetIfUnset(container, ItemContainerThemeProperty, theme);
+            (container as HeaderedItemsControl)?.PrepareItemContainer(this);
+            (container as HeaderedSelectingItemsControl)?.PrepareItemContainer(this);
         }
 
-        protected internal virtual void ContainerForItemPreparedOverride(Control container, object? item, int index) { }
+        private static void SetIfUnset(Control container, AvaloniaProperty property, object? value)
+        {
+            if (!container.IsSet(property)) container.SetCurrentValue(property, value);
+        }
+
+
         protected internal virtual void ClearContainerForItemOverride(Control container)
         {
-            switch (container)
-            {
-                case HeaderedContentControl hcc:
-                    hcc.ClearValue(ContentControl.ContentProperty);
-                    hcc.ClearValue(HeaderedContentControl.HeaderProperty);
-                    hcc.ClearValue(HeaderedContentControl.HeaderTemplateProperty);
-                    break;
-                case ContentControl cc:
-                    cc.ClearValue(ContentControl.ContentProperty);
-                    cc.ClearValue(ContentControl.ContentTemplateProperty);
-                    break;
-                case ContentPresenter cp:
-                    cp.ClearValue(ContentPresenter.ContentProperty);
-                    cp.ClearValue(ContentPresenter.ContentTemplateProperty);
-                    break;
-                case ItemsControl ic:
-                    ic.ClearValue(ItemTemplateProperty);
-                    ic.ClearValue(ItemContainerThemeProperty);
-                    break;
-            }
-            if (container is HeaderedItemsControl hic)
-            {
-                hic.ClearValue(HeaderedItemsControl.HeaderProperty);
-                hic.ClearValue(HeaderedItemsControl.HeaderTemplateProperty);
-            }
-            else if (container is HeaderedSelectingItemsControl hsic)
-            {
-                hsic.ClearValue(HeaderedSelectingItemsControl.HeaderProperty);
-                hsic.ClearValue(HeaderedSelectingItemsControl.HeaderTemplateProperty);
-            }
+            var (shows, templates) = ShowingOf(container);
+            foreach (var property in shows) container.ClearValue(property);
+            foreach (var property in templates) container.ClearValue(property);
+            if (container is ItemsControl) container.ClearValue(ItemContainerThemeProperty);
         }
-        internal void NotifyContainerIndexChanged(Control container, int oldIndex, int newIndex) => ContainerIndexChangedOverride(container, oldIndex, newIndex);
+        internal void PrepareItemContainer(Control container, object? item, int index) => PrepareContainerForItemOverride(container, item, index);
+        internal void ItemContainerPrepared(Control container, object? item, int index) => ContainerForItemPreparedOverride(container, item, index);
+        internal void ItemContainerIndexChanged(Control container, int oldIndex, int newIndex) => ContainerIndexChangedOverride(container, oldIndex, newIndex);
+        internal void ClearItemContainer(Control container) => ClearContainerForItemOverride(container);
 
         private static long RecycleKeyOf(object? key)
             => key is null ? 0 : s_recycleKeys.GetValue(key, static _ => new(System.Threading.Interlocked.Increment(ref s_nextRecycleKey))).Value;
@@ -1296,81 +922,18 @@ namespace Avalonia.Controls
             if (ItemsView.IndexOf(container) < 0) ReleaseLogicalChild(container);
         }
 
-        public event EventHandler<ContainerClearingEventArgs>? ContainerClearing;
-        public event EventHandler<ContainerIndexChangedEventArgs>? ContainerIndexChanged;
-        public event EventHandler<ContainerPreparedEventArgs>? ContainerPrepared;
-        public event EventHandler<ContainerPreparedEventArgs>? PreparingContainer;
-
-        public Control? ContainerFromIndex(int index)
-            => index >= 0 && FerroNative.IsAvailable ? FerroElementBridge.ContainerFromIndex(FerroHandle, index) as Control : null;
-
         public Control? ContainerFromItem(object item) => ContainerFromIndex(ItemsView.IndexOf(item));
 
-        public int IndexFromContainer(Control container)
-            => container != null && FerroNative.IsAvailable ? FerroElementBridge.IndexFromContainer(FerroHandle, container.FerroHandle) : -1;
-
         public object? ItemFromContainer(Control container) => ItemAt(IndexFromContainer(container));
-
-        public IEnumerable<Control> GetRealizedContainers()
-        {
-            return Array.ConvertAll(ElementsOf(4), static handle => Existing<Control>(handle, static () => new ContentControl())!);
-        }
-
-        public void ScrollIntoView(int index)
-        {
-            if (index >= 0 && index < ItemCount && FerroNative.IsAvailable) FerroElementBridge.ScrollIntoView(FerroHandle, index);
-        }
-
-        public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
-
-        public static ItemsControl? ItemsControlFromItemContainer(Control container)
-        {
-            for (var parent = container.Parent; parent != null; parent = parent.Parent)
-                if (parent is ItemsControl owner) return owner;
-            return null;
-        }
-    }
-
-    /// <summary>The items of a control: its own ones, or those of its source, which are changed there only.</summary>
-    public partial class ItemCollection
-    {
-        private readonly AvaloniaList<object?> _own = new();
-        private bool _hasSource;
-
-        internal ItemCollection() => SetSource(_own);
-
-        internal void SetItemsSource(IEnumerable? source)
-        {
-            if (source != null && !_hasSource && _own.Count > 0) throw new InvalidOperationException("Items collection must be empty before using ItemsSource.");
-            _hasSource = source != null;
-            SetSource(source ?? _own);
-            RaiseReset();
-        }
-
-        private AvaloniaList<object?> Own => !_hasSource ? _own
-            : throw new InvalidOperationException("Operation is not valid while ItemsSource is in use. Access and modify elements with ItemsControl.ItemsSource instead.");
-
-        public new object? this[int index] { get => base[index]; set => Own[index] = value; }
-        public bool IsReadOnly => _hasSource;
-        public int Add(object? value) { Own.Add(value); return _own.Count - 1; }
-        public void Clear() => Own.Clear();
-        public void Insert(int index, object? value) => Own.Insert(index, value);
-        public bool Remove(object? value) => Own.Remove(value);
-        public void RemoveAt(int index) => Own.RemoveAt(index);
     }
 
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
         private readonly Avalonia.Platform.ITopLevelImpl? _platformImpl;
-        private Size _clientSize;
         private Avalonia.Layout.ILayoutManager? _layoutManager;
-        internal double? OverrideRenderScaling;
         internal readonly List<Avalonia.Controls.Primitives.Popup> _openedPopups = new();
         private Screens? _screens;
         private Avalonia.Input.FocusManager? _focusManager;
-
-        internal static Func<bool>? SupportsWindowPositioningProvider;
-        internal static Func<bool>? UseLogicalDesktopCoordinatesProvider;
 
         /// <summary>The roots that are still there, which take the variant of the application.</summary>
         private static readonly List<WeakReference<TopLevel>> s_all = new();
@@ -1434,37 +997,14 @@ namespace Avalonia.Controls
 
         public virtual IReadOnlyList<Avalonia.Controls.Primitives.Popup> OpenedPopups => _openedPopups;
 
-        public Screens Screens => _screens ??= new Screens();
+        public Screens Screens => _screens ??= _platformImpl?.TryGetFeature(typeof(Avalonia.Platform.IScreenImpl)) is Avalonia.Platform.IScreenImpl impl ? new Screens(impl) : new Screens(this);
 
-        public Size ClientSize
-        {
-            get => _clientSize.Width > 0 || _clientSize.Height > 0
-                ? _clientSize
-                : new(double.IsNaN(Width) ? 800 : Width, double.IsNaN(Height) ? 600 : Height);
-            protected set => _clientSize = value;
-        }
-
-        public double RenderScaling
-        {
-            get
-            {
-                if (OverrideRenderScaling.HasValue)
-                    return OverrideRenderScaling.Value;
-                if (_platformImpl != null && _platformImpl.RenderScaling > 0)
-                    return _platformImpl.RenderScaling;
-                var h = FerroHandle;
-                if (h != 0 && FerroNative.IsAvailable)
-                    return FerroNative.GetRenderScaling(h);
-                return 1.0;
-            }
-        }
+        public double RenderScaling => _platformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroHandle is not 0 and var handle && FerroNative.IsAvailable ? FerroNative.GetRenderScaling(handle) : 1;
 
         internal void SetRenderScalingInternal(double scaling)
         {
-            if (scaling <= 0 || double.IsNaN(scaling) || double.IsInfinity(scaling))
-                return;
-            OverrideRenderScaling = scaling;
-            if (FerroHandle is not 0 and var h && FerroNative.IsAvailable) FerroElementBridge.SetWindowScaling(h, scaling);
+            if (!(scaling > 0 && double.IsFinite(scaling)) || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
+            FerroElementBridge.SetWindowScaling(handle, scaling);
             ScalingChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -1479,14 +1019,7 @@ namespace Avalonia.Controls
             }
         }
 
-        public static TopLevel? GetTopLevel(Visual? visual)
-        {
-            if (visual is TopLevel own) return own;
-            if (visual?.VisualRoot is TopLevel root) return root;
-            for (Visual? cur = visual; cur != null; cur = cur.VisualParent)
-                if (cur is TopLevel tl) return tl;
-            return null;
-        }
+        public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
 
         protected virtual void OnOpened(EventArgs e) => Opened?.Invoke(this, e);
         protected virtual void OnClosed(EventArgs e) => Closed?.Invoke(this, e);
@@ -1497,8 +1030,8 @@ namespace Avalonia.Controls
     public partial class WindowBase
     {
         public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
-        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl, IAvaloniaDependencyResolver? dependencyResolver) : base(impl) { }
         protected internal WindowBase() : base(null) { }
+        private protected void RaisePositionChanged(PixelPoint place) => PositionChanged?.Invoke(this, new PixelPointEventArgs(place));
         public new Avalonia.Platform.IWindowBaseImpl? PlatformImpl => base.PlatformImpl as Avalonia.Platform.IWindowBaseImpl;
     }
 
@@ -1523,60 +1056,36 @@ namespace Avalonia.Controls
 
         public bool IsShown { get; private set; }
 
-        public PixelPoint Position
+        public unsafe PixelPoint Position
         {
-            get => EffectivePosition;
+            get
+            {
+                int x = 0, y = 0;
+                if (FerroHandle != 0 && FerroNative.IsAvailable) FerroImports.WindowPlace(FerroHandle, &x, &y);
+                return new PixelPoint(x, y);
+            }
             set
             {
-                if (SupportsWindowPositioningProvider?.Invoke() == false)
-                {
-                    PositionInternal = PixelPoint.Origin;
-                    return;
-                }
-                if (PositionInternal == value) return;
-                PositionInternal = value;
-                RaisePositionChanged(value);
+                var before = Position;
+                if (FerroHandle != 0 && FerroNative.IsAvailable) FerroImports.WindowMove(FerroHandle, value.X, value.Y);
+                if (Position != before) RaisePositionChanged(Position);
             }
         }
 
         /// <summary>The windows that are open: one lives until it closes, whoever refers to it.</summary>
         private static readonly HashSet<Window> s_open = new();
 
+        /// <summary>FerroUI shows the window, lays it out and says its size.</summary>
         internal void PrepareForDisplay(bool showWindowNow, Window? owner = null, bool isModal = false)
         {
             IsShown = true;
             s_open.Add(this);
-            if (showWindowNow)
-            {
-                // A window of FerroUI shows itself when it becomes visible: it is shown below, once the elements know
-                // their window.
-                IsSyncSuspended = true;
-                SetCurrentValue(IsVisibleProperty, true);
-                IsSyncSuspended = false;
-            }
-            double w = Width;
-            double hgt = Height;
-            if (double.IsNaN(w) || w <= 0) w = 800;
-            if (double.IsNaN(hgt) || hgt <= 0) hgt = 600;
-            ClientSize = new Size(w, hgt);
-
             AttachAsVisualRoot();
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable)
+            if (FerroHandle is not 0 and var handle && FerroNative.IsAvailable)
             {
                 FerroSharedRing.GetOrInit().Flush();
-                if (owner != null) FerroNative.Check(FerroImports.WindowShowOver(h, owner.FerroHandle, isModal));
-                else if (showWindowNow) FerroElementBridge.ShowWindow(h);
-                if (SizeToContent != SizeToContent.Manual)
-                {
-                    var size = Bounds.Size;
-                    if (size.Width > 0 && size.Height > 0) (w, hgt) = (size.Width, size.Height);
-                    ClientSize = new Size(w, hgt);
-                }
-                else
-                {
-                    FerroElementBridge.LayoutWindow(h, w, hgt);
-                }
+                if (owner != null) FerroNative.Check(FerroImports.WindowShowOver(handle, owner.FerroHandle, isModal));
+                else if (showWindowNow) FerroElementBridge.ShowWindow(handle);
             }
             MarkLoaded();
             // What shows the focus comes from the style of this layer.
@@ -1619,8 +1128,6 @@ namespace Avalonia.Controls
 
         public void BeginMoveDrag(Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, -1);
         public void BeginResizeDrag(WindowEdge edge, Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, (int)edge);
-
-        public event EventHandler<WindowClosingEventArgs>? Closing;
 
         protected virtual void OnClosing(WindowClosingEventArgs e) => Closing?.Invoke(this, e);
 
@@ -1676,8 +1183,6 @@ namespace Avalonia.Controls
         {
             IsShown = false;
             s_open.Remove(this);
-            foreach (var p in _openedPopups.ToArray())
-                p.Close();
             RaiseEvent(new RoutedEventArgs(WindowClosedEvent));
             DetachAsVisualRoot();
             RaiseClosed();
@@ -1695,8 +1200,6 @@ namespace Avalonia.Controls
     public partial class TextBlock
     {
         private InlineCollection? _inlines;
-
-        public TextBlock() { }
 
         [global::Avalonia.Metadata.Content]
         public InlineCollection? Inlines
@@ -1726,41 +1229,13 @@ namespace Avalonia.Controls
     {
         public static T? FindControl<T>(this Control control, string name) where T : Control
         {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            if (name is null) throw new ArgumentNullException(nameof(name));
-            var found = control.FindNameScope()?.Find(name);
-            if (found is T typed) return typed;
-            return FindDescendantByName<T>(control, name);
+            ArgumentNullException.ThrowIfNull(control);
+            ArgumentNullException.ThrowIfNull(name);
+            return (control.FindNameScope() ?? throw new InvalidOperationException("Could not find parent name scope.")).Find<T>(name);
         }
 
         public static T GetControl<T>(this Control control, string name) where T : Control
-            => control.FindControl<T>(name) ?? throw new KeyNotFoundException($"Could not find control with Name='{name}' of type {typeof(T).Name}.");
-
-        private static T? FindDescendantByName<T>(Control root, string name) where T : Control
-        {
-            if (root is T self && string.Equals(self.Name, name, StringComparison.Ordinal))
-                return self;
-            if (root is ILogical logical)
-            {
-                foreach (var child in logical.LogicalChildren)
-                {
-                    if (child is Control cc)
-                    {
-                        var found = FindDescendantByName<T>(cc, name);
-                        if (found != null) return found;
-                    }
-                }
-            }
-            foreach (var vchild in root.VisualChildren)
-            {
-                if (vchild is Control vc)
-                {
-                    var found = FindDescendantByName<T>(vc, name);
-                    if (found != null) return found;
-                }
-            }
-            return null;
-        }
+            => control.FindControl<T>(name) ?? throw new ArgumentException($"Could not find control named '{name}'.", nameof(name));
     }
 }
 
@@ -1768,24 +1243,6 @@ namespace Avalonia.Controls.Documents
 {
     public abstract partial class TextElement
     {
-        public static FontFamily GetFontFamily(Control control) => control.GetValue(FontFamilyProperty);
-        public static void SetFontFamily(Control control, FontFamily value) => control.SetValue(FontFamilyProperty, value);
-        public static FontFeatureCollection GetFontFeatures(Control control) => control.GetValue(FontFeaturesProperty);
-        public static void SetFontFeatures(Control control, FontFeatureCollection value) => control.SetValue(FontFeaturesProperty, value);
-        public static double GetFontSize(Control control) => control.GetValue(FontSizeProperty);
-        public static void SetFontSize(Control control, double value) => control.SetValue(FontSizeProperty, value);
-        public static FontStretch GetFontStretch(Control control) => control.GetValue(FontStretchProperty);
-        public static void SetFontStretch(Control control, FontStretch value) => control.SetValue(FontStretchProperty, value);
-        public static FontStyle GetFontStyle(Control control) => control.GetValue(FontStyleProperty);
-        public static void SetFontStyle(Control control, FontStyle value) => control.SetValue(FontStyleProperty, value);
-        public static FontVariationSettings GetFontVariations(Control control) => control.GetValue(FontVariationsProperty);
-        public static void SetFontVariations(Control control, FontVariationSettings value) => control.SetValue(FontVariationsProperty, value);
-        public static FontWeight GetFontWeight(Control control) => control.GetValue(FontWeightProperty);
-        public static void SetFontWeight(Control control, FontWeight value) => control.SetValue(FontWeightProperty, value);
-        public static IBrush GetForeground(Control control) => control.GetValue(ForegroundProperty);
-        public static void SetForeground(Control control, IBrush value) => control.SetValue(ForegroundProperty, value);
-        public static double GetLetterSpacing(Control control) => control.GetValue(LetterSpacingProperty);
-        public static void SetLetterSpacing(Control control, double value) => control.SetValue(LetterSpacingProperty, value);
     }
 
     /// <summary>What a text block or a span has: FerroUI gets the inlines, .NET keeps them as children of it.</summary>
@@ -1835,8 +1292,6 @@ namespace Avalonia.Controls.Documents
 
     public partial class Run
     {
-        public Run() { }
-        public Run(string? text) { Text = text!; }
     }
 
     public partial class Span
@@ -2008,9 +1463,6 @@ namespace Avalonia.Controls.Primitives
                     StyleTemplateSubtreeRecursive(vc[i]);
             }
         }
-
-        protected virtual void OnTemplateChanged(AvaloniaPropertyChangedEventArgs e) { }
-        protected virtual void OnApplyTemplate(TemplateAppliedEventArgs e) { }
 
         /// <summary>As <c>OnOwnPropertyChanged</c>, for <see cref="OnApplyTemplate"/>.</summary>
         private protected virtual void OnOwnTemplateApplied(TemplateAppliedEventArgs e) { }

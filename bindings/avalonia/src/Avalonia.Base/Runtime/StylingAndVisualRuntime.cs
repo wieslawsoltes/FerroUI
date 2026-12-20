@@ -358,10 +358,7 @@ namespace Avalonia
             }
             var oldParent = _parent;
             bool hasOwnDc = IsSet(DataContextProperty);
-            ulong dcBit = DataContextProperty.InheritedBit;
-            object? oldDc = hasOwnDc
-                ? null
-                : (dcBit != 0 && (_effectiveInheritedMask & dcBit) == 0 && (this is not Visual v0 || v0.VisualParent == null) ? null : DataContext);
+            object? oldDc = hasOwnDc ? null : DataContext;
 
             if (parent == null)
             {
@@ -388,8 +385,7 @@ namespace Avalonia
 
             if (!hasOwnDc)
             {
-                object? newDc = (dcBit != 0 && (_effectiveInheritedMask & dcBit) == 0 && (this is not Visual v1 || v1.VisualParent == null)) ? null : DataContext;
-                if (!Equals(oldDc, newDc))
+                if (!Equals(oldDc, DataContext))
                     RaiseDataContext3Phase();
             }
 
@@ -871,8 +867,7 @@ namespace Avalonia
         private AvaloniaList<Visual>? _visualChildren;
         private Visual? _visualParent;
         private Visual? _visualRoot;
-        private System.Runtime.InteropServices.GCHandle _weak;
-        private protected sealed override nint Holder => System.Runtime.InteropServices.GCHandle.ToIntPtr(_weak);
+        private bool _isElementKnown;
         private FerroHooks _hooks;
         internal ulong NativePanelParentHandle;
         internal Avalonia.Media.VisualOptions? Options;
@@ -1052,15 +1047,11 @@ namespace Avalonia
         /// <summary>Has FerroUI call this object for <paramref name="hooks"/>.</summary>
         private protected void RequestHooks(ulong handle, FerroHooks hooks)
         {
-            if (handle == 0 || (hooks & ~_hooks) == 0 && _weak.IsAllocated) return;
+            if (handle == 0 || (hooks & ~_hooks) == 0 && _isElementKnown) return;
             _hooks |= hooks;
-            if (_weak.IsAllocated)
-            {
-                FerroElementBridge.Attach(handle, _weak, _hooks);
-                return;
-            }
-            _weak = FerroElementBridge.Attach(handle, this, _hooks);
-            SetNativePeer(System.Runtime.InteropServices.GCHandle.ToIntPtr(_weak));
+            FerroElementBridge.Attach(handle, Weak, _hooks);
+            if (_isElementKnown) return;
+            _isElementKnown = true;
             OnElementKnown(handle);
         }
 
@@ -1068,7 +1059,7 @@ namespace Avalonia
         private protected override void OnReportRequested() => EnsureElement();
 
         /// <summary>FerroUI finds this object, and tells it what it listens to.</summary>
-        private protected bool IsElementKnown => _weak.IsAllocated;
+        private protected bool IsElementKnown => _isElementKnown;
 
         /// <summary>Makes this object the one FerroUI finds for its element.</summary>
         internal ulong EnsureElement(ulong handle)
@@ -1396,13 +1387,6 @@ namespace Avalonia
 
         protected internal virtual void InvalidateMirrorTransform()
         {
-            ulong fdBit = FlowDirectionProperty.InheritedBit;
-            if (!_hasMirrorTransform && fdBit != 0
-                && (_effectiveInheritedMask & fdBit) == 0
-                && (_visualParent == null || (_visualParent._effectiveInheritedMask & fdBit) == 0))
-            {
-                return;
-            }
             bool parentRtl = _visualParent != null && _visualParent.FlowDirection == FlowDirection.RightToLeft;
             bool selfRtl = FlowDirection == FlowDirection.RightToLeft;
             bool mirror = !BypassFlowDirectionPolicies && (selfRtl != parentRtl);

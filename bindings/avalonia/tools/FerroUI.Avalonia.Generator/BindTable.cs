@@ -42,11 +42,17 @@ internal sealed class BindTable
     /// <summary>The functions the runtime in <c>FerroUI.Avalonia.Interop</c> calls.</summary>
     public string[] Kernel { get; private init; } = [];
 
+    /// <summary>Members of the classes of elements that are no calls, though FerroUI has the function.</summary>
+    public HashSet<string> Idle { get; private init; } = [];
+
+    /// <summary>Classes whose members are those of an interface of FerroUI.</summary>
+    public Dictionary<string, string> Through { get; private init; } = new(StringComparer.Ordinal);
+
     public static BindTable Load(string path)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
+        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Through = Read("through"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

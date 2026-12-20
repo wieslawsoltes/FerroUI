@@ -825,6 +825,18 @@ impl FerroObject {
         crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
     }
 
+    /// The priority of the value a styled property has, for a language binding.
+    #[doc(hidden)]
+    pub fn value_priority(&self, property: &'static FerroProperty) -> BindingPriority {
+        self.values.get_priority(property)
+    }
+
+    /// Whether `set_current_value` gave a styled property its value, for a language binding.
+    #[doc(hidden)]
+    pub fn value_is_overridden(&self, property: &'static FerroProperty) -> bool {
+        self.values.is_overridden_current_value(property)
+    }
+
     /// Checks whether a styled property has a value assigned to it or a
     /// binding targeting it.
     pub fn is_set(&self, property: &FerroProperty) -> bool {

@@ -12,6 +12,7 @@ using Avalonia.Platform;
 using Avalonia.VisualTree;
 using System.Linq;
 using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
@@ -27,96 +28,19 @@ namespace Avalonia.Controls
 
     public partial class ReversibleStackPanel
     {
-        public ReversibleStackPanel() { }
-
-        public bool ReverseOrder
-        {
-            get => GetValue(ReverseOrderProperty);
-            set => SetValue(ReverseOrderProperty, value);
-        }
     }
 
     public partial class NativeMenuItem
     {
         private bool _canExecute = true;
 
-        public NativeMenuItem() { }
-
-        public NativeMenuItem(string header)
-        {
-            Header = header;
-        }
-
-        public ICommand? Command
-        {
-            get => GetValue(CommandProperty);
-            set => SetValue(CommandProperty, value!);
-        }
-
-        public object? CommandParameter
-        {
-            get => GetValue(CommandParameterProperty);
-            set => SetValue(CommandParameterProperty, value!);
-        }
-
-        public Input.KeyGesture? Gesture
-        {
-            get => GetValue(GestureProperty);
-            set => SetValue(GestureProperty, value!);
-        }
-
         public bool HasClickHandlers => Click != null;
-
-        public string? Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value!);
-        }
-
-        public Media.Imaging.Bitmap? Icon
-        {
-            get => GetValue(IconProperty);
-            set => SetValue(IconProperty, value!);
-        }
-
-        public bool IsChecked
-        {
-            get => GetValue(IsCheckedProperty);
-            set => SetValue(IsCheckedProperty, value);
-        }
 
         public bool IsEnabled
         {
             get => GetValue(IsEnabledProperty) && _canExecute;
             set => SetValue(IsEnabledProperty, value);
         }
-
-        public bool IsVisible
-        {
-            get => GetValue(IsVisibleProperty);
-            set => SetValue(IsVisibleProperty, value);
-        }
-
-        [global::Avalonia.Metadata.Content]
-        public NativeMenu? Menu
-        {
-            get => GetValue(MenuProperty);
-            set => SetValue(MenuProperty, value!);
-        }
-
-        public MenuItemToggleType ToggleType
-        {
-            get => GetValue(ToggleTypeProperty);
-            set => SetValue(ToggleTypeProperty, value);
-        }
-
-        public string? ToolTip
-        {
-            get => GetValue(ToolTipProperty);
-            set => SetValue(ToolTipProperty, value!);
-        }
-
-        public event EventHandler? Click;
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -165,15 +89,12 @@ namespace Avalonia.Controls
                 w.PlatformImpl?.TryGetFeature<IWaylandOptionsToplevelImplFeature>()?.SetAppId(appId!);
             });
         }
-
     }
 
     /// <summary>FerroUI makes room for the input pane.</summary>
     public partial class InputPaneAwareDecorator
     {
         private InputPaneAwareBehavior _behavior;
-
-        public InputPaneAwareDecorator() { }
 
         public InputPaneAwareBehavior Behavior
         {
@@ -217,19 +138,14 @@ namespace Avalonia.Controls.Primitives
         private Avalonia.Controls.ContentSlot? _headerSlot;
         private TreeItems _treeItems;
 
-        private void BuildHeader()
-            => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroUI.Avalonia.Interop.FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
-
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty)
-            {
-                if (change.OldValue is Control before) ReleaseLogicalChild(before);
-                if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
-            }
+            if (change.Property == HeaderProperty) FollowHeader(change);
             if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
+
+        private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
 
         private protected override void OnOwnAttachedToLogicalTree()
         {
@@ -245,19 +161,14 @@ namespace Avalonia.Controls.Primitives
     {
         private Avalonia.Controls.ContentSlot? _headerSlot;
 
-        private void BuildHeader()
-            => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroUI.Avalonia.Interop.FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
-
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty)
-            {
-                if (change.OldValue is Control before) ReleaseLogicalChild(before);
-                if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
-            }
+            if (change.Property == HeaderProperty) FollowHeader(change);
             if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
+
+        private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
 
         private protected override void OnOwnAttachedToLogicalTree()
         {
@@ -268,28 +179,17 @@ namespace Avalonia.Controls.Primitives
 
     public partial class HeaderedItemsControl
     {
-        private Avalonia.Controls.Presenters.ContentPresenter? _headerPresenter;
-
-        public Avalonia.Controls.Presenters.ContentPresenter? HeaderPresenter => _headerPresenter;
+        private Avalonia.Controls.ContentSlot? _headerSlot;
+        private TreeItems _treeItems;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty)
-            {
-                if (change.OldValue is ILogical oldLogical)
-                    LogicalChildren.Remove(oldLogical);
-                if (change.NewValue is ILogical newLogical && !LogicalChildren.Contains(newLogical))
-                    LogicalChildren.Add(newLogical);
-            }
+            if (change.Property == HeaderProperty) FollowHeader(change);
             if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
 
-        private Avalonia.Controls.ContentSlot? _headerSlot;
-        private TreeItems _treeItems;
-
-        private void BuildHeader()
-            => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroUI.Avalonia.Interop.FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
+        private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
 
         private protected override void OnOwnAttachedToLogicalTree()
         {
@@ -300,22 +200,19 @@ namespace Avalonia.Controls.Primitives
 
         internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
 
+        public Avalonia.Controls.Presenters.ContentPresenter? HeaderPresenter { get; private set; }
+
         private protected override void OnOwnTemplateApplied(TemplateAppliedEventArgs e)
         {
             base.OnOwnTemplateApplied(e);
-            if (e.NameScope.Find<Avalonia.Controls.Presenters.ContentPresenter>("PART_HeaderPresenter") is { } hp)
-                RegisterContentPresenter(hp);
+            if (e.NameScope.Find<Avalonia.Controls.Presenters.ContentPresenter>("PART_HeaderPresenter") is { } presenter) RegisterContentPresenter(presenter);
         }
 
         protected virtual bool RegisterContentPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter)
         {
-            if (presenter == null) return false;
-            if (presenter.Name == "PART_HeaderPresenter" || ReferenceEquals(presenter, _headerPresenter) || _headerPresenter == null)
-            {
-                _headerPresenter = presenter;
-                return true;
-            }
-            return false;
+            if (presenter?.Name != "PART_HeaderPresenter") return false;
+            HeaderPresenter = presenter;
+            return true;
         }
     }
 }
@@ -340,4 +237,3 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
         }
     }
 }
-

@@ -385,6 +385,14 @@ def run_conformance_check(formal_dir: Path) -> float:
     return dt
 
 
+def run_boundary_map_check(formal_dir: Path) -> float:
+    return run_step(
+        "boundary map of FerroUI.Avalonia",
+        [sys.executable, str(formal_dir / "tools" / "check_boundary_map.py")],
+        formal_dir,
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="FerroLean formal verification runner")
     parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs (--wfail)")
@@ -432,6 +440,7 @@ def main() -> int:
             timings.append(("kernel axiom audit", run_step("kernel axiom audit", cmd, formal_dir)))
         if args.all or args.conformance:
             timings.append(("conformance export", run_conformance_check(formal_dir)))
+            timings.append(("boundary map", run_boundary_map_check(formal_dir)))
         if args.all or args.contracts:
             timings.append((
                 "source contracts",

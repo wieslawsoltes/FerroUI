@@ -90,7 +90,7 @@ internal static class Program
         inputsPage.LiveTextBox!.Text = "ControlCatalog UTF-16 Sync ✓";
         Check(vm.UserInput == "ControlCatalog UTF-16 Sync ✓" && inputsPage.LiveEchoText?.Text == vm.UserInput,
             "InputsAndRangesPage: TwoWay TextBox binding & live echo TextBlock");
-        using (var sliderSig = inputsPage.SharedSlider!.BindSharedSignal(global::Avalonia.Controls.Primitives.RangeBase.ValueProperty))
+        using (var sliderSig = FerroSharedSignals.Bind<double>(inputsPage.SharedSlider.FerroHandle, FerroIds.Properties.Value))
         {
             sliderSig.Write(88.5);
             sliderSig.Apply();

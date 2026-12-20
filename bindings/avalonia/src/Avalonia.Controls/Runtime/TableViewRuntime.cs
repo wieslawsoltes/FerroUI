@@ -17,15 +17,6 @@ namespace Avalonia.Controls
 {
     public partial class TableView
     {
-        public static readonly DirectProperty<TableView, AvaloniaList<TableViewColumn>> ColumnsProperty =
-            AvaloniaProperty.RegisterDirect<TableView, AvaloniaList<TableViewColumn>>(
-                nameof(Columns),
-                o => o.Columns,
-                (o, v) => o.Columns = v);
-
-        public static readonly StyledProperty<bool> CanUserResizeColumnsProperty =
-            AvaloniaProperty.Register<TableView, bool>(nameof(CanUserResizeColumns), true);
-
         private AvaloniaList<TableViewColumn>? _columns;
         private bool _columnsSubscribed;
 
@@ -75,12 +66,6 @@ namespace Avalonia.Controls
                     RebuildCells();
                 }
             }
-        }
-
-        public bool CanUserResizeColumns
-        {
-            get => GetValue(CanUserResizeColumnsProperty);
-            set => SetValue(CanUserResizeColumnsProperty, value);
         }
 
         internal TableViewColumnHeadersPresenter? HeadersPresenter { get; set; }
@@ -254,71 +239,11 @@ namespace Avalonia.Controls
 
     public partial class TableViewColumn
     {
-        public static readonly StyledProperty<bool> IsVisibleProperty =
-            Visual.IsVisibleProperty.AddOwner<TableViewColumn>();
-
-        public static readonly StyledProperty<ControlTheme?> HeaderThemeProperty =
-            AvaloniaProperty.Register<TableViewColumn, ControlTheme?>(nameof(HeaderTheme));
-
-        public static readonly StyledProperty<IDataTemplate?> HeaderTemplateProperty =
-            HeaderedContentControl.HeaderTemplateProperty.AddOwner<TableViewColumn>();
-
-        public static readonly StyledProperty<object?> HeaderProperty =
-            HeaderedContentControl.HeaderProperty.AddOwner<TableViewColumn>();
-
-        public static readonly StyledProperty<GridLength> WidthProperty =
-            AvaloniaProperty.Register<TableViewColumn, GridLength>(nameof(Width), new GridLength(1, GridUnitType.Star));
-
-        public static readonly StyledProperty<double> MinWidthProperty =
-            Layoutable.MinWidthProperty.AddOwner<TableViewColumn>();
-
-        public static readonly StyledProperty<double> MaxWidthProperty =
-            Layoutable.MaxWidthProperty.AddOwner<TableViewColumn>();
-
-        public static readonly StyledProperty<ControlTheme?> CellThemeProperty =
-            AvaloniaProperty.Register<TableViewColumn, ControlTheme?>(nameof(CellTheme));
-
-        public static readonly StyledProperty<IDataTemplate?> CellTemplateProperty =
-            AvaloniaProperty.Register<TableViewColumn, IDataTemplate?>(nameof(CellTemplate));
-
-        public static readonly StyledProperty<BindingBase?> BindingProperty =
-            AvaloniaProperty.Register<TableViewColumn, BindingBase?>(nameof(Binding));
-
-        public static readonly StyledProperty<bool?> CanUserResizeProperty =
-            AvaloniaProperty.Register<TableViewColumn, bool?>(nameof(CanUserResize));
-
-        public static readonly StyledProperty<HorizontalAlignment> HorizontalContentAlignmentProperty =
-            ContentControl.HorizontalContentAlignmentProperty.AddOwner<TableViewColumn>(
-                new StyledPropertyMetadata<HorizontalAlignment>(defaultValue: HorizontalAlignment.Left));
-
-        public static readonly DirectProperty<TableViewColumn, TableView?> TableViewProperty =
-            AvaloniaProperty.RegisterDirect<TableViewColumn, TableView?>(nameof(TableView), o => o.TableView);
-
-        public static readonly DirectProperty<TableViewColumn, double> ActualWidthProperty =
-            AvaloniaProperty.RegisterDirect<TableViewColumn, double>(nameof(ActualWidth), o => o.ActualWidth);
-
-        public static readonly DirectProperty<TableViewColumn, bool> CanUserEffectivelyResizeProperty =
-            AvaloniaProperty.RegisterDirect<TableViewColumn, bool>(nameof(CanUserEffectivelyResize), o => o.CanUserEffectivelyResize);
-
         private TableView? _tableView;
         private double _actualWidth = double.NaN;
         private bool _canUserEffectivelyResize = true;
 
-        public bool IsVisible { get => GetValue(IsVisibleProperty); set => SetValue(IsVisibleProperty, value); }
-        public ControlTheme? HeaderTheme { get => GetValue(HeaderThemeProperty); set => SetValue(HeaderThemeProperty, value); }
-        public IDataTemplate? HeaderTemplate { get => GetValue(HeaderTemplateProperty); set => SetValue(HeaderTemplateProperty, value); }
-        public object? Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-        public GridLength Width { get => GetValue(WidthProperty); set => SetValue(WidthProperty, value); }
-        public double MinWidth { get => GetValue(MinWidthProperty); set => SetValue(MinWidthProperty, value); }
-        public double MaxWidth { get => GetValue(MaxWidthProperty); set => SetValue(MaxWidthProperty, value); }
-        public ControlTheme? CellTheme { get => GetValue(CellThemeProperty); set => SetValue(CellThemeProperty, value); }
-        [global::Avalonia.Metadata.InheritDataTypeFromItems("ItemsSource", AncestorType = typeof(global::Avalonia.Controls.TableView))]
-        public IDataTemplate? CellTemplate { get => GetValue(CellTemplateProperty); set => SetValue(CellTemplateProperty, value); }
-        [global::Avalonia.Data.AssignBinding]
-        [global::Avalonia.Metadata.InheritDataTypeFromItems("ItemsSource", AncestorType = typeof(global::Avalonia.Controls.TableView))]
-        public BindingBase? Binding { get => GetValue(BindingProperty); set => SetValue(BindingProperty, value); }
         public bool? CanUserResize { get => GetValue(CanUserResizeProperty); set => SetValue(CanUserResizeProperty, value); }
-        public HorizontalAlignment HorizontalContentAlignment { get => GetValue(HorizontalContentAlignmentProperty); set => SetValue(HorizontalContentAlignmentProperty, value); }
 
         public TableView? TableView
         {
@@ -385,9 +310,6 @@ namespace Avalonia.Controls
     {
         private static readonly BindingBase s_rowBinding = new ReflectionBinding(".");
 
-        public static readonly DirectProperty<TableViewCell, TableViewColumn?> ColumnProperty =
-            AvaloniaProperty.RegisterDirect<TableViewCell, TableViewColumn?>(nameof(Column), o => o.Column);
-
         private TableViewColumn? _column;
         private IDisposable? _contentBinding;
 
@@ -450,9 +372,6 @@ namespace Avalonia.Controls
     public partial class TableViewColumnHeader
     {
         private const string PartResizer = "PART_Resizer";
-
-        public static readonly DirectProperty<TableViewColumnHeader, TableViewColumn?> ColumnProperty =
-            AvaloniaProperty.RegisterDirect<TableViewColumnHeader, TableViewColumn?>(nameof(Column), o => o.Column);
 
         private Thumb? _resizer;
         private TableViewColumn? _column;
