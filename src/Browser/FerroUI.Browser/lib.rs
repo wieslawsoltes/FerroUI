@@ -39,6 +39,8 @@ mod browser_insets_manager;
 mod browser_mouse_device;
 mod browser_native_control_host;
 mod browser_navigation_history;
+#[cfg(feature = "haptics")]
+mod browser_platform_feedback;
 mod browser_platform_lifetime_events;
 mod browser_platform_settings;
 mod browser_runtime_platform;

@@ -796,6 +796,16 @@
       "path": "ferroui_android::IActivityNavigationService::back_gesture",
       "kind": "trait_method",
       "reason": "Android platform service callback taking a borrowed `&AndroidBackEvent` Rust closure (#1825); C ABI hosts observe back gestures through `TopLevel` routed events."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_feedback::IosPlatformFeedback::prepare",
+      "kind": "method",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` UIFeedbackGenerator pre-warm hook (#1837); not part of the cross-platform C header."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_feedback::ImpactStyle::ALL",
+      "kind": "assoc_const",
+      "reason": "Rust fixed-array enumeration table `[ImpactStyle; 5]` for iterating iOS impact generator styles (#1837); individual `ImpactStyle` enum constants are exposed in the C header."
     }
   ]
 }
