@@ -161,7 +161,19 @@ def chance (seed : Nat) : String := StateT.run' (m := Id) (do
   let m := machine elements themes themeOf stylesOf [some 500, some 501]
   let mut events : List Event := [.enter 1]
   let mut lengths := stylesOf.map (·.length)
+  -- Children of a panel may leave it, and come back to another place.
+  let parentOf : Nat → Nat := fun e => ((elements.getD e { key := 0 }).parent).getD 0
+  let movable := (List.range elements.length).filter (fun e => e > 1 && (elements.getD (parentOf e) { key := 0 }).key == 2)
+  let mut out : Option Nat := none
   for round in [0:14] do
+    if !movable.isEmpty then if ← outOf 12 then
+      match out with
+      | none =>
+        let e ← pick 0 movable
+        events := events ++ [.leave e]; out := some e
+      | some e =>
+        let others := (movable.filter (fun x => x != e && parentOf x == parentOf e)).length
+        events := events ++ [.insert (parentOf e) (← below (others + 1)) e]; out := none
     let new ← style 1 false false
     let e ← event elements.length 4 [0, 0, 1, 2] (fun id => (new id).1) round
     match e with
@@ -219,11 +231,11 @@ def named : List (String × Machine × List Event) := [
   ("a-theme-based-on-itself-is-taken-once",
     pair [] [{ id := 1, target := 0, basedOn := some 2, setters := [(0, .plain 4), (1, .plain 5)] }, { id := 2, target := 0, basedOn := some 1, setters := [(0, .plain 6), (2, .plain 7)] }] (some 1),
     [.enter 1, .theme 2 (some 2), .apply 1, .theme 2 none, .apply 1]),
-  -- The two that show who was styled first: the second element gets the frame of the first, which is always on.
-  ("a-style-below-an-or-loses-its-condition-to-who-was-first",
+  -- The two where upstream has the second element get the frame of the first, which is always on.
+  ("a-style-below-an-or-keeps-its-condition",
     pair [.style 1 (some (.or (node 0 [0]) (.node .any (some (0, true)) none []))) [(0, .plain 5)] (.style 2 (some .nesting) [(1, .plain 6)] .done .done) .done],
     [.enter 1, .addClass 3 0, .removeClass 3 0]),
-  ("a-style-with-a-not-loses-its-condition-to-who-was-first", pair [rule 1 (.not (node 0 []) (.node .any (some (1, true)) none [0])) [(0, .plain 5)]],
+  ("a-style-with-a-not-keeps-its-condition", pair [rule 1 (.not (node 0 []) (.node .any (some (1, true)) none [0])) [(0, .plain 5)]],
     [.enter 1, .addClass 3 0]),
   ("places-among-the-children", pair [rule 1 (.nth (node 0 []) 2 1 false) [(0, .plain 5)], rule 2 (.nth (node 0 []) 0 1 true) [(1, .plain 6)], rule 3 (.nth (node 0 []) (-1) 2 false) [(2, .plain 7)]],
     [.enter 1, .leave 2, .insert 1 1 2, .leave 3, .insert 1 0 3])]
