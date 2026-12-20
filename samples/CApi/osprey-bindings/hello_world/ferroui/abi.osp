@@ -10,10 +10,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = -7130281976017107715
+fn apiFingerprint() = 4981396862085409226
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = 8285071186314461271
+fn selectionFingerprint() = -9002470888460613613
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -165,6 +165,7 @@ fn windowDecorationsThemePropertyId() = 1134
 fn windowStartupLocationPropertyId() = 1137
 fn windowStatePropertyId() = 1138
 fn zIndexPropertyId() = 1151
+fn isTextScaleFactorEnabledPropertyId() = 1162
 fn backRequestedEventId() = 3
 fn clickEventId() = 6
 fn contextCanceledEventId() = 11
