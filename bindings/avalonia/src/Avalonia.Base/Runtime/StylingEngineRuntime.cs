@@ -43,9 +43,8 @@ namespace Avalonia.Controls
 
     public abstract partial class ResourceProvider
     {
+        private protected override bool IsCounterpart => false;
         private List<IResourceHost>? _owners;
-
-        protected override ulong CreateNativeFerroHandle() => 0;
 
         public ResourceProvider() { }
 
@@ -880,14 +879,13 @@ namespace Avalonia.Styling
 
     public abstract partial class StyleBase
     {
+        private protected override bool IsCounterpart => false;
         private readonly AvaloniaList<IStyle> _children;
         private readonly List<SetterBase> _setters = new();
         private readonly List<IAnimation> _animations = new();
         private IResourceDictionary? _resources;
         private IResourceHost? _owner;
         private IStyle? _parent;
-
-        protected override ulong CreateNativeFerroHandle() => 0;
 
         protected StyleBase()
         {
@@ -1126,11 +1124,10 @@ namespace Avalonia.Styling
 
     public partial class Styles
     {
+        private protected override bool IsCounterpart => false;
         private readonly AvaloniaList<IStyle> _items;
         private IResourceDictionary? _resources;
         private IResourceHost? _owner;
-
-        protected override ulong CreateNativeFerroHandle() => 0;
 
         public Styles()
         {

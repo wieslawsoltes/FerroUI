@@ -138,24 +138,23 @@ namespace Avalonia
         {
             if (_handleInitialized) return;
             _handleInitialized = true;
-            try
-            {
-                _weak = GCHandle.Alloc(this, GCHandleType.Weak);
-                var h = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
-                if (h != 0)
-                {
-                    _ferroHandle = h;
-                    _native = new NativeElement(h) { Peer = GCHandle.ToIntPtr(_weak) };
-                    if (_address == 0) _address = FerroSlots.AddressOf(h);
-                    OnNativeObjectCreated(h);
-                    OnNativeHandleCreated(h);
-                    return;
-                }
-            }
-            catch
-            {
-            }
+            if (!FerroNative.IsAvailable) return;
+            _weak = GCHandle.Alloc(this, GCHandleType.Weak);
+            ulong handle = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
+            if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
+            _ferroHandle = handle;
+            _native = new NativeElement(handle) { Peer = GCHandle.ToIntPtr(_weak) };
+            if (_address == 0) _address = FerroSlots.AddressOf(handle);
+            OnNativeObjectCreated(handle);
+            OnNativeHandleCreated(handle);
         }
+
+        /// <summary>The handle for a property of FerroUI that takes what this object is there; 0 for one FerroUI keeps values for only.</summary>
+        internal ulong Counterpart => IsCounterpart ? _ferroHandle : 0;
+        private protected virtual bool IsCounterpart => FerroClasses.Of(GetType()) != FerroClasses.Of(typeof(AvaloniaObject));
+
+        /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
+        private nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
 
         protected virtual void OnNativeHandleCreated(ulong handle) { }
 
@@ -298,7 +297,7 @@ namespace Avalonia
         private unsafe T ReadElsewhere<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
-            return FerroSlots.Read(_address, property.Slot.Address, property.Slot.Kind, room) > 0 ? FromForm(property, room) : property.GetDefaultValue(this);
+            return FerroSlots.Read(Address, property.Slot.Address, property.Slot.Kind, room) >= 0 ? FromForm(property, room) : property.GetDefaultValue(this);
         }
 
         public T GetValue<T>(DirectPropertyBase<T> property)
@@ -318,7 +317,7 @@ namespace Avalonia
         internal unsafe Optional<T> GetBaseValueCore<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
-            return FerroSlots.Base(_address, property.Slot.Address, property.Slot.Kind, room) ? new Optional<T>(FromForm(property, room)) : default;
+            return FerroSlots.Base(Address, property.Slot.Address, property.Slot.Kind, room) ? new Optional<T>(FromForm(property, room)) : default;
         }
 
         public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
@@ -330,8 +329,8 @@ namespace Avalonia
 
         internal object? GetBaseValueBoxed(AvaloniaProperty property) => property.RouteGetBaseValue(this);
 
-        /// <summary>The priority of a value, with 256 for an animated one and 512 for one that is set.</summary>
-        private int StateOf(AvaloniaProperty property) => FerroSlots.State(_address, property.Slot.Address);
+        /// <summary>The priority of a value, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
+        private int StateOf(AvaloniaProperty property) => FerroSlots.State(Address, property.Slot.Address);
         internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
             => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Animation : (BindingPriority)priority;
 
@@ -350,7 +349,7 @@ namespace Avalonia
         }
 
         internal Diagnostics.AvaloniaPropertyValue GetDiagnosticCore(AvaloniaProperty property)
-            => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, false);
+            => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, !property.IsDirect && (StateOf(property) & 1024) != 0);
 
         private static void ValidatePriority(BindingPriority priority)
         {
@@ -385,12 +384,9 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
-            property = FindDirect(property);
-            if (property.IsReadOnly) throw new ArgumentException($"The property {property.Name} is readonly.");
+            if (property.IsReadOnly && !OwnAssemblies.Contains(property.OwnerType)) throw new ArgumentException($"The property {property.Name} is readonly.");
             property.InvokeSetter(this, value);
         }
-
-        private DirectPropertyBase<T> FindDirect<T>(DirectPropertyBase<T> property) => property;
 
         public void SetCurrentValue(AvaloniaProperty property, object? value)
         {
@@ -415,11 +411,11 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             if (!StyledProperty<T>.HasObjects)
             {
-                FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
+                FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
                 return;
             }
             *(FerroObjectForm*)room = _held.Keep(value, Holder);
-            FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, room, current));
+            FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, room, current));
             FerroFreed.Take();
         }
 
@@ -442,14 +438,14 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
-            FerroNative.Check(FerroSlots.Clear(_address, property.Slot.Address));
+            FerroNative.Check(FerroSlots.Clear(Address, property.Slot.Address));
             if (StyledProperty<T>.HasObjects) FerroFreed.Take();
         }
 
         public void CoerceValue(AvaloniaProperty property)
         {
             VerifyAccessIfStrict();
-            if (!property.IsDirect) FerroNative.Check(FerroSlots.CoerceValue(_address, property.Slot.Address));
+            if (!property.IsDirect) FerroNative.Check(FerroSlots.CoerceValue(Address, property.Slot.Address));
         }
 
         /// <summary>What .NET makes of a value FerroUI is about to take: whether it is another one.</summary>
@@ -487,14 +483,14 @@ namespace Avalonia
             {
                 (_owner, _property) = (new(owner), property);
                 ulong* room = stackalloc ulong[4];
-                _number = FerroSlots.Set(owner._address, property.Slot.Address, property.Slot.Kind, ToForm(owner, value, room), (int)priority);
+                _number = FerroSlots.Set(owner.Address, property.Slot.Address, property.Slot.Kind, ToForm(owner, value, room), (int)priority);
             }
 
             public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority)
             {
                 (_owner, _property) = (new(owner), property);
                 _validates = owner.IsDataValidationEnabled(property);
-                _number = FerroSlots.Open(owner._address, property.Slot.Address, property.Slot.Kind, (int)priority);
+                _number = FerroSlots.Open(owner.Address, property.Slot.Address, property.Slot.Kind, (int)priority);
             }
 
             public ValueSource<T> From(IDisposable subscription)
@@ -1096,7 +1092,7 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             if (source is null) throw new ArgumentNullException(nameof(source));
-            if (property.IsReadOnly) throw new ArgumentException($"The property {property.Name} is readonly.");
+            if (property.IsReadOnly && !OwnAssemblies.Contains(property.OwnerType)) throw new ArgumentException($"The property {property.Name} is readonly.");
             var binding = new DirectBinding<T, TSource>(this, property, read);
             AttachBinding(property, binding);
             binding.Subscription = source.Subscribe(binding);

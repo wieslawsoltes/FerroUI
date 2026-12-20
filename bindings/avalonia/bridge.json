@@ -168,7 +168,10 @@
     ["new_focus", "data", "The .NET object that gets the focus."]
   ],
   "reports": {
-    "ScrollViewer": ["IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
+    "SelectingItemsControl": ["SelectedIndex"], "ScrollViewer": ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
+    "ScrollContentPresenter": ["Extent", "Viewport", "Offset"],
+    "TopLevel": ["ClientSize", "FrameSize"],
+    "Carousel": ["IsSwiping"],
     "MaskedTextBox": ["MaskCompleted", "MaskFull"],
     "NavigationPage": ["CanGoBack", "EffectiveBarHeight", "IsBackButtonEffectivelyVisible", "IsNavigating"],
     "NotificationCard": ["IsClosing", "IsClosed"],
@@ -186,7 +189,7 @@
     "NumericUpDown": ["Value", "Text"],
     "ListBoxItem": ["IsSelected"],
     "TabItem": ["IsSelected", "TabStripPlacement"],
-    "TreeViewItem": ["IsSelected", "IsExpanded"],
+    "TreeViewItem": ["IsSelected", "IsExpanded", "Level"],
     "MenuItem": ["IsSelected", "IsChecked", "IsSubMenuOpen"],
     "ComboBox": ["IsDropDownOpen", "Text"],
     "Expander": ["IsExpanded"],
@@ -218,6 +221,7 @@
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_grid.rs": [],
     "bindings/avalonia/native/src/managed_lists.rs": [],
+    "bindings/avalonia/native/src/managed_selection.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
     "bindings/avalonia/native/src/managed_made.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
@@ -261,7 +265,8 @@
     {"name": "property_changed", "args": ["property i32", "value value", "old memory"], "doc": "FerroUI gave a property another value (`reports`); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (`slots.rs`), else NULL."},
     {"name": "value_changed", "args": ["property i32", "priority i32", "flags i32", "values memory"], "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it."},
     {"name": "coerce", "args": ["property i32", "value memory"], "returns": "bool", "doc": "What .NET coerces a value of a property to: whether it replaced the value."},
-    {"name": "selection_changed", "args": ["ranges ints", "count i32", "selected_index i32", "anchor i32"], "custom": true, "doc": "The selection of an items control changed: pairs of a first and a last index."},
+    {"name": "selection_changed", "args": ["indexes ints", "added i32", "removed i32"], "custom": true, "doc": "Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too."},
+    {"name": "tree_selection_changed", "args": ["owners memory", "places ints", "added i32", "removed i32"], "custom": true, "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."},
     {"name": "class_changed", "args": ["name utf8", "length i32", "has bool"], "custom": true, "doc": "A pseudo class of an element whose classes are watched."},
     {"name": "made", "args": ["what i32"], "doc": "FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) or a list it fills of elements that are no children (4)."},
     {"name": "find_element", "args": ["path handles", "length i32"], "custom": true, "doc": "Attaches the object at the end of `path`, the handles of elements below the object, the nearest first."}

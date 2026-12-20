@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -66,42 +67,24 @@ namespace Avalonia.Controls.Primitives
     public partial class SelectingItemsControl
     {
         protected Control? GetContainerFromEventSource(object? eventSource)
-        {
-            for (Visual? cur = eventSource as Visual; cur != null; cur = cur.VisualParent)
-            {
-                if (ReferenceEquals(cur, this)) return null;
-                if (cur is Control c && IndexFromContainer(c) >= 0)
-                    return c;
-            }
-            return null;
-        }
+            => (eventSource as Visual)?.GetSelfAndVisualAncestors().TakeWhile(visual => visual != this).OfType<Control>().FirstOrDefault(control => IndexFromContainer(control) >= 0);
+
+        protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
+        protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
 
         public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
         {
-            if (container == null || eventArgs == null) return false;
-            int idx = IndexFromContainer(container);
-            if (idx < 0) return false;
-
-            if (eventArgs is PointerEventArgs pe)
+            bool triggers = eventArgs switch
             {
-                var mods = pe.KeyModifiers;
-                bool range = mods.HasFlag(KeyModifiers.Shift);
-                bool toggle = mods.HasFlag(KeyModifiers.Control);
-                bool right = pe.GetCurrentPoint(container).Properties.IsRightButtonPressed;
-                UpdateSelection(idx, true, range, toggle, right, false);
-                eventArgs.Handled = true;
-                return true;
-            }
-            if (eventArgs is KeyEventArgs ke)
-            {
-                var mods = ke.KeyModifiers;
-                bool range = mods.HasFlag(KeyModifiers.Shift);
-                bool toggle = mods.HasFlag(KeyModifiers.Control);
-                UpdateSelection(idx, true, range, toggle, false, false);
-                eventArgs.Handled = true;
-                return true;
-            }
-            return false;
+                { Handled: true } => false,
+                PointerEventArgs pointer => ShouldTriggerSelection(container, pointer),
+                KeyEventArgs key => ShouldTriggerSelection(container, key),
+                _ => eventArgs is FocusChangedEventArgs,
+            };
+            if (!triggers || IndexFromContainer(container) is not (>= 0 and var index)) return false;
+            UpdateSelection(index, true, ItemSelectionEventTriggers.HasRangeSelectionModifier(container, eventArgs), ItemSelectionEventTriggers.HasToggleSelectionModifier(container, eventArgs),
+                eventArgs is PointerEventArgs { Properties.IsRightButtonPressed: true }, eventArgs is FocusChangedEventArgs);
+            return eventArgs.Handled = true;
         }
     }
 }

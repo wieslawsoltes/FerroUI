@@ -83,7 +83,6 @@ namespace Avalonia.Media.Immutable
 
 namespace Avalonia
 {
-
     internal static class FerroTypeConverter
     {
         public static object? Convert(object? value, Type targetType)

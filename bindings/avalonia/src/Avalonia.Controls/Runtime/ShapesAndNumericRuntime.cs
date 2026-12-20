@@ -46,8 +46,6 @@ namespace Avalonia.Controls.Shapes
     /// <summary>FerroUI has the geometry of its shapes, and draws them. One an application defines is drawn as a path of its geometry.</summary>
     public abstract partial class Shape
     {
-        protected override long FerroTypeId => FerroIds.Types.Path;
-
         private bool IsOwnShape => OwnAssemblies.Contains(GetType()) || this is Path or Rectangle or Ellipse or Line or Polyline or Polygon;
 
         protected static void AffectsGeometry<TShape>(params AvaloniaProperty[] properties) where TShape : Shape
@@ -168,49 +166,23 @@ namespace Avalonia.Controls
             if (change.Property == TemplatedParentProperty) Owner ??= change.NewValue as Control;
         }
 
-        public static void ClearErrors(Control control)
-        {
-            if (control == null) return;
-            control.SetValue(ErrorsProperty, null!);
-            control.SetValue(HasErrorsProperty, false);
-            control.Classes.Set(":error", false);
-        }
-
-        public static bool GetHasErrors(Control control)
-            => control != null && control.GetValue(HasErrorsProperty);
+        public static void ClearErrors(Control control) => SetErrors(control, null);
 
         public static void SetErrors(Control control, IEnumerable<object>? errors)
         {
-            if (control == null) return;
-            var list = errors != null ? new List<object>(errors) : null;
-            bool has = list != null && list.Count > 0;
+            var list = errors is null ? null : new List<object>(errors);
+            bool has = list is { Count: > 0 };
             control.SetValue(ErrorsProperty, has ? list! : null!);
             control.SetValue(HasErrorsProperty, has);
             control.Classes.Set(":error", has);
         }
 
-        public static void SetError(Control control, Exception? error)
+        public static void SetError(Control control, Exception? error) => SetErrors(control, error switch
         {
-            if (control == null) return;
-            if (error == null)
-            {
-                ClearErrors(control);
-                return;
-            }
-            if (error is AggregateException agg)
-            {
-                var list = new List<object>();
-                foreach (var inner in agg.InnerExceptions)
-                    list.Add(inner);
-                SetErrors(control, list);
-                return;
-            }
-            if (error is DataValidationException dve)
-            {
-                SetErrors(control, new object[] { dve.ErrorData });
-                return;
-            }
-            SetErrors(control, new object[] { error });
-        }
+            null => null,
+            AggregateException several => several.InnerExceptions,
+            DataValidationException { ErrorData: { } data } => [data],
+            _ => [error],
+        });
     }
 }

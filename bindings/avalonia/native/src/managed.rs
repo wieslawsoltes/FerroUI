@@ -20,17 +20,17 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectVTable, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
 use ferroui_capi::{
-    handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
+    handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::generators::RecycleKey;
-use ferroui_controls::shapes::Shape;
+use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Control, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ProgressBar, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -528,6 +528,20 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     ferroui_capi::type_of(id).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
+/// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
+fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
+    let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
+    if is(RangeBase::TYPE) {
+        ProgressBar::TYPE
+    } else if is(Shape::TYPE) {
+        Path::TYPE
+    } else if is(PopupFlyoutBase::TYPE) {
+        Flyout::TYPE
+    } else {
+        class
+    }
+}
+
 /// Makes the class `name` of .NET a type of FerroUI that derives from `parent`. UI thread only.
 ///
 /// # Safety
@@ -541,12 +555,12 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let type_info: &'static TypeInfo = Box::leak(Box::new(
         TypeInfo::new(name, Some(parent))
             .with_identity(identity)
-            .with_module_path(MANAGED)
-            // The class reacts to a change through the hooks, not through a handler of its type.
-            .with_change_handler_layer(ChangeHandlerLayer::Absent),
+            .with_module_path(MANAGED),
     ));
-    let made_as = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).map_or(parent, |class| class.made_as));
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(made_as) }));
+    let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
+    let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
+    let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -1139,6 +1153,19 @@ pub struct ManagedItem {
 ferroui_base::styled_value!(ManagedItem);
 
 impl ManagedItem {
+    pub(crate) fn id(&self) -> i64 {
+        self.id
+    }
+
+    pub(crate) fn owner(&self) -> usize {
+        self.owner
+    }
+
+    /// The .NET object of the items control, or null.
+    pub(crate) fn owner_data(&self) -> *mut c_void {
+        PEERS.with(|peers| peers.borrow().get(&self.owner).copied()).map_or(std::ptr::null_mut(), |peer| peer.data)
+    }
+
     /// The .NET object of the items control, and the index of the item in it now.
     fn place(&self) -> Option<(Peer, ManagedCallbacks, i32)> {
         let peer = PEERS.with(|peers| peers.borrow().get(&self.owner).copied())?;
@@ -1193,10 +1220,48 @@ pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated:
 
 ferroui_base::ferro_thread_local! {
     static ITEMS: RefCell<Addresses<Rc<FerroList<ManagedItem>>>> = RefCell::new(Addresses::default());
+    /// The items that leave with the change .NET tells now, by their owner.
+    static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
 }
 
-fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
+/// The items of a control or of a selection model, by its address.
+pub(crate) fn items_of(owner: usize) -> Option<Rc<FerroList<ManagedItem>>> {
+    ITEMS.with(|items| items.borrow().get(&owner).cloned())
+}
+
+pub(crate) fn leaving_items(owner: usize) -> Option<Vec<ManagedItem>> {
+    LEAVING.with(|leaving| leaving.borrow().get(&owner).cloned())
+}
+
+pub(crate) fn forget_items(owner: usize) {
+    ITEMS.with(|items| items.borrow_mut().remove(&owner));
+}
+
+/// Gives an owner other items while `change` tells FerroUI of them. Those from before are the ones that leave.
+pub(crate) fn change_items(owner: usize, items: Option<Rc<FerroList<ManagedItem>>>, before: Option<Rc<FerroList<ManagedItem>>>, change: impl FnOnce()) {
+    while_leaving(owner, before.map(|before| before.snapshot().to_vec()).unwrap_or_default(), || {
+        ITEMS.with(|all| match items {
+            Some(items) => drop(all.borrow_mut().insert(owner, items)),
+            None => drop(all.borrow_mut().remove(&owner)),
+        });
+        change();
+    });
+}
+
+fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce()) {
+    struct End(usize);
+    impl Drop for End {
+        fn drop(&mut self) {
+            LEAVING.with(|all| all.borrow_mut().remove(&self.0));
+        }
+    }
+    LEAVING.with(|all| all.borrow_mut().insert(owner, leaving));
+    let _end = End(owner);
+    change();
+}
+
+pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
     let first = NEXT_ITEM.with(|next| next.replace(next.get() + count as i64));
     if first == 0 {
         ferroui_base::data::core::ValueTypes::register_display::<ManagedItem>();
@@ -1218,32 +1283,51 @@ pub extern "C" fn ferro_avalonia_items_changed(
     let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
         return FERRO_TYPE_MISMATCH;
     };
+    let key = address_of(root(&control));
+    if change != 4 && items_of(key).is_some() {
+        return apply_change(key, change, index, count, target);
+    }
+    let Ok(count) = usize::try_from(count) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    status_of(|| {
+        let items = Rc::new(FerroList::from_items(new_items(key, count)));
+        change_items(key, Some(items.clone()), items_of(key), || control.set_items_source(Some(ItemsSource::from(items))));
+    })
+}
+
+/// Changes the items of a control or a selection model as [`ferro_avalonia_items_changed`] says it.
+pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, target: i32) -> FerroStatus {
     let (Ok(at), Ok(count)) = (usize::try_from(index.max(0)), usize::try_from(count)) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    let key = address_of(root(&control));
-    let items = ITEMS.with(|items| items.borrow().get(&key).cloned());
+    let Some(items) = items_of(owner) else {
+        return FERRO_NOT_FOUND;
+    };
     status_of(|| {
-        let Some(items) = items.filter(|_| change != 4) else {
-            let items = Rc::new(FerroList::from_items(new_items(key, count)));
-            ITEMS.with(|all| all.borrow_mut().insert(key, items.clone()));
-            control.set_items_source(Some(ItemsSource::from(items)));
-            return;
-        };
         let held = items.count();
-        match change {
-            0 => items.insert_range(at.min(held), new_items(key, count)),
+        let leaving = match change {
+            1 | 2 if at < held => items.snapshot()[at..held.min(at + count)].to_vec(),
+            4 => items.snapshot().to_vec(),
+            _ => Vec::new(),
+        };
+        while_leaving(owner, leaving, || match change {
+            0 => items.insert_range(at.min(held), new_items(owner, count)),
             1 if at < held => items.remove_range(at, count.min(held - at)),
             2 => {
-                for (offset, item) in new_items(key, count).into_iter().enumerate() {
+                for (offset, item) in new_items(owner, count).into_iter().enumerate() {
                     if at + offset < held {
                         items.set(at + offset, item);
                     }
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
+            4 => {
+                items.clear();
+                items.insert_range(0, new_items(owner, count));
+            }
             _ => {}
-        }
+        });
     })
 }
 
