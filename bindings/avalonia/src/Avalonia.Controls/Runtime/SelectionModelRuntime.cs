@@ -337,6 +337,7 @@ namespace Avalonia.Controls.Primitives
             get => _selection ??= new SelectionModel<object?>(this);
             set
             {
+                bool isGiven = value != null;
                 // Without a model, as when a binding has lost its source, the control has an empty one of its own.
                 value ??= new SelectionModel<object?> { SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple) };
                 var before = Selection;
@@ -347,8 +348,16 @@ namespace Avalonia.Controls.Primitives
                 else _adapter = new SelectionAdapter(this, value);
                 _selection = value;
                 RaisePropertyChanged(SelectionProperty, before, value);
+                // A model of the application is all that says what is selected: there is no list beside it.
+                var items = _selectedItems;
+                HaveSelectedItems(null);
+                _isModelGiven = isGiven;
+                RaisePropertyChanged(SelectedItemsProperty, items!, null!);
+                if (value.SelectedItem is { } item) Follow(() => SetCurrentValue(SelectedItemProperty, item));
             }
         }
+
+        private bool _isModelGiven;
 
         private void Follow(Action change)
         {
@@ -519,7 +528,7 @@ namespace Avalonia.Controls.Primitives
         {
             get
             {
-                if (_selectedItems is null) HaveSelectedItems(new AvaloniaList<object?>(Selection.SelectedItems));
+                if (_selectedItems is null && !_isModelGiven) HaveSelectedItems(new AvaloniaList<object?>(Selection.SelectedItems));
                 return _selectedItems;
             }
             set
@@ -532,7 +541,7 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        private void HaveSelectedItems(IList list)
+        private void HaveSelectedItems(IList? list)
         {
             if (_selectedItems is INotifyCollectionChanged before) before.CollectionChanged -= OnSelectedItemsChanged;
             _selectedItems = list;
