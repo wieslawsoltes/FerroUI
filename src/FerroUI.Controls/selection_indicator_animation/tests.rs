@@ -500,3 +500,22 @@ fn navigation_tracks_selection_and_collapsed_ancestors_after_layout() {
     services.run_jobs();
     assert!(child_visual.try_get_animation_controller("Scale.Y").is_none());
 }
+
+#[test]
+fn a_tab_can_leave_its_indicator_to_the_theme() {
+    let services = CompositorTestServices::new(Size::new(200.0, 100.0));
+    let item = TabItem::new();
+    item.leave_indicator_to_theme();
+    item.set_template(Some(FuncControlTemplate::new(|_, scope| {
+        let pipe = indicator(3.0, 16.0, 0.0, 0.0);
+        pipe.set_name(Some("PART_SelectedPipe".to_owned()));
+        pipe.register_in_name_scope(&**scope).upcast()
+    })));
+    services.set_content(&item);
+    services.run_jobs();
+    item.set_is_selected(true);
+    services.run_jobs();
+    assert!(item.selection_indicator().is_none());
+    let pipe = item.visual_children().get(0).cast::<Control>().unwrap();
+    assert_eq!(pipe.opacity(), 0.0, "what the theme says stays");
+}

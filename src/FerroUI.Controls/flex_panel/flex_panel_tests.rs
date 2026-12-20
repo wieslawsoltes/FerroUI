@@ -304,8 +304,8 @@ fn applies_absolute_flex_basis_properties() {
 fn applies_relative_flex_basis_properties() {
     let target = FlexPanel::new();
     target.set_width(50.0);
-    target.children().add(border_with_basis(FlexBasis::new(50.0, FlexBasisKind::Relative)));
-    target.children().add(border_with_basis(FlexBasis::new(50.0, FlexBasisKind::Relative)));
+    target.children().add(border_with_basis(FlexBasis::new(0.5, FlexBasisKind::Relative)));
+    target.children().add(border_with_basis(FlexBasis::new(0.5, FlexBasisKind::Relative)));
 
     measure_and_arrange(&target);
 
@@ -383,3 +383,39 @@ fn empty_panel_does_not_take_up_available_space() {
 
 // Additional tests (not ports).
 
+
+#[test]
+fn applies_parsed_percentage_flex_basis_properties() {
+    let target = FlexPanel::new();
+    target.set_width(50.0);
+    target.children().add(border_with_basis(FlexBasis::parse("50%").unwrap()));
+    target.children().add(border_with_basis(FlexBasis::parse("50%").unwrap()));
+
+    measure_and_arrange(&target);
+
+    assert_eq!(bounds(&target, 0), Rect::new(0.0, 0.0, 25.0, 15.0));
+    assert_eq!(bounds(&target, 1), Rect::new(25.0, 0.0, 25.0, 15.0));
+}
+
+#[test]
+fn applies_an_order_set_after_the_child_is_added() {
+    let target = FlexPanel::new();
+    target.set_width(300.0);
+    let children: Vec<_> = (0..3)
+        .map(|_| {
+            let child = Border::new();
+            child.set_width(100.0);
+            child.set_height(50.0);
+            target.children().add(child.clone());
+            child
+        })
+        .collect();
+    Flex::set_order(&children[2], -1);
+    measure_and_arrange(&target);
+    assert_eq!([0, 1, 2].map(|index| bounds(&target, index).x), [100.0, 200.0, 0.0]);
+
+    // And after the panel was laid out.
+    Flex::set_order(&children[0], 1);
+    measure_and_arrange(&target);
+    assert_eq!([0, 1, 2].map(|index| bounds(&target, index).x), [200.0, 100.0, 0.0]);
+}

@@ -194,20 +194,7 @@ impl ItemsControlImpl for TabControl {
         index: i32,
     ) {
         Self::parent_prepare_container_for_item_override(this, element, item, index);
-
-        if let Some(tab_item) = element.downcast_ref::<TabItem>() {
-            tab_item.set_tab_strip_placement(Some(this.tab_strip_placement()));
-
-            if let Some(tmpl) = this.indicator_template() {
-                if !tab_item.is_set(TabItem::indicator_template_property().as_property()) {
-                    tab_item.set_current_value(TabItem::indicator_template_property(), Some(tmpl));
-                }
-            }
-        }
-
-        if index == this.selected_index() {
-            this.update_selected_content(Some(element.clone()));
-        }
+        this.prepare_tab(element, index);
     }
 
     fn container_index_changed_override(this: &Self, container: &Ref<Control>, old_index: i32, new_index: i32) {
@@ -497,6 +484,24 @@ impl TabControl {
         container_template: Option<Rc<dyn IDataTemplate>>,
     ) -> Option<Rc<dyn IDataTemplate>> {
         container_template.or_else(|| self.content_template())
+    }
+
+    /// Gives a container what it has from its tab control: the placement of the tabs, the indicator and, for the
+    /// selected one, the place of its content. For a language binding, which prepares the containers itself.
+    pub fn prepare_tab(&self, element: &Ref<Control>, index: i32) {
+        if let Some(tab_item) = element.downcast_ref::<TabItem>() {
+            tab_item.set_tab_strip_placement(Some(self.tab_strip_placement()));
+
+            if let Some(tmpl) = self.indicator_template() {
+                if !tab_item.is_set(TabItem::indicator_template_property().as_property()) {
+                    tab_item.set_current_value(TabItem::indicator_template_property(), Some(tmpl));
+                }
+            }
+        }
+
+        if index == self.selected_index() {
+            self.update_selected_content(Some(element.clone()));
+        }
     }
 
     fn update_selected_content(&self, container: Option<Ref<Control>>) {

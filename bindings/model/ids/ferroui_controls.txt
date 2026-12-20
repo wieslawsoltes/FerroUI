@@ -6507,3 +6507,5 @@
 6506	method ferroui_controls::NavigationView::set_shoulder_navigation_enabled
 6507	method ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled
 6508	method ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled
+6509	method ferroui_controls::TabControl::prepare_tab
+6510	method ferroui_controls::TabItem::leave_indicator_to_theme

@@ -11,7 +11,7 @@ use ferroui_base::utilities::math_utilities::max as math_max;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect,
-    Ref, Size, StyledElementImpl, StyledProperty, Visual, VisualImpl,
+    Ref, Size, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -29,6 +29,8 @@ pub struct FlexPanel {
     state: FlexLayoutState,
     child_visibility_subscriptions: RefCell<HashMap<Ref<Control>, Rc<dyn IDisposable>>>,
     visible_children: RefCell<Option<Rc<[Ref<Control>]>>>,
+    /// A child was added, removed, shown, hidden or given another order since `visible_children` was made.
+    visible_children_dirty: Cell<bool>,
 }
 
 ferro_class!(FlexPanel: Panel);
@@ -107,6 +109,16 @@ impl FlexPanel {
         ]);
 
         Panel::affects_parent_arrange::<FlexPanel>(&[Flex::align_self_property().as_property()]);
+
+        Flex::order_property()
+            .changed()
+            .add_class_handler::<Layoutable>(|child, _| {
+                let visual: &Visual = child.upcast();
+                if let Some(panel) = visual.visual_parent().and_then(|parent| parent.cast::<FlexPanel>()) {
+                    panel.invalidate_visible_children();
+                }
+            })
+            .detach();
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -116,6 +128,7 @@ impl FlexPanel {
             state: FlexLayoutState::default(),
             child_visibility_subscriptions: RefCell::new(HashMap::new()),
             visible_children: RefCell::new(None),
+            visible_children_dirty: Cell::new(false),
         }
     }
 
@@ -227,7 +240,7 @@ impl FlexPanel {
         let flex_constraint = match basis.kind() {
             FlexBasisKind::Auto => max.u,
             FlexBasisKind::Absolute => basis.value(),
-            FlexBasisKind::Relative => max.u * basis.value() / 100.0,
+            FlexBasisKind::Relative => max.u * basis.value(),
         };
         element.measure(Uv::to_size(max.with_u(flex_constraint), is_column));
 
@@ -380,7 +393,12 @@ impl FlexPanel {
     }
 
     fn on_child_visibility_changed(&self, _is_visible: bool) {
-        self.update_visible_children();
+        self.invalidate_visible_children();
+    }
+
+    fn invalidate_visible_children(&self) {
+        self.visible_children_dirty.set(true);
+        self.invalidate_measure();
     }
 
     fn update_visible_children(&self) {
@@ -389,13 +407,16 @@ impl FlexPanel {
         // A stable sort: items with the same order keep their source order.
         visible_children.sort_by_key(|child| Flex::get_order(child));
         *self.visible_children.borrow_mut() = Some(visible_children.into());
-
-        self.invalidate_measure();
     }
 }
 
 impl LayoutableImpl for FlexPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
+        if this.visible_children_dirty.replace(false) {
+            this.update_visible_children();
+            // The arrangement may be marked valid after the list changed during a measure it started.
+            this.invalidate_arrange();
+        }
         let Some(children) = this.non_empty_visible_children() else {
             this.state.lines.borrow_mut().clear();
             this.state.measure_count.set(this.state.measure_count.get().wrapping_add(1));
@@ -639,7 +660,7 @@ impl PanelImpl for FlexPanel {
             }
         }
 
-        this.update_visible_children();
+        this.invalidate_visible_children();
     }
 }
 

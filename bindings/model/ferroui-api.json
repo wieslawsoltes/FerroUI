@@ -70679,7 +70679,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -5119147495112122807,
+ "model_fingerprint": 5992747018141853349,
  "generated_areas": [
   {
    "name": "base",
@@ -85364,6 +85364,7 @@
     "ferro_tab_control_selected_content",
     "ferro_tab_control_page_transition",
     "ferro_tab_control_set_page_transition",
+    "ferro_tab_control_prepare_tab",
     "ferro_tab_item_pseudo_classes",
     "ferro_tab_item_new",
     "ferro_tab_item_tab_strip_placement",
@@ -85372,6 +85373,7 @@
     "ferro_tab_item_icon",
     "ferro_tab_item_set_icon",
     "ferro_tab_item_update_selection_from_event",
+    "ferro_tab_item_leave_indicator_to_theme",
     "ferro_tree_view_new",
     "ferro_tree_view_auto_scroll_to_selected_item",
     "ferro_tree_view_set_auto_scroll_to_selected_item",

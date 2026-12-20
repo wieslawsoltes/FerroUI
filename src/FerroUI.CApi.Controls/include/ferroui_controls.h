@@ -20863,6 +20863,10 @@ FerroStatus ferro_tab_control_page_transition(FerroHandle object, FerroHandle* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_set_page_transition(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_controls::TabControl::prepare_tab`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tab_control_prepare_tab(FerroHandle object, FerroHandle element, int32_t index);
+
 // The pseudoclasses set by the class. Any thread.
 //
 // Calls `ferroui_controls::TabItem::PSEUDO_CLASSES`. Returns FERRO_OK, or a negative status with the message in
@@ -20896,6 +20900,10 @@ FerroStatus ferro_tab_item_set_icon(FerroHandle object, FerroHandle value);
 // Calls `ferroui_controls::TabItem::update_selection_from_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_item_update_selection_from_event(FerroHandle object, FerroHandle e, bool* out);
+
+// Calls `ferroui_controls::TabItem::leave_indicator_to_theme`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tab_item_leave_indicator_to_theme(FerroHandle object);
 
 // Calls `ferroui_controls::TreeView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

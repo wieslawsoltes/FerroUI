@@ -161,7 +161,10 @@ impl FlexItemViewModel {
     /// Panics if the basis value is negative or not finite (the argument
     /// exception of the managed original).
     pub fn basis(&self) -> FlexBasis {
-        FlexBasis::new(self.basis_value.get(), self.basis_kind.get())
+        // The page shows a relative basis as a percentage.
+        let kind = self.basis_kind.get();
+        let value = self.basis_value.get();
+        FlexBasis::new(if kind == FlexBasisKind::Relative { value / 100.0 } else { value }, kind)
     }
 
     pub fn horizontal_alignment(&self) -> HorizontalAlignment {

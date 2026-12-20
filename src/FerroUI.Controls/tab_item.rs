@@ -27,6 +27,7 @@ pub struct TabItem {
     base: HeaderedContentControl,
     tab_strip_placement: Cell<Option<Dock>>,
     selection_indicator: RefCell<Option<Ref<Control>>>,
+    leaves_indicator: Cell<bool>,
 }
 
 ferro_class!(TabItem: HeaderedContentControl);
@@ -153,6 +154,7 @@ impl TabItem {
             base: HeaderedContentControl::construct(),
             tab_strip_placement: Cell::new(None),
             selection_indicator: RefCell::new(None),
+            leaves_indicator: Cell::new(false),
         }
     }
 
@@ -275,7 +277,16 @@ impl TabItem {
         }
     }
 
+    /// Leaves the selection indicator of the template to the theme: the tab neither shows nor moves it. For a language
+    /// binding whose own styles show the selection.
+    pub fn leave_indicator_to_theme(&self) {
+        self.leaves_indicator.set(true);
+    }
+
     pub(crate) fn selection_indicator(&self) -> Option<Ref<Control>> {
+        if self.leaves_indicator.get() {
+            return None;
+        }
         self.selection_indicator.borrow().clone()
     }
 }

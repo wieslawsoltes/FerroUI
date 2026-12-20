@@ -1221,22 +1221,26 @@ impl VirtualizingCarouselPanel {
 
     fn recycle_element(&self, element: &Ref<Control>) {
         let recycle_key = element.get_value(Self::recycle_key_property());
-        debug_assert!(recycle_key.is_some());
+        let Some(recycle_key) = recycle_key else {
+            // A container without a key is never given to another item. It may be the item itself, which comes back as it
+            // was: a transition has hidden it.
+            self.reset_transition_state(Some(element));
+            self.generator().clear_item_container(element);
+            self.remove_internal_child(element);
+            element.set_is_visible(true);
+            return;
+        };
 
         // Hide first so cleanup doesn't visibly snap transforms/opacity for
         // a frame.
         element.set_is_visible(false);
         self.reset_transition_state(Some(element));
 
-        if recycle_key == Some(Self::item_is_its_own_container()) {
+        if recycle_key == Self::item_is_its_own_container() {
             return;
         }
 
         self.generator().clear_item_container(element);
-
-        let Some(recycle_key) = recycle_key else {
-            panic!("The recycle key of a container of the carousel panel cannot be null.");
-        };
 
         const MAX_RECYCLED_PER_KEY: usize = 64;
         let evicted = {
