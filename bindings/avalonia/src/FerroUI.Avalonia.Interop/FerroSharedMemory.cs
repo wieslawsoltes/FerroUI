@@ -92,14 +92,6 @@ public sealed unsafe class FerroSharedSignals
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public long WatchProperty(ulong handle, long propertyId, int slot)
-    {
-        var id = FerroNative.Api->SignalWatch(slot, handle, propertyId);
-        if (id < 0) FerroNative.Check((int)id);
-        return id;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Unbind(long bindingId) => FerroNative.Check(FerroNative.Api->SignalUnbind(bindingId));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -124,60 +116,6 @@ public sealed unsafe class FerroSharedSignals
         CheckSlot(slot);
         Volatile.Write(ref _table->Values[slot], value ? 1UL : 0UL);
         Interlocked.Or(ref _table->Dirty[slot >> 6], 1UL << (slot & 63));
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void WriteHandle(int slot, ulong handle)
-    {
-        CheckSlot(slot);
-        Volatile.Write(ref _table->Values[slot], handle);
-        Interlocked.Or(ref _table->Dirty[slot >> 6], 1UL << (slot & 63));
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double ReadF64(int slot)
-    {
-        CheckSlot(slot);
-        return BitConverter.UInt64BitsToDouble(Volatile.Read(ref _table->Values[slot]));
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public long ReadI64(int slot)
-    {
-        CheckSlot(slot);
-        return unchecked((long)Volatile.Read(ref _table->Values[slot]));
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool ReadBool(int slot)
-    {
-        CheckSlot(slot);
-        return Volatile.Read(ref _table->Values[slot]) != 0;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ulong ReadHandle(int slot)
-    {
-        CheckSlot(slot);
-        return Volatile.Read(ref _table->Values[slot]);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ulong ReadVersion(int slot)
-    {
-        CheckSlot(slot);
-        return Volatile.Read(ref _table->Versions[slot]);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool TryConsumeChanged(int slot)
-    {
-        CheckSlot(slot);
-        ulong mask = 1UL << (slot & 63);
-        int word = slot >> 6;
-        if ((Volatile.Read(ref _table->Changed[word]) & mask) == 0)
-            return false;
-        return (Interlocked.And(ref _table->Changed[word], ~mask) & mask) != 0;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -207,14 +145,6 @@ public sealed unsafe class FerroSharedRing
     public const ushort OpPanelMoveChild = 15;
     public const ushort OpPanelClear = 16;
     public const ushort OpDrawRect = 20;
-    public const ushort OpDrawEllipse = 22;
-    public const ushort OpDrawLine = 23;
-    public const ushort OpDrawText = 24;
-    public const ushort OpDrawPushOpacity = 25;
-    public const ushort OpDrawPushClip = 26;
-    public const ushort OpDrawPop = 27;
-    public const ushort OpDrawPath = 28;
-    public const ushort OpDrawPushTransform = 29;
     public const ushort OpInvalidateVisual = 30;
     public const ushort OpInvalidateMeasure = 31;
     public const ushort OpInvalidateArrange = 32;

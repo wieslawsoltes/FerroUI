@@ -34,12 +34,6 @@ public readonly struct FerroHandleRef : IEquatable<FerroHandleRef>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public FerroHandleRef(ulong handle) => Handle = handle;
 
-    public bool IsNull
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => Handle == 0;
-    }
-
     public bool Equals(FerroHandleRef other) => Handle == other.Handle;
     public override bool Equals(object? obj) => obj is FerroHandleRef other && Handle == other.Handle;
     public override int GetHashCode() => Handle.GetHashCode();
@@ -88,244 +82,6 @@ public unsafe struct FerroAvaloniaFramebufferNative
 
     public readonly ReadOnlySpan<byte> AsBytes() =>
         Data == null || Length == 0 ? ReadOnlySpan<byte>.Empty : new ReadOnlySpan<byte>(Data, (int)Length);
-
-    public readonly ReadOnlySpan<uint> AsBgraPixels() =>
-        MemoryMarshal.Cast<byte, uint>(AsBytes());
-}
-
-/// <summary>
-/// Versioned C ABI function-pointer table mirroring `FerroAvaloniaApiTable` (v2) in Rust.
-/// Leaf non-reentrant functions use `[SuppressGCTransition]`; callback-capable functions
-/// preserve standard GC transitions (#2232 invariant).
-/// </summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct FerroAvaloniaApiTableNative
-{
-    public uint Version;
-    public uint StructSize;
-
-    // Core lifecycle & diagnostics
-    public delegate* unmanaged[Cdecl]<int> Init;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte> IsUiThread;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> AbiVersion;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long> ApiFingerprint;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*> LastError;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> LastErrorCode;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void> ClearError;
-    public delegate* unmanaged[Cdecl]<int> RunJobs;
-    public delegate* unmanaged[Cdecl]<void*, long, int> Post;
-    public delegate* unmanaged[Cdecl]<void*, void*, int> PostData;
-
-    // ID resolution
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, long, long> TypeId;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, long, long> PropertyId;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, long, long> EventId;
-
-    // Handles & tree
-    public delegate* unmanaged[Cdecl]<long, ulong> Create;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, int> Retain;
-    public delegate* unmanaged[Cdecl]<ulong, int> Release;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long> TypeOf;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> AddChild;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> RemoveChild;
-    public delegate* unmanaged[Cdecl]<ulong, int> Show;
-    public delegate* unmanaged[Cdecl]<ulong, int> Close;
-    public delegate* unmanaged[Cdecl]<int> Quit;
-    public delegate* unmanaged[Cdecl]<ulong, int> Focus;
-
-    // Scalar & UTF-16 property setters/getters
-    public delegate* unmanaged[Cdecl]<ulong, long, double, int> SetF64;
-    public delegate* unmanaged[Cdecl]<ulong, long, long, int> SetI64;
-    public delegate* unmanaged[Cdecl]<ulong, long, byte, int> SetBool;
-    public delegate* unmanaged[Cdecl]<ulong, long, ulong, int> SetHandle;
-    public delegate* unmanaged[Cdecl]<ulong, long, byte*, long, int> SetStr;
-    public delegate* unmanaged[Cdecl]<ulong, long, char*, long, int> SetStr16;
-    public delegate* unmanaged[Cdecl]<ulong, long, int> Clear;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, double, double> GetF64Or;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, long, long> GetI64Or;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, byte, byte> GetBoolOr;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, ulong*, int> GetHandle;
-    public delegate* unmanaged[Cdecl]<ulong, long, byte*, long, long*, int> GetStr;
-    public delegate* unmanaged[Cdecl]<ulong, long, byte*, byte*> GetCStrOr;
-
-    // Events & single-dispatcher subscription
-    public delegate* unmanaged[Cdecl]<ulong, long, int> Raise;
-    public delegate* unmanaged[Cdecl]<ulong, long, void*, long, long> Subscribe;
-    public delegate* unmanaged[Cdecl]<ulong, long, void*, void*, void*, long> SubscribeData;
-    public delegate* unmanaged[Cdecl]<ulong, long, long, long> SubscribeDispatch;
-    public delegate* unmanaged[Cdecl]<long, int> Unsubscribe;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> EventX;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> EventY;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long> EventButton;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*> EventKey;
-
-    // Shared-memory signals
-    public delegate* unmanaged[Cdecl]<long, FerroSignalTableNative*> SignalTable;
-    public delegate* unmanaged[Cdecl]<int, long> SignalNew;
-    public delegate* unmanaged[Cdecl]<long, int> SignalFree;
-    public delegate* unmanaged[Cdecl]<long, ulong, long, long> SignalBind;
-    public delegate* unmanaged[Cdecl]<long, ulong, long, long> SignalWatch;
-    public delegate* unmanaged[Cdecl]<long, int> SignalUnbind;
-    public delegate* unmanaged[Cdecl]<long> SignalsApply;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, int> SignalSetStr;
-    public delegate* unmanaged[Cdecl]<long, byte*> SignalGetCStr;
-
-    // Shared-memory frames
-    public delegate* unmanaged[Cdecl]<void*, int> FrameDispatcher;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> FrameCommitBytes;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, long, long, long> FrameReuse;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, ulong> FrameFind;
-    public delegate* unmanaged[Cdecl]<ulong, int> FrameClear;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*> FrameEventText;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<double> FrameEventF64;
-
-    // Foreign controls & drawing
-    public delegate* unmanaged[Cdecl]<byte*, long, int, long> ClassRegister;
-    public delegate* unmanaged[Cdecl]<long, void*, int> ClassOnCreate;
-    public delegate* unmanaged[Cdecl]<long, void*, int> ClassOnMeasure;
-    public delegate* unmanaged[Cdecl]<long, void*, int> ClassOnArrange;
-    public delegate* unmanaged[Cdecl]<long, void*, int> ClassOnRender;
-    public delegate* unmanaged[Cdecl]<long, void*, int> ClassOnPointer;
-    public delegate* unmanaged[Cdecl]<long, void*, int> ClassOnKey;
-    public delegate* unmanaged[Cdecl]<ulong, void*, void*, int> ObjectSetData;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> ObjectData;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long, long> DrawBrush;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long, double, long> DrawPen;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, long, long, int> DrawRect;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, long, int> DrawEllipse;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, int> DrawLine;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, long, long, int> DrawPath;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, double, double, double, long, int> DrawText;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, int> DrawPushClip;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> DrawPushTransform;
-    public delegate* unmanaged[Cdecl]<long, double, int> DrawPushOpacity;
-    public delegate* unmanaged[Cdecl]<long, int> DrawPop;
-
-    // Theming & markup
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> ThemeSetVariant;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, byte*> ThemeVariant;
-    public delegate* unmanaged[Cdecl]<long, int> ThemeSetAccent;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> StyleClassAdd;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> StyleClassRemove;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, byte*, long, byte> StyleClassHas;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, byte, int> PseudoClassSet;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> StylesAdd;
-    public delegate* unmanaged[Cdecl]<byte*, long, ulong> MarkupLoad;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, ulong> MarkupFind;
-
-    // Timers
-    public delegate* unmanaged[Cdecl]<long, void*, long, long> TimerStart;
-    public delegate* unmanaged[Cdecl]<long, int> TimerStop;
-
-    // Avalonia shared-memory command ring
-    public delegate* unmanaged[Cdecl]<uint, FerroAvaloniaRingNative*> RingInit;
-    public delegate* unmanaged[Cdecl]<long> RingFlush;
-
-    // Avalonia multi-backend router & headless shared-memory framebuffer
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong> Capabilities;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveWindowing;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveRenderer;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveTheme;
-    public delegate* unmanaged[Cdecl]<int, int, int, ulong, int> InitBackend;
-    public delegate* unmanaged[Cdecl]<int, int> SetTheme;
-    public delegate* unmanaged[Cdecl]<ulong, int> WindowShow;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, int> WindowLayout;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double*, double*, double*, double*, int> ElementBounds;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double*, double*, int> ElementDesiredSize;
-    public delegate* unmanaged[Cdecl]<ulong, FerroAvaloniaFramebufferNative*, int> WindowRenderCapture;
-    public delegate* unmanaged[Cdecl]<byte*, long, int> SaveLastPng;
-    public delegate* unmanaged[Cdecl]<ulong, int, double, double, int, uint, int> HeadlessMouse;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> HeadlessTextInput;
-    public delegate* unmanaged[Cdecl]<int, int> HeadlessTick;
-
-    // Batch creation & crate metadata
-    public delegate* unmanaged[Cdecl]<long*, long, ulong*, long> BatchCreate;
-    public delegate* unmanaged[Cdecl]<byte*, long, ulong> CreateByName;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long> RegisteredTypeCount;
-
-    // v2: Desktop run loop, animation frames, custom fonts, zero-parse native setters
-    public delegate* unmanaged[Cdecl]<ulong, int> RunLoop;
-    public delegate* unmanaged[Cdecl]<int> StopLoop;
-    public delegate* unmanaged[Cdecl]<ulong, void*, long, int> RequestAnimationFrame;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> RenderScaling;
-    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int> AddFontBytes;
-    public delegate* unmanaged[Cdecl]<ulong, int, ulong, int> PanelInsertChild;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, int> PanelMoveChild;
-    public delegate* unmanaged[Cdecl]<ulong, int> PanelClear;
-    public delegate* unmanaged[Cdecl]<ulong, ulong*, int, int> TextBlockSetInlines;
-    public delegate* unmanaged[Cdecl]<ulong, int> ScrollToEnd;
-    public delegate* unmanaged[Cdecl]<ulong, void*, long, int> ScrollOnChanged;
-    public delegate* unmanaged[Cdecl]<ulong, int, int> Invalidate;
-    public delegate* unmanaged[Cdecl]<ulong, FerroAvaloniaFramebufferNative*, int> WindowRenderFast;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, int> ElementMeasure;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> ElementArrange;
-
-    // v3: Unified Skia C ABI table & live Skia ICustomDrawOperation bridge
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> SkiaApiTable;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, void*, void*, void*, int> CtxDrawCustom;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, uint, uint, double, int> CtxDrawRect;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, int> CtxPushClip;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> CtxPushTransform;
-    public delegate* unmanaged[Cdecl]<long, double, int> CtxPushOpacity;
-    public delegate* unmanaged[Cdecl]<long, int> CtxPop;
-
-    // v4: Batched handle release (`unsafe extern "C" fn(*const FerroHandle, i64) -> i64`)
-    public delegate* unmanaged[Cdecl]<ulong*, long, long> BatchRelease;
-
-    // v5: gradient fills of the shapes a control draws itself, and the pending layout of a root
-    public delegate* unmanaged[Cdecl]<ulong, int> ElementUpdateLayout;
-
-    // v6: the .NET half of an element (FerroElementBridge)
-    internal delegate* unmanaged[Cdecl]<FerroManagedCallbacks*, int> ManagedCallbacks;
-    public delegate* unmanaged[Cdecl]<ulong, void*, uint, int> ManagedAttach;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> ManagedData;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseMeasure;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseArrange;
-    public delegate* unmanaged[Cdecl]<ulong, int> ApplyTemplate;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, FerroLayoutInfo*, int> LayoutInfo;
-    public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int, int> VisualInsert;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> VisualRemove;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> LogicalSetParent;
-    public delegate* unmanaged[Cdecl]<void*, long> TemplateCreate;
-    public delegate* unmanaged[Cdecl]<long, void> TemplateRelease;
-    public delegate* unmanaged[Cdecl]<ulong, int, long, int> SetTemplate;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, ulong, int> ScopeRegister;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> ItemsChanged;
-    public delegate* unmanaged[Cdecl]<ulong, int, ulong, int*, ulong> ItemsContainer;
-    public delegate* unmanaged[Cdecl]<ulong, int, int> ItemsScrollIntoView;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> ItemsPanel;
-    public delegate* unmanaged[Cdecl]<ulong, int> ContentUpdate;
-    public delegate* unmanaged[Cdecl]<ulong, byte, int> ItemsTemplated;
-    public delegate* unmanaged[Cdecl]<ulong, int> ScrollInvalidated;
-    public delegate* unmanaged[Cdecl]<ulong, double*, int> ShapeTransform;
-    public delegate* unmanaged[Cdecl]<ulong, int> WindowClose;
-    public delegate* unmanaged[Cdecl]<ulong, int> WindowHide;
-    public delegate* unmanaged[Cdecl]<ulong, double, int> WindowSetScaling;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double*, int> ScrollInfo;
-    // The input of the elements of .NET (managed_input.rs).
-    public delegate* unmanaged[Cdecl]<ulong, int, long, byte, byte> InputBase;
-    public delegate* unmanaged[Cdecl]<ulong, uint, uint, int> InputInterest;
-    public delegate* unmanaged[Cdecl]<ulong, FerroInputEvent*, ulong, int> InputRaise;
-    public delegate* unmanaged[Cdecl]<int, int, byte, ulong, int> PointerCapture;
-    public delegate* unmanaged[Cdecl]<int, void*> PointerCaptured;
-    public delegate* unmanaged[Cdecl]<long, void> PointerSkipGestures;
-    public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
-    public delegate* unmanaged[Cdecl]<ulong, int, void*> FocusFind;
-    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int, byte, int> Listen;
-    public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
-    public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
-    public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
-    public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
-    public delegate* unmanaged[Cdecl]<ulong, byte, int> FlyoutHide;
-    public delegate* unmanaged[Cdecl]<ulong, int> WatchAttachment;
-    public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> HeadlessTouch;
-    public delegate* unmanaged[Cdecl]<ulong, byte, int, int, uint, byte*, long, int> HeadlessKey;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> PointFromRoot;
 }
 
 /// <summary>
@@ -366,6 +122,99 @@ public static unsafe partial class FerroNative
         NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, ResolveLibrary);
     }
 #pragma warning restore CA2255
+
+    private static IntPtr ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
+    {
+        if (libraryName != LibraryName)
+            return IntPtr.Zero;
+
+        // 1. Explicit environment override
+        var env = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY")
+                  ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
+        if (!string.IsNullOrEmpty(env) && File.Exists(env) && NativeLibrary.TryLoad(env, out var handle))
+        {
+            _loadedLibraryPath = env;
+            return handle;
+        }
+
+        // 2. Static-linked NativeAOT / iOS / Browser WASM (__Internal main program symbol)
+        try
+        {
+            var mainProgram = NativeLibrary.GetMainProgramHandle();
+            if (mainProgram != IntPtr.Zero && NativeLibrary.TryGetExport(mainProgram, "ferro_avalonia_api_table", out _))
+            {
+                _loadedLibraryPath = "__Internal";
+                return mainProgram;
+            }
+        }
+        catch
+        {
+            // GetMainProgramHandle may not be supported on some hosts
+        }
+
+        var fileName = OperatingSystem.IsWindows() ? "ferroui_avalonia.dll"
+            : OperatingSystem.IsMacOS() ? "libferroui_avalonia.dylib"
+            : "libferroui_avalonia.so";
+
+        var rid = RuntimeInformation.RuntimeIdentifier;
+        var portableRid = CurrentPortableRid;
+
+        // 3. Packaged NuGet runtimes/<rid>/native & app output directory (plus macOS .app Frameworks)
+        var baseDir = AppContext.BaseDirectory;
+        var cwd = Environment.CurrentDirectory;
+        var macFrameworks = OperatingSystem.IsMacOS()
+            ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", fileName))
+            : string.Empty;
+
+        ReadOnlySpan<string> candidates =
+        [
+            Path.Combine(baseDir, fileName),
+            Path.Combine(baseDir, "runtimes", rid, "native", fileName),
+            Path.Combine(baseDir, "runtimes", portableRid, "native", fileName),
+            macFrameworks,
+            Path.Combine(cwd, fileName),
+            Path.Combine(cwd, "runtimes", rid, "native", fileName),
+            Path.Combine(cwd, "runtimes", portableRid, "native", fileName),
+        ];
+
+        foreach (var candidate in candidates)
+        {
+            if (!string.IsNullOrEmpty(candidate) && File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out handle))
+            {
+                _loadedLibraryPath = candidate;
+                return handle;
+            }
+        }
+
+        // 4. Default OS / APK / @rpath loader (Android APK lib/<abi>/, system LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, PATH)
+        if (NativeLibrary.TryLoad(fileName, assembly, searchPath, out handle))
+        {
+            _loadedLibraryPath = fileName;
+            return handle;
+        }
+        if (NativeLibrary.TryLoad(libraryName, assembly, searchPath, out handle))
+        {
+            _loadedLibraryPath = libraryName;
+            return handle;
+        }
+
+        // 5. Developer workspace target/{release-unwind,release,dist,debug} fallback
+        var dir = new DirectoryInfo(baseDir);
+        for (int depth = 0; depth < 10 && dir != null; depth++, dir = dir.Parent)
+        {
+            foreach (var profile in new[] { "release-unwind", "release", "dist", "debug" })
+            {
+                var p = Path.Combine(dir.FullName, "target", profile, fileName);
+                if (File.Exists(p) && NativeLibrary.TryLoad(p, out handle))
+                {
+                    _loadedLibraryPath = p;
+                    return handle;
+                }
+            }
+        }
+
+        return IntPtr.Zero;
+    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnAnimFrameTrampoline(long token, long ticks)
@@ -474,99 +323,6 @@ public static unsafe partial class FerroNative
         }
     }
 
-    private static IntPtr ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        if (libraryName != LibraryName)
-            return IntPtr.Zero;
-
-        // 1. Explicit environment override
-        var env = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY")
-                  ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
-        if (!string.IsNullOrEmpty(env) && File.Exists(env) && NativeLibrary.TryLoad(env, out var handle))
-        {
-            _loadedLibraryPath = env;
-            return handle;
-        }
-
-        // 2. Static-linked NativeAOT / iOS / Browser WASM (__Internal main program symbol)
-        try
-        {
-            var mainProgram = NativeLibrary.GetMainProgramHandle();
-            if (mainProgram != IntPtr.Zero && NativeLibrary.TryGetExport(mainProgram, "ferro_avalonia_api_table", out _))
-            {
-                _loadedLibraryPath = "__Internal";
-                return mainProgram;
-            }
-        }
-        catch
-        {
-            // GetMainProgramHandle may not be supported on some hosts
-        }
-
-        var fileName = OperatingSystem.IsWindows() ? "ferroui_avalonia.dll"
-            : OperatingSystem.IsMacOS() ? "libferroui_avalonia.dylib"
-            : "libferroui_avalonia.so";
-
-        var rid = RuntimeInformation.RuntimeIdentifier;
-        var portableRid = CurrentPortableRid;
-
-        // 3. Packaged NuGet runtimes/<rid>/native & app output directory (plus macOS .app Frameworks)
-        var baseDir = AppContext.BaseDirectory;
-        var cwd = Environment.CurrentDirectory;
-        var macFrameworks = OperatingSystem.IsMacOS()
-            ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", fileName))
-            : string.Empty;
-
-        ReadOnlySpan<string> candidates =
-        [
-            Path.Combine(baseDir, fileName),
-            Path.Combine(baseDir, "runtimes", rid, "native", fileName),
-            Path.Combine(baseDir, "runtimes", portableRid, "native", fileName),
-            macFrameworks,
-            Path.Combine(cwd, fileName),
-            Path.Combine(cwd, "runtimes", rid, "native", fileName),
-            Path.Combine(cwd, "runtimes", portableRid, "native", fileName),
-        ];
-
-        foreach (var candidate in candidates)
-        {
-            if (!string.IsNullOrEmpty(candidate) && File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out handle))
-            {
-                _loadedLibraryPath = candidate;
-                return handle;
-            }
-        }
-
-        // 4. Default OS / APK / @rpath loader (Android APK lib/<abi>/, system LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, PATH)
-        if (NativeLibrary.TryLoad(fileName, assembly, searchPath, out handle))
-        {
-            _loadedLibraryPath = fileName;
-            return handle;
-        }
-        if (NativeLibrary.TryLoad(libraryName, assembly, searchPath, out handle))
-        {
-            _loadedLibraryPath = libraryName;
-            return handle;
-        }
-
-        // 5. Developer workspace target/{release-unwind,release,dist,debug} fallback
-        var dir = new DirectoryInfo(baseDir);
-        for (int depth = 0; depth < 10 && dir != null; depth++, dir = dir.Parent)
-        {
-            foreach (var profile in new[] { "release-unwind", "release", "dist", "debug" })
-            {
-                var p = Path.Combine(dir.FullName, "target", profile, fileName);
-                if (File.Exists(p) && NativeLibrary.TryLoad(p, out handle))
-                {
-                    _loadedLibraryPath = p;
-                    return handle;
-                }
-            }
-        }
-
-        return IntPtr.Zero;
-    }
-
     public static string? LoadedLibraryPath => _loadedLibraryPath;
 
     public static bool IsAvailable
@@ -635,7 +391,6 @@ public static unsafe partial class FerroNative
     }
 
     public static bool HasV3 => IsAvailable && Api->Version >= 3;
-    public static bool HasV4 => IsAvailable && Api->Version >= 4 && Api->StructSize >= (uint)sizeof(FerroAvaloniaApiTableNative);
 
     public static void EnsureLoaded()
     {
@@ -1058,12 +813,6 @@ public static unsafe partial class FerroNative
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
         api->DrawRect(ctx, x, y, w, h, rx, ry, brush, pen);
     }
-
-    private static int DrawPathCore(byte* ptr, int len, (long Ctx, long Brush, long Pen) s)
-        => Api->DrawPath(s.Ctx, ptr, len, s.Brush, s.Pen);
-
-    private static int DrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, long Brush) s)
-        => Api->DrawText(s.Ctx, ptr, len, s.X, s.Y, s.FontSize, s.Brush);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawPushClip(long ctx, double x, double y, double w, double h)

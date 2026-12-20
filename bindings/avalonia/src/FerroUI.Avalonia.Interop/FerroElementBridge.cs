@@ -25,7 +25,6 @@ public struct FerroLayoutInfo
 
     public readonly bool IsMeasureValid => (Flags & 1) != 0;
     public readonly bool IsArrangeValid => (Flags & 2) != 0;
-    public readonly bool IsInTree => (Flags & 4) != 0;
 }
 
 /// <summary>The members whose receivers are written by hand; the others are generated (<c>bridge.json</c>).</summary>

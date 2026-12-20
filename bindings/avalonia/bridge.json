@@ -214,6 +214,12 @@
     "Window": ["WindowState"],
     "WindowBase": ["IsActive"]
   },
+  "leaves": [
+    "is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or",
+    "frame_reuse", "draw_brush", "draw_pen", "capabilities", "active_windowing", "active_renderer",
+    "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
+    "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info"
+  ],
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_media.rs": [],
