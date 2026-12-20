@@ -22,8 +22,6 @@ def changed : List Boundary := [
     reason := .applicationCode, alive := .weakHandle },
   { area := .directProperties, state := "Values of direct properties", owners := [.net], writers := [.net],
     form := "the field of the class", ways := [.call], reason := .applicationCode, alive := .weakHandle },
-  { area := .sources, state := "Sources that .NET gives values from", owners := [.rust], writers := [.net],
-    form := "in the object they give values to", ways := [.call, .callBack], reason := .applicationCode, alive := .owner },
   { area := .styles, state := "Styles, themes and what they give", owners := [.rust], writers := [.net],
     form := "one tree of rules, frames shared by the elements they match", ways := [.call, .callBack],
     reason := .applicationCode, alive := .countedHandle },

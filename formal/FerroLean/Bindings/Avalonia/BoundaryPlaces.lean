@@ -1,5 +1,6 @@
 import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
+import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.OperationLaws
 
 /-!
@@ -56,7 +57,9 @@ def placesOf : Area → Places
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
       code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
-      tests := ["TestDataBinding", "TestPropertySystem"], contracts := ["last_value_is_repeated"] }
+      tests := ["TestDataBinding", "TestPropertySystem"], laws := [``SourceTable.an_old_number_finds_no_other_source]
+      costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
+      contracts := ["last_value_is_repeated", "number_has_uses", "swept_when_full"] }
   | .bindings => {
       code := [native "managed_binding" "BindingCalls", native "managed_binding" "ferro_avalonia_binding_changed",
         base "BindingExpression" "FerroBindingExpression"]
@@ -83,8 +86,8 @@ def placesOf : Area → Places
         controls "Controls" "ElementPrepareContainer"]
       tests := ["TestVirtualizingItemsControl"], contracts := ["containers_are_asked_for"] }
   | .selection => {
-      code := [native "managed_selection" "ferro_avalonia_selection_set", controls "SelectionModel" "SelectionModel"]
-      tests := ["TestNotifications"], contracts := ["told_as_ranges"] }
+      code := [native "managed_selection" "report", controls "SelectionModel" "SelectionModel"]
+      tests := ["TestNotifications"], contracts := ["told_as_indexes"] }
   | .input => {
       code := [native "managed_input" "ferro_avalonia_input_interest", native "managed_events" "InputEvent",
         ⟨"bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs", "FerroInputEvent"⟩]

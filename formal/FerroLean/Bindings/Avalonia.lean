@@ -17,3 +17,4 @@ import FerroLean.Bindings.Avalonia.ObjectPlaces
 import FerroLean.Bindings.Avalonia.OperationCosts
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Bindings.Avalonia.Operations
+import FerroLean.Bindings.Avalonia.SourceTable

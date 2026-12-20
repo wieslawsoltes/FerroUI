@@ -60870,7 +60870,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "FerroSlots\\.Write\\(_address, slot\\.Address, slot\\.Kind, StyledProperty<T>\\.ToSlot\\(value, slot\\.Kind, room\\), current\\)",
+      "pattern": "FerroSlots\\.Write\\(Address, slot\\.Address, slot\\.Kind, StyledProperty<T>\\.ToSlot\\(value, slot\\.Kind, room\\), current\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.frame_crossings"
     },
     {
@@ -60994,12 +60994,6 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.selection.told_as_ranges",
-      "file": "bindings/avalonia/native/src/managed_selection.rs",
-      "pattern": "\\(calls\\.selection_changed\\)\\(data, ranges\\.as_ptr\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
-    },
-    {
       "id": "avalonia.input.only_for_handlers",
       "file": "bindings/avalonia/native/src/managed_input.rs",
       "pattern": "listen\\(handlers \\| finish\\);",
@@ -61082,6 +61076,24 @@
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/runtime/foreign.rs",
       "pattern": "name: document\\.name\\.unwrap_or_else\\(\\|\\| format!\\(\\\"runtimexaml\\{index\\}\\\"\\)\\)",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ForeignDocuments.foreign_group_finds_each_document_at_its_index"
+    },
+    {
+      "id": "avalonia.selection.told_as_indexes",
+      "file": "bindings/avalonia/native/src/managed_selection.rs",
+      "pattern": "\\(calls\\.selection_changed\\)\\(data, indexes\\.as_ptr\\(\\), added as i32",
+      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.sources.number_has_uses",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "self\\.all\\.get_mut\\(at\\)\\.filter\\(\\|\\(uses, _\\)\\| i64::from\\(\\*uses\\) == number >> 32\\)",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
+    },
+    {
+      "id": "avalonia.sources.swept_when_full",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if self\\.free\\.is_empty\\(\\) && self\\.all\\.len\\(\\) == self\\.all\\.capacity\\(\\) \\{",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.full_table_is_swept_for_each_add"
     }
   ]
 }
