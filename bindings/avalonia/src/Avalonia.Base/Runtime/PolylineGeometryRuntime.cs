@@ -43,7 +43,7 @@ namespace Avalonia.Animation
     }
 
     /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
-    internal static class OwnTransitions
+    internal static unsafe class OwnTransitions
     {
         private sealed class Handle(IPageTransition transition)
         {
@@ -55,14 +55,14 @@ namespace Avalonia.Animation
         private static readonly ConditionalWeakTable<IPageTransition, Handle> s_handles = new();
         private static readonly Dictionary<long, CancellationTokenSource> s_running = new();
 
-        static unsafe OwnTransitions() => FerroImports.Transitions(&Start, &Cancel, &Update);
+        static OwnTransitions() => FerroImports.Transitions(&Start, &Cancel, &Update);
 
         public static nint NumberOf(IPageTransition transition) => s_handles.GetValue(transition, static transition => new Handle(transition)).Number;
 
-        private static unsafe object? At(void* handle) => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target;
+        private static object? At(void* handle) => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target;
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe int Start(void* transition, void* from, void* to, int forward, long question)
+        private static int Start(void* transition, void* from, void* to, int forward, long question)
         {
             try
             {
@@ -82,7 +82,7 @@ namespace Avalonia.Animation
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe void Update(void* transition, FerroPageProgress* e)
+        private static void Update(void* transition, FerroPageProgress* e)
         {
             try
             {
@@ -99,16 +99,12 @@ namespace Avalonia.Animation
             catch (Exception error) { FerroElementBridge.Failed(error); }
         }
 
-        private static async void End(Task task, long question)
+        private static void End(Task task, long question) => task.ContinueWith(static (task, question) =>
         {
-            try { await task; }
-            catch (OperationCanceledException) { }
-            finally
-            {
-                s_running.Remove(question);
-                FerroImports.PageAnswer(question, true);
-            }
-        }
+            s_running.Remove((long)question!);
+            FerroImports.PageAnswer((long)question!, true);
+            if (task.Exception is { } e) FerroElementBridge.Failed(e.InnerException ?? e);
+        }, question, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void Cancel(long question)

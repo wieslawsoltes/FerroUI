@@ -3,14 +3,13 @@
 //! to its object and a count of the references the caller holds; when the count reaches zero the
 //! slot is freed and its generation moves on, so the old handle no longer matches it. One object
 //! has one handle at a time: asking for the handle of an object that has one counts one more
-//! reference to that handle.
+//! reference to that handle. The object itself holds the number of its slot, in four bytes it has to spare
+//! (`FerroObject::record_number`), so that none is looked up.
 
 use crate::error::{guard, status, Error, Result};
 use crate::thread::{self, UiCell};
 use crate::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
 use ferroui_base::{FerroObject, Ref};
-use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hasher};
 
 struct Slot {
     generation: u32,
@@ -21,28 +20,15 @@ struct Slot {
 struct Table {
     slots: Vec<Slot>,
     free: Vec<u32>,
-    /// The handle of each object of the table, by the address of the object.
-    by_object: HashMap<usize, FerroHandle, BuildHasherDefault<AddressHasher>>,
 }
 
-/// A hasher for addresses: they are distinct and aligned, so a multiplication spreads them well
-/// enough, and costs far less than the default hasher.
-#[derive(Default)]
-struct AddressHasher(u64);
-
-impl Hasher for AddressHasher {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-
-    fn write(&mut self, bytes: &[u8]) {
-        for byte in bytes {
-            self.0 = (self.0 ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-
-    fn write_usize(&mut self, value: usize) {
-        self.0 = (value as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+impl Table {
+    /// The place of the slot of an object that has a handle.
+    #[inline]
+    fn place(&self, object: &FerroObject) -> Option<usize> {
+        let index = object.record_number().checked_sub(1)? as usize;
+        // An object of another thread has the number of a slot there.
+        self.slots.get(index)?.object.as_ref().is_some_and(|held| std::ptr::eq::<FerroObject>(&**held, object)).then_some(index)
     }
 }
 
@@ -62,7 +48,7 @@ impl Drop for Table {
 /// The table of the UI thread: a static, so that a lookup is a check of the thread and an index,
 /// with no thread-local lookup.
 static TABLE: UiCell<Table> =
-    UiCell::new(Table { slots: Vec::new(), free: Vec::new(), by_object: HashMap::with_hasher(BuildHasherDefault::new()) });
+    UiCell::new(Table { slots: Vec::new(), free: Vec::new() });
 
 /// The address that identifies an object in the table.
 #[inline]
@@ -74,6 +60,11 @@ pub(crate) fn address(object: &FerroObject) -> usize {
 fn split(handle: FerroHandle) -> Option<(usize, u32)> {
     let index = (handle & 0xFFFF_FFFF) as usize;
     (index != 0).then(|| (index - 1, (handle >> 32) as u32))
+}
+
+#[inline]
+fn join(index: usize, generation: u32) -> FerroHandle {
+    (u64::from(generation) << 32) | (index as u64 + 1)
 }
 
 #[cold]
@@ -114,9 +105,9 @@ pub(crate) fn is_handle_of(handle: FerroHandle, address: usize) -> bool {
         .unwrap_or(false)
 }
 
-/// The handle the object at `address` has, if it has one; no reference is counted.
-pub(crate) fn find(address: usize) -> Option<FerroHandle> {
-    TABLE.with(|table| table.by_object.get(&address).copied()).ok().flatten()
+/// The handle an object has, if it has one; no reference is counted.
+pub(crate) fn find(object: &FerroObject) -> Option<FerroHandle> {
+    TABLE.with(|table| table.place(object).map(|index| join(index, table.slots[index].generation))).ok().flatten()
 }
 
 /// A handle for `object` with one more reference counted: its handle if it has one, else a new
@@ -124,13 +115,10 @@ pub(crate) fn find(address: usize) -> Option<FerroHandle> {
 pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
     TABLE
         .with(|table| {
-            let key = address(&object);
-            if let Some(&handle) = table.by_object.get(&key) {
-                if let Some((index, _)) = split(handle) {
-                    let next = table.slots[index].count.checked_add(1)?;
-                    table.slots[index].count = next;
-                }
-                return Some(handle);
+            if let Some(index) = table.place(&object) {
+                let slot = &mut table.slots[index];
+                slot.count = slot.count.checked_add(1)?;
+                return Some(join(index, slot.generation));
             }
             let index = match table.free.pop() {
                 Some(index) => index as usize,
@@ -140,11 +128,10 @@ pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
                 }
             };
             let slot = &mut table.slots[index];
+            object.set_record_number(index as u32 + 1);
             slot.count = 1;
             slot.object = Some(object);
-            let handle = (u64::from(slot.generation) << 32) | (index as u64 + 1);
-            table.by_object.insert(key, handle);
-            Some(handle)
+            Some(join(index, slot.generation))
         })?
         .ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
 }
@@ -177,7 +164,7 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
         slot.generation = ((slot.generation + 1) & 0x7FFF_FFFF).max(1);
         table.free.push(index as u32);
         if let Some(object) = &object {
-            table.by_object.remove(&address(object));
+            object.set_record_number(0);
         }
         Some(object)
     })?;
@@ -263,7 +250,7 @@ pub fn object_of(handle: FerroHandle) -> Option<Ref<FerroObject>> {
 /// The handle an object has, without counting a reference: none where nobody outside holds it. UI thread
 /// only.
 pub fn known_handle(object: &FerroObject) -> Option<FerroHandle> {
-    find(address(object))
+    find(object)
 }
 
 /// The handle of `object` with one more reference counted, for a Rust host of the ABI: what

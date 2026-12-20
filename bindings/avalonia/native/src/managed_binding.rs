@@ -21,7 +21,7 @@ use ferroui_base::utilities::CultureInfo;
 use ferroui_base::media::Color;
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
-use std::cell::{Cell, RefCell};
+use std::cell::{OnceCell, Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -139,6 +139,8 @@ struct Step {
     accepts_null: bool,
     name: String,
     owner: String,
+    /// How the step is written, once somebody binds to the path.
+    text: OnceCell<Rc<str>>,
 }
 
 const NOT: i32 = 3;
@@ -152,7 +154,7 @@ const ENDED: i32 = -1;
 
 impl Step {
     fn new(kind: i32, name: String) -> Self {
-        Self { kind, level: 0, accepts_null: false, name, owner: String::new() }
+        Self { kind, level: 0, accepts_null: false, name, owner: String::new(), text: OnceCell::new() }
     }
 
     fn of(node: Node) -> Self {
@@ -331,7 +333,7 @@ struct Member {
     state: NodeState,
     owner: Owner,
     step: i32,
-    text: String,
+    text: Rc<str>,
     accepts_null: bool,
     is_cast: bool,
 }
@@ -625,9 +627,12 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         // .NET finds the source, and a truth is turned after the path.
         let is_member = step.kind != NOT && step.kind != ITSELF && !(FIRST_SOURCE..=LAST_SOURCE).contains(&step.kind);
         let member = is_member.then(|| {
-            let mut text = String::new();
-            step.write(&mut text);
-            Rc::new(Member { state: NodeState::new(), owner: owner.clone(), step: index as i32, text, accepts_null: step.accepts_null, is_cast: step.kind == CAST })
+            let text = step.text.get_or_init(|| {
+                let mut text = String::new();
+                step.write(&mut text);
+                text.into()
+            });
+            Rc::new(Member { state: NodeState::new(), owner: owner.clone(), step: index as i32, text: text.clone(), accepts_null: step.accepts_null, is_cast: step.kind == CAST })
         });
         members.push(member.as_ref().map(Rc::downgrade));
         nodes.extend(member.map(|member| member as Rc<dyn ExpressionNode>));
