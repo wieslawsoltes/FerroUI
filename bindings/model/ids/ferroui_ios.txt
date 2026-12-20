@@ -168,3 +168,13 @@
 167	method ferroui_ios::view_controller::ViewControllerState::preferred_status_bar_style_override
 168	method ferroui_ios::view_controller::ViewControllerState::prefers_status_bar_hidden_or
 169	method ferroui_ios::view_controller::ViewControllerState::view_did_layout_subviews
+170	struct ferroui_ios::platform_settings::SystemAccessibility
+171	trait_method ferroui_ios::platform_settings::ISystemSettings::accessibility
+172	const ferroui_ios::platform_settings::BODY_TEXT_SIZE
+173	struct ferroui_ios::platform_settings::TextScaleCurve
+174	method ferroui_ios::platform_settings::TextScaleCurve::is_identity
+175	method ferroui_ios::platform_settings::TextScaleCurve::scale
+176	method ferroui_ios::platform_settings::TextScaleCurve::factor
+177	method ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change
+178	method ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change
+179	method ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change
