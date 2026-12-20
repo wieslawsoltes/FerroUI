@@ -82,7 +82,7 @@ internal static partial class Program
         Assert(ReferenceEquals(bound.Child, first) && first.Parent == bound, $"The child comes from a binding: {bound.Child}");
         source.Tag = null;
         Assert(bound.Child is null && first.Parent == null, $"And goes with it: {bound.Child}");
-        var popup = new Avalonia.Controls.Primitives.Popup { Child = first };
+        var popup = new global::Avalonia.Controls.Primitives.Popup { Child = first };
         Assert(ReferenceEquals(popup.Child, first) && first.Parent == popup, $"A popup has its child: {popup.Child}, {first.Parent}");
         popup.Child = null;
         Assert(first.Parent == null, "And lets it go");
