@@ -8,7 +8,7 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, PixelPoint, Point};
+use ferroui_base::{BoxedValue, Matrix, PixelPoint, Point};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
     ferro_set_handle, ferro_set_i64, ferro_set_str16, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
@@ -109,7 +109,8 @@ pub extern "C" fn ferro_avalonia_icon_of(bitmap: FerroHandle) -> FerroHandle {
     bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(WindowIcon::from_bitmap(&bitmap))))
 }
 
-/// Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two numbers each. With `is_change` the list
+/// Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two numbers each; or a
+/// matrix its nine. With `is_change` the list
 /// it has gets other numbers, as what follows it has to know. UI thread only.
 ///
 /// # Safety
@@ -145,7 +146,10 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         }
     }
     let made = set_made(object, property, |of| {
-        if of == TypeId::of::<Option<MediaCollection<f64>>>() {
+        if of == TypeId::of::<Matrix>() {
+            let m = numbers.first_chunk::<9>()?;
+            boxed(Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]))
+        } else if of == TypeId::of::<Option<MediaCollection<f64>>>() {
             boxed(Some(MediaCollection::from_items(numbers.iter().copied())))
         } else if of == TypeId::of::<Option<Points>>() {
             boxed(Some(Points::from_items(points())))

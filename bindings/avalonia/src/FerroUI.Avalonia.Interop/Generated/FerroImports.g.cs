@@ -300,10 +300,16 @@ public static unsafe partial class FerroImports
     public static partial ulong IconOf(ulong bitmap);
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
-    /// know. UI thread only.</summary>
+    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
+    /// follows it has to know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
+
+    /// <summary>Where FerroUI has the number of its own handlers of the event <c>name</c> of the class
+    /// <c>owner</c>, which stays there; null where it has no such event. .NET reads it before it raises the
+    /// event, and calls nobody where nobody listens. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_listeners")]
+    public static partial uint* EventListeners(byte* owner, long ownerLength, byte* name, long nameLength);
 
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
