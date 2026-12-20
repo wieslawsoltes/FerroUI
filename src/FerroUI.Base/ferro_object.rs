@@ -830,14 +830,15 @@ impl FerroObject {
         crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
     }
 
-    /// The number a language binding gave the object, 0 for none: what it keeps of the object is found by it.
+    /// The number of the slot of the object in the table of the handles of the C ABI, 0 for an object without one: what a
+    /// language binding keeps of the object is found by it.
     #[doc(hidden)]
     #[inline]
     pub fn record_number(&self) -> u32 {
         self.values.record_number()
     }
 
-    /// Gives the object its number for a language binding.
+    /// Gives the object its number: for the table of the handles alone.
     #[doc(hidden)]
     #[inline]
     pub fn set_record_number(&self, number: u32) {

@@ -660,9 +660,10 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 }
                 None => make_first(made_as, managed),
             };
-            let record = give_record(&object);
             let address: *const FerroObject = &*object;
             let Some(handle) = ferroui_capi::handle_of(object) else { return };
+            // SAFETY: the handle keeps the object.
+            let record = give_record(unsafe { &*address });
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;

@@ -1,6 +1,6 @@
 //! The record of an object that has one of .NET: what both sides have to know of it, in one place.
 //!
-//! An object holds the number of its record in four bytes its value store does not use
+//! A record has the number of the handle of its object in the table of the C ABI, which the object knows itself
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
@@ -29,7 +29,7 @@ pub struct Record {
     pub(crate) hooks: Cell<u32>,
     /// The events of the input the object has handlers for (`managed_input`).
     pub(crate) interest: Cell<u32>,
-    number: Cell<u32>,
+    _rest: u32,
     /// The address of the child a .NET template built, 0 for none.
     pub(crate) template_child: Cell<usize>,
     /// FerroUI tells .NET what happens to the element.
@@ -56,7 +56,7 @@ impl Record {
         (!object.is_null()).then(|| unsafe { &*object }.to_ref())
     }
 
-    fn new(number: u32) -> Self {
+    fn new() -> Self {
         Self {
             object: Cell::new(std::ptr::null()),
             data: Cell::new(std::ptr::null_mut()),
@@ -64,7 +64,7 @@ impl Record {
             dirty: Cell::new(0),
             hooks: Cell::new(0),
             interest: Cell::new(0),
-            number: Cell::new(number),
+            _rest: 0,
             template_child: Cell::new(0),
             is_known: Cell::new(false),
             class: Cell::new(0),
@@ -74,11 +74,10 @@ impl Record {
 
 #[derive(Default)]
 struct Records {
-    /// The first records of the blocks.
+    /// The records of the blocks.
     blocks: Vec<&'static [Record]>,
-    /// The numbers given out, and those that came back. The number 0 is no record.
-    last: u32,
-    free: Vec<u32>,
+    /// The records objects have now.
+    alive: usize,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -93,7 +92,7 @@ pub(crate) fn record_of(object: &FerroObject) -> Option<&'static Record> {
     numbered(object.record_number())
 }
 
-/// The record with a number an object of this thread has.
+/// The record with the number of an object of this thread, none for one .NET has no object for.
 #[inline]
 pub(crate) fn numbered(number: u32) -> Option<&'static Record> {
     if number == 0 {
@@ -105,31 +104,28 @@ pub(crate) fn numbered(number: u32) -> Option<&'static Record> {
         return None;
     }
     // SAFETY: `blocks` are the `count` blocks of this thread, set whenever they move.
-    Some(unsafe { &(&*blocks.add(block))[number as usize % BLOCK] })
+    let record: &'static Record = unsafe { &(&*blocks.add(block))[number as usize % BLOCK] };
+    (!record.object.get().is_null()).then_some(record)
 }
 
-/// Gives an object a record, or the one it has.
+/// Gives an object a record, or the one it has. The object has a handle.
 pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     if let Some(record) = record_of(object) {
         return record;
     }
-    let number = RECORDS.with(|records| {
+    let number = object.record_number() as usize;
+    assert!(number != 0, "an object of .NET has a handle");
+    let record: &'static Record = RECORDS.with(|records| {
         let mut records = records.borrow_mut();
-        records.free.pop().unwrap_or_else(|| {
-            records.last += 1;
-            let first = (records.blocks.len() * BLOCK) as u32;
-            if records.last >= first {
-                let block: Vec<Record> = (0..BLOCK as u32).map(|place| Record::new(first + place)).collect();
-                // Before the first object has one: what hears of the objects writes to their records.
-                crate::changes::listen();
-                records.blocks.push(Vec::leak(block));
-                BLOCKS.with(|blocks| blocks.set((records.blocks.as_ptr(), records.blocks.len())));
-            }
-            records.last
-        })
+        while records.blocks.len() <= number / BLOCK {
+            // Before the first object has one: what hears of the objects writes to their records.
+            crate::changes::listen();
+            records.blocks.push(Vec::leak((0..BLOCK).map(|_| Record::new()).collect()));
+            BLOCKS.with(|blocks| blocks.set((records.blocks.as_ptr(), records.blocks.len())));
+        }
+        records.alive += 1;
+        &records.blocks[number / BLOCK][number % BLOCK]
     });
-    object.set_record_number(number);
-    let record = numbered(number).expect("a block holds the number");
     record.object.set(object);
     record.watch.fetch_or(watched_by(object), Ordering::Relaxed);
     record
@@ -138,8 +134,6 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
 /// Takes the record of an object back: .NET released it.
 pub(crate) fn take_record(object: &FerroObject) {
     let Some(record) = record_of(object) else { return };
-    object.set_record_number(0);
-    let number = record.number.get();
     record.object.set(std::ptr::null());
     record.data.set(std::ptr::null_mut());
     record.watch.store(0, Ordering::Relaxed);
@@ -149,15 +143,12 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.template_child.set(0);
     record.is_known.set(false);
     record.class.set(0);
-    RECORDS.with(|records| records.borrow_mut().free.push(number));
+    RECORDS.with(|records| records.borrow_mut().alive -= 1);
 }
 
 /// The records objects have now.
 pub(crate) fn alive() -> usize {
-    RECORDS.with(|records| {
-        let records = records.borrow();
-        records.last as usize - records.free.len()
-    })
+    RECORDS.with(|records| records.borrow().alive)
 }
 
 #[cfg(test)]
@@ -167,8 +158,10 @@ mod tests {
     #[test]
     fn an_object_finds_its_record_and_gives_it_back() {
         let objects: Vec<_> = (0..3 * BLOCK).map(|_| FerroObject::new()).collect();
-        assert!(record_of(&objects[0]).is_none());
         for (place, object) in objects.iter().enumerate() {
+            // As the table of the handles does.
+            object.set_record_number(place as u32 + 1);
+            assert!(record_of(object).is_none());
             give_record(object).data.set((place + 1) as *mut c_void);
         }
         // The blocks did not move when others came.
@@ -176,11 +169,13 @@ mod tests {
             assert_eq!(record_of(object).unwrap().data.get() as usize, place + 1);
             assert!(std::ptr::eq(record_of(object).unwrap().object.get(), &**object));
         }
-        let number = objects[7].record_number();
+        assert_eq!(alive(), objects.len());
         take_record(&objects[7]);
         assert!(record_of(&objects[7]).is_none());
+        // The handle of another object gets the number.
         let other = FerroObject::new();
+        other.set_record_number(8);
         assert!(give_record(&other).data.get().is_null());
-        assert_eq!(other.record_number(), number, "a number that came back is given again");
+        assert_eq!(alive(), objects.len());
     }
 }
