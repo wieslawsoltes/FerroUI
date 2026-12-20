@@ -197,13 +197,13 @@ namespace Avalonia.Data
         public string Path { get; set; } = string.Empty;
         public string? ElementName { get; set; }
         public RelativeSource? RelativeSource { get; set; }
-        public object? Source { get; set; }
+        public object? Source { get; set; } = AvaloniaProperty.UnsetValue;
         public IValueConverter? Converter { get; set; }
         public object? ConverterParameter { get; set; }
         public string? StringFormat { get; set; }
         public object? FallbackValue { get; set; } = AvaloniaProperty.UnsetValue;
         public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public BindingMode Mode { get; set; } = BindingMode.OneWay;
+        public BindingMode Mode { get; set; }
         public BindingPriority Priority { get; set; }
 
         /// <summary>What stands for a target that is no element: the closest element in the markup.</summary>
@@ -505,132 +505,49 @@ namespace Avalonia.Data
         public virtual void UpdateTarget() { }
     }
 
+    /// <summary>The values of several bindings as one: what their converter or format makes of them, once each has a value.</summary>
     internal sealed class FerroMultiBindingExpression : BindingExpressionBase
     {
+        private static readonly object s_awaited = new();
         private readonly AvaloniaObject _target;
         private readonly MultiBinding _multi;
-        private readonly Action<object?>? _valueSink;
+        private readonly Action<object?> _sink;
         private readonly object?[] _values;
-        private readonly bool[] _hasValue;
-        private readonly List<BindingExpressionBase> _childExpressions = new();
-        private bool _disposed;
+        private BindingExpressionBase[]? _parts;
 
-        public FerroMultiBindingExpression(
-            AvaloniaObject target,
-            AvaloniaProperty targetProperty,
-            MultiBinding multi,
-            BindingPriority? priorityOverride = null,
-            Action<object?>? valueSink = null)
+        public FerroMultiBindingExpression(AvaloniaObject target, AvaloniaProperty targetProperty, MultiBinding multi, BindingPriority? priority = null, Action<object?>? sink = null)
         {
-            _target = target;
-            _targetProperty = targetProperty;
-            _multi = multi;
-            _priority = priorityOverride ?? multi.Priority;
-            _valueSink = valueSink;
-
-            int count = multi.Bindings.Count;
-            _values = new object?[count];
-            _hasValue = new bool[count];
-            for (int i = 0; i < count; i++)
-                _values[i] = AvaloniaProperty.UnsetValue;
-
-            for (int i = 0; i < count; i++)
-            {
-                var childBinding = multi.Bindings[i];
-                if (childBinding is null) continue;
-                int slot = i;
-                var expr = childBinding.CreateExpression(target, targetProperty, _priority, val => OnChildValue(slot, val));
-                _childExpressions.Add(expr);
-            }
+            (_target, _targetProperty, _multi, _priority) = (target, targetProperty, multi, priority ?? multi.Priority);
+            _sink = sink ?? (value => _target.ApplyExpressionValue(_targetProperty, value, _priority));
+            _values = new object?[multi.Bindings.Count];
+            Array.Fill(_values, s_awaited);
+            _parts = multi.Bindings.Select((binding, index) => binding.CreateExpression(target, targetProperty, _priority, value => Take(index, value))).ToArray();
         }
 
-        private void OnChildValue(int index, object? value)
+        private void Take(int index, object? value)
         {
-            if (_disposed) return;
             if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
-            if (value is BindingNotification bn)
-                value = bn.HasValue ? bn.Value : AvaloniaProperty.UnsetValue;
-            _values[index] = value;
-            _hasValue[index] = true;
-            Evaluate();
+            _values[index] = BindingNotification.ExtractValue(value);
+            if (Array.IndexOf(_values, s_awaited) < 0) _sink(Combined());
         }
 
-        public override void UpdateTarget()
+        private object? Combined()
         {
-            if (_disposed) return;
-            for (int i = 0; i < _childExpressions.Count; i++)
-                _childExpressions[i].UpdateTarget();
-            Evaluate();
+            var (culture, type) = (_multi.ConverterCulture ?? CultureInfo.CurrentCulture, _targetProperty!.PropertyType);
+            object? result = _values.ToArray();
+            if (_multi.Converter is { } converter)
+            {
+                result = BindingNotification.ExtractValue(converter.Convert(_values, type, _multi.ConverterParameter, culture));
+                if (ReferenceEquals(result, BindingOperations.DoNothing)) return result;
+                if (result == null && !ReferenceEquals(_multi.TargetNullValue, AvaloniaProperty.UnsetValue)) return _multi.TargetNullValue;
+                if (ReferenceEquals(result, AvaloniaProperty.UnsetValue)) return _multi.FallbackValue;
+            }
+            if (!string.IsNullOrWhiteSpace(_multi.StringFormat) && (type == typeof(string) || type == typeof(object)))
+                return _multi.Converter != null ? string.Format(culture, FerroBindingExpression.FormatOf(_multi.StringFormat), result) : string.Format(culture, FerroBindingExpression.FormatOf(_multi.StringFormat), _values);
+            return _multi.Converter != null || type.IsAssignableFrom(typeof(object?[])) ? result : _multi.FallbackValue;
         }
 
-        private void Evaluate()
-        {
-            if (_disposed || _targetProperty is null) return;
-            for (int i = 0; i < _hasValue.Length; i++)
-            {
-                if (!_hasValue[i])
-                    return;
-            }
-
-            object? result;
-            bool allowStringFormat = !string.IsNullOrEmpty(_multi.StringFormat)
-                && (_targetProperty.PropertyType == typeof(string) || _targetProperty.PropertyType == typeof(object));
-            if (_multi.Converter != null)
-            {
-                result = _multi.Converter.Convert(_values, _targetProperty.PropertyType, _multi.ConverterParameter, _multi.ConverterCulture ?? CultureInfo.CurrentCulture);
-                if (allowStringFormat
-                    && !ReferenceEquals(result, AvaloniaProperty.UnsetValue)
-                    && !ReferenceEquals(result, BindingOperations.DoNothing)
-                    && result != null)
-                {
-                    result = string.Format(_multi.ConverterCulture ?? CultureInfo.CurrentCulture, FerroBindingExpression.FormatOf(_multi.StringFormat!), result);
-                }
-            }
-            else if (allowStringFormat)
-            {
-                result = string.Format(_multi.ConverterCulture ?? CultureInfo.CurrentCulture, FerroBindingExpression.FormatOf(_multi.StringFormat!), _values);
-            }
-            else if (_targetProperty.PropertyType.IsAssignableFrom(typeof(object?[])))
-            {
-                result = _values.ToArray();
-            }
-            else
-            {
-                result = AvaloniaProperty.UnsetValue;
-            }
-
-            if (ReferenceEquals(result, BindingOperations.DoNothing))
-                return;
-
-            if (ReferenceEquals(result, AvaloniaProperty.UnsetValue))
-            {
-                if (!ReferenceEquals(_multi.FallbackValue, AvaloniaProperty.UnsetValue))
-                    result = _multi.FallbackValue;
-                else
-                {
-                    if (_valueSink != null) _valueSink(AvaloniaProperty.UnsetValue);
-                    else _target.ApplyExpressionValue(_targetProperty, AvaloniaProperty.UnsetValue, _priority);
-                    return;
-                }
-            }
-
-            if (result is null && !ReferenceEquals(_multi.TargetNullValue, AvaloniaProperty.UnsetValue))
-                result = _multi.TargetNullValue;
-
-            if (_valueSink != null)
-                _valueSink(result);
-            else
-                _target.ApplyExpressionValue(_targetProperty, result, _priority);
-        }
-
-        public override void Dispose()
-        {
-            if (_disposed) return;
-            _disposed = true;
-            for (int i = 0; i < _childExpressions.Count; i++)
-                _childExpressions[i].Dispose();
-            _childExpressions.Clear();
-        }
+        public override void UpdateTarget() { foreach (var part in _parts ?? []) part.UpdateTarget(); }
+        public override void Dispose() { foreach (var part in _parts ?? []) part.Dispose(); _parts = null; }
     }
 }
-

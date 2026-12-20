@@ -37,7 +37,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         static MarkupHost()
         {
             // The assemblies the markup compiler needs, also when nothing used them yet.
-            foreach (var needed in new[] { typeof(object), typeof(Control), typeof(Binding), typeof(System.ComponentModel.TypeConverterAttribute) }) Assemblies(needed.Assembly);
+            foreach (var needed in new[] { typeof(object), typeof(Control), typeof(Binding), typeof(System.ComponentModel.TypeConverterAttribute), typeof(System.ComponentModel.ITypeDescriptorContext),
+                         typeof(System.ComponentModel.ISupportInitialize), typeof(System.Windows.Input.ICommand), typeof(HashSet<>) }) Assemblies(needed.Assembly);
             var table = new MarkupCalls
             {
                 FindType = &FindType, Describe = &Describe, Instantiate = &Instantiate, TypeOf = &TypeOf, IsAssignable = &IsAssignable,

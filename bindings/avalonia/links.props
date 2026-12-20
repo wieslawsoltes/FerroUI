@@ -476,6 +476,20 @@
     <Linked Include="Skia/Avalonia.Skia/SkiaOptions.cs" />
     <Linked Include="Skia/Avalonia.Skia/SkiaSharpExtensions.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Fluent'">
+    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/ContentPage.xaml" LogicalName="Theme.ContentPage.xaml" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Simple'">
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/CommandBar.xaml" LogicalName="Theme.CommandBar.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/Button.xaml" LogicalName="Theme.+Button.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/ScrollViewer.xaml" LogicalName="Theme.+ScrollViewer.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/ContentPage.xaml" LogicalName="Theme.ContentPage.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/PipsPager.xaml" LogicalName="Theme.PipsPager.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TreeView.xaml" LogicalName="Theme.TreeView.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TreeViewItem.xaml" LogicalName="Theme.TreeViewItem.xaml" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">
     <Linked Include="Avalonia.Vulkan/IVulkanContextExternalObjectsFeature.cs" />
     <Linked Include="Avalonia.Vulkan/IVulkanDevice.cs" />

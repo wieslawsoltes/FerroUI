@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Styling;
 using FerroUI.Avalonia.Interop;
@@ -98,6 +99,7 @@ namespace Avalonia.Themes.Fluent
         {
             FerroBackendHost.SetTheme(FerroThemeKind.Fluent);
             Resources.MergedDictionaries.Add(new PaletteResources(this));
+            Resources.MergedDictionaries.Add(new OwnThemes(typeof(FluentTheme).Assembly));
             _palettes.ForEachItem((variant, palette) => Use(variant, palette), (variant, _) => Use(variant, null), () => throw new NotSupportedException("The palettes can not be reset."));
         }
 

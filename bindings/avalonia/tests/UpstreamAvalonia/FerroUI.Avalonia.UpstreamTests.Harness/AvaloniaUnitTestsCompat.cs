@@ -34,7 +34,7 @@ using Moq;
 using Xunit;
 using Xunit.v3;
 
-[assembly: InternalsVisibleTo("FerroUI.Avalonia.Base.UpstreamTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
+[assembly: InternalsVisibleTo("Avalonia.Base.UnitTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: InternalsVisibleTo("FerroUI.Avalonia.Controls.UpstreamTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: InternalsVisibleTo("Avalonia.Markup.Xaml.UnitTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: InternalsVisibleTo("FerroUI.Avalonia.Headless.UpstreamTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]

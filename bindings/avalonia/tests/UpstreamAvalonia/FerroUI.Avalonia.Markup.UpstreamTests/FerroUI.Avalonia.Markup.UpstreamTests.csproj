@@ -48,24 +48,13 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Parsers/ExpressionObserverBuilderTests_Property.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Parsers/SelectorGrammarTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Parsers/SelectorParserTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Data/BindingTests_Method.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/BindingExtensionTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/CompiledBindingExtensionTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/DynamicResourceExtensionTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/ResourceIncludeTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/StaticResourceExtensionTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Parsers/PropertyParserTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ControlTemplateTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/BindingExtensionTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/DataTemplateTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/DesignModeTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/MergeResourceIncludeTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ParentStackProviderTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ProvideValueTargetTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ResourceDictionaryTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/StyleIncludeTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/StyleTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ThemeDictionariesTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/XamlIlTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Parsers/PropertyParserTests.cs" />
   </ItemGroup>
   <!-- The program keeps the name of the project, as those of the other suites. -->
   <Target Name="CopyProgram" AfterTargets="Build">
