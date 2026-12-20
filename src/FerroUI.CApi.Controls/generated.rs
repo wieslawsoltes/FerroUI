@@ -281,6 +281,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_controls::DensityStyle` with the value `value`.
+    pub fn density_style_from(value: i32) -> Outcome<::ferroui_controls::DensityStyle> {
+        match value {
+            0 => Ok(::ferroui_controls::DensityStyle::Normal),
+            1 => Ok(::ferroui_controls::DensityStyle::Compact),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_controls::DensityStyle`.
+    pub fn density_style_to(value: ::ferroui_controls::DensityStyle) -> i32 {
+        match value {
+            ::ferroui_controls::DensityStyle::Normal => 0,
+            ::ferroui_controls::DensityStyle::Compact => 1,
+        }
+    }
+
     /// The member of `ferroui_controls::Dock` with the value `value`.
     pub fn dock_from(value: i32) -> Outcome<::ferroui_controls::Dock> {
         match value {
@@ -957,6 +974,25 @@ pub mod enums {
         match value {
             ::ferroui_controls::NavigationViewSelectionFollowsFocus::Disabled => 0,
             ::ferroui_controls::NavigationViewSelectionFollowsFocus::Enabled => 1,
+        }
+    }
+
+    /// The member of `ferroui_controls::NavigationViewShoulderNavigationEnabled` with the value `value`.
+    pub fn navigation_view_shoulder_navigation_enabled_from(value: i32) -> Outcome<::ferroui_controls::NavigationViewShoulderNavigationEnabled> {
+        match value {
+            0 => Ok(::ferroui_controls::NavigationViewShoulderNavigationEnabled::WhenSelectionFollowsFocus),
+            1 => Ok(::ferroui_controls::NavigationViewShoulderNavigationEnabled::Always),
+            2 => Ok(::ferroui_controls::NavigationViewShoulderNavigationEnabled::Never),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_controls::NavigationViewShoulderNavigationEnabled`.
+    pub fn navigation_view_shoulder_navigation_enabled_to(value: ::ferroui_controls::NavigationViewShoulderNavigationEnabled) -> i32 {
+        match value {
+            ::ferroui_controls::NavigationViewShoulderNavigationEnabled::WhenSelectionFollowsFocus => 0,
+            ::ferroui_controls::NavigationViewShoulderNavigationEnabled::Always => 1,
+            ::ferroui_controls::NavigationViewShoulderNavigationEnabled::Never => 2,
         }
     }
 
@@ -47125,6 +47161,50 @@ pub extern "C" fn ferro_navigation_view_set_selection_follows_focus(object: Ferr
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::NavigationView>(object)?;
         ::ferroui_controls::NavigationView::set_selection_follows_focus(&receiver, crate::enums::navigation_view_selection_follows_focus_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NavigationView::shoulder_navigation_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_navigation_view_shoulder_navigation_enabled(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::NavigationView>(object)?;
+        let result = ::ferroui_controls::NavigationView::shoulder_navigation_enabled(&receiver);
+        out.set(crate::enums::navigation_view_shoulder_navigation_enabled_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NavigationView::set_shoulder_navigation_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_navigation_view_set_shoulder_navigation_enabled(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::NavigationView>(object)?;
+        ::ferroui_controls::NavigationView::set_shoulder_navigation_enabled(&receiver, crate::enums::navigation_view_shoulder_navigation_enabled_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_navigation_view_is_title_bar_auto_padding_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::NavigationView>(object)?;
+        let result = ::ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_navigation_view_set_is_title_bar_auto_padding_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::NavigationView>(object)?;
+        ::ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled(&receiver, value);
         Ok(())
     })
 }
