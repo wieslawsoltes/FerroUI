@@ -513,6 +513,33 @@ internal static partial class Program
         Assert(bad.Length == 0, $"{Factor} times the children take more than {Factor * 3} times as long: {string.Join("; ", bad)}");
     }
 
+    private static void TestWhatIsAtAPlace()
+    {
+        Border Box(double left, double top, IBrush brush) => new() { Width = 100, Height = 100, Background = brush, [Canvas.LeftProperty] = left, [Canvas.TopProperty] = top };
+        var (first, second, far) = (Box(0, 0, Brushes.Red), Box(50, 50, Brushes.Blue), Box(250, 250, Brushes.Green));
+        var canvas = new Canvas { Children = { first, second, far } };
+        var window = new Window { Width = 400, Height = 400, Content = canvas };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert(canvas.GetVisualAt(new Point(75, 75)) == second, $"The one on top is found: {canvas.GetVisualAt(new Point(75, 75))}");
+        var both = canvas.GetVisualsAt(new Point(75, 75)).ToList();
+        Assert(both.IndexOf(second) == 0 && both.IndexOf(first) == 1, $"All are found, the one on top first: {string.Join(", ", both)}");
+        Assert(canvas.GetVisualAt(new Point(75, 75), visual => visual != second) == first, "One that does not count is left out");
+
+        // The bounds of the circle meet the far box, the circle does not.
+        var circle = new EllipseGeometry(new Rect(100, 100, 170, 170));
+        var met = canvas.GetVisualsAt(circle).Select(hit => hit.VisualHit).ToList();
+        Assert(met.Contains(second) && !met.Contains(far) && !met.Contains(first), $"A shape meets what it touches: {string.Join(", ", met)}");
+        Assert(canvas.GetVisualAt(new RectangleGeometry(new Rect(240, 240, 120, 120)))?.VisualHit == far, "The first a shape meets");
+
+        var source = first.GetPresentationSource();
+        Assert(source != null && source == window.GetPresentationSource() && source.RootVisual == window && source.RenderScaling == window.RenderScaling, "All in a window have its source");
+        Assert(first.GetLayoutManager() != null && first.GetPlatformSettings() != null, "The source has the layout and the settings");
+        window.Close();
+        Assert(first.GetPresentationSource() is null, "What is shown nowhere has no source");
+    }
+
     /// <summary>A change of the selection looks at the items it is about, not at all of them: with a hundred times the items it takes about
     /// as long. A look at each item takes a hundred times as long; the limit is in between.</summary>
     private static void TestSelectingOfMany()
