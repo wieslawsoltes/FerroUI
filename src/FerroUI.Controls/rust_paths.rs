@@ -168,6 +168,7 @@ ferroui_base::ferro_rust_paths! {
         crate::SymbolIcon,
         crate::SymbolIconSource,
         crate::SystemBackdropElement,
+        crate::SystemNavigationManager,
         crate::TabControl,
         crate::TabItem,
         crate::TabView,

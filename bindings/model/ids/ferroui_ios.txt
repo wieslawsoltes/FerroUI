@@ -178,4 +178,16 @@
 177	method ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change
 178	method ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change
 179	method ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change
-180	method ferroui_ios::IosRenderingMode::to_string
+180	const ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY
+181	function ferroui_ios::ios_back_gesture::leading_edge
+182	function ferroui_ios::ios_back_gesture::progress
+183	function ferroui_ios::ios_back_gesture::completes
+184	struct ferroui_ios::ios_back_gesture::IosSystemNavigationManager
+185	constructor ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new
+186	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled
+187	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running
+188	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin
+189	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge
+190	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update
+191	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end
+192	method ferroui_ios::IosRenderingMode::to_string

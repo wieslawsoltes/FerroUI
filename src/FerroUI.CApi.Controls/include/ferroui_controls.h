@@ -9937,6 +9937,14 @@ FerroStatus ferro_acrylic_platform_compensation_levels_blur_level(FerroHandle th
 // ferro_last_error(). Any thread.
 FerroStatus ferro_acrylic_platform_compensation_levels_acrylic_blur_level(FerroHandle this, double* out);
 
+// Calls `ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_navigation_manager_get_is_back_gesture_enabled(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_navigation_manager_set_is_back_gesture_enabled(FerroHandle element, bool value);
+
 // Calls `ferroui_controls::Border::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_new(FerroHandle* out);
@@ -15856,6 +15864,10 @@ FerroStatus ferro_app_builder_use_runtime_platform_subsystem(FerroHandle this, v
 // Calls `ferroui_controls::AppBuilder::use_standard_runtime_platform_subsystem`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_builder_use_standard_runtime_platform_subsystem(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::AppBuilder::with_back_navigation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_builder_with_back_navigation(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_controls::AppBuilder::with_controls_text_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25159,6 +25171,24 @@ FerroStatus ferro_tool_tip_subscribe_tool_tip_closing(FerroHandle object, FerroE
 // Calls `ferroui_controls::TopLevel::back_requested_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_subscribe_back_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureStarted` of a `TopLevel` (event ID 107, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_started_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_started(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureProgressed` of a `TopLevel` (event ID 106, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_progressed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_progressed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureCancelled` of a `TopLevel` (event ID 105, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_cancelled_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_cancelled(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
 
 // Subscribes `function` to the routed event `TransitionCompleted` of a `TransitioningContentControl` (event ID 98, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
 //

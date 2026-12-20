@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = 4981396862085409226
-const selectionFingerprint int64 = -9002470888460613613
+const apiFingerprint int64 = 1250064495861740355
+const selectionFingerprint int64 = -6184018157278866722
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -1131,6 +1131,24 @@ func (o TopLevel) SetTransparencyBackgroundFallback(value string) error { return
 func (o TopLevel) TransparencyLevelHint() string { return getString(o.h, 1041) }
 // SetTransparencyLevelHint writes TransparencyLevelHint.
 func (o TopLevel) SetTransparencyLevelHint(value string) error { return setString(o.h, 1041, value) }
+
+// OnBackGestureCancelled subscribes to BackGestureCancelled; the sender is valid for the call.
+// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+func (o TopLevel) OnBackGestureCancelled(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 105, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureProgressed subscribes to BackGestureProgressed; the sender is valid for the
+// call. Defines the `BackGestureProgressed` event: a running back gesture moves.
+func (o TopLevel) OnBackGestureProgressed(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 106, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureStarted subscribes to BackGestureStarted; the sender is valid for the call.
+// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+func (o TopLevel) OnBackGestureStarted(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 107, func(sender Object) { handler(As[TopLevel](sender)) })
+}
 
 // OnBackRequested subscribes to BackRequested; the sender is valid for the call. Defines the
 // `BackRequested` event.
