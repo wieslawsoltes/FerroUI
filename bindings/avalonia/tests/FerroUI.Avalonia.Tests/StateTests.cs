@@ -163,6 +163,21 @@ internal static partial class Program
         Assert(item.Bounds.X == 80, $"What a handler changes of the arrangement is arranged with the layout: {item.Bounds}");
         Assert(wrap.IsArrangeValid, "Nothing is left to arrange");
 
+        // FerroUI keeps the changes of a property nobody hears to itself, until somebody asks for them, on whatever thread.
+        var given = new Border { MinHeight = 1 };
+        var taking = new Border();
+        taking.Bind(Layoutable.MinHeightProperty, new Binding("MinHeight") { Source = given });
+        given.MinHeight = 2;
+        given.MinHeight = 3;
+        int told = 0;
+        IDisposable? asking = null;
+        var asks = new System.Threading.Thread(() => asking = Layoutable.MinHeightProperty.Changed.Subscribe(new Told(e => { if (e.Sender == taking) told++; })));
+        asks.Start();
+        asks.Join();
+        given.MinHeight = 4;
+        Assert(taking.MinHeight == 4 && told == 1, $"Who asks on another thread hears the change: {taking.MinHeight}, told {told} times");
+        asking!.Dispose();
+
         // Many objects at once, more than the list holds, and one that is gone before FerroUI looks.
         var many = new Border[5000];
         var all5000 = new Canvas();
@@ -190,5 +205,12 @@ internal static partial class Program
         public void OnCompleted() { }
         public void OnError(Exception error) { }
         public void OnNext(AvaloniaPropertyChangedEventArgs<double> value) => count();
+    }
+
+    private sealed class Told(Action<AvaloniaPropertyChangedEventArgs> then) : IObserver<AvaloniaPropertyChangedEventArgs>
+    {
+        public void OnNext(AvaloniaPropertyChangedEventArgs value) => then(value);
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
     }
 }
