@@ -75,6 +75,10 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# The share UI of the platform for `DataTransferManager` (#1848) on the desktop and in the browser.
+share = ["ferroui-desktop?/share", "ferroui-browser?/share"]
+# The pickers of the platform for the picker controls (#1855) on the desktop and in the browser.
+system-pickers = ["ferroui-desktop?/system-pickers", "ferroui-browser?/system-pickers"]
 # Docking (docs/release-components.md, section 2): the dock controls and their model; with
 # `dock-reactiveui`, the ReactiveUI docking models and their metadata; with `dock-serializer`, the
 # JSON serializer of layouts (and the metadata of the ReactiveUI models with `dock-reactiveui`).
@@ -92,6 +96,9 @@ vulkan = ["dep:ferroui-vulkan"]
 # The alerts of the platform for a text-only ContentDialog on the desktop (#1864,
 # `ferroui-desktop/alerts`). Android and iOS have theirs by default.
 alerts = ["ferroui-desktop?/alerts"]
+# The haptic feedback of the platform for the controls on the desktop and in the browser (#1837,
+# #1838: `ferroui-desktop/haptics`, `ferroui-browser/haptics`). Android and iOS have theirs always.
+haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]
 
 [dependencies]
 ferroui-base.workspace = true
