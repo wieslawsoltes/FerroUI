@@ -15,6 +15,8 @@ use crate::ios_back_gesture::IosSystemNavigationManager;
 use crate::insets_manager::InsetsManager;
 use crate::ios_launcher::IosLauncher;
 use crate::ios_platform_feedback::IosPlatformFeedback;
+#[cfg(feature = "system-pickers")]
+use crate::ios_platform_picker::IosPlatformPicker;
 use crate::metal::{FrameCapture, MetalPlatformSurface, SurfaceShared};
 use crate::native_control_host_impl::{NativeControlHostImpl, UIViewControlHandle};
 use crate::clipboard::clipboard_impl::ClipboardImpl;
@@ -671,6 +673,9 @@ pub struct TopLevelImpl {
     /// The share sheet (#1847), created on first use; the `share` feature.
     #[cfg(feature = "share")]
     share: OnceCell<Rc<crate::ios_share::IosShare>>,
+    /// The pickers of the platform (#1854), created on first use; the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    picker: OnceCell<Rc<IosPlatformPicker>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -710,6 +715,8 @@ impl TopLevelImpl {
             dialog: OnceCell::new(),
             #[cfg(feature = "share")]
             share: OnceCell::new(),
+            #[cfg(feature = "system-pickers")]
+            picker: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -853,6 +860,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
             let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();
             return Some(Rc::new(share));
+        }
+
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let picker = self.picker.get_or_init(|| IosPlatformPicker::new(self.view.clone()));
+            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = picker.clone();
+            return Some(Rc::new(picker));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {

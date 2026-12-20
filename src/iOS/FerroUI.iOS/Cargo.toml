@@ -61,6 +61,7 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "NSArray",
     "NSAttributedString",
     "NSBundle",
+    "NSCalendar",
     "NSData",
     "NSDictionary",
     "NSEnumerator",
@@ -81,6 +82,7 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "NSSet",
     "NSString",
     "NSThread",
+    "NSTimeZone",
     "NSURL",
     "NSUserActivity",
     "NSUUID",
@@ -135,9 +137,12 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAlertController",
     "UIApplication",
     "UIColor",
+    "UIColorPickerViewController",
     "UICommand",
     "UIConfigurationColorTransformer",
     "UIContentSizeCategory",
+    "UIControl",
+    "UIDatePicker",
     "UIDevice",
     "UIDocument",
     "UIDocumentInteractionController",
@@ -146,6 +151,8 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIFeedbackGenerator",
     "UIFontDescriptor",
     "UIFontMetrics",
+    "UIFontPickerViewController",
+    "UIFontPickerViewControllerConfiguration",
     "UIGeometry",
     "UIGestureRecognizer",
     "UIGraphics",
@@ -166,6 +173,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIOrientation",
     "UIPanGestureRecognizer",
     "UIPasteboard",
+    "UIPickerView",
     "UIPointerInteraction",
     "UIPointerRegion",
     "UIPointerStyle",
@@ -198,7 +206,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "alerts", "share"]
+default = ["skia", "alerts", "share", "system-pickers"]
 # The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
 # (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
 # On by default, as users of a phone expect the alerts of the platform; an application built
@@ -210,6 +218,11 @@ alerts = []
 # (`default-features = false` without `share`) links none of it, and
 # `DataTransferManager::is_supported` is then `false`.
 share = []
+# The date, time, color, font and item pickers of UIKit for the picker controls (#1854,
+# docs/porting/native-os-integration.md, section 3.7). On by default, as users of a phone expect
+# the system pickers; an application built without it (`default-features = false` without
+# `system-pickers`) links none of it, and the picker controls show their drawn flyouts.
+system-pickers = []
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]
