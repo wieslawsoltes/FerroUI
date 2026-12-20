@@ -10,74 +10,83 @@ public interface IFerroHolder
     ref FerroHeld Held { get; }
 }
 
-/// <summary>The objects of .NET somebody keeps for FerroUI, which has the numbers of their places (<c>managed_object.rs</c>). The collector
-/// sees them here: FerroUI keeps nothing of .NET alive.</summary>
-public struct FerroHeld
+/// <summary>What FerroUI has of an object of .NET (<c>Form</c> in <c>managed_object.rs</c>): the weak handle of the one that keeps it with the
+/// place there, and a serial that tells it from what has the place later. The number 0 is no object.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public readonly struct FerroObjectForm(ulong number, ulong serial)
 {
     private const int PlaceBits = 16;
-    /// <summary>The objects with what each is kept for: a property or a source of values; 0 for none, <see cref="Empty"/> for a free place.</summary>
-    private (object? Value, int Key)[]? _places;
-    private const int Empty = int.MaxValue;
+    public readonly ulong Number = number, Serial = serial;
 
-    /// <summary>Keeps an object for <paramref name="key"/> and gives its place, which is never 0.</summary>
-    public int Keep(object? value, int key)
+    internal static FerroObjectForm Of(nint holder, int place, ulong serial) => new((ulong)holder << PlaceBits | (uint)place, serial);
+    internal nint Holder => (nint)(Number >> PlaceBits);
+    internal int Place => (ushort)Number;
+}
+
+/// <summary>The objects of .NET somebody keeps for FerroUI. The collector sees them here: FerroUI keeps nothing of .NET alive. FerroUI counts its
+/// copies of a value and says when it has none any more; then the place is emptied.</summary>
+public unsafe struct FerroHeld
+{
+    private static ulong s_serial;
+    /// <summary>The objects with their serials; 0 for a free place.</summary>
+    private (object? Value, ulong Serial)[]? _places;
+
+    /// <summary>Keeps an object until FerroUI has no copy of it. <paramref name="holder"/> is the weak handle of the one that keeps it.</summary>
+    public FerroObjectForm Keep(object? value, nint holder)
     {
-        var places = _places ??= [(null, Empty), (null, Empty)];
+        FerroFreed.Take();
+        var places = _places ??= new (object?, ulong)[2];
         int at = 0;
-        while (at < places.Length && places[at].Key != Empty) at++;
+        while (at < places.Length && places[at].Serial != 0) at++;
         if (at == places.Length)
         {
-            if (at >= ushort.MaxValue) throw new InvalidOperationException("An object has too many values that are objects.");
+            if (at >= ushort.MaxValue / 2) throw new InvalidOperationException("An object has too many values that are objects.");
             Array.Resize(ref _places, at * 2);
-            places = _places;
-            for (int i = at; i < places.Length; i++) places[i].Key = Empty;
         }
-        places[at] = (value, key);
-        return at + 1;
+        _places[at] = (value, ++s_serial);
+        return FerroObjectForm.Of(holder, at + 1, s_serial);
     }
 
-    /// <summary>Keeps an object instead of the one before, whose place is <paramref name="before"/>: it is freed once FerroUI has the new one.</summary>
-    public int Replace(int key, object? value, out int before)
-    {
-        before = Find(key);
-        if (before != 0) _places![before - 1].Key = 0;
-        return Keep(value, key);
-    }
-
-    /// <summary>The place of what is kept for <paramref name="key"/>, or 0.</summary>
-    public readonly int Find(int key)
-    {
-        if (_places is { } places)
-            for (int i = 0; i < places.Length; i++)
-                if (places[i].Key == key) return i + 1;
-        return 0;
-    }
-
-    public readonly void Rename(int key, int other)
-    {
-        if (Find(key) is not 0 and var place) _places![place - 1].Key = other;
-    }
-
-    /// <summary>Frees a place; 0 is none.</summary>
-    public readonly void Free(int place)
-    {
-        if (place != 0) _places![place - 1] = (null, Empty);
-    }
-
-    public readonly object? this[int place] => _places![place - 1].Value;
-
-    /// <summary>The number FerroUI has for a place; <paramref name="holder"/> is the weak handle of the one that keeps the object, 0 for the
-    /// object whose value it is.</summary>
-    public static ulong Number(nint holder, int place) => (ulong)holder << PlaceBits | (uint)place;
-
-    /// <summary>The place a number stands for when <paramref name="self"/> keeps the object, else 0.</summary>
-    public static int OwnPlace(ulong number, nint self) => number >> PlaceBits is var holder && (holder == 0 || holder == (ulong)self) ? (ushort)number : 0;
-
-    /// <summary>The object a number stands for, as one of <paramref name="self"/> or of another holder.</summary>
+    /// <summary>The object of a form: one of <paramref name="self"/>, which is the weak handle of the one that has these, or of another.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly object? Read(ulong number, nint self)
-        => OwnPlace(number, self) is not 0 and var place ? this[place] : (ushort)number == 0 ? null : Of(number);
+    public readonly object? Read(in FerroObjectForm form, nint self)
+        => form.Number == 0 ? null : form.Holder == self ? At(form) : GCHandle.FromIntPtr(form.Holder).Target is IFerroHolder holder ? holder.Held.At(form) : null;
 
-    private static object? Of(ulong number)
-        => GCHandle.FromIntPtr((nint)(number >> PlaceBits)).Target is IFerroHolder holder ? holder.Held[(ushort)number] : null;
+    private readonly object? At(in FerroObjectForm form) => _places is { } places && form.Place <= places.Length && places[form.Place - 1] is var (value, serial) && serial == form.Serial ? value : null;
+
+    internal readonly void Empty(in FerroObjectForm form)
+    {
+        if (_places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default;
+    }
+}
+
+/// <summary>The objects FerroUI has let go of, in its memory.</summary>
+public static unsafe partial class FerroFreed
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct List { public FerroObjectForm* Forms; public uint Count, Room; }
+
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed")] private static partial List* Freed();
+    [ThreadStatic] private static List* t_list;
+
+    /// <summary>Empties the places of what FerroUI has no copy of any more.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Take()
+    {
+        var list = t_list;
+        if (list == null || list->Count != 0) TakeAll();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void TakeAll()
+    {
+        if (t_list == null) { FerroNative.EnsureLoaded(); t_list = Freed(); }
+        // Emptying a place runs no code of anybody, so nothing is added meanwhile.
+        for (uint i = 0; i < t_list->Count; i++)
+        {
+            ref var form = ref t_list->Forms[i];
+            if (GCHandle.FromIntPtr(form.Holder).Target is IFerroHolder holder) holder.Held.Empty(in form);
+        }
+        t_list->Count = 0;
+    }
 }

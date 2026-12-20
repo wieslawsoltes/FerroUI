@@ -580,7 +580,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut 
             match above {
                 Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.create_instance() {
                     Some(object) => break object,
-                    None => above = class.parent(),
+                    None => above = class.base_type(),
                 },
                 _ => break FerroObject::new(),
             }

@@ -178,7 +178,7 @@ namespace Avalonia
         internal abstract void RouteClearValue(AvaloniaObject target);
         internal abstract IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority);
         internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
-        internal virtual void Coerce(AvaloniaObject target, nint value) { }
+        internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
 
         /// <summary>A value of any type as one this property takes.</summary>
         private protected object? Taken(object? value)
@@ -642,8 +642,8 @@ namespace Avalonia
         internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
         internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source, priority);
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
-            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromSlot(this, (void*)values) : GetDefaultValue(target), target.FromSlot(this, (void*)(values + 32)), priority, (flags & 1) != 0);
-        internal override unsafe void Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
+            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0);
+        internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
 
         /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);
