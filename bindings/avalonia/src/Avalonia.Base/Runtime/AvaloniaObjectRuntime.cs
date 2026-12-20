@@ -236,8 +236,10 @@ namespace Avalonia
         /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
         private unsafe void Hear(ulong properties)
         {
-            // From any thread: FerroUI adds to it on its own.
-            if (_record != 0) System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
+            if (_record == 0) return;
+            // From any thread: FerroUI adds to the first on its own.
+            System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Heard, properties);
+            System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
@@ -496,7 +498,7 @@ namespace Avalonia
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
         internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
-            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
+            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
             if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null

@@ -29,39 +29,15 @@ namespace Avalonia.Controls
         protected internal DrawerClosingEventArgs() { }
     }
 
-    /// <summary>FerroUI keeps the page within the safe area and tells it what happens. It hears the button for going back here.</summary>
+    /// <summary>FerroUI keeps the page within the safe area, tells it what happens and gives it the button for going back.</summary>
     public partial class PageNavigationHost
     {
-        private TopLevel? _root;
-
         protected override Type StyleKeyOverride => typeof(ContentControl);
-
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            if ((_root = TopLevel.GetTopLevel(this)) != null) _root.BackRequested += OnBackRequested;
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            if (_root != null) _root.BackRequested -= OnBackRequested;
-            _root = null;
-        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property != PageProperty) return;
-            SetCurrentValue(ContentProperty, change.NewValue);
-        }
-
-        private void OnBackRequested(object? sender, RoutedEventArgs e)
-        {
-            if (e.Handled || (Presenter?.Child as Page ?? Page) is not { } page) return;
-            var forwarded = new RoutedEventArgs(Page.PageNavigationSystemBackButtonPressedEvent);
-            page.RaiseEvent(forwarded);
-            e.Handled = forwarded.Handled;
+            if (change.Property == PageProperty) SetCurrentValue(ContentProperty, change.NewValue);
         }
     }
 

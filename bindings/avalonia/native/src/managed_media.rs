@@ -435,12 +435,13 @@ pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
 }
 
 /// A transition from a line: the kind (`fade`, `slide`), the milliseconds, `1` for a vertical one, and the curves that come in
-/// and go out, with spaces between. `own` and a number is one an application wrote.
+/// and go out, with spaces between. `own` and a number is one an application wrote,
+/// `progress` and a number one that follows a drag too.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut values = line.split(' ');
     let kind = values.next()?;
-    if kind == "own" {
-        return Some(Rc::new(ManagedTransition(values.next()?.parse().ok()?)));
+    if kind == "own" || kind == "progress" {
+        return Some(Rc::new(ManagedTransition { transition: values.next()?.parse().ok()?, has_progress: kind == "progress" }));
     }
     let duration = SignedDuration::from_milliseconds(values.next()?.parse().ok()?);
     let is_vertical = values.next()? == "1";

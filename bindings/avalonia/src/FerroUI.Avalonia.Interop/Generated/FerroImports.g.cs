@@ -167,6 +167,27 @@ public unsafe struct FerroPageEvent
     public ulong ParameterSerial;
 }
 
+/// <summary>How far a transition is that follows a drag. With a <c>count</c> of -1 the element <c>from</c>
+/// is given back as it was.</summary>
+public unsafe struct FerroPageProgress
+{
+    public double Progress;
+    public double PageLength;
+    public void* From;
+    public void* To;
+    public int Forward;
+    public int Count;
+    public FerroPageItem* Items;
+}
+
+/// <summary>A page in view: its .NET object, its index and how many pages it is from the middle.</summary>
+public unsafe struct FerroPageItem
+{
+    public void* Page;
+    public double Offset;
+    public long Index;
+}
+
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
 /// and for a text, with its address in <c>bits</c>; 1 is an object, 100 a type, 101 a member of the
 /// enumeration <c>type_id</c>, 102 a member of a type. In a binding 103 is an object by its place
@@ -259,7 +280,7 @@ public unsafe struct BindingCalls
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
-    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, void*, BindingFailure*, int> Shape;
+    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, void*, BindingFailure*, int> Shape;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, bool> Instance;
 }
 
@@ -553,6 +574,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_of")]
     public static partial int ModelOf(ulong control, void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
 
+    /// <summary>Begins or ends a group of changes of a control: what is to be selected is decided at the
+    /// end, as for the initialization of a control of FerroUI. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selecting_update")]
+    public static partial int SelectingUpdate(ulong control, [MarshalAs(UnmanagedType.U1)] bool begins);
+
+    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_item")]
+    public static partial int SelectItem(ulong control, int index);
+
     /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
     public static partial void ModelForget(void* data);
@@ -642,10 +673,10 @@ public static unsafe partial class FerroImports
 
     /// <summary>Sets what runs the transitions applications write: <c>start</c> gets the weak handle of one,
     /// the .NET objects of the elements that go and come, 1 for forwards, and the number .NET answers with
-    /// (<c>ferro_avalonia_page_answer</c>) where it returns 2; <c>cancel</c> gets that number. UI thread
-    /// only.</summary>
+    /// (<c>ferro_avalonia_page_answer</c>) where it returns 2; <c>cancel</c> gets that number; <c>update</c>
+    /// gets the progress of one that follows a drag. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
-    public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel);
+    public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel, delegate* unmanaged[Cdecl]<void*, FerroPageProgress*, void> update);
 
     /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
     /// that stays, and 2 for one that answers later. UI thread only.</summary>

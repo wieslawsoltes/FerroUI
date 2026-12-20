@@ -20,7 +20,7 @@ pub struct Record {
     object: Cell<*const FerroObject>,
     /// The weak `GCHandle` of the object of .NET.
     pub(crate) data: Cell<*mut c_void>,
-    /// The properties whose changes must be heard at once, by their numbers modulo 64.
+    /// The properties whose changes must be heard at once, by their numbers modulo 64: by somebody in FerroUI or in .NET.
     /// .NET adds to them from any thread.
     pub(crate) watch: AtomicU64,
     /// What the values .NET wrote since the last look have an effect on.
@@ -36,11 +36,13 @@ pub struct Record {
     pub(crate) is_known: Cell<bool>,
     /// The number .NET gives the class of its object.
     class: Cell<u32>,
+    /// Those of `watch` that somebody in .NET listens to: .NET writes them.
+    pub(crate) heard: AtomicU64,
 }
 
 const _: () = {
     assert!(size_of::<Record>() == 64 && offset_of!(Record, object) == 0 && offset_of!(Record, data) == 8);
-    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, class) == 52);
+    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, class) == 52 && offset_of!(Record, heard) == 56);
 };
 
 impl Record {
@@ -68,6 +70,7 @@ impl Record {
             template_child: Cell::new(0),
             is_known: Cell::new(false),
             class: Cell::new(0),
+            heard: AtomicU64::new(0),
         }
     }
 }
@@ -149,6 +152,7 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.template_child.set(0);
     record.is_known.set(false);
     record.class.set(0);
+    record.heard.store(0, Ordering::Relaxed);
     RECORDS.with(|records| records.borrow_mut().free.push(number));
 }
 

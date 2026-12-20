@@ -870,11 +870,12 @@ namespace Avalonia
         /// <summary>The members of the layout and of the drawing a class of an application overrides.</summary>
         private FerroHooks HooksOf(Type type)
         {
-            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OwnAssemblies.Contains(type) ? FerroHooks.None : OverriddenMembers();
+            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OverriddenMembers();
             return hooks;
         }
 
-        /// <summary>Asks this object, the first one of its class, which members the application overrides.</summary>
+        /// <summary>Asks this object, the first one of its class, what FerroUI calls it for: the members an application overrides, and what a class of this
+        /// package needs for every object.</summary>
         private protected virtual FerroHooks OverriddenMembers()
             => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
 
