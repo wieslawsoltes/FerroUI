@@ -9,6 +9,11 @@ map and the DataLabelsMaxWidth of every series (#624).
 
 The generated classes remain ordinary FerroUI classes visible to the XAML source
 scanner. This replaces the managed UI-property generator for this native host.
+
+Six classes have a `Live` prefix, because the native charts keep the plain names in the default XML
+namespace (#1281): `LiveChart`, `LiveAxis`, `LiveAreaSeries`, `LiveLineSeries`, `LiveDateTimeAxis`
+and `LiveChartSeriesCollection`. The XML namespace of the crate keeps the old names
+(`register_types.rs`).
 """
 from pathlib import Path
 import argparse
@@ -91,18 +96,18 @@ axis_props = [
 # native counterpart of the DateFormatter and TimeFormatter delegates, sets its Labeler. The
 # defaults are the source's: a day and the short date "d"; a millisecond and "fff" milliseconds.
 time_axes = [
- ('DateTimeAxis','date_format','DateFormat','SignedDuration::from_ticks(SignedDuration::TICKS_PER_DAY)','"d"','date_time_format'),
+ ('LiveDateTimeAxis','date_format','DateFormat','SignedDuration::from_ticks(SignedDuration::TICKS_PER_DAY)','"d"','date_time_format'),
  ('TimeSpanAxis','time_format','TimeFormat','SignedDuration::from_ticks(SignedDuration::TICKS_PER_MILLISECOND)','"fff\'ms\'"','time_span_format')]
 axis = HEADER + IMPORTS + '''use ferroui_base::animation::SignedDuration;
 use ferroui_base::media::Color;
 use ferroui_base::{FerroObjectImplExt, FerroPropertyChangedEventArgs};
 use ferroui_livecharts::{Axis as AxisSnapshot, AxisPosition, Labeler};
 #[repr(C)]
-pub struct Axis { base: FerroObject }
-ferro_class!(Axis: FerroObject);
-ferro_class_info!(Axis { new: Axis::new });
-impl FerroObjectImpl for Axis {}
-impl Axis {
+pub struct LiveAxis { base: FerroObject }
+ferro_class!(LiveAxis: FerroObject);
+ferro_class_info!(LiveAxis { new: LiveAxis::new });
+impl FerroObjectImpl for LiveAxis {}
+impl LiveAxis {
     pub fn construct() -> Self { Self { base:FerroObject::construct() } }
     pub fn new() -> Ref<Self> { instantiate(Self::construct()) }
     pub fn snapshot(&self) -> AxisSnapshot {
@@ -110,12 +115,12 @@ impl Axis {
 ''' + ''.join(f'            {n}: self.{n}(),\n' for n,_,_,_ in axis_props) + '''        }
     }
 }
-''' + properties('Axis',axis_props)
+''' + properties('LiveAxis',axis_props)
 for cls,fmt,fmt_xaml,interval,fmt_default,labeler in time_axes:
     axis += f'''
 #[repr(C)]
-pub struct {cls} {{ base: Axis }}
-ferro_class!({cls}: Axis);
+pub struct {cls} {{ base: LiveAxis }}
+ferro_class!({cls}: LiveAxis);
 ferro_class_info!({cls} {{ new: {cls}::new }});
 impl FerroObjectImpl for {cls} {{
     fn constructed(this: &Self) {{
@@ -130,7 +135,7 @@ impl FerroObjectImpl for {cls} {{
     }}
 }}
 impl {cls} {{
-    pub fn construct() -> Self {{ Self {{ base: Axis::construct() }} }}
+    pub fn construct() -> Self {{ Self {{ base: LiveAxis::construct() }} }}
     pub fn new() -> Ref<Self> {{ instantiate(Self::construct()) }}
     fn apply_interval(&self) {{
         let ticks = self.interval().ticks() as f64;
@@ -277,7 +282,7 @@ impl Drop for ChartSeries { fn drop(&mut self) {
 } }
 ''' + properties('ChartSeries',series_props + series_extra_props)
 
-families = [('LineSeries','Line'),('StepLineSeries','StepLine'),('AreaSeries','Area'),
+families = [('LiveLineSeries','Line'),('StepLineSeries','StepLine'),('LiveAreaSeries','Area'),
 ('StackedAreaSeries','StackedArea'),('StackedStepAreaSeries','StackedStepArea'),
 ('ColumnSeries','Column'),('RowSeries','Row'),('StackedColumnSeries','StackedColumn'),
 ('StackedRowSeries','StackedRow'),('ScatterSeries','Scatter'),('HeatSeries','Heat'),
@@ -318,7 +323,7 @@ node_props = {
  # The GeometrySvg of the line, stacked area, scatter and bar series: the SVG path data drawn in
  # place of each marker or bar (VariableSVGPathGeometry), None for the native geometry (#624).
  **{name:[('geometry_svg','GeometrySvg','Option<String>','None')] for name in
-    ['LineSeries','AreaSeries','StackedAreaSeries','ScatterSeries','ColumnSeries','RowSeries',
+    ['LiveLineSeries','LiveAreaSeries','StackedAreaSeries','ScatterSeries','ColumnSeries','RowSeries',
      'StackedColumnSeries','StackedRowSeries','RangeColumnSeries','RangeRowSeries']},
  # The tooltip label formatters of CorePolarLineSeries (code only), read by the chart (#624).
  'PolarLineSeries':[('angle_tool_tip_label_formatter','AngleToolTipLabelFormatter','Option<ChartPointFormatter>','None'),
@@ -359,11 +364,11 @@ impl {name} {{
 for name,props in node_props.items():
     classes += '\n' + properties(name,props)
 
-collections = HEADER + '''use crate::{ChartPoint,ChartSeries,Axis,SankeyNode,SankeyLink,TreemapNode,HeatLand,GeoMarker,ChartVisualElement};
+collections = HEADER + '''use crate::{ChartPoint,ChartSeries,LiveAxis,SankeyNode,SankeyLink,TreemapNode,HeatLand,GeoMarker,ChartVisualElement};
 use ferroui_base::{collections::FerroList,ferro_markup_type,Ref};
 use std::ops::Deref;
 '''
-for name,typ in [('ChartPoints','ChartPoint'),('ChartSeriesCollection','ChartSeries'),('Axes','Axis'),
+for name,typ in [('ChartPoints','ChartPoint'),('LiveChartSeriesCollection','ChartSeries'),('Axes','LiveAxis'),
                  ('SankeyNodes','SankeyNode'),('SankeyLinks','SankeyLink'),('TreemapNodes','TreemapNode'),
                  ('HeatLands','HeatLand'),('GeoMarkers','GeoMarker'),('ChartVisualElements','ChartVisualElement')]:
     collections += f'''
@@ -388,7 +393,7 @@ ferro_markup_type!(class {name} {{
 
 chart_props = [
  ('chart_kind','ChartKind','ChartKind','ChartKind::Cartesian'),
- ('series','Series','ChartSeriesCollection','ChartSeriesCollection::new()'),
+ ('series','Series','LiveChartSeriesCollection','LiveChartSeriesCollection::new()'),
  ('x_axes','XAxes','Axes','Axes::new()'),('y_axes','YAxes','Axes','Axes::new()'),
  ('title','Title','String','String::new()'),('title_size','TitleSize','f64','20.0'),
  ('text_color','TextColor','Color','Color::from_rgb(31,41,55)'),
@@ -440,14 +445,14 @@ chart_props = [
  ('tooltip_background_paint','TooltipBackgroundPaint','Option<Color>','None'),
  ('easing_function','EasingFunction','Option<ChartEasing>','None'),
 ]
-chart_properties=HEADER+'''use crate::{Chart,ChartKind,ChartLegend,ChartSeriesCollection,ChartVisualElements,Axes,GeoMarkers,LegendPosition,MapInteractionMode,TooltipPosition,ZoomAndPanMode};
+chart_properties=HEADER+'''use crate::{LiveChart,ChartKind,ChartLegend,LiveChartSeriesCollection,ChartVisualElements,Axes,GeoMarkers,LegendPosition,MapInteractionMode,TooltipPosition,ZoomAndPanMode};
 use ferroui_base::{ferro_properties,FerroProperty,Ref,StyledProperty,Rect};
 use ferroui_base::media::Color;
 use ferroui_livecharts::{ChartEasing,DrawnMap,FindingStrategy,GeoTooltipFormatter,MapProjection,Section};
 use std::rc::Rc;
-'''+properties('Chart',chart_props)
+'''+properties('LiveChart',chart_props)
 
-chart_classes=HEADER+'''use crate::{Chart,ChartKind};
+chart_classes=HEADER+'''use crate::{LiveChart,ChartKind};
 use ferroui_base::{ferro_class,ferro_class_info,ferro_impl_classes,instantiate,FerroObjectImpl,FerroObjectImplExt,StyledElementImpl,VisualImpl,Ref};
 use ferroui_base::{input::InputElementImpl,interactivity::InteractiveImpl,layout::LayoutableImpl};
 use ferroui_controls::ControlImpl;
@@ -458,12 +463,12 @@ chart_families=[('CartesianChart','Cartesian',[]),('PieChart','Pie',[]),
                 ('PolarChart','Polar',[('initial_rotation','-90.0')]),
                 ('SankeyChart','Sankey',[]),('TreemapChart','Treemap',[]),('GeoMap','GeoMap',[])]
 for cls,kind,defaults in chart_families:
-    overrides=''.join(f'Chart::{prop}_property().override_default_value::<{cls}>({value});' for prop,value in defaults)
+    overrides=''.join(f'LiveChart::{prop}_property().override_default_value::<{cls}>({value});' for prop,value in defaults)
     static=f'fn static_constructor(){{{overrides}}}' if overrides else ''
     chart_classes+=f'''
 #[repr(C)]
-pub struct {cls}{{base:Chart}}
-ferro_class!({cls}:Chart);
+pub struct {cls}{{base:LiveChart}}
+ferro_class!({cls}:LiveChart);
 ferro_class_info!({cls}{{new:{cls}::new}});
 ferro_impl_classes!({cls}:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
 impl FerroObjectImpl for {cls}{{
@@ -471,7 +476,7 @@ impl FerroObjectImpl for {cls}{{
 }}
 impl {cls}{{
     {static}
-    pub fn construct()->Self{{Self{{base:Chart::construct()}}}}
+    pub fn construct()->Self{{Self{{base:LiveChart::construct()}}}}
     pub fn new()->Ref<Self>{{instantiate(Self::construct())}}
 }}
 '''
