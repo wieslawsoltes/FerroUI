@@ -129,7 +129,7 @@ namespace Avalonia.Data
         private readonly INameScope? _scope;
         private readonly RelativeSource? _relative;
         private readonly string? _name;
-        private readonly bool _isGiven, _validates, _converts, _isLinkable, _isInStore;
+        private readonly bool _isGiven, _validates, _converts, _isLinkable, _isInStore, _isOfSetter;
 
         private FerroHeld _held;
         private readonly IPropertyAccessor?[] _accessors;
@@ -142,7 +142,7 @@ namespace Avalonia.Data
         private object? _opened, _root;
         /// <summary>The expression of a binding that finds its values itself, for the store.</summary>
         private readonly BindingExpressionBase? _inner;
-        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded;
+        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => GCHandle.ToIntPtr(_self);
@@ -156,7 +156,7 @@ namespace Avalonia.Data
 
         public FerroBindingExpression(AvaloniaObject target, AvaloniaProperty property, BindingBase binding, BindingPriority? priority = null, Action<object?>? sink = null, bool inStore = false)
         {
-            (_target, _targetProperty, _sink, _isInStore) = (target, property, sink, inStore);
+            (_target, _targetProperty, _sink) = (target, property, sink);
             (_fallback, _forNull) = (AvaloniaProperty.UnsetValue, AvaloniaProperty.UnsetValue);
             var mode = BindingMode.Default;
             _path = BindingSteps.Of(string.Empty);
@@ -206,9 +206,12 @@ namespace Avalonia.Data
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
             _converts = converts;
+            // Where .NET takes the values it hears of errors too: validation, a setter of .NET, and who asked for them.
+            _isInStore = inStore || sink == null && !property.IsDirect && !_validates;
             _isLinkable = !inStore && !converts && !_validates && _sink == null && Delay == 0 && _trigger is UpdateSourceTrigger.Default or UpdateSourceTrigger.PropertyChanged
                 && _mode is BindingMode.OneWay or BindingMode.TwoWay && IsLinked(property) && Array.FindAll(_path.Steps, static step => step.Kind is not (StepKind.Self or StepKind.Name or StepKind.Ancestor)).Length == 1;
             Hear(true);
+            _isOfSetter = inStore;
             if (inStore) Make();
             if (!inStore || binding is ReflectionBinding or CompiledBinding or TemplateBinding) Find();
             else _inner = binding.CreateExpression(target, property, BindingPriority.Style, Take);
@@ -558,6 +561,7 @@ namespace Avalonia.Data
                 _isStarted = true;
                 if (_binding == 0) Make();
                 FerroImports.BindingData((void*)_binding, (host ?? _target).FerroHandle, (void*)StyledElement.DataContextProperty.Slot.Address, BindsDataContext);
+                Attach();
                 Finish();
                 return;
             }
@@ -582,6 +586,7 @@ namespace Avalonia.Data
             ManagedItem item;
             Keep(source, &item);
             FerroImports.BindingSource((void*)_binding, &item);
+            Attach();
             Finish();
         }
 
@@ -590,6 +595,15 @@ namespace Avalonia.Data
         {
             if (_isEnded || ReferenceEquals(value, BindingOperations.DoNothing)) return;
             Give(value is BindingNotification told ? told.HasValue ? told.Value : AvaloniaProperty.UnsetValue : value);
+        }
+
+        /// <summary>Gives the store the expression, which it has from now on.</summary>
+        private void Attach()
+        {
+            if (!_isInStore || _isOfSetter || _isAttached) return;
+            _isAttached = true;
+            var keeper = _target.KeepValue(this);
+            FerroNative.Check(FerroImports.BindingAttach((void*)_binding, _target.FerroHandle, (int)_priority, &keeper));
         }
 
         /// <summary>Makes the expression of FerroUI.</summary>

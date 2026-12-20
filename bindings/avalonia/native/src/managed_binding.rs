@@ -15,12 +15,12 @@ use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
 use ferroui_base::data::core::{BindingExpression, BindingExpressionOptions, ObservableSink, UntypedBindingExpression, ValueType};
 use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, BindingBase, BindingExpressionBase, BindingMode, BindingNotification, BindingOperations, BindingPriority, UpdateSourceTrigger};
 use ferroui_base::metadata::MarkupValue;
-use ferroui_base::reactive::{IDisposable, IObservable, IObserver, Subscription};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::media::Color;
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroProperty, Point, Rect, Ref, Size, StyledValue, Thickness, Vector};
-use ferroui_capi::{call, object_of, FerroHandle};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
+use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::any::Any;
@@ -809,11 +809,41 @@ pub unsafe extern "C" fn ferro_avalonia_binding_release(binding: *const Binding)
     if let Some(running) = running {
         running.dispose();
     }
-    // The store may have the expression still: from now on it asks nobody.
+    // The store may have the expression still: it ends there, and asks nobody from now on.
     binding.owner.0.set(std::ptr::null_mut());
+    if let Some(expression) = binding.expression.upgrade().filter(|_| binding.subject.is_none()) {
+        call(|| expression.dispose());
+    }
 }
 
 // ---- bindings for the store ------------------------------------------------------------------------------------------
+
+/// An expression that is made already, as a binding.
+struct Made(RefCell<Option<Rc<BindingExpression>>>);
+
+impl BindingBase for Made {
+    fn create_instance(&self, _: &FerroObject, _: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+        self.0.borrow_mut().take().expect("an expression is attached once")
+    }
+}
+
+/// Gives the store of an object an expression made for one of its properties. `keeper` is the expression of .NET, which goes with it.
+///
+/// # Safety
+/// `binding` is an expression made with a property, and `keeper` a form.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_binding_attach(binding: *const Binding, target: FerroHandle, priority: i32, keeper: *const Form) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (binding, keeper) = unsafe { (held(binding), ManagedObject::new(*keeper)) };
+    let (Some(target), Some(priority)) = (object_of(target), priority_of(priority)) else { return FERRO_INVALID_ARGUMENT };
+    let (own, root) = (binding.own.borrow_mut().take(), binding.root.upgrade());
+    let (Some(expression), Some(root)) = (own, root) else { return FERRO_INVALID_ARGUMENT };
+    let Some(property) = UntypedBindingExpression::base(&*expression).target_property() else { return FERRO_INVALID_ARGUMENT };
+    *root.keeper.borrow_mut() = Some(keeper);
+    call(|| {
+        target.bind_binding_with_priority(property, &Made(RefCell::new(Some(expression))), priority, None);
+    })
+}
 
 /// A binding of .NET as one of FerroUI: for the setters of styles, and wherever FerroUI makes an expression for each of its objects.
 /// The holder of the object of .NET (a setter) keeps it.
@@ -854,34 +884,25 @@ pub struct Link {
     _back: Option<Subscription>,
 }
 
-/// The values of the source, and whether the target is being given one.
-struct Given<T> {
-    values: Rc<dyn IObservable<T>>,
+/// The values of the source, and whether the target is being given one. Only this property of the source is heard, so that .NET
+/// goes on writing the others without a call.
+struct Given<T: StyledValue> {
+    source: WeakRef<FerroObject>,
+    from: &'static StyledProperty<T>,
     is_busy: Rc<Cell<bool>>,
 }
 
-struct Giving<T> {
-    to: Rc<dyn IObserver<T>>,
-    is_busy: Rc<Cell<bool>>,
-}
-
-impl<T: 'static> IObservable<T> for Given<T> {
+impl<T: StyledValue> IObservable<T> for Given<T> {
     fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
-        self.values.subscribe(Rc::new(Giving { to: observer, is_busy: self.is_busy.clone() }))
-    }
-}
-
-impl<T: 'static> IObserver<T> for Giving<T> {
-    fn on_next(&self, value: T) {
-        let outer = self.is_busy.replace(true);
-        self.to.on_next(value);
-        self.is_busy.set(outer);
-    }
-    fn on_completed(&self) {
-        self.to.on_completed();
-    }
-    fn on_error(&self, error: Rc<dyn std::error::Error>) {
-        self.to.on_error(error);
+        let Some(source) = self.source.upgrade() else { return Disposable::empty() };
+        let (from, is_busy) = (self.from, self.is_busy.clone());
+        let give = move |source: &FerroObject| {
+            let outer = is_busy.replace(true);
+            observer.on_next(source.get_value(from));
+            is_busy.set(outer);
+        };
+        give(&source);
+        source.property_changed_for(from.as_property().id(), move |change| give(change.sender())).detach()
     }
 }
 
@@ -896,7 +917,7 @@ fn link<T: StyledValue>(
 ) -> Option<Link> {
     let (from, styled) = (from.as_styled::<T>()?, to.as_styled::<T>()?);
     let is_busy = Rc::new(Cell::new(false));
-    let lease = target.bind(styled, Rc::new(Given { values: source.get_observable(from), is_busy: is_busy.clone() }), priority);
+    let lease = target.bind(styled, Rc::new(Given { source: source.to_weak(), from, is_busy: is_busy.clone() }), priority);
     let source = source.to_weak();
     let back = is_two_way.then(|| {
         target.property_changed_for(to.id(), move |change| {
