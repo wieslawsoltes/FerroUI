@@ -1,7 +1,10 @@
 using System;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+
+using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -30,6 +33,27 @@ public static unsafe partial class FerroBound
     {
         try { FerroNative.Check(status); }
         catch (FerroInteropException e) { throw new FormatException(e.Message); }
+    }
+
+    [ThreadStatic] private static CultureInfo? s_culture;
+    [ThreadStatic] private static ulong s_cultureHandle;
+
+    /// <summary>The culture a text is written in, or 0 for the one of FerroUI. The last one is kept: it is nearly always the same.</summary>
+    public static ulong Culture(IFormatProvider? provider)
+    {
+        if (provider == null) return 0;
+        var culture = provider as CultureInfo ?? CultureInfo.CurrentCulture;
+        if (ReferenceEquals(culture, s_culture)) return s_cultureHandle;
+        ulong handle;
+        if (ReferenceEquals(culture, CultureInfo.CurrentCulture))
+        {
+            FerroCulture.Send();
+            FerroAbi.Check(FerroAbi.ferro_culture_info_current_formatting(&handle));
+        }
+        else fixed (byte* name = Utf8(culture.Name, stackalloc byte[64], out long length)) FerroAbi.Check(FerroAbi.ferro_culture_info_get_culture_info(name, length, &handle));
+        if (s_cultureHandle != 0) FerroHandleRegistry.ScheduleRelease(s_cultureHandle);
+        (s_culture, s_cultureHandle) = (culture, handle);
+        return handle;
     }
 
     /// <summary>A text as FerroUI reads it: in the room given, or in one of its own when it is longer.</summary>

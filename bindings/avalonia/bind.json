@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. kernel: functions the runtime itself calls.",
   "members": {
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
     "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
@@ -12,5 +12,9 @@
   "net": {
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
     "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);"
-  }
+  },
+  "kernel": [
+    "ferro_culture_info_get_culture_info",
+    "ferro_culture_info_current_formatting"
+  ]
 }

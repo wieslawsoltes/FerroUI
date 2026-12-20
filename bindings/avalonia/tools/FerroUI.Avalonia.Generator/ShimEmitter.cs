@@ -271,7 +271,7 @@ internal sealed class ShimEmitter
         var mIndent = indent + "    ";
         if (bound)
             foreach (var field in Binder!.Fields(t))
-                sb.AppendLine($"{mIndent}private {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
+                sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "private")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
 
         // FerroUI Type ID wiring for AvaloniaObject & subclasses
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
@@ -312,7 +312,7 @@ internal sealed class ShimEmitter
         // 2. Fields
         foreach (var f in declaredFields.OrderBy(f => f.Name, StringComparer.Ordinal))
         {
-            if (_kernel.ExplicitMembers.Contains($"{typeKey}::F:{f.Name}")) continue;
+            if (_kernel.ExplicitMembers.Contains($"{typeKey}::F:{f.Name}") || bound && !f.IsStatic) continue;
             EmitField(sb, t, f, mIndent, isReadOnlyStruct);
         }
 

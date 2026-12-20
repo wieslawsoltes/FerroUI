@@ -71,7 +71,7 @@ namespace Avalonia
         private readonly double _bottom_left;
         public CornerRadius(double uniformRadius) { global::Avalonia.CornerRadius __result; FerroAbi.Check(FerroAbi.ferro_corner_radius_uniform(uniformRadius, &__result)); this = __result; }
         public CornerRadius(double top, double bottom) { global::Avalonia.CornerRadius __result; FerroAbi.Check(FerroAbi.ferro_corner_radius_top_bottom(top, bottom, &__result)); this = __result; }
-        public CornerRadius(double topLeft, double topRight, double bottomRight, double bottomLeft) { _top_left = topLeft; _top_right = topRight; _bottom_right = bottomRight; _bottom_left = bottomLeft; }
+        public CornerRadius(double topLeft, double topRight, double bottomRight, double bottomLeft) { this._top_left = topLeft; this._top_right = topRight; this._bottom_right = bottomRight; this._bottom_left = bottomLeft; }
         public double BottomLeft { get => _bottom_left; }
         public double BottomRight { get => _bottom_right; }
         public bool IsUniform { get { byte __result; fixed (global::Avalonia.CornerRadius* __self = &this) FerroAbi.Check(FerroAbi.ferro_corner_radius_is_uniform(__self, &__result)); return __result != 0; } }
@@ -80,7 +80,7 @@ namespace Avalonia
         public bool Equals(global::Avalonia.CornerRadius other) => _top_left == other._top_left && _top_right == other._top_right && _bottom_right == other._bottom_right && _bottom_left == other._bottom_left;
         public override bool Equals(object obj) => obj is global::Avalonia.CornerRadius other && Equals(other);
         public override int GetHashCode() => global::System.HashCode.Combine(_top_left, _top_right, _bottom_right, _bottom_left);
-        public static global::Avalonia.CornerRadius Parse(string s) { global::Avalonia.CornerRadius __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_corner_radius_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.CornerRadius Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.CornerRadius __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_corner_radius_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.CornerRadius* __self = &this) do __status = FerroAbi.ferro_corner_radius_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public static bool operator ==(global::Avalonia.CornerRadius left, global::Avalonia.CornerRadius right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.CornerRadius left, global::Avalonia.CornerRadius right) => !left.Equals(right);
@@ -169,18 +169,18 @@ namespace Avalonia
         private readonly double _m31;
         private readonly double _m32;
         private readonly double _m33;
-        public partial struct Decomposed : global::System.IEquatable<global::Avalonia.Matrix.Decomposed>
+        public unsafe partial struct Decomposed : global::System.IEquatable<global::Avalonia.Matrix.Decomposed>
         {
-            public double Angle;
+            public global::Avalonia.Vector Translate;
             public global::Avalonia.Vector Scale;
             public global::Avalonia.Vector Skew;
-            public global::Avalonia.Vector Translate;
-            public override bool Equals(object obj) => base.Equals((object)obj);
-            public bool Equals(global::Avalonia.Matrix.Decomposed other) => base.Equals((object)other);
-            public override int GetHashCode() => base.GetHashCode();
+            public double Angle;
+            public override bool Equals(object obj) => obj is global::Avalonia.Matrix.Decomposed other && Equals(other);
+            public bool Equals(global::Avalonia.Matrix.Decomposed other) => Translate == other.Translate && Scale == other.Scale && Skew == other.Skew && Angle == other.Angle;
+            public override int GetHashCode() => global::System.HashCode.Combine(Translate, Scale, Skew, Angle);
             public override string ToString() => $"Decomposed {{  }}";
-            public static bool operator ==(global::Avalonia.Matrix.Decomposed left, global::Avalonia.Matrix.Decomposed right) => object.Equals(left, right);
-            public static bool operator !=(global::Avalonia.Matrix.Decomposed left, global::Avalonia.Matrix.Decomposed right) => !object.Equals(left, right);
+            public static bool operator ==(global::Avalonia.Matrix.Decomposed left, global::Avalonia.Matrix.Decomposed right) => left.Equals(right);
+            public static bool operator !=(global::Avalonia.Matrix.Decomposed left, global::Avalonia.Matrix.Decomposed right) => !left.Equals(right);
         }
         public Matrix(double scaleX, double skewY, double skewX, double scaleY, double offsetX, double offsetY) { global::Avalonia.Matrix __result; FerroAbi.Check(FerroAbi.ferro_matrix_new(scaleX, skewY, skewX, scaleY, offsetX, offsetY, &__result)); this = __result; }
         public Matrix(double scaleX, double skewY, double perspX, double skewX, double scaleY, double perspY, double offsetX, double offsetY, double perspZ) { global::Avalonia.Matrix __result; FerroAbi.Check(FerroAbi.ferro_matrix_new_3x3(scaleX, skewY, perspX, skewX, scaleY, perspY, offsetX, offsetY, perspZ, &__result)); this = __result; }
@@ -210,12 +210,12 @@ namespace Avalonia
         public double GetDeterminant() { double __result; fixed (global::Avalonia.Matrix* __self = &this) FerroAbi.Check(FerroAbi.ferro_matrix_get_determinant(__self, &__result)); return __result; }
         public override int GetHashCode() => global::System.HashCode.Combine(_m11, _m12, _m13, _m21, _m22, _m23, _m31, global::System.HashCode.Combine(_m32, _m33));
         public global::Avalonia.Matrix Invert() { global::Avalonia.Matrix __result; fixed (global::Avalonia.Matrix* __self = &this) FerroAbi.Check(FerroAbi.ferro_matrix_invert(__self, &__result)); return __result; }
-        public static global::Avalonia.Matrix Parse(string s) { global::Avalonia.Matrix __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_matrix_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Matrix Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Matrix __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_matrix_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Matrix Prepend(global::Avalonia.Matrix value) { global::Avalonia.Matrix __result; fixed (global::Avalonia.Matrix* __self = &this) FerroAbi.Check(FerroAbi.ferro_matrix_prepend(__self, value, &__result)); return __result; }
         public static double ToRadians(double angle) { double __result; FerroAbi.Check(FerroAbi.ferro_matrix_to_radians(angle, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Matrix* __self = &this) do __status = FerroAbi.ferro_matrix_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Point Transform(global::Avalonia.Point p) { global::Avalonia.Point __result; fixed (global::Avalonia.Matrix* __self = &this) FerroAbi.Check(FerroAbi.ferro_matrix_transform(__self, p, &__result)); return __result; }
-        public static bool TryDecomposeTransform(global::Avalonia.Matrix matrix, out global::Avalonia.Matrix.Decomposed decomposed) { decomposed = default!; return default!; }
+        public static bool TryDecomposeTransform(global::Avalonia.Matrix matrix, out global::Avalonia.Matrix.Decomposed decomposed) { global::Avalonia.Matrix.Decomposed __result; byte __present; FerroAbi.Check(FerroAbi.ferro_matrix_try_decompose_transform(matrix, &__result, &__present)); decomposed = __result; return __present != 0; }
         public bool TryInvert(out global::Avalonia.Matrix inverted) { global::Avalonia.Matrix __result; byte __present; fixed (global::Avalonia.Matrix* __self = &this) FerroAbi.Check(FerroAbi.ferro_matrix_try_invert(__self, &__result, &__present)); inverted = __result; return __present != 0; }
         public static bool operator ==(global::Avalonia.Matrix value1, global::Avalonia.Matrix value2) => value1.Equals(value2);
         public static bool operator !=(global::Avalonia.Matrix value1, global::Avalonia.Matrix value2) => !value1.Equals(value2);
@@ -230,7 +230,7 @@ namespace Avalonia
         private readonly int _x;
         private readonly int _y;
         public static readonly global::Avalonia.PixelPoint Origin = default!;
-        public PixelPoint(int x, int y) { _x = x; _y = y; }
+        public PixelPoint(int x, int y) { this._x = x; this._y = y; }
         public int X { get => _x; }
         public int Y { get => _y; }
         public bool Equals(global::Avalonia.PixelPoint other) => _x == other._x && _y == other._y;
@@ -240,7 +240,7 @@ namespace Avalonia
         public static global::Avalonia.PixelPoint FromPointWithDpi(global::Avalonia.Point point, double dpi) { global::Avalonia.PixelPoint __result; FerroAbi.Check(FerroAbi.ferro_pixel_point_from_point_with_dpi(point, dpi, &__result)); return __result; }
         public static global::Avalonia.PixelPoint FromPointWithDpi(global::Avalonia.Point point, global::Avalonia.Vector dpi) { global::Avalonia.PixelPoint __result; FerroAbi.Check(FerroAbi.ferro_pixel_point_from_point_with_dpi_vector(point, dpi, &__result)); return __result; }
         public override int GetHashCode() => global::System.HashCode.Combine(_x, _y);
-        public static global::Avalonia.PixelPoint Parse(string s) { global::Avalonia.PixelPoint __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_pixel_point_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.PixelPoint Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.PixelPoint __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_pixel_point_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Point ToPoint(double scale) { global::Avalonia.Point __result; fixed (global::Avalonia.PixelPoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_point_to_point(__self, scale, &__result)); return __result; }
         public global::Avalonia.Point ToPoint(global::Avalonia.Vector scale) { global::Avalonia.Point __result; fixed (global::Avalonia.PixelPoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_point_to_point_vector(__self, scale, &__result)); return __result; }
         public global::Avalonia.Point ToPointWithDpi(double dpi) { global::Avalonia.Point __result; fixed (global::Avalonia.PixelPoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_point_to_point_with_dpi(__self, dpi, &__result)); return __result; }
@@ -264,8 +264,8 @@ namespace Avalonia
         private readonly int _height;
         public PixelRect(global::Avalonia.PixelSize size) { global::Avalonia.PixelRect __result; FerroAbi.Check(FerroAbi.ferro_pixel_rect_from_size(size, &__result)); this = __result; }
         public PixelRect(global::Avalonia.PixelPoint position, global::Avalonia.PixelSize size) { global::Avalonia.PixelRect __result; FerroAbi.Check(FerroAbi.ferro_pixel_rect_new(position.X, position.Y, size.Width, size.Height, &__result)); this = __result; }
-        public PixelRect(global::Avalonia.PixelPoint topLeft, global::Avalonia.PixelPoint bottomRight) { global::Avalonia.PixelRect __result; FerroAbi.Check(FerroAbi.ferro_pixel_rect_new(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, &__result)); this = __result; }
-        public PixelRect(int x, int y, int width, int height) { _x = x; _y = y; _width = width; _height = height; }
+        public PixelRect(global::Avalonia.PixelPoint topLeft, global::Avalonia.PixelPoint bottomRight) { global::Avalonia.PixelRect __result; FerroAbi.Check(FerroAbi.ferro_pixel_rect_from_points(topLeft, bottomRight, &__result)); this = __result; }
+        public PixelRect(int x, int y, int width, int height) { this._x = x; this._y = y; this._width = width; this._height = height; }
         public int Bottom { get { int __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_bottom(__self, &__result)); return __result; } }
         public global::Avalonia.PixelPoint BottomLeft { get { global::Avalonia.PixelPoint __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_bottom_left(__self, &__result)); return __result; } }
         public global::Avalonia.PixelPoint BottomRight { get { global::Avalonia.PixelPoint __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_bottom_right(__self, &__result)); return __result; } }
@@ -292,7 +292,7 @@ namespace Avalonia
         public override int GetHashCode() => global::System.HashCode.Combine(_x, _y, _width, _height);
         public global::Avalonia.PixelRect Intersect(global::Avalonia.PixelRect rect) { global::Avalonia.PixelRect __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_intersect(__self, rect, &__result)); return __result; }
         public bool Intersects(global::Avalonia.PixelRect rect) { byte __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_intersects(__self, rect, &__result)); return __result != 0; }
-        public static global::Avalonia.PixelRect Parse(string s) { global::Avalonia.PixelRect __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_pixel_rect_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.PixelRect Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.PixelRect __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_pixel_rect_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Rect ToRect(double scale) { global::Avalonia.Rect __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_to_rect(__self, scale, &__result)); return __result; }
         public global::Avalonia.Rect ToRect(global::Avalonia.Vector scale) { global::Avalonia.Rect __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_to_rect_vector(__self, scale, &__result)); return __result; }
         public global::Avalonia.Rect ToRectWithDpi(double dpi) { global::Avalonia.Rect __result; fixed (global::Avalonia.PixelRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_rect_to_rect_with_dpi(__self, dpi, &__result)); return __result; }
@@ -312,7 +312,7 @@ namespace Avalonia
         private readonly int _width;
         private readonly int _height;
         public static readonly global::Avalonia.PixelSize Empty = default!;
-        public PixelSize(int width, int height) { _width = width; _height = height; }
+        public PixelSize(int width, int height) { this._width = width; this._height = height; }
         public double AspectRatio { get { double __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_aspect_ratio(__self, &__result)); return __result; } }
         public int Height { get => _height; }
         public int Width { get => _width; }
@@ -323,13 +323,13 @@ namespace Avalonia
         public static global::Avalonia.PixelSize FromSizeWithDpi(global::Avalonia.Size size, double dpi) { global::Avalonia.PixelSize __result; FerroAbi.Check(FerroAbi.ferro_pixel_size_from_size_with_dpi(size, dpi, &__result)); return __result; }
         public static global::Avalonia.PixelSize FromSizeWithDpi(global::Avalonia.Size size, global::Avalonia.Vector dpi) { global::Avalonia.PixelSize __result; FerroAbi.Check(FerroAbi.ferro_pixel_size_from_size_with_dpi_vector(size, dpi, &__result)); return __result; }
         public override int GetHashCode() => global::System.HashCode.Combine(_width, _height);
-        public static global::Avalonia.PixelSize Parse(string s) { global::Avalonia.PixelSize __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_pixel_size_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.PixelSize Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.PixelSize __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_pixel_size_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Size ToSize(double scale) { global::Avalonia.Size __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_to_size(__self, scale, &__result)); return __result; }
         public global::Avalonia.Size ToSize(global::Avalonia.Vector scale) { global::Avalonia.Size __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_to_size_vector(__self, scale, &__result)); return __result; }
         public global::Avalonia.Size ToSizeWithDpi(double dpi) { global::Avalonia.Size __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_to_size_with_dpi(__self, dpi, &__result)); return __result; }
         public global::Avalonia.Size ToSizeWithDpi(global::Avalonia.Vector dpi) { global::Avalonia.Size __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_to_size_with_dpi_vector(__self, dpi, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.PixelSize* __self = &this) do __status = FerroAbi.ferro_pixel_size_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
-        public static bool TryParse(string source, out global::Avalonia.PixelSize result) { global::Avalonia.PixelSize __result; byte __present; fixed (byte* source_0 = FerroBound.Utf8(source, stackalloc byte[256], out long source_0_length)) FerroAbi.Check(FerroAbi.ferro_pixel_size_try_parse(source_0, source_0_length, &__result, &__present)); result = __result; return __present != 0; }
+        public static bool TryParse(string source, out global::Avalonia.PixelSize result) { if (source == null) { result = default; return false; } global::Avalonia.PixelSize __result; byte __present; fixed (byte* source_0 = FerroBound.Utf8(source, stackalloc byte[256], out long source_0_length)) FerroAbi.Check(FerroAbi.ferro_pixel_size_try_parse(source_0, source_0_length, &__result, &__present)); result = __result; return __present != 0; }
         public global::Avalonia.PixelSize WithHeight(int height) { global::Avalonia.PixelSize __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_with_height(__self, height, &__result)); return __result; }
         public global::Avalonia.PixelSize WithWidth(int width) { global::Avalonia.PixelSize __result; fixed (global::Avalonia.PixelSize* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_size_with_width(__self, width, &__result)); return __result; }
         public static bool operator ==(global::Avalonia.PixelSize left, global::Avalonia.PixelSize right) => left.Equals(right);
@@ -339,7 +339,7 @@ namespace Avalonia
     {
         private readonly int _x;
         private readonly int _y;
-        public PixelVector(int x, int y) { _x = x; _y = y; }
+        public PixelVector(int x, int y) { this._x = x; this._y = y; }
         public double Length { get { double __result; fixed (global::Avalonia.PixelVector* __self = &this) FerroAbi.Check(FerroAbi.ferro_pixel_vector_length(__self, &__result)); return __result; } }
         public int X { get => _x; }
         public int Y { get => _y; }
@@ -364,7 +364,7 @@ namespace Avalonia
     {
         private readonly double _x;
         private readonly double _y;
-        public Point(double x, double y) { _x = x; _y = y; }
+        public Point(double x, double y) { this._x = x; this._y = y; }
         public double X { get => _x; }
         public double Y { get => _y; }
         public void Deconstruct(out double x, out double y) { x = this.X; y = this.Y; }
@@ -373,7 +373,7 @@ namespace Avalonia
         public override bool Equals(object obj) => obj is global::Avalonia.Point other && Equals(other);
         public override int GetHashCode() => global::System.HashCode.Combine(_x, _y);
         public bool NearlyEquals(global::Avalonia.Point other) { byte __result; fixed (global::Avalonia.Point* __self = &this) FerroAbi.Check(FerroAbi.ferro_point_nearly_equals(__self, other, &__result)); return __result != 0; }
-        public static global::Avalonia.Point Parse(string s) { global::Avalonia.Point __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_point_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Point Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Point __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_point_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Point* __self = &this) do __status = FerroAbi.ferro_point_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Point Transform(global::Avalonia.Matrix transform) { global::Avalonia.Point __result; fixed (global::Avalonia.Point* __self = &this) FerroAbi.Check(FerroAbi.ferro_point_transform(__self, transform, &__result)); return __result; }
         public global::Avalonia.Point WithX(double x) { global::Avalonia.Point __result; fixed (global::Avalonia.Point* __self = &this) FerroAbi.Check(FerroAbi.ferro_point_with_x(__self, x, &__result)); return __result; }
@@ -404,8 +404,8 @@ namespace Avalonia
         private readonly double _height;
         public Rect(global::Avalonia.Size size) { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_rect_from_size(size, &__result)); this = __result; }
         public Rect(global::Avalonia.Point position, global::Avalonia.Size size) { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_rect_new(position.X, position.Y, size.Width, size.Height, &__result)); this = __result; }
-        public Rect(global::Avalonia.Point topLeft, global::Avalonia.Point bottomRight) { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_rect_new(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, &__result)); this = __result; }
-        public Rect(double x, double y, double width, double height) { _x = x; _y = y; _width = width; _height = height; }
+        public Rect(global::Avalonia.Point topLeft, global::Avalonia.Point bottomRight) { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_rect_from_points(topLeft, bottomRight, &__result)); this = __result; }
+        public Rect(double x, double y, double width, double height) { this._x = x; this._y = y; this._width = width; this._height = height; }
         public double Bottom { get { double __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_bottom(__self, &__result)); return __result; } }
         public global::Avalonia.Point BottomLeft { get { global::Avalonia.Point __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_bottom_left(__self, &__result)); return __result; } }
         public global::Avalonia.Point BottomRight { get { global::Avalonia.Point __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_bottom_right(__self, &__result)); return __result; } }
@@ -435,7 +435,7 @@ namespace Avalonia
         public global::Avalonia.Rect Intersect(global::Avalonia.Rect rect) { global::Avalonia.Rect __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_intersect(__self, rect, &__result)); return __result; }
         public bool Intersects(global::Avalonia.Rect rect) { byte __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_intersects(__self, rect, &__result)); return __result != 0; }
         public global::Avalonia.Rect Normalize() { global::Avalonia.Rect __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_normalize(__self, &__result)); return __result; }
-        public static global::Avalonia.Rect Parse(string s) { global::Avalonia.Rect __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_rect_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Rect Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Rect __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_rect_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Rect* __self = &this) do __status = FerroAbi.ferro_rect_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Rect TransformToAABB(global::Avalonia.Matrix matrix) { global::Avalonia.Rect __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_transform_to_aabb(__self, matrix, &__result)); return __result; }
         public global::Avalonia.Rect Translate(global::Avalonia.Vector offset) { global::Avalonia.Rect __result; fixed (global::Avalonia.Rect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rect_translate(__self, offset, &__result)); return __result; }
@@ -457,14 +457,14 @@ namespace Avalonia
         public static readonly global::Avalonia.RelativePoint BottomRight = new global::Avalonia.RelativePoint(1d, 1d, global::Avalonia.RelativeUnit.Relative);
         public static readonly global::Avalonia.RelativePoint Center = new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative);
         public static readonly global::Avalonia.RelativePoint TopLeft = default!;
-        public RelativePoint(global::Avalonia.Point point, global::Avalonia.RelativeUnit unit) { _point = point; _unit = unit; }
+        public RelativePoint(global::Avalonia.Point point, global::Avalonia.RelativeUnit unit) { this._point = point; this._unit = unit; }
         public RelativePoint(double x, double y, global::Avalonia.RelativeUnit unit) { global::Avalonia.RelativePoint __result; FerroAbi.Check(FerroAbi.ferro_relative_point_new(x, y, (int)unit, &__result)); this = __result; }
         public global::Avalonia.Point Point { get => _point; }
         public global::Avalonia.RelativeUnit Unit { get => _unit; }
         public override bool Equals(object obj) => obj is global::Avalonia.RelativePoint other && Equals(other);
         public bool Equals(global::Avalonia.RelativePoint p) => _point == p._point && _unit == p._unit;
         public override int GetHashCode() => global::System.HashCode.Combine(_point, _unit);
-        public static global::Avalonia.RelativePoint Parse(string s) { global::Avalonia.RelativePoint __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_relative_point_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.RelativePoint Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.RelativePoint __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_relative_point_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Point ToPixels(global::Avalonia.Size size) { global::Avalonia.Point __result; fixed (global::Avalonia.RelativePoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_relative_point_to_pixels(__self, size, &__result)); return __result; }
         public global::Avalonia.Point ToPixels(global::Avalonia.Rect rect) { global::Avalonia.Point __result; fixed (global::Avalonia.RelativePoint* __self = &this) FerroAbi.Check(FerroAbi.ferro_relative_point_to_pixels_rect(__self, rect, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.RelativePoint* __self = &this) do __status = FerroAbi.ferro_relative_point_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
@@ -476,17 +476,17 @@ namespace Avalonia
         private readonly global::Avalonia.RelativeUnit _unit;
         private readonly global::Avalonia.Rect _rect;
         public static readonly global::Avalonia.RelativeRect Fill = new global::Avalonia.RelativeRect(0d, 0d, 1d, 1d, global::Avalonia.RelativeUnit.Relative);
-        public RelativeRect(global::Avalonia.Rect rect, global::Avalonia.RelativeUnit unit) { _rect = rect; _unit = unit; }
+        public RelativeRect(global::Avalonia.Rect rect, global::Avalonia.RelativeUnit unit) { this._rect = rect; this._unit = unit; }
         public RelativeRect(global::Avalonia.Size size, global::Avalonia.RelativeUnit unit) { global::Avalonia.RelativeRect __result; FerroAbi.Check(FerroAbi.ferro_relative_rect_from_size(size, (int)unit, &__result)); this = __result; }
         public RelativeRect(global::Avalonia.Point position, global::Avalonia.Size size, global::Avalonia.RelativeUnit unit) { global::Avalonia.RelativeRect __result; FerroAbi.Check(FerroAbi.ferro_relative_rect_new(position.X, position.Y, size.Width, size.Height, (int)unit, &__result)); this = __result; }
-        public RelativeRect(global::Avalonia.Point topLeft, global::Avalonia.Point bottomRight, global::Avalonia.RelativeUnit unit) { global::Avalonia.RelativeRect __result; FerroAbi.Check(FerroAbi.ferro_relative_rect_new(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y, (int)unit, &__result)); this = __result; }
+        public RelativeRect(global::Avalonia.Point topLeft, global::Avalonia.Point bottomRight, global::Avalonia.RelativeUnit unit) { global::Avalonia.RelativeRect __result; FerroAbi.Check(FerroAbi.ferro_relative_rect_from_points(topLeft, bottomRight, (int)unit, &__result)); this = __result; }
         public RelativeRect(double x, double y, double width, double height, global::Avalonia.RelativeUnit unit) { global::Avalonia.RelativeRect __result; FerroAbi.Check(FerroAbi.ferro_relative_rect_new(x, y, width, height, (int)unit, &__result)); this = __result; }
         public global::Avalonia.Rect Rect { get => _rect; }
         public global::Avalonia.RelativeUnit Unit { get => _unit; }
         public override bool Equals(object obj) => obj is global::Avalonia.RelativeRect other && Equals(other);
         public bool Equals(global::Avalonia.RelativeRect p) => _unit == p._unit && _rect == p._rect;
         public override int GetHashCode() => global::System.HashCode.Combine(_unit, _rect);
-        public static global::Avalonia.RelativeRect Parse(string s) { global::Avalonia.RelativeRect __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_relative_rect_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.RelativeRect Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.RelativeRect __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_relative_rect_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Rect ToPixels(global::Avalonia.Size size) { global::Avalonia.Rect __result; fixed (global::Avalonia.RelativeRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_relative_rect_to_pixels(__self, size, &__result)); return __result; }
         public global::Avalonia.Rect ToPixels(global::Avalonia.Rect boundingBox) { global::Avalonia.Rect __result; fixed (global::Avalonia.RelativeRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_relative_rect_to_pixels_rect(__self, boundingBox, &__result)); return __result; }
         public static bool operator ==(global::Avalonia.RelativeRect left, global::Avalonia.RelativeRect right) => left.Equals(right);
@@ -496,7 +496,7 @@ namespace Avalonia
     {
         private double _scalar;
         private global::Avalonia.RelativeUnit _unit;
-        public RelativeScalar(double scalar, global::Avalonia.RelativeUnit unit) { _scalar = scalar; _unit = unit; }
+        public RelativeScalar(double scalar, global::Avalonia.RelativeUnit unit) { this._scalar = scalar; this._unit = unit; }
         public static global::Avalonia.RelativeScalar Beginning { get { global::Avalonia.RelativeScalar __result; FerroAbi.Check(FerroAbi.ferro_relative_scalar_beginning(&__result)); return __result; } }
         public static global::Avalonia.RelativeScalar End { get { global::Avalonia.RelativeScalar __result; FerroAbi.Check(FerroAbi.ferro_relative_scalar_end(&__result)); return __result; } }
         public static global::Avalonia.RelativeScalar Middle { get { global::Avalonia.RelativeScalar __result; FerroAbi.Check(FerroAbi.ferro_relative_scalar_middle(&__result)); return __result; } }
@@ -505,7 +505,7 @@ namespace Avalonia
         public bool Equals(global::Avalonia.RelativeScalar other) => _scalar == other._scalar && _unit == other._unit;
         public override bool Equals(object obj) => obj is global::Avalonia.RelativeScalar other && Equals(other);
         public override int GetHashCode() => global::System.HashCode.Combine(_scalar, _unit);
-        public static global::Avalonia.RelativeScalar Parse(string s) { global::Avalonia.RelativeScalar __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_relative_scalar_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.RelativeScalar Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.RelativeScalar __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_relative_scalar_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.RelativeScalar* __self = &this) do __status = FerroAbi.ferro_relative_scalar_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public double ToValue(double size) { double __result; fixed (global::Avalonia.RelativeScalar* __self = &this) FerroAbi.Check(FerroAbi.ferro_relative_scalar_to_value(__self, size, &__result)); return __result; }
         public static bool operator ==(global::Avalonia.RelativeScalar left, global::Avalonia.RelativeScalar right) => left.Equals(right);
@@ -542,7 +542,7 @@ namespace Avalonia
         public RoundedRect(global::Avalonia.Rect rect, double radius) { global::Avalonia.RoundedRect __result; FerroAbi.Check(FerroAbi.ferro_rounded_rect_from_radius(rect, radius, &__result)); this = __result; }
         public RoundedRect(in global::Avalonia.Rect bounds, in global::Avalonia.CornerRadius radius) { global::Avalonia.RoundedRect __result; FerroAbi.Check(FerroAbi.ferro_rounded_rect_from_corner_radius(bounds, radius, &__result)); this = __result; }
         public RoundedRect(global::Avalonia.Rect rect, double radiusX, double radiusY) { global::Avalonia.RoundedRect __result; FerroAbi.Check(FerroAbi.ferro_rounded_rect_from_radius_xy(rect, radiusX, radiusY, &__result)); this = __result; }
-        public RoundedRect(global::Avalonia.Rect rect, global::Avalonia.Vector radiiTopLeft, global::Avalonia.Vector radiiTopRight, global::Avalonia.Vector radiiBottomRight, global::Avalonia.Vector radiiBottomLeft) { _rect = rect; _radii_top_left = radiiTopLeft; _radii_top_right = radiiTopRight; _radii_bottom_right = radiiBottomRight; _radii_bottom_left = radiiBottomLeft; }
+        public RoundedRect(global::Avalonia.Rect rect, global::Avalonia.Vector radiiTopLeft, global::Avalonia.Vector radiiTopRight, global::Avalonia.Vector radiiBottomRight, global::Avalonia.Vector radiiBottomLeft) { this._rect = rect; this._radii_top_left = radiiTopLeft; this._radii_top_right = radiiTopRight; this._radii_bottom_right = radiiBottomRight; this._radii_bottom_left = radiiBottomLeft; }
         public RoundedRect(global::Avalonia.Rect rect, double radiusTopLeft, double radiusTopRight, double radiusBottomRight, double radiusBottomLeft) { global::Avalonia.RoundedRect __result; FerroAbi.Check(FerroAbi.ferro_rounded_rect_from_radii(rect, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, &__result)); this = __result; }
         public bool IsRounded { get { byte __result; fixed (global::Avalonia.RoundedRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rounded_rect_is_rounded(__self, &__result)); return __result != 0; } }
         public bool IsUniform { get { byte __result; fixed (global::Avalonia.RoundedRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_rounded_rect_is_uniform(__self, &__result)); return __result != 0; } }
@@ -567,7 +567,7 @@ namespace Avalonia
         private readonly double _height;
         public static readonly global::Avalonia.Size Infinity = new global::Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity);
         public Size(global::System.Numerics.Vector2 vector2) { _width = vector2.X; _height = vector2.Y; }
-        public Size(double width, double height) { _width = width; _height = height; }
+        public Size(double width, double height) { this._width = width; this._height = height; }
         public double AspectRatio { get { double __result; fixed (global::Avalonia.Size* __self = &this) FerroAbi.Check(FerroAbi.ferro_size_aspect_ratio(__self, &__result)); return __result; } }
         public double Height { get => _height; }
         public double Width { get => _width; }
@@ -579,7 +579,7 @@ namespace Avalonia
         public override int GetHashCode() => global::System.HashCode.Combine(_width, _height);
         public global::Avalonia.Size Inflate(global::Avalonia.Thickness thickness) { global::Avalonia.Size __result; fixed (global::Avalonia.Size* __self = &this) FerroAbi.Check(FerroAbi.ferro_size_inflate(__self, thickness, &__result)); return __result; }
         public bool NearlyEquals(global::Avalonia.Size other) { byte __result; fixed (global::Avalonia.Size* __self = &this) FerroAbi.Check(FerroAbi.ferro_size_nearly_equals(__self, other, &__result)); return __result != 0; }
-        public static global::Avalonia.Size Parse(string s) { global::Avalonia.Size __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_size_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Size Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Size __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_size_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Size* __self = &this) do __status = FerroAbi.ferro_size_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Size WithHeight(double height) { global::Avalonia.Size __result; fixed (global::Avalonia.Size* __self = &this) FerroAbi.Check(FerroAbi.ferro_size_with_height(__self, height, &__result)); return __result; }
         public global::Avalonia.Size WithWidth(double width) { global::Avalonia.Size __result; fixed (global::Avalonia.Size* __self = &this) FerroAbi.Check(FerroAbi.ferro_size_with_width(__self, width, &__result)); return __result; }
@@ -626,7 +626,7 @@ namespace Avalonia
         private readonly double _bottom;
         public Thickness(double uniformLength) { global::Avalonia.Thickness __result; FerroAbi.Check(FerroAbi.ferro_thickness_uniform(uniformLength, &__result)); this = __result; }
         public Thickness(double horizontal, double vertical) { global::Avalonia.Thickness __result; FerroAbi.Check(FerroAbi.ferro_thickness_symmetric(horizontal, vertical, &__result)); this = __result; }
-        public Thickness(double left, double top, double right, double bottom) { _left = left; _top = top; _right = right; _bottom = bottom; }
+        public Thickness(double left, double top, double right, double bottom) { this._left = left; this._top = top; this._right = right; this._bottom = bottom; }
         public double Bottom { get => _bottom; }
         public bool IsUniform { get { byte __result; fixed (global::Avalonia.Thickness* __self = &this) FerroAbi.Check(FerroAbi.ferro_thickness_is_uniform(__self, &__result)); return __result != 0; } }
         public double Left { get => _left; }
@@ -636,7 +636,7 @@ namespace Avalonia
         public bool Equals(global::Avalonia.Thickness other) => _left == other._left && _top == other._top && _right == other._right && _bottom == other._bottom;
         public override bool Equals(object obj) => obj is global::Avalonia.Thickness other && Equals(other);
         public override int GetHashCode() => global::System.HashCode.Combine(_left, _top, _right, _bottom);
-        public static global::Avalonia.Thickness Parse(string s) { global::Avalonia.Thickness __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_thickness_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Thickness Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Thickness __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_thickness_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Thickness* __self = &this) do __status = FerroAbi.ferro_thickness_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public static global::Avalonia.Thickness operator +(global::Avalonia.Thickness a, global::Avalonia.Thickness b) { global::Avalonia.Thickness __result; FerroAbi.Check(FerroAbi.ferro_thickness_operator_add(&a, b, &__result)); return __result; }
         public static global::Avalonia.Size operator +(global::Avalonia.Size size, global::Avalonia.Thickness thickness) { global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_size_operator_add_thickness(&size, thickness, &__result)); return __result; }
@@ -653,7 +653,7 @@ namespace Avalonia
     {
         private readonly double _x;
         private readonly double _y;
-        public Vector(double x, double y) { _x = x; _y = y; }
+        public Vector(double x, double y) { this._x = x; this._y = y; }
         public double Length { get { double __result; fixed (global::Avalonia.Vector* __self = &this) FerroAbi.Check(FerroAbi.ferro_vector_length(__self, &__result)); return __result; } }
         public static global::Avalonia.Vector One { get { global::Avalonia.Vector __result; FerroAbi.Check(FerroAbi.ferro_vector_one(&__result)); return __result; } }
         public double SquaredLength { get { double __result; fixed (global::Avalonia.Vector* __self = &this) FerroAbi.Check(FerroAbi.ferro_vector_squared_length(__self, &__result)); return __result; } }
@@ -684,7 +684,7 @@ namespace Avalonia
         public static global::Avalonia.Vector Negate(global::Avalonia.Vector vector) { global::Avalonia.Vector __result; FerroAbi.Check(FerroAbi.ferro_vector_negate_vector(vector, &__result)); return __result; }
         public global::Avalonia.Vector Normalize() { global::Avalonia.Vector __result; fixed (global::Avalonia.Vector* __self = &this) FerroAbi.Check(FerroAbi.ferro_vector_normalize(__self, &__result)); return __result; }
         public static global::Avalonia.Vector Normalize(global::Avalonia.Vector vector) { global::Avalonia.Vector __result; FerroAbi.Check(FerroAbi.ferro_vector_normalize_vector(vector, &__result)); return __result; }
-        public static global::Avalonia.Vector Parse(string s) { global::Avalonia.Vector __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_vector_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Vector Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Vector __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_vector_parse(s_0, s_0_length, &__result)); return __result; }
         public static global::Avalonia.Vector Subtract(global::Avalonia.Vector a, global::Avalonia.Vector b) { global::Avalonia.Vector __result; FerroAbi.Check(FerroAbi.ferro_vector_subtract(a, b, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Vector* __self = &this) do __status = FerroAbi.ferro_vector_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Vector WithX(double x) { global::Avalonia.Vector __result; fixed (global::Avalonia.Vector* __self = &this) FerroAbi.Check(FerroAbi.ferro_vector_with_x(__self, x, &__result)); return __result; }
@@ -706,7 +706,7 @@ namespace Avalonia
         private readonly double _x;
         private readonly double _y;
         private readonly double _z;
-        public Vector3D(double X, double Y, double Z) { _x = X; _y = Y; _z = Z; }
+        public Vector3D(double X, double Y, double Z) { this._x = X; this._y = Y; this._z = Z; }
         public double Length { get { double __result; fixed (global::Avalonia.Vector3D* __self = &this) FerroAbi.Check(FerroAbi.ferro_vector3_d_length(__self, &__result)); return __result; } }
         public double X { get => _x; init => _x = value; }
         public double Y { get => _y; init => _y = value; }
@@ -728,7 +728,7 @@ namespace Avalonia
         public static global::Avalonia.Vector3D Multiply(global::Avalonia.Vector3D left, global::Avalonia.Vector3D right) { global::Avalonia.Vector3D __result; FerroAbi.Check(FerroAbi.ferro_vector3_d_multiply(left, right, &__result)); return __result; }
         public static global::Avalonia.Vector3D Multiply(global::Avalonia.Vector3D left, double right) { global::Avalonia.Vector3D __result; FerroAbi.Check(FerroAbi.ferro_vector3_d_multiply_scalar(left, right, &__result)); return __result; }
         public static global::Avalonia.Vector3D Normalize(global::Avalonia.Vector3D value) => Divide(value, value.Length);
-        public static global::Avalonia.Vector3D Parse(string s) { global::Avalonia.Vector3D __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_vector3_d_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Vector3D Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Vector3D __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_vector3_d_parse(s_0, s_0_length, &__result)); return __result; }
         public static global::Avalonia.Vector3D Substract(global::Avalonia.Vector3D left, global::Avalonia.Vector3D right) { global::Avalonia.Vector3D __result; FerroAbi.Check(FerroAbi.ferro_vector3_d_substract(left, right, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Vector3D* __self = &this) do __status = FerroAbi.ferro_vector3_d_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public static global::Avalonia.Vector3D operator +(global::Avalonia.Vector3D left, global::Avalonia.Vector3D right) { global::Avalonia.Vector3D __result; FerroAbi.Check(FerroAbi.ferro_vector3_d_operator_add(&left, right, &__result)); return __result; }
@@ -3345,7 +3345,7 @@ namespace Avalonia.Input.TextInput
     {
         private int _start;
         private int _end;
-        public TextSelection(int Start, int End) { _start = Start; _end = End; }
+        public TextSelection(int Start, int End) { this._start = Start; this._end = End; }
         public int End { get => _end; set => _end = value; }
         public int Start { get => _start; set => _start = value; }
         public void Deconstruct(out int Start, out int End) { Start = this.Start; End = this.End; }
@@ -3679,7 +3679,7 @@ namespace Avalonia.Media
         public bool Equals(in global::Avalonia.Media.BoxShadow other) => base.Equals((object)other);
         public override bool Equals(object obj) => obj is global::Avalonia.Media.BoxShadow other && Equals(other);
         public override int GetHashCode() => global::System.HashCode.Combine(_offset_x, _offset_y, _blur, _spread, _color, _is_inset);
-        public static global::Avalonia.Media.BoxShadow Parse(string s) { global::Avalonia.Media.BoxShadow __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_box_shadow_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Media.BoxShadow Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Media.BoxShadow __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_box_shadow_parse(s_0, s_0_length, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.BoxShadow* __self = &this) do __status = FerroAbi.ferro_box_shadow_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Rect TransformBounds(in global::Avalonia.Rect rect) { global::Avalonia.Rect __result; fixed (global::Avalonia.Media.BoxShadow* __self = &this) FerroAbi.Check(FerroAbi.ferro_box_shadow_transform_bounds(__self, rect, &__result)); return __result; }
         public static bool operator ==(global::Avalonia.Media.BoxShadow left, global::Avalonia.Media.BoxShadow right) => left.Equals(right);
@@ -3884,7 +3884,7 @@ namespace Avalonia.Media
         private readonly byte _r;
         private readonly byte _g;
         private readonly byte _b;
-        public Color(byte a, byte r, byte g, byte b) { _a = a; _r = r; _g = g; _b = b; }
+        public Color(byte a, byte r, byte g, byte b) { this._a = a; this._r = r; this._g = g; this._b = b; }
         public byte A { get => _a; }
         public byte B { get => _b; }
         public byte G { get => _g; }
@@ -3895,16 +3895,16 @@ namespace Avalonia.Media
         public static global::Avalonia.Media.Color FromRgb(byte r, byte g, byte b) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_color_from_rgb(r, g, b, &__result)); return __result; }
         public static global::Avalonia.Media.Color FromUInt32(uint value) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_color_from_uint32(value, &__result)); return __result; }
         public override int GetHashCode() => global::System.HashCode.Combine(_a, _r, _g, _b);
-        public static global::Avalonia.Media.Color Parse(string s) { global::Avalonia.Media.Color __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Media.Color Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Media.Color __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_parse(s_0, s_0_length, &__result)); return __result; }
         public static global::Avalonia.Media.Color Parse(global::System.ReadOnlySpan<char> s) { global::Avalonia.Media.Color __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Media.HslColor ToHsl() { global::Avalonia.Media.HslColor __result; fixed (global::Avalonia.Media.Color* __self = &this) FerroAbi.Check(FerroAbi.ferro_color_to_hsl(__self, &__result)); return __result; }
         public static global::Avalonia.Media.HslColor ToHsl(byte red, byte green, byte blue, byte alpha = 255) { global::Avalonia.Media.HslColor __result; FerroAbi.Check(FerroAbi.ferro_color_rgb_to_hsl(red, green, blue, alpha, &__result)); return __result; }
         public global::Avalonia.Media.HsvColor ToHsv() { global::Avalonia.Media.HsvColor __result; fixed (global::Avalonia.Media.Color* __self = &this) FerroAbi.Check(FerroAbi.ferro_color_to_hsv(__self, &__result)); return __result; }
         public static global::Avalonia.Media.HsvColor ToHsv(byte red, byte green, byte blue, byte alpha = 255) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_color_rgb_to_hsv(red, green, blue, alpha, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.Color* __self = &this) do __status = FerroAbi.ferro_color_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
-        public string ToString(string format, global::System.IFormatProvider formatProvider) { return default!; }
+        public string ToString(string format, global::System.IFormatProvider formatProvider) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.Color* __self = &this) fixed (byte* format_0 = FerroBound.Utf8(format, stackalloc byte[256], out long format_0_length)) do __status = FerroAbi.ferro_color_to_string_format(__self, (byte)(format != null ? 1 : 0), format_0, format_0_length, FerroBound.Culture(formatProvider), __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.CheckFormat(__status); return __text.Take(); }
         public uint ToUInt32() { uint __result; fixed (global::Avalonia.Media.Color* __self = &this) FerroAbi.Check(FerroAbi.ferro_color_to_uint32(__self, &__result)); return __result; }
-        public static bool TryParse(string s, out global::Avalonia.Media.Color color) { global::Avalonia.Media.Color __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_color_try_parse(s_0, s_0_length, &__result, &__present)); color = __result; return __present != 0; }
+        public static bool TryParse(string s, out global::Avalonia.Media.Color color) { if (s == null) { color = default; return false; } global::Avalonia.Media.Color __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_color_try_parse(s_0, s_0_length, &__result, &__present)); color = __result; return __present != 0; }
         public static bool TryParse(global::System.ReadOnlySpan<char> s, out global::Avalonia.Media.Color color) { global::Avalonia.Media.Color __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_color_try_parse(s_0, s_0_length, &__result, &__present)); color = __result; return __present != 0; }
         public static bool operator ==(global::Avalonia.Media.Color left, global::Avalonia.Media.Color right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Media.Color left, global::Avalonia.Media.Color right) => !left.Equals(right);
@@ -4773,14 +4773,14 @@ namespace Avalonia.Media
         public static global::Avalonia.Media.HslColor FromAhsl(double a, double h, double s, double l) { global::Avalonia.Media.HslColor __result; FerroAbi.Check(FerroAbi.ferro_hsl_color_from_ahsl(a, h, s, l, &__result)); return __result; }
         public static global::Avalonia.Media.HslColor FromHsl(double h, double s, double l) { global::Avalonia.Media.HslColor __result; FerroAbi.Check(FerroAbi.ferro_hsl_color_from_hsl(h, s, l, &__result)); return __result; }
         public override int GetHashCode() => global::System.HashCode.Combine(_a, _h, _s, _l);
-        public static global::Avalonia.Media.HslColor Parse(string s) { global::Avalonia.Media.HslColor __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_hsl_color_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Media.HslColor Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Media.HslColor __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_hsl_color_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Media.HsvColor ToHsv() { global::Avalonia.Media.HsvColor __result; fixed (global::Avalonia.Media.HslColor* __self = &this) FerroAbi.Check(FerroAbi.ferro_hsl_color_to_hsv(__self, &__result)); return __result; }
         public static global::Avalonia.Media.HsvColor ToHsv(double hue, double saturation, double lightness, double alpha = 1d) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_hsl_color_hsl_to_hsv(hue, saturation, lightness, alpha, &__result)); return __result; }
         public global::Avalonia.Media.Color ToRgb() { global::Avalonia.Media.Color __result; fixed (global::Avalonia.Media.HslColor* __self = &this) FerroAbi.Check(FerroAbi.ferro_hsl_color_to_rgb(__self, &__result)); return __result; }
         public static global::Avalonia.Media.Color ToRgb(double hue, double saturation, double lightness, double alpha = 1d) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_hsl_color_hsl_to_rgb(hue, saturation, lightness, alpha, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.HslColor* __self = &this) do __status = FerroAbi.ferro_hsl_color_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
-        public string ToString(string format, global::System.IFormatProvider formatProvider) { return default!; }
-        public static bool TryParse(string s, out global::Avalonia.Media.HslColor hslColor) { global::Avalonia.Media.HslColor __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_hsl_color_try_parse(s_0, s_0_length, &__result, &__present)); hslColor = __result; return __present != 0; }
+        public string ToString(string format, global::System.IFormatProvider formatProvider) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.HslColor* __self = &this) fixed (byte* format_0 = FerroBound.Utf8(format, stackalloc byte[256], out long format_0_length)) do __status = FerroAbi.ferro_hsl_color_to_string_format(__self, (byte)(format != null ? 1 : 0), format_0, format_0_length, FerroBound.Culture(formatProvider), __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.CheckFormat(__status); return __text.Take(); }
+        public static bool TryParse(string s, out global::Avalonia.Media.HslColor hslColor) { if (s == null) { hslColor = default; return false; } global::Avalonia.Media.HslColor __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_hsl_color_try_parse(s_0, s_0_length, &__result, &__present)); hslColor = __result; return __present != 0; }
         public static bool operator ==(global::Avalonia.Media.HslColor left, global::Avalonia.Media.HslColor right) => left.Equals(right);
         public static explicit operator global::Avalonia.Media.Color(global::Avalonia.Media.HslColor hslColor) { return default!; }
         public static bool operator !=(global::Avalonia.Media.HslColor left, global::Avalonia.Media.HslColor right) => !left.Equals(right);
@@ -4802,14 +4802,14 @@ namespace Avalonia.Media
         public static global::Avalonia.Media.HsvColor FromAhsv(double a, double h, double s, double v) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_hsv_color_from_ahsv(a, h, s, v, &__result)); return __result; }
         public static global::Avalonia.Media.HsvColor FromHsv(double h, double s, double v) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_hsv_color_from_hsv(h, s, v, &__result)); return __result; }
         public override int GetHashCode() => global::System.HashCode.Combine(_a, _h, _s, _v);
-        public static global::Avalonia.Media.HsvColor Parse(string s) { global::Avalonia.Media.HsvColor __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_hsv_color_parse(s_0, s_0_length, &__result)); return __result; }
+        public static global::Avalonia.Media.HsvColor Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); global::Avalonia.Media.HsvColor __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_hsv_color_parse(s_0, s_0_length, &__result)); return __result; }
         public global::Avalonia.Media.HslColor ToHsl() { global::Avalonia.Media.HslColor __result; fixed (global::Avalonia.Media.HsvColor* __self = &this) FerroAbi.Check(FerroAbi.ferro_hsv_color_to_hsl(__self, &__result)); return __result; }
         public static global::Avalonia.Media.HslColor ToHsl(double hue, double saturation, double value, double alpha = 1d) { global::Avalonia.Media.HslColor __result; FerroAbi.Check(FerroAbi.ferro_hsv_color_hsv_to_hsl(hue, saturation, value, alpha, &__result)); return __result; }
         public global::Avalonia.Media.Color ToRgb() { global::Avalonia.Media.Color __result; fixed (global::Avalonia.Media.HsvColor* __self = &this) FerroAbi.Check(FerroAbi.ferro_hsv_color_to_rgb(__self, &__result)); return __result; }
         public static global::Avalonia.Media.Color ToRgb(double hue, double saturation, double value, double alpha = 1d) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_hsv_color_hsv_to_rgb(hue, saturation, value, alpha, &__result)); return __result; }
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.HsvColor* __self = &this) do __status = FerroAbi.ferro_hsv_color_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
-        public string ToString(string format, global::System.IFormatProvider formatProvider) { return default!; }
-        public static bool TryParse(string s, out global::Avalonia.Media.HsvColor hsvColor) { global::Avalonia.Media.HsvColor __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_hsv_color_try_parse(s_0, s_0_length, &__result, &__present)); hsvColor = __result; return __present != 0; }
+        public string ToString(string format, global::System.IFormatProvider formatProvider) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Media.HsvColor* __self = &this) fixed (byte* format_0 = FerroBound.Utf8(format, stackalloc byte[256], out long format_0_length)) do __status = FerroAbi.ferro_hsv_color_to_string_format(__self, (byte)(format != null ? 1 : 0), format_0, format_0_length, FerroBound.Culture(formatProvider), __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.CheckFormat(__status); return __text.Take(); }
+        public static bool TryParse(string s, out global::Avalonia.Media.HsvColor hsvColor) { if (s == null) { hsvColor = default; return false; } global::Avalonia.Media.HsvColor __result; byte __present; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.Check(FerroAbi.ferro_hsv_color_try_parse(s_0, s_0_length, &__result, &__present)); hsvColor = __result; return __present != 0; }
         public static bool operator ==(global::Avalonia.Media.HsvColor left, global::Avalonia.Media.HsvColor right) => left.Equals(right);
         public static explicit operator global::Avalonia.Media.Color(global::Avalonia.Media.HsvColor hsvColor) { return default!; }
         public static bool operator !=(global::Avalonia.Media.HsvColor left, global::Avalonia.Media.HsvColor right) => !left.Equals(right);
@@ -5685,13 +5685,11 @@ namespace Avalonia.Media.Fonts.Tables.Cmap
     }
     public readonly unsafe partial struct CodepointRange
     {
-        private readonly int _start;
-        private readonly int _end;
-        public readonly int End;
         public readonly int Start;
-        public CodepointRange(int start, int end) { _start = start; _end = end; }
+        public readonly int End;
+        public CodepointRange(int start, int end) { this.Start = start; this.End = end; }
         public override bool Equals(object obj) => obj is global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange other && Equals(other);
-        public override int GetHashCode() => global::System.HashCode.Combine(_start, _end);
+        public override int GetHashCode() => global::System.HashCode.Combine(Start, End);
         public static bool operator ==(global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange left, global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange left, global::Avalonia.Media.Fonts.Tables.Cmap.CodepointRange right) => !left.Equals(right);
     }
@@ -5895,7 +5893,7 @@ namespace Avalonia.Media.TextFormatting
         private readonly int _glyph_cluster;
         private readonly double _glyph_advance;
         private readonly global::Avalonia.Vector _glyph_offset;
-        public GlyphInfo(ushort GlyphIndex, int GlyphCluster, double GlyphAdvance, global::Avalonia.Vector GlyphOffset = default) { _glyph_index = GlyphIndex; _glyph_cluster = GlyphCluster; _glyph_advance = GlyphAdvance; _glyph_offset = GlyphOffset; }
+        public GlyphInfo(ushort GlyphIndex, int GlyphCluster, double GlyphAdvance, global::Avalonia.Vector GlyphOffset = default) { this._glyph_index = GlyphIndex; this._glyph_cluster = GlyphCluster; this._glyph_advance = GlyphAdvance; this._glyph_offset = GlyphOffset; }
         public double GlyphAdvance { get => _glyph_advance; }
         public int GlyphCluster { get => _glyph_cluster; }
         public ushort GlyphIndex { get => _glyph_index; }
@@ -7236,38 +7234,30 @@ namespace Avalonia.Platform
     }
     public unsafe partial struct LtrbPixelRect
     {
-        private int _left;
-        private int _top;
-        private int _right;
-        private int _bottom;
-        public int Bottom;
         public int Left;
-        public int Right;
         public int Top;
-        public bool Equals(global::Avalonia.Platform.LtrbPixelRect other) => _left == other._left && _top == other._top && _right == other._right && _bottom == other._bottom;
+        public int Right;
+        public int Bottom;
+        public bool Equals(global::Avalonia.Platform.LtrbPixelRect other) => Left == other.Left && Top == other.Top && Right == other.Right && Bottom == other.Bottom;
         public override bool Equals(object obj) => obj is global::Avalonia.Platform.LtrbPixelRect other && Equals(other);
-        public override int GetHashCode() => global::System.HashCode.Combine(_left, _top, _right, _bottom);
+        public override int GetHashCode() => global::System.HashCode.Combine(Left, Top, Right, Bottom);
         public static bool operator ==(global::Avalonia.Platform.LtrbPixelRect left, global::Avalonia.Platform.LtrbPixelRect right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Platform.LtrbPixelRect left, global::Avalonia.Platform.LtrbPixelRect right) => !left.Equals(right);
     }
     public unsafe partial struct LtrbRect
     {
-        private double _left;
-        private double _top;
-        private double _right;
-        private double _bottom;
-        public double Bottom;
         public double Left;
-        public double Right;
         public double Top;
+        public double Right;
+        public double Bottom;
         public double Height { get { double __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_height(__self, &__result)); return __result; } }
         public double Width { get { double __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_width(__self, &__result)); return __result; } }
         public bool Contains(global::Avalonia.Point point) { byte __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_contains(__self, point.X, point.Y, &__result)); return __result != 0; }
         public bool Contains(global::Avalonia.Platform.LtrbRect rect) { byte __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_contains_rect(__self, rect, &__result)); return __result != 0; }
-        public bool Equals(global::Avalonia.Platform.LtrbRect other) => _left == other._left && _top == other._top && _right == other._right && _bottom == other._bottom;
+        public bool Equals(global::Avalonia.Platform.LtrbRect other) => Left == other.Left && Top == other.Top && Right == other.Right && Bottom == other.Bottom;
         public bool Equals(ref global::Avalonia.Platform.LtrbRect other) => base.Equals((object)other);
         public override bool Equals(object obj) => obj is global::Avalonia.Platform.LtrbRect other && Equals(other);
-        public override int GetHashCode() => global::System.HashCode.Combine(_left, _top, _right, _bottom);
+        public override int GetHashCode() => global::System.HashCode.Combine(Left, Top, Right, Bottom);
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) do __status = FerroAbi.ferro_ltrb_rect_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public global::Avalonia.Platform.LtrbRect Union(global::Avalonia.Platform.LtrbRect rect) { global::Avalonia.Platform.LtrbRect __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_union(__self, rect, &__result)); return __result; }
         public static bool operator ==(global::Avalonia.Platform.LtrbRect left, global::Avalonia.Platform.LtrbRect right) => left.Equals(right);
@@ -7310,7 +7300,7 @@ namespace Avalonia.Platform
     {
         private readonly uint _format;
         private readonly ulong _modifier;
-        public PlatformGraphicsDrmFormat(uint Format, ulong Modifier) { _format = Format; _modifier = Modifier; }
+        public PlatformGraphicsDrmFormat(uint Format, ulong Modifier) { this._format = Format; this._modifier = Modifier; }
         public uint Format { get => _format; init => _format = value; }
         public ulong Modifier { get => _modifier; init => _modifier = value; }
         public void Deconstruct(out uint Format, out ulong Modifier) { Format = this.Format; Modifier = this.Modifier; }
@@ -7592,7 +7582,7 @@ namespace Avalonia.Platform.Surfaces
     public unsafe partial struct FramebufferLockProperties : global::System.IEquatable<global::Avalonia.Platform.Surfaces.FramebufferLockProperties>
     {
         private bool _previous_frame_is_retained;
-        public FramebufferLockProperties(bool PreviousFrameIsRetained) { _previous_frame_is_retained = PreviousFrameIsRetained; }
+        public FramebufferLockProperties(bool PreviousFrameIsRetained) { this._previous_frame_is_retained = PreviousFrameIsRetained; }
         public bool PreviousFrameIsRetained { get => _previous_frame_is_retained; set => _previous_frame_is_retained = value; }
         public void Deconstruct(out bool PreviousFrameIsRetained) { PreviousFrameIsRetained = this.PreviousFrameIsRetained; }
         public override bool Equals(object obj) => obj is global::Avalonia.Platform.Surfaces.FramebufferLockProperties other && Equals(other);
@@ -8615,7 +8605,7 @@ namespace Avalonia.VisualTree
         private readonly global::Avalonia.Rect _bounds;
         private readonly global::Avalonia.Rect _clip;
         private readonly global::Avalonia.Matrix _transform;
-        public TransformedBounds(global::Avalonia.Rect bounds, global::Avalonia.Rect clip, global::Avalonia.Matrix transform) { _bounds = bounds; _clip = clip; _transform = transform; }
+        public TransformedBounds(global::Avalonia.Rect bounds, global::Avalonia.Rect clip, global::Avalonia.Matrix transform) { this._bounds = bounds; this._clip = clip; this._transform = transform; }
         public global::Avalonia.Rect Bounds { get => _bounds; }
         public global::Avalonia.Rect Clip { get => _clip; }
         public global::Avalonia.Matrix Transform { get => _transform; }

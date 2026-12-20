@@ -14,10 +14,13 @@ internal sealed class BindTable
     /// <summary>The bodies of members that exist for types of .NET only.</summary>
     public Dictionary<string, string> Net { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The functions the runtime in <c>FerroUI.Avalonia.Interop</c> calls.</summary>
+    public string[] Kernel { get; private init; } = [];
+
     public static BindTable Load(string path)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
-        return new() { Members = Read("members"), Net = Read("net") };
+        return new() { Members = Read("members"), Net = Read("net"), Kernel = doc.RootElement.GetProperty("kernel").EnumerateArray().Select(static f => f.GetString()!).ToArray() };
     }
 }

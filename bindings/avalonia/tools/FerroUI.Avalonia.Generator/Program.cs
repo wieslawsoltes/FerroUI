@@ -228,6 +228,9 @@ internal static class Program
 
         if (binders.Count > 0)
         {
+            var kernelBinder = new AbiBinder(abi!, static t => t.FullName!, bindTable);
+            kernelBinder.Used.UnionWith(bindTable.Kernel);
+            binders.Add(("FerroUI.Avalonia.Interop", Path.Combine(avaloniaRoot, "src", "FerroUI.Avalonia.Interop", "Generated"), kernelBinder));
             var table = binders.SelectMany(static b => b.Binder.Used).Distinct().Order(StringComparer.Ordinal).ToArray();
             var fingerprint = binders[0].Binder.Fingerprint(table);
             foreach (var (assembly, directory, binder) in binders)

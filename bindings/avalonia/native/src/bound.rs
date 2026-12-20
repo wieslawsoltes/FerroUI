@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 321] = [
+static TABLE: [Bound; 330] = [
     Bound(ferroui_capi_base::ferro_box_shadow_parse as *const ()),
     Bound(ferroui_capi_base::ferro_box_shadow_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_box_shadow_transform_bounds as *const ()),
@@ -21,6 +21,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_color_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_hsv as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_uint32 as *const ()),
     Bound(ferroui_capi_base::ferro_color_try_parse as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_is_uniform as *const ()),
@@ -28,6 +29,8 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_top_bottom as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_uniform as *const ()),
+    Bound(ferroui_capi_base::ferro_culture_info_current_formatting as *const ()),
+    Bound(ferroui_capi_base::ferro_culture_info_get_culture_info as *const ()),
     Bound(ferroui_capi_base::ferro_font_metrics_line_spacing as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_ahsl as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_color as *const ()),
@@ -39,6 +42,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_hsl_color_to_hsv as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_to_rgb as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_hsl_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_try_parse as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_from_ahsv as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_from_color as *const ()),
@@ -50,6 +54,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_hsv_color_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_rgb as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_hsv_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_try_parse as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains_rect as *const ()),
@@ -80,6 +85,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_matrix_to_radians as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_transform as *const ()),
+    Bound(ferroui_capi_base::ferro_matrix_try_decompose_transform as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_invert as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_point_from_point as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_point_from_point_vector as *const ()),
@@ -105,6 +111,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_pixel_rect_contains as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_rect_contains_exclusive as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_rect_contains_rect as *const ()),
+    Bound(ferroui_capi_base::ferro_pixel_rect_from_points as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_rect_from_rect as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_rect_from_rect_vector as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_rect_from_rect_with_dpi as *const ()),
@@ -185,6 +192,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_rect_contains_rect as *const ()),
     Bound(ferroui_capi_base::ferro_rect_deflate as *const ()),
     Bound(ferroui_capi_base::ferro_rect_deflate_thickness as *const ()),
+    Bound(ferroui_capi_base::ferro_rect_from_points as *const ()),
     Bound(ferroui_capi_base::ferro_rect_from_size as *const ()),
     Bound(ferroui_capi_base::ferro_rect_inflate as *const ()),
     Bound(ferroui_capi_base::ferro_rect_inflate_thickness as *const ()),
@@ -216,6 +224,7 @@ static TABLE: [Bound; 321] = [
     Bound(ferroui_capi_base::ferro_relative_point_to_pixels as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_to_pixels_rect as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_relative_rect_from_points as *const ()),
     Bound(ferroui_capi_base::ferro_relative_rect_from_size as *const ()),
     Bound(ferroui_capi_base::ferro_relative_rect_new as *const ()),
     Bound(ferroui_capi_base::ferro_relative_rect_parse as *const ()),
@@ -335,7 +344,7 @@ static TABLE: [Bound; 321] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 2892784405580169666 {
+    if fingerprint == 9906971093719003564 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()
