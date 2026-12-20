@@ -34,7 +34,7 @@ ui-profiling = []
 memory-diagnostics = []
 # What a binding of another language needs to write property values into the memory of the objects itself
 # (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
-# without such a binding keeps nothing for it; `bindings/avalonia/native` turns it on.
+# without such a binding keeps nothing for it; the library of that binding turns it on.
 language-binding = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
