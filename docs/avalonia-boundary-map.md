@@ -534,7 +534,7 @@ A finalizer may not call FerroUI, which belongs to the UI thread. It puts the ha
 Every element of .NET has a .NET object, a weak handle and an owner with a finalizer, which waits while the memory of the object is there. Both sides have a record for it, which an element names by a number: the weak handle, what is heard, and what was written.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
-- **Form:** a record of 64 bytes, found by a number in the element; made by 64 for a call.
+- **Form:** a record of 64 bytes with the number of the handle, which the element knows; made by 64 for a call.
 - **Planned:** the same record, with the island and the place in it; who names an element names its record; written in place; FerroUI has it.
 - **Cost:**
   - Make 1,000 elements: 16 crossings, 336,000 bytes of .NET; planned 1 crossings, 58,000 bytes of .NET
@@ -697,7 +697,7 @@ stateDiagram-v2
   }
   state "Record of an element" as group3 {
     state "of an element" as s3_0
-    state "empty, its number free" as s3_1
+    state "empty, until another element has the handle" as s3_1
     state "freed" as s3_2
     [*] --> s3_0
     s3_0 --> s3_1: the .NET object is released

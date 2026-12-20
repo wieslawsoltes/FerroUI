@@ -74,7 +74,7 @@ def today : List Life := [
     turns := [⟨0, 1, .asked, "the object is released", .any, interop "FerroWeak" "Release"⟩,
       ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .any, interop "FerroWeak" "For"⟩] },
   { kind := .record, title := "Record of an element", holders := "the element, by its number; the list of changes may name it", bytes := "64 in FerroUI, for ever"
-    stages := [⟨"of an element", true⟩, ⟨"empty, its number free", false⟩, gone]
+    stages := [⟨"of an element", true⟩, ⟨"empty, until another element has the handle", false⟩, gone]
     turns := [⟨0, 1, .asked, "the .NET object is released", .ui, native "records" "take_record"⟩,
       ⟨1, 2, .atOnce, "waits for the next element, and is never given back", .ui, native "records" "give_record"⟩] },
   { kind := .place, title := "Place of an object that is a value", holders := "the copies of its form in FerroUI", bytes := "16 in .NET, 24 in FerroUI"

@@ -139,7 +139,7 @@ def today : List Boundary := [
   { area := .release, state := "Handles that .NET gives back", owners := [.net], writers := [.net],
     form := "a queue, 64 handles for a call", ways := [.call], reason := .batch, thread := .any, alive := .process },
   { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.rust, .net],
-    form := "a record of 64 bytes, found by a number in the element; made by 64 for a call", netBytes := 336,
+    form := "a record of 64 bytes with the number of the handle, which the element knows; made by 64 for a call", netBytes := 336,
     ways := [.readInPlace, .writeInPlace, .call], reason := .batch, alive := .weakHandle },
   { area := .startUp, state := "Functions of the ABI, their fingerprint, sizes and offsets", owners := [.rust],
     writers := [.rust], form := "a table of addresses, read once", ways := [.readInPlace, .call], reason := .startUp,
