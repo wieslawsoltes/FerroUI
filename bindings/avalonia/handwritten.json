@@ -1,14 +1,14 @@
 {
   "total": {
-    "lines": 22424,
+    "lines": 22589,
     "imports": 34,
-    "unsafe": 148
+    "unsafe": 145
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 11020,
+      "lines": 11176,
       "imports": 0,
-      "unsafe": 85
+      "unsafe": 87
     },
     "Avalonia.Browser": {
       "lines": 10,
@@ -16,9 +16,9 @@
       "unsafe": 0
     },
     "Avalonia.Controls": {
-      "lines": 5578,
+      "lines": 5598,
       "imports": 0,
-      "unsafe": 29
+      "unsafe": 24
     },
     "Avalonia.Controls.ColorPicker": {
       "lines": 73,
@@ -106,7 +106,7 @@
       "unsafe": 1
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 3756,
+      "lines": 3745,
       "imports": 34,
       "unsafe": 27
     },
@@ -142,6 +142,19 @@
         "unsafe": 148
       },
       "because": "Members that had no body have one: the breaks of a text, the axes, languages and glyphs of a font, the animators and easings of an application; the key frames go to FerroUI at once"
+    },
+    {
+      "was": {
+        "lines": 22424,
+        "imports": 34,
+        "unsafe": 148
+      },
+      "is": {
+        "lines": 22589,
+        "imports": 34,
+        "unsafe": 145
+      },
+      "because": "the merge of 04bc1bdeb9 brought 70 lines; .NET reads the value FerroUI animates beside its own: an animated brush, effect or transform has no handle, its numbers become upstream's immutable types (DescribedRuntime.cs, 81 lines)"
     }
   ]
 }
