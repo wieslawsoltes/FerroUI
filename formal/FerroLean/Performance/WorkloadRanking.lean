@@ -45,8 +45,9 @@ theorem half_of_the_wall_in_net_is_the_collector :
     inPhase wallStartNet .collector * 100 / total wallStartNet.terms wallStartNet.size = 43 ∧
     inPhase wallStartNet .boundary * 100 / total wallStartNet.terms wallStartNet.size = 9 := by decide
 
-/-- A tenth of what it takes to attach an element with a style and to take it away has a place in the model. -/
-theorem attaching_with_a_style_is_not_explained : explained styledNet = some 10 := by decide
+/-- What it takes to attach an element with a style and to take it away was not measured since FerroUI has the styles, so
+    nothing is said about it. -/
+theorem attaching_with_a_style_has_no_time : explained styledNet = none := by decide
 
 /-- The names of the workloads are their own. -/
 theorem workloads_are_named_once : (all.map (·.key)).Nodup := by decide

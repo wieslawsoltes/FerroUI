@@ -38,13 +38,13 @@ def operations : List Operation := [
   { key := "update_binding", text := "The source of a binding changes", sizes := [("bindings", 1)], cost := (·.updateBinding)
     timeToday := some ⟨bindingWeight.tenths, false⟩ },
   { key := "change_class", text := "Change a class that turns 3 values of a style on", sizes := [("styles", 1), ("setters", 3), ("heard", 0)]
-    cost := (·.changeClass 1 3 0), timeToday := some ⟨classWeight.tenths, false⟩ },
-  { key := "attach_tree", text := "Attach 1,000 elements, a style with 2 values for each", sizes := [("elements", 1000), ("styles", 1), ("setters", 2)]
+    cost := (·.changeClass 1 3 0) },
+  { key := "attach_tree", text := "Attach 1,000 elements, a style with 2 plain values for each", sizes := [("elements", 1000), ("styles", 1), ("setters", 2)]
     cost := (·.attachTree 1000 1 2) },
   { key := "layout", text := "Lay out 1,000 elements, 10 with overrides and 5 children each", sizes := [("elements", 1000), ("overrides", 10), ("children", 50)]
     cost := (·.layout 1000 10 50) },
   { key := "read_bounds", text := "Read the bounds of an element", sizes := [("reads", 1)], cost := (·.readBounds)
-    timeToday := some ⟨boundsWeight.tenths, false⟩, timePlanned := some ⟨slotWeight.tenths, false⟩ },
+    timePlanned := some ⟨slotWeight.tenths, false⟩ },
   { key := "scroll_rows", text := "Scroll 10 rows with 4 bindings into view", sizes := [("rows", 10), ("bindings", 4)], cost := (·.scroll 10 4)
     timeToday := some ⟨10 * brushWeight.tenths + 40 * bindingWeight.tenths, true⟩ },
   { key := "drop_tree", text := "Drop 1,000 elements", sizes := [("elements", 1000)], cost := (·.dropTree 1000) },

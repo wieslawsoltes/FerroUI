@@ -60892,16 +60892,16 @@
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.kept_memory_of_elements"
     },
     {
-      "id": "avalonia.styles.made_for_each_element",
+      "id": "avalonia.styles.given_last",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs",
-      "pattern": "attachments\\.Add\\(new StyleAttachment\\(",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.attach_memory"
+      "pattern": "NativeStyles\\.Check\\(FerroImports\\.StyleSetters\\(style, first, count\\)\\);[\\s\\S]{0,260}?_isGiven = true;",
+      "law": "FerroLean.Bindings.Avalonia.OperationLaws.plain_styles_cost_net_nothing"
     },
     {
-      "id": "avalonia.styles.values_are_sources",
+      "id": "avalonia.sources.given_at_a_priority",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "return new ValueSource<T>\\(this, property, priority, value\\);",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.attach_crossings"
+      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
       "id": "avalonia.tree.second_list",
@@ -61000,10 +61000,10 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.layout_results.copied",
+      "id": "avalonia.layout_results.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs",
-      "pattern": "FerroLayoutInfo info;\\s*if \\(FerroNative\\.Api->LayoutInfo\\(handle, &info\\) != 0\\) info = default;",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*return \\(byte\\*\\)element \\+ place;",
+      "law": "FerroLean.Bindings.Avalonia.OperationLaws.bounds_cost_no_call"
     },
     {
       "id": "avalonia.drawing.context_lives_for_the_call",
@@ -61162,10 +61162,10 @@
       "law": "FerroLean.Bindings.Avalonia.StyleSharing.shared_bit_reaches_other_elements"
     },
     {
-      "id": "avalonia.styles.appended_when_added",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
-      "pattern": "if \\(_stylesApplied\\)\\s*AttachAdditionalStyles\\(styles\\);",
-      "law": "FerroLean.Bindings.Avalonia.StyleSharing.order_of_time_is_not_the_order_of_the_document"
+      "id": "avalonia.styles.asked_again_after_a_failure",
+      "file": "bindings/avalonia/native/src/managed_styles.rs",
+      "pattern": "if unsafe \\{ \\(calls\\.setters\\)\\(data, style\\) \\} == 0 \\{\\s*style\\.clear_setters\\(\\);\\s*style\\.clear_animations\\(\\);\\s*connect\\(object\\);",
+      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
       "id": "avalonia.object_of_an_element.release_asks_for_its_record",

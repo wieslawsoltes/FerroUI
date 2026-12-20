@@ -37,6 +37,7 @@ def codeLink (c : CodePlace) : String := link ("`" ++ c.name ++ "`") c.file
 def testsFile (test : String) : String := "bindings/avalonia/tests/FerroUI.Avalonia.Tests/" ++
   if ["TestRefusedValues", "TestConverters", "TestManyChildren", "TestNotifications", "TestEventsOfControls", "TestSpans", "TestThreading",
     "TestOneQueue", "TestElementsThatLeft", "TestBuiltPartsLive", "TestLayers"].contains test then "ServiceTests.cs"
+  else if test.startsWith "TestStyles" then "StyleTests.cs"
   else if test == "TestQuietWrites" then "StateTests.cs" else "Program.cs"
 def lawLink (n : Lean.Name) : String :=
   let parts := n.toString.splitOn "."
