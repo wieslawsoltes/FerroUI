@@ -24,6 +24,7 @@ import { ElementBridge } from "./ferroui/elementBridge";
 import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
 import { ShareHelper } from "./ferroui/share";
+import { PickerHelper } from "./ferroui/pickers";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -77,6 +78,7 @@ export {
     BrowserWindowManager,
     AppStateHelper,
     ShareHelper,
+    PickerHelper,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,

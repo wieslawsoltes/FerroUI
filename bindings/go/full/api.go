@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = 1250064495861740355
+const apiFingerprint int64 = 7029391422108295918
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.

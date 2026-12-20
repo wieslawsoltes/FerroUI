@@ -42,6 +42,8 @@ mod browser_navigation_history;
 #[cfg(feature = "haptics")]
 mod browser_platform_feedback;
 mod browser_platform_lifetime_events;
+#[cfg(feature = "system-pickers")]
+mod browser_platform_picker;
 mod browser_platform_settings;
 mod browser_runtime_platform;
 mod browser_screens;

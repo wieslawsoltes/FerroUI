@@ -3540,6 +3540,9 @@ fn textElementIsTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 116
 // systemNavigationManagerIsBackGestureEnabled(value: bool) -> Attr<M>: sets
 // SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager).
 fn systemNavigationManagerIsBackGestureEnabled(value) = AttrBool { attrBoolProperty: 1164, attrBoolValue: value }
+// platformPickerUseSystemPicker(value: bool) -> Attr<M>: sets PlatformPicker.UseSystemPicker
+// (PlatformPicker).
+fn platformPickerUseSystemPicker(value) = AttrBool { attrBoolProperty: 1165, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

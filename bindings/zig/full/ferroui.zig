@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 1250064495861740355;
+const api_fingerprint: i64 = 7029391422108295918;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).

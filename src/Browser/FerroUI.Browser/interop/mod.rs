@@ -23,6 +23,8 @@ pub mod ferro_module;
 pub mod input_helper;
 pub mod native_control_host_helper;
 pub mod navigation_helper;
+#[cfg(feature = "system-pickers")]
+pub mod picker_helper;
 pub mod screen_helper;
 #[cfg(feature = "share")]
 pub mod share_helper;

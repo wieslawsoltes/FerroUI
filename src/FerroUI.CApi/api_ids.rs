@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 1250064495861740355;
+pub(crate) const API_FINGERPRINT: i64 = 7029391422108295918;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1164] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1165] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1720,6 +1720,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1164] = [
     "IsTextScaleFactorEnabled",
     "TextElement.IsTextScaleFactorEnabled",
     "SystemNavigationManager.IsBackGestureEnabled",
+    "PlatformPicker.UseSystemPicker",
 ];
 
 /// The number of routed events in the API model.

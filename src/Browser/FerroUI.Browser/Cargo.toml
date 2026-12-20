@@ -54,6 +54,10 @@ haptics = []
 # user gesture (`browser_share.rs`). Off by default, so an application that does not share links
 # none of it; without it `DataTransferManager::is_supported` is `false`.
 share = []
+# The input element pickers and `<select>` of the page for the picker controls (#1855,
+# `browser_platform_picker.rs`). Off by default, so an application without them links none of it;
+# without it the controls show their drawn flyouts.
+system-pickers = []
 live-inspector = ["dep:ferroui-inspect", "dep:serde_json"]
 inspector-example = ["live-inspector", "dep:ferroui-themes-simple", "ferroui-view/xaml"]
 

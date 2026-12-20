@@ -6537,3 +6537,9 @@
 6536	method ferroui_controls::DataRequest::fail_with_display_text
 6537	method ferroui_controls::DataRequest::get_deferral
 6538	method ferroui_controls::DataRequestDeferral::complete
+6539	struct ferroui_controls::PlatformPicker
+6540	static_method ferroui_controls::PlatformPicker::get_use_system_picker
+6541	static_method ferroui_controls::PlatformPicker::set_use_system_picker
+6542	static_method ferroui_controls::PlatformPicker::platform_pickers
+6543	static_method ferroui_controls::PlatformPicker::get_system_picker
+6544	static_method ferroui_controls::PlatformPicker::anchor

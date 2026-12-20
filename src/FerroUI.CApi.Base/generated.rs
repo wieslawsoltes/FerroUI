@@ -4370,6 +4370,29 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::PlatformPickerKind` with the value `value`.
+    pub fn platform_picker_kind_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformPickerKind> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformPickerKind::Date),
+            1 => Ok(::ferroui_base::platform::PlatformPickerKind::Time),
+            2 => Ok(::ferroui_base::platform::PlatformPickerKind::Color),
+            3 => Ok(::ferroui_base::platform::PlatformPickerKind::Font),
+            4 => Ok(::ferroui_base::platform::PlatformPickerKind::Item),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformPickerKind`.
+    pub fn platform_picker_kind_to(value: ::ferroui_base::platform::PlatformPickerKind) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformPickerKind::Date => 0,
+            ::ferroui_base::platform::PlatformPickerKind::Time => 1,
+            ::ferroui_base::platform::PlatformPickerKind::Color => 2,
+            ::ferroui_base::platform::PlatformPickerKind::Font => 3,
+            ::ferroui_base::platform::PlatformPickerKind::Item => 4,
+        }
+    }
+
     /// The member of `ferroui_base::platform::PlatformThemeVariant` with the value `value`.
     pub fn platform_theme_variant_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformThemeVariant> {
         match value {
@@ -20958,6 +20981,144 @@ pub unsafe extern "C" fn ferro_i_runtime_platform_get_runtime_info(this: FerroHa
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRuntimePlatform, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IRuntimePlatform::get_runtime_info(receiver);
             out.set(crate::FerroBaseRuntimePlatformInfo::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::is_supported` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_is_supported(this: FerroHandle, kind: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::is_supported(receiver, crate::enums::platform_picker_kind_from(kind)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::is_default` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_is_default(this: FerroHandle, kind: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::is_default(receiver, crate::enums::platform_picker_kind_from(kind)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_date` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_date(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::DatePickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_date(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_time` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_time(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::TimePickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_time(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_color` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_color(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::ColorPickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_color(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_font` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_font(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::FontPickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_font(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_item` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_item(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::ItemPickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_item(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::dismiss` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_platform_picker_impl_dismiss(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::IPlatformPickerImpl::dismiss(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::is_open` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_is_open(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::is_open(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

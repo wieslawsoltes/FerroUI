@@ -46062,6 +46062,65 @@ pub unsafe extern "C" fn ferro_pager_control_template_settings(object: FerroHand
     })
 }
 
+/// Calls `ferroui_controls::PlatformPicker::get_use_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_get_use_system_picker(element: FerroHandle, out: *mut bool, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::get_use_system_picker(&element);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::set_use_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_picker_set_use_system_picker(element: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::PlatformPicker::set_use_system_picker(&element, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::platform_pickers` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_platform_pickers(element: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::platform_pickers(&element);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::get_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_get_system_picker(element: FerroHandle, kind: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::get_system_picker(&element, ::ferroui_capi_base::enums::platform_picker_kind_from(kind)?);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::anchor` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_anchor(visual: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let result = ::ferroui_controls::PlatformPicker::anchor(&visual);
+        out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::navigation::FrameNavigationOptions::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_frame_navigation_options_new(out: *mut FerroHandle) -> FerroStatus {

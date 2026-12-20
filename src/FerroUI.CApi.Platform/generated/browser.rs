@@ -3359,6 +3359,23 @@ pub unsafe extern "C" fn ferro_browser_element_bridge_acquire(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_browser::BrowserElementBridge::acquire_at` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_element_bridge_acquire_at(this: FerroHandle, rect: ::ferroui_capi_base::FerroBaseRect, view: ::ferroui_capi_base::FerroBaseSize, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElementBridge, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElementOptions, _>(options, |options| {
+                let result = ::ferroui_browser::BrowserElementBridge::acquire_at(receiver, rect.into_rust()?, view.into_rust()?, options);
+                out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_browser::BrowserElement>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::BrowserElementBridge::pool_size` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_element_bridge_pool_size(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -3422,6 +3439,18 @@ pub unsafe extern "C" fn ferro_browser_element_set_attribute(this: FerroHandle, 
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElement, _>(this, |receiver| {
             ::ferroui_browser::BrowserElement::set_attribute(receiver, name, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserElement::move_to` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_browser_element_move_to(this: FerroHandle, rect: ::ferroui_capi_base::FerroBaseRect, view: ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElement, _>(this, |receiver| {
+            ::ferroui_browser::BrowserElement::move_to(receiver, rect.into_rust()?, view.into_rust()?);
             Ok(())
         })?;
         Ok(())
