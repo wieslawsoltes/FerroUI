@@ -553,7 +553,6 @@ namespace Avalonia.Input
             => (HoldingState, Position, PointerType) = (state, position, type);
 
         protected internal HoldingRoutedEventArgs() { }
-
     }
 
     public partial class FocusChangingEventArgs

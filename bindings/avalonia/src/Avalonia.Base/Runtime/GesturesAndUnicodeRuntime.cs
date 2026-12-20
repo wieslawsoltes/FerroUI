@@ -49,13 +49,7 @@ namespace Avalonia.Input
     {
         protected internal SwipeGestureEndedEventArgs()
             : base(InputElement.SwipeGestureEndedEvent) { }
-
     }
-}
-
-namespace Avalonia.Input.GestureRecognizers
-{
-
 }
 
 namespace Avalonia.Media.TextFormatting.Unicode

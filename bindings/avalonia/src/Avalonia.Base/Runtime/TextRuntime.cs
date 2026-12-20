@@ -215,7 +215,6 @@ namespace Avalonia.Media.TextFormatting
         }
 
         public static TextFormatter Current { get; } = new Formatter();
-
     }
 
     /// <summary>A line of text, which FerroUI has.</summary>
