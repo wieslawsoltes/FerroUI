@@ -128,6 +128,12 @@ namespace Avalonia.Controls.Primitives
         }
     }
 
+    public partial class VisualLayerManager
+    {
+        /// <summary>Whether popups open in a layer here.</summary>
+        internal bool EnablePopupOverlayLayer { set => FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_set_enable_popup_overlay_layer(FerroHandle, value)); }
+    }
+
     public partial class OverlayLayer
     {
         public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of(visual, 1, static () => new OverlayLayer());

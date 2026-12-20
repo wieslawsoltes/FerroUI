@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 namespace Avalonia.Controls
 {
     /// <summary>What the box of a combo box shows of the selected item, for a template of .NET. FerroUI does this for its own.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("IsDropDownOpen")]
     public partial class ComboBox
     {
         public static readonly StyledProperty<IDataTemplate?> SelectionBoxItemTemplateProperty = AvaloniaProperty.Register<ComboBox, IDataTemplate?>(
@@ -35,6 +36,19 @@ namespace Avalonia.Controls
             if (change.Property == SelectedItemProperty) ShowInBox(change.NewValue);
             else if (change.Property == ItemTemplateProperty || change.Property == DisplayMemberBindingProperty) CoerceValue(SelectionBoxItemTemplateProperty);
             else if (change.Property == SelectionBoxItemTemplateProperty) ShowInBox(SelectedItem);
+            else if (change.Property == IsDropDownOpenProperty) FollowDirection();
+        }
+
+        protected internal override void InvalidateMirrorTransform()
+        {
+            base.InvalidateMirrorTransform();
+            FollowDirection();
+        }
+
+        /// <summary>The picture of a control has the direction of where the control is.</summary>
+        private void FollowDirection()
+        {
+            if (_selectionBoxItem is Rectangle { Fill: VisualBrush { Visual: { } shown } } box) box.FlowDirection = shown.GetVisualParent()?.FlowDirection ?? FlowDirection.LeftToRight;
         }
 
         private void ShowInBox(object? item)
@@ -48,9 +62,9 @@ namespace Avalonia.Controls
                 SelectionBoxItem = new Rectangle
                 {
                     Width = control.DesiredSize.Width, Height = control.DesiredSize.Height,
-                    FlowDirection = control.GetVisualParent()?.FlowDirection ?? FlowDirection.LeftToRight,
                     Fill = new VisualBrush { Visual = control, Stretch = Stretch.None, AlignmentX = AlignmentX.Left },
                 };
+                FollowDirection();
                 return;
             }
             SelectionBoxItem = item;

@@ -338,6 +338,8 @@ namespace Avalonia.Controls.Primitives
             set
             {
                 bool isGiven = value != null;
+                // What it is to select, until there are items.
+                var wanted = value?.SelectedItem;
                 // Without a model, as when a binding has lost its source, the control has an empty one of its own.
                 value ??= new SelectionModel<object?> { SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple) };
                 var before = Selection;
@@ -353,7 +355,7 @@ namespace Avalonia.Controls.Primitives
                 HaveSelectedItems(null);
                 _isModelGiven = isGiven;
                 RaisePropertyChanged(SelectedItemsProperty, items!, null!);
-                if (value.SelectedItem is { } item) Follow(() => SetCurrentValue(SelectedItemProperty, item));
+                if ((value.SelectedItem ?? wanted) is { } item) Follow(() => SetCurrentValue(SelectedItemProperty, item));
             }
         }
 

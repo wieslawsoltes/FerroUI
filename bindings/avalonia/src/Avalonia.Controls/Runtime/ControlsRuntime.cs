@@ -1642,7 +1642,7 @@ namespace Avalonia.Controls.Presenters
         /// <summary>FerroUI shows the content of <paramref name="owner"/> here.</summary>
         internal void Presents(ContentControl owner)
         {
-            _presentedChild = owner.Shown;
+            if (_isOfFerro) _presentedChild = owner.Shown;
         }
 
         public void UpdateChild()

@@ -65,7 +65,8 @@ namespace Avalonia
             foreach (var gone in known.Where(child => child._isFound && !shown.Contains(child)).ToArray()) known.Remove(gone);
             for (int i = 0; i < count; i++)
             {
-                if (shown[i] is not { VisualParent: null } child || ReferenceEquals(child, this)) continue;
+                // .NET puts what it made itself into the tree.
+                if (shown[i] is not { _isOfFerro: true, VisualParent: null } child) continue;
                 child.TemplatedParent ??= OwnerOfShown;
                 child._isFound = true;
                 known.Insert(Math.Min(i, known.Count), child);
