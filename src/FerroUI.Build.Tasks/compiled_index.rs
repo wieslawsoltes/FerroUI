@@ -118,7 +118,7 @@ mod tests {
             assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
             dependencies.push(output.join(format!("{package}.xamlmeta")));
         }
-        let document = "<Border xmlns='https://github.com/ferroui' />";
+        let document = "<Button xmlns='https://github.com/ferroui' />";
         let group = XamlGroup::new("views")
             .documents(&[("A-B.xaml", document), ("A_B.xaml", document)])
             .internal();
