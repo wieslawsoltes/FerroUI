@@ -380,8 +380,22 @@ def run_conformance_check(formal_dir: Path) -> float:
         raise RuntimeError(
             "conformance_vectors.json drift detected! Re-run: lake exe export_conformance --write conformance_vectors.json"
         )
+    page = subprocess.run(
+        ["lake", "exe", "export_conformance", "--boundary-map"],
+        text=True,
+        capture_output=True,
+        cwd=str(formal_dir),
+    )
+    if page.returncode != 0:
+        raise RuntimeError(f"export_conformance --boundary-map exited with {page.returncode}: {page.stderr}")
+    committed_page = formal_dir.parent / "docs" / "avalonia-boundary-map.md"
+    if not committed_page.is_file() or page.stdout != committed_page.read_text(encoding="utf-8"):
+        raise RuntimeError(
+            "docs/avalonia-boundary-map.md drift detected! Re-run: "
+            "lake exe export_conformance --boundary-map ../docs/avalonia-boundary-map.md"
+        )
     dt = time.monotonic() - t0
-    print(f"[ferroui-verify] OK conformance-vectors (zero drift vs {committed.name} in {dt:.2f}s)")
+    print(f"[ferroui-verify] OK conformance-vectors (zero drift vs {committed.name} and {committed_page.name} in {dt:.2f}s)")
     return dt
 
 
