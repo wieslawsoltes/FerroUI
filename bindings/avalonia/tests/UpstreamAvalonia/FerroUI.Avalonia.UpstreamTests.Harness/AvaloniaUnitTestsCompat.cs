@@ -49,8 +49,12 @@ namespace Avalonia.UnitTests
     [Collection("Scoped Not Parallel")]
     public class ScopedTestBase : IDisposable
     {
+        private readonly IDisposable _scope = AvaloniaLocator.EnterScope();
+
         public ScopedTestBase()
         {
+            // The session the tests run in has an application; a test of upstream starts without one.
+            AvaloniaLocator.CurrentMutable.Bind<Application>().ToConstant<Application>(null!);
             if (GetType().IsDefined(typeof(OwnDispatcherAttribute)))
             {
                 Dispatcher.ResetBeforeUnitTests();
@@ -65,6 +69,7 @@ namespace Avalonia.UnitTests
         {
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
+            _scope.Dispose();
         }
     }
 
