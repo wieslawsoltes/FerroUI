@@ -25,7 +25,7 @@ public static unsafe partial class FerroSlots
     public const uint Object = 13;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit; }
+    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit, InitCount; }
 
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_layout")] private static partial Layout StoreLayout();
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_property")] [return: MarshalAs(UnmanagedType.U1)]
@@ -77,8 +77,11 @@ public static unsafe partial class FerroSlots
     private static readonly nint s_presence = (nint)s_layout.Presence, s_ids = (nint)s_layout.Ids, s_meta = (nint)s_layout.Meta, s_payloads = (nint)s_layout.Payloads, s_rare = (nint)s_layout.Rare;
     private static readonly ushort s_arena = (ushort)s_layout.ArenaBit;
     // Here and not beside their use: the fields of a class get their values in the order of one file after the other.
-    private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation;
+    private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation, s_initCount = (nint)s_layout.InitCount;
     private static readonly ulong s_higher = 1UL << (int)s_layout.HigherBit;
+
+    /// <summary>How many times the initialization of an element has begun and not ended, where FerroUI counts it.</summary>
+    public static ref int InitCount(nint element) => ref *(int*)(element + s_initCount);
 
     private static Layout Load()
     {

@@ -997,6 +997,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_clear")]
     public static partial long ClipboardClear(ulong element);
 
+    /// <summary>Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns
+    /// that. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_thrown")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool Thrown();
+
     /// <summary>The popup of a flyout: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_popup")]
     public static partial ulong FlyoutPopup(ulong flyout);

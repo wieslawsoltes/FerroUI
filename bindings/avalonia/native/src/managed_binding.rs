@@ -23,7 +23,6 @@ use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, 
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::any::Any;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::time::Duration;

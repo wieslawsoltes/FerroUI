@@ -360,6 +360,9 @@ crate::ferro_properties! { impl StyledElement, also [
 } }
 
 impl StyledElement {
+    /// Where an element counts the beginnings of its initialization (`StoreLayout`).
+    pub(crate) const INIT_COUNT: usize = std::mem::offset_of!(StyledElement, init_count);
+
     fn static_constructor() {
         PropertyChangeHandler::StyledElement.reacts_to(&[
             Self::theme_property().as_property(),
