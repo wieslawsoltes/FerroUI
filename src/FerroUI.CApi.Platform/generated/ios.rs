@@ -118,6 +118,9 @@ pub mod enums {
         match value {
             0 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Light),
             1 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Medium),
+            2 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Heavy),
+            3 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Soft),
+            4 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Rigid),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -127,6 +130,28 @@ pub mod enums {
         match value {
             ::ferroui_ios::ios_platform_feedback::ImpactStyle::Light => 0,
             ::ferroui_ios::ios_platform_feedback::ImpactStyle::Medium => 1,
+            ::ferroui_ios::ios_platform_feedback::ImpactStyle::Heavy => 2,
+            ::ferroui_ios::ios_platform_feedback::ImpactStyle::Soft => 3,
+            ::ferroui_ios::ios_platform_feedback::ImpactStyle::Rigid => 4,
+        }
+    }
+
+    /// The member of `ferroui_ios::ios_platform_feedback::NotificationKind` with the value `value`.
+    pub fn notification_kind_from(value: i32) -> Outcome<::ferroui_ios::ios_platform_feedback::NotificationKind> {
+        match value {
+            0 => Ok(::ferroui_ios::ios_platform_feedback::NotificationKind::Success),
+            1 => Ok(::ferroui_ios::ios_platform_feedback::NotificationKind::Warning),
+            2 => Ok(::ferroui_ios::ios_platform_feedback::NotificationKind::Error),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_ios::ios_platform_feedback::NotificationKind`.
+    pub fn notification_kind_to(value: ::ferroui_ios::ios_platform_feedback::NotificationKind) -> i32 {
+        match value {
+            ::ferroui_ios::ios_platform_feedback::NotificationKind::Success => 0,
+            ::ferroui_ios::ios_platform_feedback::NotificationKind::Warning => 1,
+            ::ferroui_ios::ios_platform_feedback::NotificationKind::Error => 2,
         }
     }
 
@@ -922,6 +947,35 @@ pub unsafe extern "C" fn ferro_ios_feedback_plan(feedback: FerroHandle, type_: i
         let tuple_result = result;
         { let result = tuple_result.0; out.set(result); }
         { let result = tuple_result.1; match result { Some(result) => { present.set(true); out_.set(crate::ios::enums::impact_style_to(result)); } None => present.set(false), } }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_feedback::feedback_haptic_plan` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_feedback_haptic_plan(feedback: FerroHandle, type_: i32, out: *mut bool, out_: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        shim::ui()?;
+        let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
+        let result = ::ferroui_ios::ios_platform_feedback::feedback_haptic_plan(feedback, ::ferroui_capi_controls::enums::feedback_type_from(type_)?);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(result); }
+        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_ios::ios_platform_feedback::Haptic>(result)); }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_feedback::feedback_to_haptic` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_feedback_to_haptic(feedback: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
+        let result = ::ferroui_ios::ios_platform_feedback::feedback_to_haptic(feedback);
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_ios::ios_platform_feedback::Haptic>(result));
         Ok(())
     })
 }
@@ -1998,6 +2052,17 @@ pub unsafe extern "C" fn ferro_insets_manager_display_edge_to_edge_changed(this:
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_feedback::ImpactStyle::ALL` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_impact_style_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_ios::ios_platform_feedback::ImpactStyle::ALL;
+        buffer.set(result.iter().copied().map(crate::ios::enums::impact_style_to))?;
         Ok(())
     })
 }
