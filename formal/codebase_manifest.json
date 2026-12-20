@@ -1065,7 +1065,7 @@
     {
       "path": "src/Markup/FerroUI.Markup.Xaml.Loader",
       "domain": "markupAndReload",
-      "fileCount": 163,
+      "fileCount": 164,
       "primaryLaw": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {

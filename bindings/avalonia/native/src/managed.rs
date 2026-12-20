@@ -20,7 +20,7 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectVTable, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -555,9 +555,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let type_info: &'static TypeInfo = Box::leak(Box::new(
         TypeInfo::new(name, Some(parent))
             .with_identity(identity)
-            .with_module_path(MANAGED)
-            // The class reacts to a change through the hooks, not through a handler of its type.
-            .with_change_handler_layer(ChangeHandlerLayer::Absent),
+            .with_module_path(MANAGED),
     ));
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);

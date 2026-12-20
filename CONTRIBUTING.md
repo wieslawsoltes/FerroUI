@@ -132,6 +132,10 @@ Changes under `bindings/avalonia` follow the mandatory rules of
 no hacks in C# to pass tests, nothing that bypasses the C ABI, memory is shared and not copied, and
 performance is part of the work. What the ABI lacks is added to its generator.
 
+[docs/avalonia-boundary-map.md](docs/avalonia-boundary-map.md) shows every place where .NET and FerroUI meet. It is written
+from the model in `formal/FerroLean/Bindings/Avalonia`: a change of a boundary changes the model, the code and the page in one
+commit (`cd formal && lake exe export_conformance --avalonia ..`), and `python3 formal/tools/verify.py` checks all three.
+
 ## Performance benchmark gates: frame-time-over-time rule
 
 Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and
