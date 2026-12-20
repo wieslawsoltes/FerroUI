@@ -124,6 +124,20 @@ namespace Avalonia.Media
             return true;
         }
 
+        /// <summary>Fills the collection of an object made for one FerroUI has with the parts that has. From then on FerroUI gets its changes.</summary>
+        internal static unsafe T Take<T>(AvaloniaObject owner, AvaloniaProperty property, T into) where T : class, IList, INotifyCollectionChanged
+        {
+            var handle = owner.FerroHandle;
+            var bytes = NativeBytes.Of((write, state) => FerroImports.Parts(handle, write, state)).ToArray();
+            if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<byte, Point>(bytes)) points.Add(point);
+            else foreach (var part in MemoryMarshal.Cast<byte, ulong>(bytes)) into.Add(FerroObjects.Take<AvaloniaObject>(part));
+            var own = new MediaParts(owner, property);
+            s_all.GetOrCreateValue(owner).Add(own);
+            into.CollectionChanged += own.OnChanged;
+            if (into is GeometryCollection geometries) geometries.Parent = owner as GeometryGroup;
+            return into;
+        }
+
         private AvaloniaProperty Property { get; } = property;
 
         private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -230,6 +244,8 @@ namespace Avalonia.Media
         /// <summary>The outline as the text of a path, for a canvas of .NET.</summary>
         internal string PathText => Encoding.UTF8.GetString(Imaging.NativeBytes.Of((write, state) => FerroImports.GeometryPath(Current, write, state)).ToArray());
 
+        private protected Geometry CloneInFerro() => FerroObjects.Take<Geometry>(FerroImports.GeometryClone(Current))!;
+
         public bool StrokeContains(IPen? pen, Point point)
         {
             var stroke = NativeMedia.Stroke(pen);
@@ -249,17 +265,8 @@ namespace Avalonia.Media
     {
         public StreamGeometry() { }
 
-        /// <summary>The geometry of FerroUI behind a handle, which it takes over.</summary>
-        internal static StreamGeometry Of(ulong handle) => Existing(handle, static () => new StreamGeometry())!;
-
         public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new FigureNumbers(this) as Platform.IGeometryContext);
 
-        public override Geometry Clone()
-        {
-            var clone = Of(FerroImports.GeometryClone(Current));
-            clone.Transform = Transform;
-            return clone;
-        }
     }
 
     /// <summary>Takes the figures of a geometry as numbers and gives them to FerroUI at the end: each is its command and the numbers of it.</summary>
@@ -298,16 +305,6 @@ namespace Avalonia.Media
         }
     }
 
-    public partial class GeometryGroup
-    {
-        public override Geometry Clone()
-        {
-            var clone = new GeometryGroup { FillRule = FillRule, Transform = Transform };
-            foreach (var child in Children ?? new()) clone.Children.Add(child.Clone());
-            return clone;
-        }
-    }
-
     public partial class PolylineGeometry
     {
         public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
@@ -318,7 +315,6 @@ namespace Avalonia.Media
             FerroAbi.Check(FerroAbi.ferro_polyline_geometry_set_fill_rule(FerroHandle, (int)fillRule));
         }
 
-        public override Geometry Clone() => new PolylineGeometry((IEnumerable<Point>)Points, IsFilled, FillRule) { Transform = Transform };
     }
 
     public sealed partial class LineSegment { public override string ToString() => FormattableString.Invariant($"L {Point}"); }
@@ -328,39 +324,5 @@ namespace Avalonia.Media
     public sealed partial class ArcSegment
     {
         public override string ToString() => FormattableString.Invariant($"A {Size} {RotationAngle} {(IsLargeArc ? 1 : 0)} {(int)SweepDirection} {Point}");
-    }
-
-    public partial class PathGeometry
-    {
-        public static new PathGeometry Parse(string pathData)
-        {
-            var geometry = new PathGeometry();
-            using var context = new Visuals.Platform.PathGeometryContext(geometry);
-            using var parser = new PathMarkupParser(context);
-            parser.Parse(pathData);
-            return geometry;
-        }
-
-        public override Geometry Clone()
-        {
-            var clone = new PathGeometry { FillRule = FillRule, Transform = Transform };
-            foreach (var figure in Figures ?? new PathFigures())
-            {
-                var copy = new PathFigure { StartPoint = figure.StartPoint, IsClosed = figure.IsClosed, IsFilled = figure.IsFilled };
-                foreach (var segment in figure.Segments ?? new PathSegments()) copy.Segments!.Add(Copy(segment));
-                clone.Figures!.Add(copy);
-            }
-            return clone;
-        }
-
-        private static PathSegment Copy(PathSegment segment) => segment switch
-        {
-            LineSegment line => new LineSegment { Point = line.Point, IsStroked = line.IsStroked },
-            BezierSegment curve => new BezierSegment { Point1 = curve.Point1, Point2 = curve.Point2, Point3 = curve.Point3, IsStroked = curve.IsStroked },
-            QuadraticBezierSegment curve => new QuadraticBezierSegment { Point1 = curve.Point1, Point2 = curve.Point2, IsStroked = curve.IsStroked },
-            ArcSegment arc => new ArcSegment { Point = arc.Point, Size = arc.Size, RotationAngle = arc.RotationAngle, IsLargeArc = arc.IsLargeArc, SweepDirection = arc.SweepDirection, IsStroked = arc.IsStroked },
-            PolyLineSegment lines => new PolyLineSegment(new Points(lines.Points ?? (IEnumerable<Point>)Array.Empty<Point>())) { IsStroked = lines.IsStroked },
-            _ => segment,
-        };
     }
 }

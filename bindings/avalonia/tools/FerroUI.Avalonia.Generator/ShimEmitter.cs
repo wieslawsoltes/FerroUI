@@ -353,6 +353,11 @@ internal sealed partial class ShimEmitter
         {
             sb.AppendLine($"{mIndent}protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(ferroCls.Name)};");
         }
+        if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
+        {
+            var type = t.GetProperty(collection)!.PropertyType;
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {(type.IsInterface ? "global::Avalonia.Points" : FormatType(type))}()); using (Adopting({collection}Property)) {collection} = parts; }}");
+        }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring
         const BindingFlags declaredFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;

@@ -444,6 +444,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_path")]
     public static partial int GeometryPath(ulong geometry, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
+    /// <summary>Writes the parts of an object that has some (<c>ferro_avalonia_set_parts</c>), as handles
+    /// that are the caller's, or its points. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_parts")]
+    public static partial int Parts(ulong owner, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
     /// <summary>A copy of a geometry. The handle, or <c>0</c>.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_clone")]
     public static partial ulong GeometryClone(ulong geometry);

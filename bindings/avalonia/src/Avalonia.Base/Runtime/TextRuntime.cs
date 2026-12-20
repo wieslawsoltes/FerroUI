@@ -238,25 +238,6 @@ namespace Avalonia.Media.TextFormatting
 
     public unsafe partial class TextLayout
     {
-        /// <summary>One text with a look, and others for parts of it.</summary>
-        private sealed class StyledSource(string text, TextRunProperties look, IReadOnlyList<ValueSpan<TextRunProperties>>? parts) : ITextSource
-        {
-            public TextRun? GetTextRun(int index)
-            {
-                if (index >= text.Length) return null;
-                int end = text.Length;
-                var own = look;
-                foreach (var part in parts ?? [])
-                {
-                    if (index < part.Start) { end = Math.Min(end, part.Start); break; }
-                    if (index >= part.Start + part.Length) continue;
-                    (own, end) = (part.Value, Math.Min(end, part.Start + part.Length));
-                    break;
-                }
-                return new TextCharacters(text.AsMemory(index, end - index), own);
-            }
-        }
-
         /// <summary>The trimmings by their numbers.</summary>
         private static readonly TextTrimming?[] s_trimmings = [TextTrimming.None, TextTrimming.CharacterEllipsis, TextTrimming.WordEllipsis, TextTrimming.PrefixCharacterEllipsis, TextTrimming.LeadingCharacterEllipsis, TextTrimming.PathSegmentEllipsis];
         private readonly TextRun[] _drawn = null!;
@@ -284,7 +265,7 @@ namespace Avalonia.Media.TextFormatting
 
         private TextLayout(TextRunProperties look, string text, TextAlignment alignment, TextWrapping wrapping, TextTrimming? trimming, FlowDirection flow, double maxWidth, double maxHeight,
             double lineHeight, double letterSpacing, int maxLines, IReadOnlyList<ValueSpan<TextRunProperties>>? parts)
-            : this(new StyledSource(text, look, parts), new GenericTextParagraphProperties(flow, alignment, true, false, look, wrapping, lineHeight, 0, letterSpacing), trimming, maxWidth, maxHeight, maxLines, null) { }
+            : this(new FormattedTextSource(text, look, parts), new GenericTextParagraphProperties(flow, alignment, true, false, look, wrapping, lineHeight, 0, letterSpacing), trimming, maxWidth, maxHeight, maxLines, null) { }
 
         private Size Size { get { Size size; FerroNative.Check(FerroAbi.ferro_text_layout_size(FerroHandle, &size)); return size; } }
         public double Height => Size.Height;

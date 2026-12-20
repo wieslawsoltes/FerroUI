@@ -13,88 +13,8 @@ using Avalonia.Styling;
 
 namespace Avalonia.Animation
 {
-    public sealed partial class KeyFrame
-    {
-        public KeyFrame() { }
-
-        public Cue Cue { get; set; }
-        public KeySpline? KeySpline { get; set; }
-        public TimeSpan KeyTime { get; set; }
-        [global::Avalonia.Metadata.Content]
-        public AvaloniaList<IAnimationSetter> Setters { get; } = new();
-    }
-
     public sealed partial class Animation
     {
-        private TimeSpan _delay;
-        private TimeSpan _delayBetweenIterations;
-        private TimeSpan _duration;
-        private Easings.Easing? _easing;
-        private FillMode _fillMode;
-        private IterationCount _iterationCount = new(1);
-        private PlaybackBehavior _playbackBehavior;
-        private PlaybackDirection _playbackDirection;
-        private double _speedRatio = 1.0;
-
-        public Animation() { }
-
-        [global::Avalonia.Metadata.Content]
-        public KeyFrames Children { get; } = new();
-
-        public TimeSpan Delay
-        {
-            get => _delay;
-            set => SetAndRaise(DelayProperty, ref _delay, value);
-        }
-
-        public TimeSpan DelayBetweenIterations
-        {
-            get => _delayBetweenIterations;
-            set => SetAndRaise(DelayBetweenIterationsProperty, ref _delayBetweenIterations, value);
-        }
-
-        public TimeSpan Duration
-        {
-            get => _duration;
-            set => SetAndRaise(DurationProperty, ref _duration, value);
-        }
-
-        public Easings.Easing? Easing
-        {
-            get => _easing;
-            set => SetAndRaise(EasingProperty, ref _easing, value);
-        }
-
-        public FillMode FillMode
-        {
-            get => _fillMode;
-            set => SetAndRaise(FillModeProperty, ref _fillMode, value);
-        }
-
-        public IterationCount IterationCount
-        {
-            get => _iterationCount;
-            set => SetAndRaise(IterationCountProperty, ref _iterationCount, value);
-        }
-
-        public PlaybackBehavior PlaybackBehavior
-        {
-            get => _playbackBehavior;
-            set => SetAndRaise(PlaybackBehaviorProperty, ref _playbackBehavior, value);
-        }
-
-        public PlaybackDirection PlaybackDirection
-        {
-            get => _playbackDirection;
-            set => SetAndRaise(PlaybackDirectionProperty, ref _playbackDirection, value);
-        }
-
-        public double SpeedRatio
-        {
-            get => _speedRatio;
-            set => SetAndRaise(SpeedRatioProperty, ref _speedRatio, value);
-        }
-
         public Task RunAsync(Animatable control, CancellationToken cancellationToken = default)
         {
             if (control is StyledElement se)

@@ -14,6 +14,9 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Media.StreamGeometry.Clone()": "=> CloneInFerro();",
+    "Avalonia.Media.GeometryGroup.Clone()": "=> CloneInFerro();",
+    "Avalonia.Media.PolylineGeometry.Clone()": "=> CloneInFerro();",
     "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.AvaloniaObject.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
     "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
     "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
@@ -76,7 +79,9 @@
     "Avalonia.Media.GeometryGroup": "Children",
     "Avalonia.Media.PathGeometry": "Figures",
     "Avalonia.Media.PathFigure": "Segments",
-    "Avalonia.Media.PolylineGeometry": "Points"
+    "Avalonia.Media.PolylineGeometry": "Points",
+    "Avalonia.Media.PolyLineSegment": "Points",
+    "Avalonia.Media.PolyBezierSegment": "Points"
   },
   "asked": [
     "Avalonia.Input.ScrollGestureEventArgs",
@@ -142,7 +147,8 @@
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
-    "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
+    "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
+    "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!"
   },
   "temporary": {
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily"

@@ -6,6 +6,7 @@
     <Linked Include="Avalonia.Base/Animation/Cue.cs" />
     <Linked Include="Avalonia.Base/Animation/Easings/EasingTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/IterationCountTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/Animation/KeyFrame.cs" />
     <Linked Include="Avalonia.Base/Animation/KeySplineTypeConverter.cs" />
     <Linked Include="Avalonia.Base/AttachedProperty.cs" />
     <Linked Include="Avalonia.Base/AvaloniaInternalException.cs" />
@@ -158,6 +159,7 @@
     <Linked Include="Avalonia.Base/Media/StreamGeometryContext.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorationCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorations.cs" />
+    <Linked Include="Avalonia.Base/Media/TextFormatting/FormattedTextSource.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/GenericTextRunProperties.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextBounds.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRun.cs" />
