@@ -1138,6 +1138,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_operation_bytes")]
     public static partial int OperationBytes(long operation, long index, byte** data, long* length);
 
+    /// <summary>Turns the manual clock on (<c>true</c>) or off: runs started while it is on follow the time
+    /// the language gives with <c>ferro_animation_clock_advance</c> instead of the frames of the platform
+    /// (for tests, and for a host that renders at times of its own). Runs keep the clock they started with.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_manual")]
+    public static partial int AnimationClockManual([MarshalAs(UnmanagedType.U1)] bool enabled);
+
+    /// <summary>Advances the manual clock by <c>seconds</c> and ticks every run on it, which apply their
+    /// values of the new time. <c>FERRO_INVALID_STATE</c> while the manual clock is off. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_advance")]
+    public static partial int AnimationClockAdvance(double seconds);
+
+    /// <summary>Makes the manual clock the clock of an element and its descendants (<c>attach</c>), or gives
+    /// them their own again: their transitions and the animations of their styles follow it too. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_attach")]
+    public static partial int AnimationClockAttach(ulong @object, [MarshalAs(UnmanagedType.U1)] bool attach);
+
     /// <summary>Starts a timer on the UI thread: <c>function(token, elapsed)</c> is called every
     /// <c>interval</c> milliseconds (at least 1), on the UI thread, with the time since the previous tick
     /// (or since the start, for the first) in microseconds as <c>elapsed</c>. It returns <c>0</c> to go on

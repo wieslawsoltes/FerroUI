@@ -208,8 +208,7 @@ namespace Avalonia.UnitTests
             var prev = s_currentUnitTestApp;
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
-            if (app.Services.GlobalClock is IObservable<TimeSpan> clockObs)
-                AvaloniaLocator.CurrentMutable.Bind<IObservable<TimeSpan>>().ToConstant(clockObs);
+            if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(app.Services.GlobalClock is MockGlobalClock));
             if (app.Services.WindowingPlatform != null)
                 AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
@@ -244,6 +243,7 @@ namespace Avalonia.UnitTests
                 FerroElementBridge.ShowWindow(_host);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
                 FerroNative.AddChild(canvas, EnsureElement());
+                if (UnitTestApplication.Current.Services.GlobalClock is MockGlobalClock) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroHandleRegistry.ScheduleRelease(canvas);
                 FerroElementBridge.UpdateLayout(_host);
             }
@@ -705,19 +705,15 @@ namespace Avalonia.UnitTests
         }
     }
 
-    internal class MockGlobalClock : IObservable<TimeSpan>
+    /// <summary>The clock of FerroUI a test advances itself: the roots of the test have it.</summary>
+    internal class MockGlobalClock
     {
-        private readonly List<IObserver<TimeSpan>> _observers = new();
+        private TimeSpan _now;
         public PlayState PlayState { get; set; } = PlayState.Run;
         public void Pulse(TimeSpan systemTime)
         {
-            foreach (var o in _observers.ToArray())
-                o.OnNext(systemTime);
-        }
-        public IDisposable Subscribe(IObserver<TimeSpan> observer)
-        {
-            _observers.Add(observer);
-            return Disposable.Create(() => _observers.Remove(observer));
+            FerroNative.Check(FerroImports.AnimationClockAdvance((systemTime - _now).TotalSeconds));
+            _now = systemTime;
         }
     }
 
