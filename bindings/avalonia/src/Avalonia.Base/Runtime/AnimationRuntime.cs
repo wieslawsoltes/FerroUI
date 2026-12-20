@@ -48,8 +48,6 @@ namespace Avalonia.Animation
 
     public sealed partial class KeyFrame
     {
-        protected override ulong CreateNativeFerroHandle() => 0;
-
         public KeyFrame() { }
 
         public Cue Cue { get; set; }
@@ -70,8 +68,6 @@ namespace Avalonia.Animation
         private PlaybackBehavior _playbackBehavior;
         private PlaybackDirection _playbackDirection;
         private double _speedRatio = 1.0;
-
-        protected override ulong CreateNativeFerroHandle() => 0;
 
         public Animation() { }
 

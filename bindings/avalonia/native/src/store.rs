@@ -13,19 +13,95 @@ use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPrope
 use ferroui_capi::{call, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::cell::RefCell;
 use std::ffi::c_void;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+
+/// What takes the values of a source.
+pub(crate) trait Takes {
+    /// The next value; `None`: there are no more.
+    fn take(&self, value: Option<BindingValue<*const c_void>>);
+
+    /// Whether the object that gets the values is gone, for a source the table keeps.
+    fn is_over(&self) -> bool {
+        false
+    }
+}
+
+/// A value that stays the one it is.
+struct Constant;
+
+impl Takes for Constant {
+    fn take(&self, _: Option<BindingValue<*const c_void>>) {}
+}
 
 /// A source of values: what takes the next one, and what ends it.
 pub(crate) struct Source {
-    /// `None`: there are no more.
-    pub(crate) next: Box<dyn Fn(Option<BindingValue<*const c_void>>)>,
+    pub(crate) next: Rc<dyn Takes>,
     pub(crate) lease: Rc<dyn IDisposable>,
+    /// Whether the store of the object has no reference to `next`, so that the table here keeps it.
+    pub(crate) is_kept: bool,
 }
 
+/// A source in the table. The store owns it: what the store has dropped, with its object or because it ended, is gone.
+struct Entry {
+    next: Weak<dyn Takes>,
+    lease: Weak<dyn IDisposable>,
+    kept: Option<Source>,
+}
+
+impl Entry {
+    fn is_gone(&self) -> bool {
+        match &self.kept {
+            Some(kept) => kept.next.is_over(),
+            None => self.lease.strong_count() == 0,
+        }
+    }
+}
+
+/// The sources by their numbers: the place in 32 bits, above it how often the place was used, so that an old number never
+/// finds a new source.
 #[derive(Default)]
 struct Sources {
-    all: Vec<Option<Rc<Source>>>,
+    all: Vec<(u32, Option<Entry>)>,
     free: Vec<u32>,
+}
+
+impl Sources {
+    fn add(&mut self, entry: Entry) -> i64 {
+        if self.free.is_empty() && self.all.len() == self.all.capacity() {
+            // Before the table grows: what nobody ended, and the store has dropped.
+            for (at, (uses, entry)) in self.all.iter_mut().enumerate() {
+                if entry.as_ref().is_some_and(Entry::is_gone) {
+                    *entry = None;
+                    *uses = uses.wrapping_add(1) & 0x7fff_ffff;
+                    self.free.push(at as u32);
+                }
+            }
+            // With few places found it would look through all of them again soon.
+            if self.free.len() < self.all.len() / 4 {
+                self.all.reserve(self.all.len().max(16));
+            }
+        }
+        let at = self.free.pop().unwrap_or_else(|| {
+            self.all.push((0, None));
+            (self.all.len() - 1) as u32
+        });
+        let (uses, place) = &mut self.all[at as usize];
+        *place = Some(entry);
+        i64::from(*uses) << 32 | i64::from(at) + 1
+    }
+
+    fn place(&mut self, number: i64) -> Option<&mut (u32, Option<Entry>)> {
+        let at = usize::try_from((number & 0xffff_ffff) - 1).ok()?;
+        self.all.get_mut(at).filter(|(uses, _)| i64::from(*uses) == number >> 32)
+    }
+
+    fn take(&mut self, number: i64) -> Option<Entry> {
+        let (uses, entry) = self.place(number)?;
+        let taken = entry.take()?;
+        *uses = uses.wrapping_add(1) & 0x7fff_ffff;
+        self.free.push(((number & 0xffff_ffff) - 1) as u32);
+        Some(taken)
+    }
 }
 
 ferroui_base::ferro_thread_local! {
@@ -35,25 +111,8 @@ ferroui_base::ferro_thread_local! {
 }
 
 fn keep(source: Source) -> i64 {
-    SOURCES.with(|sources| {
-        let mut sources = sources.borrow_mut();
-        let source = Some(Rc::new(source));
-        let at = match sources.free.pop() {
-            Some(at) => {
-                sources.all[at as usize] = source;
-                at as usize
-            }
-            None => {
-                sources.all.push(source);
-                sources.all.len() - 1
-            }
-        };
-        at as i64 + 1
-    })
-}
-
-fn source(number: i64) -> Option<Rc<Source>> {
-    SOURCES.with(|sources| sources.borrow().all.get(usize::try_from(number - 1).ok()?)?.clone())
+    let entry = Entry { next: Rc::downgrade(&source.next), lease: Rc::downgrade(&source.lease), kept: source.is_kept.then_some(source) };
+    SOURCES.with(|sources| sources.borrow_mut().add(entry))
 }
 
 fn priority_of(number: i32) -> Option<BindingPriority> {
@@ -95,7 +154,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, pr
     // SAFETY: the caller's; a property lives as long as the program.
     let status = call(|| lease = unsafe { put(&*object, &*property, kind, value, priority) });
     match lease {
-        Some(lease) if status == FERRO_OK => keep(Source { next: Box::new(|_| {}), lease }),
+        Some(lease) if status == FERRO_OK => keep(Source { next: Rc::new(Constant), lease, is_kept: false }),
         _ => 0,
     }
 }
@@ -118,37 +177,36 @@ pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, p
 }
 
 /// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
-/// it is, 2 for `value`, and 3 when there are no more. UI thread only.
+/// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. UI thread only.
 ///
 /// # Safety
 /// `value` is the address of a value of the type the source was opened for, when `state` is 2.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void) -> FerroStatus {
-    let Some(source) = source(number) else { return FERRO_INVALID_ARGUMENT };
-    call(|| {
-        (source.next)(match state {
+    let next = SOURCES.with(|sources| sources.borrow_mut().place(number).and_then(|(_, entry)| entry.as_ref()?.next.upgrade()));
+    // The object is gone, or its store ended the source: .NET takes back what it gave.
+    let Some(next) = next else { return 1 };
+    let status = call(|| {
+        next.take(match state {
             0 => Some(BindingValue::unset()),
             1 => Some(BindingValue::do_nothing()),
             2 => Some(BindingValue::new(value)),
             _ => None,
         });
-    })
+    });
+    if state == 3 {
+        // What ended gives no more; its last value stays where the store keeps it.
+        drop(SOURCES.with(|sources| sources.borrow_mut().take(number)));
+    }
+    status
 }
 
 /// Ends a source, or takes a value back that was set at a priority. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_store_end(number: i64) -> FerroStatus {
-    let ended = SOURCES.with(|sources| {
-        let mut sources = sources.borrow_mut();
-        let at = usize::try_from(number - 1).ok()?;
-        let ended = sources.all.get_mut(at)?.take();
-        if ended.is_some() {
-            sources.free.push(at as u32);
-        }
-        ended
-    });
-    match ended {
-        Some(ended) => call(|| ended.lease.dispose()),
+    let ended = SOURCES.with(|sources| sources.borrow_mut().take(number));
+    match ended.and_then(|entry| entry.lease.upgrade().or_else(|| entry.kept.map(|source| source.lease))) {
+        Some(lease) => call(|| lease.dispose()),
         None => FERRO_OK,
     }
 }
@@ -170,7 +228,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 }
 
 /// The priority of the value of a property (`BindingPriority`), and whether an animation gives it (256) and whether the
-/// property is set (512). UI thread only.
+/// property is set (512) and has a current value over the one of the priority (1024). UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_store_set`].
@@ -180,7 +238,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut state = 0;
     call(|| {
-        state = (object.value_priority(property) as i32 & 255) | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9;
+        state = (object.value_priority(property) as i32 & 255) | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10;
     });
     state
 }

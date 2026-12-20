@@ -1,0 +1,380 @@
+# The Map of Performance
+
+Every benchmark of the repository as a workload: what happens how often in each phase, what the weights predict, what was measured, which thread sets the time, and what would change it. Where the model explains less than was measured there is work that nobody has accounted for, and that is where to look next.
+
+**How this page is kept current.** It is written from the workloads in [`formal/FerroLean/Performance`](../formal/FerroLean/Performance) (`WorkloadCatalogPart01.lean`, `WorkloadCatalogPart02.lean`). After a measurement or a change of what an operation does, change the workload, run `lake exe export_conformance --avalonia ..` in `formal/`, and commit both; `python3 formal/tools/verify.py` compares them. The costs of the boundary to .NET come from [the map of the boundary](avalonia-boundary-map.md).
+
+Measured on an Apple M3 Pro with a display of 60 Hz: scenes and grids on 19 and 20 December 2026 (a3f7e9165 with the change of #2380 merged; FerroUI.Avalonia with 7f39be180 merged), the busy shares and counts of a frame on 29 November 2026 (e89ccb555), the shares of a border on 20 December 2026 (90cf82b7a8). "The official packages" are those FerroUI.Avalonia replaces.
+
+The weights of elements, layout, properties and text come from the gate's suite of the framework, which ran on an Apple M1. It is slower, so the model explains rather too much than too little.
+
+## In Which Order
+
+What a user waits for, by what is lost against the best that is known. A step is worth doing where it shortens the thread that sets the time; elsewhere it is not seen.
+
+| Workload | Now | Best | Lost | Explained | Limited by | What would change it |
+| --- | --- | --- | --- | --- | --- | --- |
+| [The wall of tiles appears (.NET)](#the-wall-of-tiles-appears-net) | 3300 ms | 1300 ms | 60 % | 39 % | collector (supposed) | islands: one .NET object for a tree (step 3), a larger first generation while a window is built, .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map), one engine for styles, blocks of new elements (step 4) |
+| [The wall of tiles appears](#the-wall-of-tiles-appears) | 1300 ms | 600 ms | 53 % | 66 % | measure and arrange | memory of elements in the order of the tree, layout of closed kinds in columns (step 5) |
+| [The patchwork: pictures, text and a chat](#the-patchwork-pictures-text-and-a-chat) | 23.0 ms | 16.0 ms | 30 % | 1 % | render thread | runs of glyphs that are kept for the renderer, not replayed, plain boxes as records for the renderer (step 6), the number of bands follows what a frame costs |
+| [A page of many rows opens](#a-page-of-many-rows-opens) | 296 ms | 213 ms | 28 % | 90 % | application | a shorter start of the platform, the renderer and the theme, memory of elements in the order of the tree |
+| [The patchwork (.NET)](#the-patchwork-net) | 31.0 ms | 23.0 ms | 25 % | no counts yet | render thread (supposed) | runs of glyphs that are kept for the renderer, not replayed, plain boxes as records for the renderer (step 6), the number of bands follows what a frame costs |
+| [A grid of rows and cells is made (.NET)](#a-grid-of-rows-and-cells-is-made-net) | 2820 us | 2242 us | 20 % | no counts yet | boundary (supposed) | .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map), islands: one .NET object for a tree (step 3), one engine for styles, blocks of new elements (step 4) |
+| [A window of controls appears](#a-window-of-controls-appears) | 199 ms | 165 ms | 17 % | 27 % | application | a shorter start of the platform, the renderer and the theme |
+| [The widths of columns are found (.NET)](#the-widths-of-columns-are-found-net) | 1290 us | 1103 us | 14 % | no counts yet | measure and arrange (supposed) | measures that are held over more sizes (#802) |
+| [A grid is scrolled (.NET)](#a-grid-is-scrolled-net) | 182 us | 168 us | 7 % | no counts yet | measure and arrange (supposed) | .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map), measures that are held over more sizes (#802) |
+| [A panel lays out its children](#a-panel-lays-out-its-children) | 89.0 us | 11.0 us | 87 % | no counts yet | measure and arrange | layout of closed kinds in columns (step 5) |
+| [A border with five values is made (.NET)](#a-border-with-five-values-is-made-net) | 906.0 ns | 119.0 ns | 86 % | 53 % | collector (supposed) | islands: one .NET object for a tree (step 3), .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map), a larger first generation while a window is built, blocks of new elements (step 4) |
+
+## What Is Worth Doing
+
+| Remedy | Shortens what limits | Worth doing now |
+| --- | --- | --- |
+| .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET), A grid is scrolled (.NET) | yes |
+| sets of changes alone (step 2) |  | no: nothing here names it |
+| islands: one .NET object for a tree (step 3) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
+| blocks of new elements (step 4) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
+| layout of closed kinds in columns (step 5) | The wall of tiles appears | yes |
+| plain boxes as records for the renderer (step 6) | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
+| one engine for styles | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
+| one property for a value that is an object |  | no: nothing here names it |
+| a larger first generation while a window is built | The wall of tiles appears (.NET) | yes |
+| measures that are held over more sizes (#802) | The widths of columns are found (.NET), A grid is scrolled (.NET) | yes |
+| a shorter commit: fewer visuals and objects sent for a frame |  | no: nothing here names it |
+| runs of glyphs that are kept for the renderer, not replayed | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
+| the number of bands follows what a frame costs | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
+| memory of elements in the order of the tree | The wall of tiles appears, A page of many rows opens | yes |
+| a shorter start of the platform, the renderer and the theme | A page of many rows opens, A window of controls appears | yes |
+
+## How Steps Grow
+
+The gate checks that the instructions of a step grow no faster than the size. The time of steps that walk a tree grows faster. That the memory of the larger tree does not fit the caches is a supposition; misses counted at both sizes would decide it.
+
+| Step, at four times the size | Instructions | Time |  |
+| --- | --- | --- | --- |
+| a tree is started | 3.9 times | 5.3 times | grows faster than its work |
+| attached | 4.0 times | 6.4 times | grows faster than its work |
+| detached | 4.2 times | 11.4 times | grows faster than its work |
+| cleared | 4.0 times | 6.1 times | grows faster than its work |
+| half of it removed | 3.9 times | 4.9 times | grows faster than its work |
+| a class toggled | 3.4 times | 5.7 times | grows faster than its work |
+| a resource changed | 3.9 times | 9.3 times | grows faster than its work |
+| rows of effects leave | 4.0 times | 3.9 times |  |
+| a list scrolled | 1.0 times | 0.9 times |  |
+
+## Workloads
+
+### The wall of tiles appears (.NET)
+
+352000 elements. Compared with: first frame, second start, 3300 ms.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 404 ms | ████ |
+| boundary | 170 ms | ██ |
+| styles | 156 ms | █ |
+| measure and arrange | 443 ms | ████ |
+| collector | 113 ms | █ |
+| **not explained** | 2012 ms | ██████████████████ |
+
+- **Counts and weights:** the window and the theme: 1 at 190 ms; elements made, with their properties: 352000 at 608.0 ns; elements attached and styled: 352000 at 444.0 ns; elements measured and arranged the first time: 352000 at 1.2 us; values written and told back, five for an element: 1760000 at 64.0 ns; values of styles, two for an element: 704000 at 64.0 ns; a second property for an object: 352000 at 33.0 ns; the child, and the parent it inherits from: 704000 at 2.1 ns; the .NET object, its weak handle and finalizer: 352000 at 322.0 ns.
+- **Measured:** first frame, first start: 4400 ms; the official packages, second start: 8700 ms.
+- **Limited by:** collector, supposed until it is measured.
+- **Best:** the same program in Rust, 1300 ms.
+- **Remedies:** islands: one .NET object for a tree (step 3); a larger first generation while a window is built; .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map); one engine for styles; blocks of new elements (step 4).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** GC.GetTotalPauseDuration and GC.CollectionCount at the first frame; the calls of slot_write, store_set, store_inherit and visual_insert until then, divided by the elements; how often a style is matched.
+- **Benchmarks:** benchmarks/comparison: wall, tier 20, with FerroUI.Avalonia.
+
+### The patchwork (.NET)
+
+1 frame at tier 20. No counts yet, so nothing is predicted.
+
+- **Measured:** a frame, 32.5 a second: 31.0 ms; CPU of all threads for a frame: 102 ms; the same in Rust: 72.0 ms.
+- **Limited by:** render thread, supposed until it is measured.
+- **Best:** the same program in Rust, 43.0 a second, 23.0 ms.
+- **Remedies:** runs of glyphs that are kept for the renderer, not replayed; plain boxes as records for the renderer (step 6); the number of bands follows what a frame costs.
+- **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles; one property for a value that is an object; a larger first generation while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
+- **What decides:** how busy the UI thread is: if more than 80 %, it sets the rate and not the bands. Then the crossings and the pause of the collector for a frame, which have 30 ms of CPU to explain.
+- **Benchmarks:** benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.Avalonia.
+
+### The patchwork: pictures, text and a chat
+
+1 frame at tier 20. Compared with: the UI thread, busy 26 % of a frame of 23 ms, 6000 us.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| measure and arrange | 63.4 us |  |
+| **not explained** | 5936 us | ██████████████████████████████ |
+
+- **Counts and weights:** measures: 582 at 109.0 ns.
+- **Measured:** a frame, 43.0 a second: 23.0 ms; each of three bands, busy 81 to 83 %: 19.0 ms; CPU of all threads for a frame: 72.0 ms.
+- **Limited by:** render thread, as measured.
+- **Best:** a frame of the display, 16.0 ms.
+- **Remedies:** runs of glyphs that are kept for the renderer, not replayed; plain boxes as records for the renderer (step 6); the number of bands follows what a frame costs.
+- **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles; one property for a value that is an object; a larger first generation while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
+- **What decides:** runs of glyphs, rounded rectangles and ovals drawn for a frame, to give the 47, 15 and 7 % of a band a weight each.
+- **Benchmarks:** benchmarks/comparison: patchwork, tiers 12, 17 and 20; gate: patchwork/17.
+
+### The gauntlet: everything moves, declarative
+
+1 frame at tier 16. Compared with: the UI thread, busy 71 % of a frame, 11.8 ms.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 431 us | █ |
+| bindings | 308 us | █ |
+| measure and arrange | 1361 us | ███ |
+| **not explained** | 9727 us | █████████████████████████ |
+
+- **Counts and weights:** effects of the declarative layer: 2000 at 34.5 ns; changes of properties: 8351 at 28.7 ns; objects made: 602 at 717.5 ns; measures: 2410 at 109.0 ns; arranges: 6496 at 136.0 ns; text layouts made: 435 at 495.0 ns.
+- **Measured:** the render thread, busy 48 %: 8000 us; each of two bands, busy 43 to 49 %: 8000 us; CPU of all threads for a frame: 44.0 ms.
+- **Limited by:** recording, as measured.
+- **Best:** a frame of the display, 16.0 ms.
+- **Remedies:** a shorter commit: fewer visuals and objects sent for a frame; measures that are held over more sizes (#802).
+- **What decides:** the time of one recorded visual (3,387 a frame) and of one object of the batch to the render thread (7,391 a frame): the commit is 20 % of the thread and has no weight.
+- **Benchmarks:** benchmarks/comparison: gauntlet, tier 16; gate: gauntlet/16, frames/cards, frames/moves, frames/rows, declarative::ViewBenchmark.
+
+### The wall of tiles appears
+
+293480 elements. Compared with: first frame, second start, 1300 ms.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 368 ms | █████████ |
+| styles | 130 ms | ███ |
+| measure and arrange | 369 ms | █████████ |
+| **not explained** | 431 ms | ██████████ |
+
+- **Counts and weights:** the window and the theme: 1 at 190 ms; elements made, with their properties: 293480 at 608.0 ns; elements attached and styled: 293480 at 444.0 ns; elements measured and arranged the first time: 293480 at 1.2 us.
+- **Measured:** first frame, first start: 1700 ms.
+- **Limited by:** measure and arrange, as measured.
+- **Best:** the fastest program of the comparison, 600 ms.
+- **Remedies:** memory of elements in the order of the tree; layout of closed kinds in columns (step 5).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** the time of the first recording and of the first frame that is drawn, which the terms leave out.
+- **Benchmarks:** benchmarks/comparison: wall, tier 20, first frame; gate: frames/wall build_ms, startup/tiles, window/wall; gate: layout::ElementConstructionBenchmark, trees::Lifetime, declarative mount_wall.
+
+### The gauntlet (.NET)
+
+1 frame at tier 16. No counts yet, so nothing is predicted.
+
+- **Measured:** CPU of all threads for a frame: 36.0 ms; first frame, second start: 500 ms; CPU for a frame, the official packages: 187 ms.
+- **Limited by:** display and GPU, as measured.
+- **Best:** the display sets the rate: 58.3 frames a second with the start, 16.0 ms.
+- **Remedies:** none is worth doing for this now.
+- **What decides:** nothing for the rate; crossings for a frame, to know what each frame spends.
+- **Benchmarks:** benchmarks/comparison: gauntlet, tier 16, with FerroUI.Avalonia.
+
+### The wall of tiles stands still
+
+293480 elements. Compared with: a frame of the render thread, 300 us.
+
+- **Limited by:** render thread, as measured.
+- **Best:** the display sets the rate, 16.0 ms.
+- **Remedies:** none is worth doing for this now.
+- **What decides:** nothing: the display sets the rate.
+- **Benchmarks:** benchmarks/comparison: wall, tier 20, once it runs; gate: wall/20, wall/20+pointer, frames/wall, frames/wall+clock, frames/wall+pointer, frames/pile, frames/grow.
+
+### A window of controls appears
+
+24017 elements. Compared with: build, show and first frame of 1,600 controls, 199 ms.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 14.6 ms | ██ |
+| styles | 10.6 ms | ██ |
+| measure and arrange | 30.2 ms | █████ |
+| **not explained** | 143 ms | ██████████████████████ |
+
+- **Counts and weights:** elements made, with their properties: 24017 at 608.0 ns; elements attached and styled: 24017 at 444.0 ns; elements measured and arranged the first time: 24017 at 1.2 us.
+- **Measured:** of it, the window is shown: 156 ms; a dashboard of 558 elements on the screen: 213 ms.
+- **Limited by:** application, as measured.
+- **Best:** an empty window of the platform, 165 ms.
+- **Remedies:** a shorter start of the platform, the renderer and the theme.
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** what the start of the platform and of the renderer take of the time the window is shown.
+- **Benchmarks:** gate: startup/controls, window/text, window/list, window/transforms, window/lines first_frame_ms, themes; scripts/perf/first_start.py; benchmarks/gui-bench: app with 30 rows; benchmarks/comparison: first frame of every first start.
+
+### A page of many rows opens
+
+33228 elements. Compared with: the window shows 3,000 rows, 296 ms.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 210 ms | █████████████████████ |
+| styles | 14.7 ms | █ |
+| measure and arrange | 41.8 ms | ████ |
+| **not explained** | 28.9 ms | ███ |
+
+- **Counts and weights:** the window and the theme: 1 at 190 ms; elements made, with their properties: 33228 at 608.0 ns; elements attached and styled: 33228 at 444.0 ns; elements measured and arranged the first time: 33228 at 1.2 us.
+- **Measured:** 1,000 rows: 240 ms; 30 rows: 213 ms.
+- **Limited by:** application, as measured.
+- **Best:** the same window with 30 rows, 213 ms.
+- **Remedies:** a shorter start of the platform, the renderer and the theme; memory of elements in the order of the tree.
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** nothing of size: the model explains the reading.
+- **Benchmarks:** benchmarks/gui-bench: app with 30, 300, 1,000 and 3,000 rows, open and the steps; gate: layout_subsystem::SizeChange, Visibility.
+
+### A border with five values is made (.NET)
+
+1 border. Compared with: made, and released later, 906.0 ns.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| boundary | 487.0 ns | ████████████████ |
+| **not explained** | 419.0 ns | ██████████████ |
+
+- **Counts and weights:** the element: call, object, handle, finalizer: 1 at 167.0 ns; values written and told back: 5 at 64.0 ns.
+- **Measured:** the official packages: 920.0 ns.
+- **Limited by:** collector, supposed until it is measured.
+- **Best:** a birth block and five slots, 119.0 ns.
+- **Remedies:** islands: one .NET object for a tree (step 3); .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map); a larger first generation while a window is built; blocks of new elements (step 4).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** the pause of the collector and the time of the releases for a border: samples gave 23 to 31 % and 18 to 21 % of all time.
+- **Benchmarks:** bindings/avalonia/benchmarks: all ten cases (call, signal, ring, text, event, frame).
+
+### A grid of rows and cells is made (.NET)
+
+1 grid. No counts yet, so nothing is predicted.
+
+- **Measured:** made and laid out: 2820 us; the official packages: 2242 us; in Rust: 634 us.
+- **Limited by:** boundary, supposed until it is measured.
+- **Best:** the official packages, 2242 us.
+- **Remedies:** .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map); islands: one .NET object for a tree (step 3); one engine for styles; blocks of new elements (step 4).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** for one grid: the elements made, the calls by name, the values of styles, and the bytes .NET allocates. With the weights of the map they say which of the four remedies comes first.
+- **Benchmarks:** bindings/avalonia: TreeDataGrid create_and_layout_grid with both kinds of source.
+
+### The widths of columns are found (.NET)
+
+1 pass. No counts yet, so nothing is predicted.
+
+- **Measured:** columns of fixed width: 1290 us; the official packages: 1103 us; in Rust: 390 us.
+- **Limited by:** measure and arrange, supposed until it is measured.
+- **Best:** the official packages, 1103 us.
+- **Remedies:** measures that are held over more sizes (#802).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** calls of ElementMeasure and of MeasureOverride for a pass, and how many of them have the size of the one before.
+- **Benchmarks:** bindings/avalonia: TreeDataGrid legacy_natural_width_probe, resolved_width_constraint, width commits.
+
+### A grid is scrolled (.NET)
+
+1 step. No counts yet, so nothing is predicted.
+
+- **Measured:** by a whole column: 182 us; the official packages: 168 us; a small step: 2.8 us; a small step, the official packages: 19.0 us.
+- **Limited by:** measure and arrange, supposed until it is measured.
+- **Best:** by a whole column, the official packages, 168 us.
+- **Remedies:** .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map); measures that are held over more sizes (#802).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** cells that come into view for a step by a column, with their crossings.
+- **Benchmarks:** bindings/avalonia: TreeDataGrid scroll benchmarks.
+
+### A grid of rows and cells is made
+
+1 grid. No counts yet, so nothing is predicted.
+
+- **Measured:** made and laid out, 12 columns: 634 us.
+- **Limited by:** measure and arrange, supposed until it is measured.
+- **Remedies:** memory of elements in the order of the tree.
+- **What decides:** the elements and cells of the grid that is made.
+- **Benchmarks:** gate: TreeDataGrid create_and_layout_grid, detach_reattach, create_and_first_layout, column templates.
+
+### Rows are scrolled, sorted, inserted and moved
+
+1 step. No counts yet, so nothing is predicted.
+
+- **Measured:** a small step: 12.0 us; by a whole column: 112 us; 1,000 rows sorted: 40.0 us; rows inserted and removed: 33.0 us.
+- **Limited by:** measure and arrange, supposed until it is measured.
+- **Remedies:** none is worth doing for this now.
+- **What decides:** nothing now: faster than the official packages in all 71 benchmarks.
+- **Benchmarks:** gate: TreeDataGrid, the other benchmarks; locate_viewport and commit_unchanged_widths do not depend on the columns.
+
+### A long list is scrolled
+
+1000000 rows. No counts yet, so nothing is predicted.
+
+- **Measured:** a step with 10,000 rows, without a display: 1560 us; a step with 1,000,000 rows: 1552 us; the render thread for a frame: 2290 us.
+- **Limited by:** render thread, as measured.
+- **Best:** the display sets the rate, 16.0 ms.
+- **Remedies:** runs of glyphs that are kept for the renderer, not replayed.
+- **What decides:** nothing: the frame fits, and does not depend on the rows.
+- **Benchmarks:** benchmarks/gui-bench: list with 10,000 and 1,000,000 rows; gate: frames/list, frames/reorder, window/list, layout_subsystem::ScrollContent.
+
+### A tree is attached, detached and cleared
+
+28000 elements. Compared with: 4,000 tiles attached, 5021 us.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| styles | 3136 us | ███████████████████ |
+| **not explained** | 1885 us | ███████████ |
+
+- **Counts and weights:** elements attached: 28000 at 112.0 ns.
+- **Measured:** 1,000 tiles detached: 1021 us; 4,000 tiles detached: 11.6 ms.
+- **Limited by:** styles, as measured.
+- **Remedies:** memory of elements in the order of the tree.
+- **What decides:** misses of the second cache for detach with 1,000 and 4,000 tiles: the instructions grow 4.3 times, the time 11.4 times.
+- **Benchmarks:** gate: trees:: (48 lines), styling_subsystem::, property InheritanceParent.
+
+### A panel lays out its children
+
+1000 children. No counts yet, so nothing is predicted.
+
+- **Measured:** a stack panel: 89.0 us; a grid: 109 us; a wrap panel: 95.0 us.
+- **Limited by:** measure and arrange, as measured.
+- **Best:** a layout in columns, in the order of the tree, 11.0 us.
+- **Remedies:** layout of closed kinds in columns (step 5).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** nothing.
+- **Benchmarks:** gate: layout_subsystem:: (48 lines), frames/width, frames/deep, frames/items.
+
+### Properties are read and written
+
+1 operation. No counts yet, so nothing is predicted.
+
+- **Measured:** read in its slot: 3.1 ns; written, with another value: 28.7 ns; written by a style and taken back: 178.7 ns.
+- **Limited by:** application, as measured.
+- **Remedies:** none is worth doing for this now.
+- **What decides:** nothing.
+- **Benchmarks:** gate: property_subsystem:: (83 lines), declarative::Leaving.
+
+### Text is laid out
+
+2000 labels. No counts yet, so nothing is predicted.
+
+- **Measured:** 2,000 labels changed and laid out: 990 us; the direction of 16,384 letters: 139 us.
+- **Limited by:** measure and arrange, as measured.
+- **Remedies:** none is worth doing for this now.
+- **What decides:** nothing.
+- **Benchmarks:** gate: text:: (18 lines), trees::Text, frames/text, frames/paragraph, window/text.
+
+### Shapes and turned elements are drawn
+
+1 frame. No counts yet, so nothing is predicted.
+
+- **Measured:** lines, without a GPU: 13.5 ms; turned elements, without a GPU: 11.1 ms; a colour changes: 1276 us.
+- **Limited by:** render thread, as measured.
+- **Remedies:** plain boxes as records for the renderer (step 6).
+- **What decides:** the same frames on a GPU surface (GATE_SURFACE=metal), where a window draws them.
+- **Benchmarks:** gate: frames/lines, frames/transforms, frames/recolor, frames/theme_switch, window/transforms, window/lines, ShapeGeometry.
+
+### Pictures are scrolled
+
+48 pictures. No counts yet, so nothing is predicted.
+
+- **Measured:** a frame, half of them: 490 us; the slowest of a hundred: 34.2 ms.
+- **Limited by:** render thread, supposed until it is measured.
+- **Remedies:** none is worth doing for this now.
+- **What decides:** the results are of Linux; the decoding and the upload of one picture on this machine.
+- **Benchmarks:** benchmarks/image-virtualization-bench: all four scenes.
+
+### The C ABI is called
+
+1 call. No counts yet, so nothing is predicted.
+
+- **Measured:** a number read by a handle: 14.0 ns; a number written: 23.5 ns; a call of .NET that does nothing: 2.1 ns.
+- **Limited by:** boundary, as measured.
+- **Remedies:** .NET writes slots, nobody is told what nobody hears (steps 1 and 2 of the map).
+- **What decides:** the suite was not run for the report of 20 December; its frames/ and signals/ groups give the weights of the other ways across.
+- **Benchmarks:** gate: capi; src/FerroUI.CApi/benches, src/FerroUI.CApi.Controls/benches, src/FerroUI.CApi.Base/benches.

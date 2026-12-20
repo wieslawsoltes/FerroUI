@@ -156,8 +156,6 @@ namespace Avalonia.Input.GestureRecognizers
 
         protected GestureRecognizer() { }
 
-        protected override ulong CreateNativeFerroHandle() => 0;
-
         protected internal IInputElement? Target
         {
             get => _target;

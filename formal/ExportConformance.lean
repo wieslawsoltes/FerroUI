@@ -1,3 +1,5 @@
+import FerroLean.Bindings.Avalonia.BoundaryPage
+import FerroLean.Performance.WorkloadPage
 import FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 import FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
@@ -182,6 +184,12 @@ private def formatJson : String := Id.run do
     "  }\n" ++
     "}\n"
 
+/-- What is written from the model of FerroUI.Avalonia, by its path in the repository. -/
+private def avaloniaFiles : List (String × String) := [
+  ("docs/avalonia-boundary-map.md", FerroLean.Bindings.Avalonia.BoundaryPage.page),
+  ("docs/performance-map.md", FerroLean.Performance.WorkloadPage.page),
+  ("formal/avalonia_budgets.json", FerroLean.Bindings.Avalonia.Operations.budgets)]
+
 def main (args : List String) : IO UInt32 := do
   let payload := formatJson
   match args with
@@ -189,9 +197,21 @@ def main (args : List String) : IO UInt32 := do
     IO.FS.writeFile path payload
     IO.println s!"[ferroui-conformance] Wrote {path}"
     return 0
+  | ["--avalonia", root] =>
+    for (path, text) in avaloniaFiles do
+      IO.FS.writeFile (root ++ "/" ++ path) text
+      IO.println s!"[ferroui-conformance] Wrote {path}"
+    return 0
+  | ["--avalonia-file", path] =>
+    match avaloniaFiles.lookup path with
+    | some text => IO.print text; return 0
+    | none => IO.eprintln s!"No file {path}"; return 1
+  | ["--avalonia-places"] =>
+    IO.print FerroLean.Bindings.Avalonia.BoundaryPage.places
+    return 0
   | [] =>
     IO.print payload
     return 0
   | _ =>
-    IO.eprintln "Usage: export_conformance [--write <output-path>]"
+    IO.eprintln "Usage: export_conformance [--write <output-path> | --avalonia <root> | --avalonia-file <path> | --avalonia-places]"
     return 1

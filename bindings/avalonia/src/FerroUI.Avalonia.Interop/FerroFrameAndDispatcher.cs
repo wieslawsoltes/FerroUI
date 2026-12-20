@@ -433,7 +433,7 @@ public static unsafe class FerroHandleRegistry
             // What went with them names their weak handles, which are freed next.
             FerroFreed.Take();
             for (int i = 0; i < n; i++)
-                if (peers[i] != 0) GCHandle.FromIntPtr(peers[i]).Free();
+                FerroWeak.Release(peers[i]);
             count += n;
         }
     }

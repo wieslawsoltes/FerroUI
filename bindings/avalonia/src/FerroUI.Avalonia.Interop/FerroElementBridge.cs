@@ -249,7 +249,7 @@ public static unsafe partial class FerroElementBridge
     /// <paramref name="hooks"/>. Returns the weak handle to free when the object is gone.</summary>
     public static GCHandle Attach(ulong handle, IFerroElement element, FerroHooks hooks)
     {
-        var weak = GCHandle.Alloc(element, GCHandleType.Weak);
+        var weak = FerroWeak.For(element);
         Attach(handle, weak, hooks);
         return weak;
     }
@@ -362,7 +362,7 @@ public static unsafe partial class FerroElementBridge
         public Template(object template)
         {
             if (!s_registered) Register();
-            _weak = GCHandle.Alloc(template, GCHandleType.Weak);
+            _weak = FerroWeak.For(template);
             Id = FerroNative.Api->TemplateCreate((void*)GCHandle.ToIntPtr(_weak));
         }
 
@@ -372,7 +372,8 @@ public static unsafe partial class FerroElementBridge
             FerroNative.PostToUiThread(() =>
             {
                 FerroNative.Api->TemplateRelease(id);
-                weak.Free();
+                // A control may still have the template: it builds nothing any more.
+                FerroWeak.Forget(GCHandle.ToIntPtr(weak));
             });
         }
     }
