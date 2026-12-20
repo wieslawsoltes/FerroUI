@@ -7147,6 +7147,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "ContentPresenter.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "MaxLines": {
         "name": "MaxLines",
         "type_name": "i32",
@@ -12040,6 +12050,16 @@
         "name": "MirroredWhenRightToLeft",
         "type_name": "bool",
         "documentation": "FontIconSource.MirroredWhenRightToLeft: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "FontIconSource.IsTextScaleFactorEnabled: bool",
         "values": [
           "True",
           "False"
@@ -29581,6 +29601,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "RichTextBlock.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "TextAlignment": {
         "name": "TextAlignment",
         "type_name": "TextAlignment",
@@ -37165,6 +37195,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "TemplatedControl.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "Padding": {
         "name": "Padding",
         "type_name": "Thickness",
@@ -37457,6 +37497,16 @@
         "type_name": "f64",
         "documentation": "TextBlock.LetterSpacing: f64",
         "values": [],
+        "attached": false
+      },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "TextBlock.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
         "attached": false
       },
       "MaxLines": {
@@ -38153,6 +38203,16 @@
         "type_name": "f64",
         "documentation": "TextElement.LetterSpacing: f64",
         "values": [],
+        "attached": true
+      },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "TextElement.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
         "attached": true
       }
     },

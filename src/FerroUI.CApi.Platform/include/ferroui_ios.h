@@ -76,6 +76,14 @@
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_OUT 2
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_IN_OUT 3
 
+/* `ferroui_ios::platform_settings::SystemAccessibility` as a C struct. */
+typedef struct FerroIosSystemAccessibility {
+    bool bold_text;
+    bool darker_system_colors;
+    bool reduce_motion;
+    bool reduce_transparency;
+} FerroIosSystemAccessibility;
+
 /* `ferroui_ios::text_input_responder::TextRangeIndices` as a C struct. */
 typedef struct FerroIosTextRangeIndices {
     int32_t start_index;
@@ -465,6 +473,18 @@ FerroStatus ferro_ios_face_down(int64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_system_settings_colors(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_ios::platform_settings::ISystemSettings::accessibility`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_settings_accessibility(FerroHandle this, FerroIosSystemAccessibility* out);
+
+// The default size of the body text style of iOS (at
+// `UIContentSizeCategoryLarge`): the text scale factor is the scale of
+// this size. Any thread.
+//
+// Calls `ferroui_ios::platform_settings::BODY_TEXT_SIZE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_body_text_size(double* out);
+
 // Calls `ferroui_ios::platform_settings::color_values`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_color_values(FerroHandle colors, FerroHandle* out);
@@ -804,6 +824,30 @@ FerroStatus ferro_insets_manager_new(FerroHandle* out);
 // Calls `ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, void (*handler)(void*, bool), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_scale_curve_is_identity(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_scale_curve_scale(FerroHandle this, double font_size, double* out);
+
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::factor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_scale_curve_factor(FerroHandle this, double* out);
+
+// Calls `ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_settings_content_size_category_did_change(FerroHandle this);
+
+// Calls `ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_settings_bold_text_status_did_change(FerroHandle this);
+
+// Calls `ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_settings_accessibility_status_did_change(FerroHandle this);
 
 // Calls `ferroui_ios::platform_settings::PlatformSettings::trait_collection_did_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

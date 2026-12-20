@@ -324,8 +324,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 2804408278737473394
-let ferroSelectionFingerprintOfBindings: Int64 = -7346011627093449339
+let ferroApiFingerprintOfBindings: Int64 = 4981396862085409226
+let ferroSelectionFingerprintOfBindings: Int64 = -9002470888460613613
 
 typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
 
@@ -1233,6 +1233,14 @@ extension TemplatedControlProtocol {
         get { ferroGetStringValue(handle, 333) }
         nonmutating set { ferroSetStringValue(handle, 333, newValue) }
     }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
+    /// Registered on its first use, and with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
+    }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
         get { ferroGetF64Value(handle, 568) }
@@ -1486,6 +1494,15 @@ extension TextBlockProtocol {
         get { ferroGetStringValue(handle, 415) }
         nonmutating set { ferroSetStringValue(handle, 415, newValue) }
     }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `TextBlock.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
+    }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
     public var isTextTrimmed: Bool { ferroGetBoolValue(handle, 503) }
@@ -1551,24 +1568,6 @@ extension TopLevelProtocol {
     public var transparencyLevelHint: String {
         get { ferroGetStringValue(handle, 1041) }
         nonmutating set { ferroSetStringValue(handle, 1041, newValue) }
-    }
-    /// BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled`
-    /// event: a running back gesture is cancelled.
-    @discardableResult
-    public func onBackGestureCancelled(_ handler: @escaping (Self) -> Void) -> Subscription {
-        ferroSubscribe(handle, 105) { handler(Self(handle: $0)) }
-    }
-    /// BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed`
-    /// event: a running back gesture moves.
-    @discardableResult
-    public func onBackGestureProgressed(_ handler: @escaping (Self) -> Void) -> Subscription {
-        ferroSubscribe(handle, 106) { handler(Self(handle: $0)) }
-    }
-    /// BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted`
-    /// event: a back gesture of the platform starts.
-    @discardableResult
-    public func onBackGestureStarted(_ handler: @escaping (Self) -> Void) -> Subscription {
-        ferroSubscribe(handle, 107) { handler(Self(handle: $0)) }
     }
     /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
     @discardableResult
