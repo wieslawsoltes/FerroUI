@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 140,
+      "fileCount": 143,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -795,7 +795,7 @@
     {
       "path": "src/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 67,
+      "fileCount": 68,
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {

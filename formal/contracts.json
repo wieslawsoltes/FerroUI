@@ -47421,7 +47421,7 @@
       "id": "src.ferro_ui_android.platform_android_platform_feedback_i32_const_bound",
       "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_android_platform_feedback_i32_const_bound",
-      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_KEY_CLICK:\\ i32\\ =\\ 0;"
+      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_CLICK:\\ i32\\ =\\ 0;"
     },
     {
       "id": "src.ferro_ui_android.platform_android_platform_settings_accent_colors_discriminants_valid",
@@ -60536,6 +60536,289 @@
       "file": "src/iOS/FerroUI.iOS/ios_back_gesture.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_back_gesture_leading_edge_and_completion",
       "pattern": "pub const COMPLETE_VELOCITY: f64 = 300\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.ios_haptics_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/ios.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_ios_feedback_haptic_plan\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "haptics.native.h_interface",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.h",
+      "pattern": "INTERFACE_MAP_ENTRY\\(IFrnHapticFeedback, IID_IFrnHapticFeedback\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.native.mm_alignment",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "case FrnHapticFeedbackPatternAlignment:\\s*nsPattern = NSHapticFeedbackPatternAlignment;",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.native.mm_invalid",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "default:\\s*return E_INVALIDARG;\\s*\\}\\s*// The system plays it only",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.android.click_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let click = if api_level >= API_23 \\{ FEEDBACK_CONTEXT_CLICK \\} else \\{ FEEDBACK_VIRTUAL_KEY \\};",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
+      "description": "CONTEXT_CLICK only from API 23."
+    },
+    {
+      "id": "haptics.android.segment_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let segment = if api_level >= API_34 \\{\\s*FEEDBACK_SEGMENT_TICK\\s*\\} else if api_level >= API_23 \\{\\s*FEEDBACK_CONTEXT_CLICK\\s*\\} else \\{\\s*FEEDBACK_CLOCK_TICK\\s*\\};",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
+    },
+    {
+      "id": "haptics.android.confirm_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_30 \\{ FEEDBACK_CONFIRM \\} else \\{ FEEDBACK_VIRTUAL_KEY \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.reject_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_30 \\{ FEEDBACK_REJECT \\} else \\{ FEEDBACK_LONG_PRESS \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.threshold_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_34 \\{ FEEDBACK_GESTURE_THRESHOLD_ACTIVATE \\} else \\{ FEEDBACK_LONG_PRESS \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.text_handle_27",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_27 \\{\\s*FEEDBACK_TEXT_HANDLE_MOVE\\s*\\} else \\{\\s*return None;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
+    },
+    {
+      "id": "haptics.android.segment_frequent_tick",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "pub\\(crate\\) const FEEDBACK_SEGMENT_FREQUENT_TICK: i32 = 27;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.confirm_value",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "pub\\(crate\\) const FEEDBACK_CONFIRM: i32 = 16;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.play_sound",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let play_sound = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Sound\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.vibrate",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let vibrate = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Haptic\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.view_answer",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "Some\\(constant\\) => self\\.view\\.perform_haptic_feedback\\(constant\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.top_level_sdk",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "pattern": "AndroidPlatformFeedback::new\\(Box::new\\(ViewFeedback::new\\(ferro_view\\.clone\\(\\)\\)\\), sdk_int\\(\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
+      "description": "The constants follow the API level of the device."
+    },
+    {
+      "id": "haptics.browser.top_level_feedback",
+      "file": "src/Browser/FerroUI.Browser/browser_top_level_impl.rs",
+      "pattern": "Rc::new\\(BrowserPlatformFeedback::new\\(\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator"
+    },
+    {
+      "id": "haptics.browser.type_gate",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "if !matches!\\(type_, FeedbackType::Haptic \\| FeedbackType::Auto\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_strong_moments_only"
+    },
+    {
+      "id": "haptics.browser.reject_pattern",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "Some\\(&\\[20, 60, 20\\]\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_strong_moments_only"
+    },
+    {
+      "id": "haptics.browser.hold_pattern",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "if feedback == FeedbackAction::hold\\(\\) \\{\\s*Some\\(&\\[25\\]\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_strong_moments_only"
+    },
+    {
+      "id": "haptics.browser.vibrator_answer",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "Some\\(pattern\\) => self\\.vibrator\\.vibrate\\(pattern\\),\\s*None => false,",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator"
+    },
+    {
+      "id": "haptics.browser.ts_detect",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/feedback.ts",
+      "pattern": "if \\(!nav \\|\\| typeof nav\\.vibrate !== \\\"function\\\"\\) return false;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.ts_vibrate_feature_detected"
+    },
+    {
+      "id": "haptics.browser.ts_activation",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/feedback.ts",
+      "pattern": "if \\(nav\\.userActivation && !nav\\.userActivation\\.hasBeenActive\\) return false;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.ts_vibrate_feature_detected"
+    },
+    {
+      "id": "haptics.browser.ts_catch",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/feedback.ts",
+      "pattern": "\\} catch \\{\\s*return false;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.ts_vibrate_feature_detected"
+    },
+    {
+      "id": "haptics.browser.helper_binding",
+      "file": "src/Browser/FerroUI.Browser/interop/feedback_helper.rs",
+      "pattern": "#\\[wasm_bindgen\\(js_namespace = FeedbackHelper, js_name = vibrate\\)\\]\\s*pub fn vibrate\\(pattern: &\\[u32\\]\\) -> bool;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.helper_page_feedback"
+    },
+    {
+      "id": "haptics.browser.feature",
+      "file": "src/Browser/FerroUI.Browser/Cargo.toml",
+      "pattern": "^haptics = \\[\\]",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator",
+      "description": "The haptic feedback of the page is opt-in."
+    },
+    {
+      "id": "haptics.mac.build_define",
+      "file": "src/FerroUI.Native/build.rs",
+      "pattern": "b\\.define\\(\\\"FRN_HAPTICS\\\", \\\"1\\\"\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.top_level_cast",
+      "file": "src/FerroUI.Native/top_level_impl.rs",
+      "pattern": "let native = self\\.native\\(\\)\\?\\.cast::<IFrnHapticFeedback>\\(\\)\\.ok\\(\\)\\?;",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.type_gate",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "if !matches!\\(type_, FeedbackType::Haptic \\| FeedbackType::Auto\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.alignment",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "if feedback == FeedbackAction::selection_changed\\(\\) \\|\\| feedback == FeedbackAction::alignment\\(\\) \\{\\s*Some\\(FrnHapticFeedbackPattern::FrnHapticFeedbackPatternAlignment\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.level_change",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "Some\\(FrnHapticFeedbackPattern::FrnHapticFeedbackPatternLevelChange\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.native_answer",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "haptic_pattern\\(feedback, type_\\)\\.is_some_and\\(\\|pattern\\| self\\.native\\.perform\\(pattern\\)\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.idl_patterns",
+      "file": "src/FerroUI.Native/frn.idl",
+      "pattern": "FrnHapticFeedbackPatternGeneric = 0,\\s*FrnHapticFeedbackPatternAlignment = 1,\\s*FrnHapticFeedbackPatternLevelChange = 2",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.feature",
+      "file": "src/FerroUI.Native/Cargo.toml",
+      "pattern": "^haptics = \\[\\]",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native",
+      "description": "The haptic feedback of the trackpad is opt-in."
+    },
+    {
+      "id": "haptics.ios.view_prepares",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "pattern": "state\\.top_level_impl\\.feedback\\.prepare\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once",
+      "description": "The generators are prepared as a touch begins."
+    },
+    {
+      "id": "haptics.ios.haptics_confirm",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::confirm\\(\\), Haptic::Notification\\(NotificationKind::Success\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.haptics_reject",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::reject\\(\\), Haptic::Notification\\(NotificationKind::Error\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.haptics_alignment",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::alignment\\(\\), Haptic::Impact\\(ImpactStyle::Rigid\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.impact_rigid_value",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "Rigid = 4,",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.plan_sound",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let sound = feedback == FeedbackAction::click\\(\\) && play_sound;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
+    },
+    {
+      "id": "haptics.ios.plan_haptic",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let haptic = if vibrate \\{ feedback_to_haptic\\(feedback\\) \\} else \\{ None \\};",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
+    },
+    {
+      "id": "haptics.ios.impact_slot",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let mut slot = self\\.impacts\\[style as usize\\]\\.borrow_mut\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.ios.prepare_existing",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "if let Some\\(generator\\) = &\\*self\\.selection\\.borrow\\(\\) \\{\\s*generator\\.prepare\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.ios.uikit_generators",
+      "file": "src/iOS/FerroUI.iOS/Cargo.toml",
+      "pattern": "\\\"UISelectionFeedbackGenerator\\\",",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.desktop.feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "^haptics = \\[\\\"ferroui-native/haptics\\\"\\]",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native",
+      "description": "The trackpad feedback is opt-in on the desktop."
+    },
+    {
+      "id": "haptics.facade.feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^haptics = \\[\\\"ferroui-desktop\\?/haptics\\\", \\\"ferroui-browser\\?/haptics\\\"\\]",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator",
+      "description": "The facade forwards the opt-in haptics of the desktop and the browser."
     }
   ]
 }

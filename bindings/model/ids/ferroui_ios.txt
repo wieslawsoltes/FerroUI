@@ -190,3 +190,7 @@
 189	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge
 190	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update
 191	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end
+192	enum ferroui_ios::ios_platform_feedback::NotificationKind
+193	enum ferroui_ios::ios_platform_feedback::Haptic
+194	function ferroui_ios::ios_platform_feedback::feedback_haptic_plan
+195	function ferroui_ios::ios_platform_feedback::feedback_to_haptic
