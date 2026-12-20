@@ -78,6 +78,9 @@ namespace Avalonia.UnitTests
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
             _scope.Dispose();
+            // The dispatcher of the session is the UI one again, before any other thread asks for one.
+            if (GetType().IsDefined(typeof(OwnDispatcherAttribute)) && FerroNative.IsAvailable)
+                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
         }
     }
 
@@ -218,6 +221,8 @@ namespace Avalonia.UnitTests
 
         public static IDisposable Start(TestServices? services = null)
         {
+            // FerroUI has one UI thread: another one fails here, before anything is changed.
+            Dispatcher.UIThread.VerifyAccess();
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
