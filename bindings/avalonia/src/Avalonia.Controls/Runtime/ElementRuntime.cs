@@ -180,15 +180,15 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls
 {
-    public partial class WindowIcon : Media.INativeIcon
+    public partial class WindowIcon : IFerroOwned
     {
         private readonly Media.Imaging.Bitmap _bitmap;
+        private FerroOwned? _made;
 
         public WindowIcon(Media.Imaging.Bitmap bitmap) => _bitmap = bitmap;
+        ulong IFerroOwned.FerroHandle => (_made ??= new(FerroImports.IconOf(_bitmap.FerroHandle))).Handle;
         public WindowIcon(string fileName) : this(new Media.Imaging.Bitmap(fileName)) { }
         public WindowIcon(System.IO.Stream stream) : this(new Media.Imaging.Bitmap(stream)) { }
-
-        Media.Imaging.Bitmap Media.INativeIcon.Bitmap => _bitmap;
         public void Save(System.IO.Stream stream) => _bitmap.Save(stream);
     }
 }

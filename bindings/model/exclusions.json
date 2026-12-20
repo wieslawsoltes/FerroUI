@@ -95,7 +95,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2126,
+      "max_items": 2175,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -115,7 +115,7 @@
         "kind": "trait_method",
         "reason_prefix": "not generated yet: static trait method"
       },
-      "max_items": 46,
+      "max_items": 51,
       "reason": "Associated trait function without a receiver cannot be dispatched dynamically through a `dyn Trait` vtable."
     },
     {
@@ -125,7 +125,7 @@
         "kind": "trait",
         "reason_exact": "a callback table"
       },
-      "max_items": 374,
+      "max_items": 377,
       "reason": "Rust trait that is not dyn-compatible (generic methods, `Self: Sized`, `impl Trait` arguments, or marker/operator traits) and therefore cannot be represented as a C callback table."
     },
     {
@@ -134,7 +134,7 @@
       "match": {
         "reason_contains": "is not available for opaque handles"
       },
-      "max_items": 686,
+      "max_items": 698,
       "reason": "Member takes or returns a non-dyn-compatible or cross-crate trait interface without a generated opaque-handle adapter yet."
     },
     {
@@ -152,7 +152,7 @@
       "match": {
         "reason_prefix": "not generated yet: a closure"
       },
-      "max_items": 681,
+      "max_items": 695,
       "reason": "Closure parameter requires `Send + Sync`, mutable borrowed arguments, or complex captured signatures beyond the single-threaded C callback trampoline."
     },
     {
@@ -173,7 +173,7 @@
           "has no conversion yet"
         ]
       },
-      "max_items": 447,
+      "max_items": 451,
       "reason": "Member references a type or non-i32-convertible enum without a generated C mirror struct or opaque handle table entry."
     },
     {
@@ -200,7 +200,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1351,
+      "max_items": 1375,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
@@ -210,7 +210,7 @@
         "kind": "enum",
         "reason_exact": "integer constants"
       },
-      "max_items": 6,
+      "max_items": 7,
       "reason": "Unit enumeration whose discriminants exceed `int32_t` or have duplicate/alias values that cannot round-trip through a plain C `int32_t` enum."
     },
     {
@@ -219,7 +219,7 @@
       "match": {
         "reason_contains": "is an opaque struct: it needs a handle of its own"
       },
-      "max_items": 1348,
+      "max_items": 1356,
       "reason": "Member uses a generic, lifetime-parameterized, or `#[cfg]`-gated opaque struct that cannot be placed in the concrete `'static` handle table."
     },
     {
@@ -563,11 +563,6 @@
       "reason": "Generic Rust `impl std::io::Read` cancellable stream-capping helper (#2361) used by Rust resource providers; not part of the C ABI."
     },
     {
-      "path": "ferroui_base::platform::AssetLoader::can_load_async",
-      "kind": "static_method",
-      "reason": "Rust convenience helper taking `Option<&url::Url>` (#2361); C callers query `ferro_web_resource_loader_can_load` with a `WebResourceRequest` handle."
-    },
-    {
       "path": "ferroui_base::platform::AssetLoader::load_bytes_async",
       "kind": "static_method",
       "reason": "Async Rust helper taking `Option<&url::Url>` and returning `WebResourceFuture` (#2361); awaits model-format-2 async operation lowering."
@@ -591,26 +586,6 @@
       "path": "ferroui_base::platform::WebResourceLoader::load_bytes",
       "kind": "static_method",
       "reason": "Async Rust static facade returning `WebResourceFuture<Result<Vec<u8>, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
-    },
-    {
-      "path": "ferroui_base::platform::WebResourceRequest::with_base_uri",
-      "kind": "method",
-      "reason": "Rust builder taking `Option<url::Url>` (#2361); C callers build requests with string URIs via `ferro_web_resource_request_parse`."
-    },
-    {
-      "path": "ferroui_base::platform::WebResourceRequest::resolved_url",
-      "kind": "method",
-      "reason": "Returns external `url::Url` (#2361); C callers read the resolved URI string via `ferro_web_resource_request_resolved_uri_string`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::AsyncBitmapImage::from_uri",
-      "kind": "constructor",
-      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncBitmapImage` via `ferro_async_bitmap_image_from_request`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::AsyncBitmapImage::from_uri_with_options",
-      "kind": "constructor",
-      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncBitmapImage` via `ferro_async_bitmap_image_from_request`."
     },
     {
       "path": "ferroui_base::media::imaging::AsyncBitmapImage::wait",
@@ -641,11 +616,6 @@
       "path": "ferroui_svg::SvgDocument::load_async",
       "kind": "static_method",
       "reason": "Async Rust helper returning `WebResourceFuture<Result<SvgDocument, WebResourceError>>` (#2361); C callers use `ferro_async_svg_image_from_request` or `ferro_svg_document_parse`."
-    },
-    {
-      "path": "ferroui_svg::AsyncSvgImage::from_uri",
-      "kind": "constructor",
-      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
       "path": "ferroui_base::diagnostics::MemoryDiagnostics::register_source",

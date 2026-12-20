@@ -75,7 +75,14 @@ namespace Avalonia.Media
 
     public sealed partial class MatrixTransform
     {
-        private protected override unsafe void OnTaken()
+        /// <summary>One of FerroUI changes there, as that of an element a control turns.</summary>
+        private protected override void OnTaken()
+        {
+            Read();
+            Changed += (_, _) => Read();
+        }
+
+        private unsafe void Read()
         {
             Matrix matrix;
             FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));

@@ -324,6 +324,7 @@ internal sealed partial class ShimEmitter
             if (IsVisible(iface))
                 bases.Add(FormatType(iface));
         }
+        if (Binder!.IsOwned(t) && Binder.FormOf(t).Form != Form.Inline) bases.Add("global::FerroUI.Avalonia.Interop.IFerroOwned");
         var baseList = bases.Count > 0 ? " : " + string.Join(", ", bases) : "";
         var constraintClause = genConstraints;
 
@@ -495,9 +496,6 @@ internal sealed partial class ShimEmitter
             EmitMethod(sb, t, m, mIndent, isInterface, isStruct, isReadOnlyStruct, avaloniaPropFields);
         }
 
-        if (_table.Tells.Contains(t.FullName ?? ""))
-            sb.AppendLine($"{mIndent}private protected override void OnOwnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) {{ base.OnOwnPropertyChanged(change); global::Avalonia.Media.MediaParts.Told(this, change); }}");
-
         // 7. Explicit interface implementations for directly implemented interfaces (including on abstract classes)
         if (!isInterface && !isStatic)
         {
@@ -580,7 +578,7 @@ internal sealed partial class ShimEmitter
         {
             var value1 = FormatType(f.FieldType.GetGenericArguments()[0]);
             var metadata = fact!.Default is null && fact.Mode is null && !fact.Validates ? ""
-                : $"new global::Avalonia.StyledPropertyMetadata<{value1}>({string.Join(", ", new[] { fact.Default is { } d ? $"new global::Avalonia.Data.Optional<{value1}>({d})" : null, fact.Mode is { } m ? $"defaultBindingMode: global::Avalonia.Data.BindingMode.{m}" : null, fact.Validates ? "enableDataValidation: (bool?)true" : null }.OfType<string>())})";
+                : $"new global::Avalonia.StyledPropertyMetadata<{value1}>({string.Join(", ", new[] { fact.Default is { } d ? $"new global::Avalonia.Data.Optional<{value1}>({d})" : null, fact.Mode is { } m ? $"defaultBindingMode: global::Avalonia.Data.BindingMode.{m}" : null, fact.Validates ? "enableDataValidation: true" : null }.OfType<string>())})";
             return $"global::{fact.From}.AddOwner<{FormatType(owner)}>({metadata})";
         }
         if (fact?.Inherits == true) known += ", inherits: true";
@@ -672,7 +670,7 @@ internal sealed partial class ShimEmitter
         }
         // What the class sets of the classes above it.
         var set = string.Concat(_facts.Values.Where(pair => pair.Key.StartsWith(owner.FullName + ".", StringComparison.Ordinal) && pair.Key.LastIndexOf('.') == owner.FullName!.Length)
-            .Select(pair => (Name: pair.Key[(owner.FullName!.Length + 1)..], pair.Value)).Where(pair => owner.GetProperty(pair.Name, BindingFlags.Public | BindingFlags.Instance) is { } p
+            .Select(pair => (Name: pair.Key[(owner.FullName!.Length + 1)..], pair.Value)).Where(pair => _table.Parts.GetValueOrDefault(owner.FullName!) != pair.Name && owner.GetProperty(pair.Name, BindingFlags.Public | BindingFlags.Instance) is { } p
                 && (p.DeclaringType != owner || IsMade(pair.Value) && p.GetSetMethod() != null && !IsByHand(owner, p) && owner.GetField(pair.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly) != null))
             .Select(pair => $" {Esc(pair.Name)} = {pair.Value};"));
         var carried = set + string.Concat(Carried(owner, c).Select(pair => $" {(pair.Property.Name == pair.Value ? "this." : "")}{Esc(pair.Property.Name)} = {pair.Value};"));
@@ -687,7 +685,7 @@ internal sealed partial class ShimEmitter
         }
     }
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && !IsByHand(owner, owner.GetProperty(parts)!) ? $" {parts} = new();" : "";
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { PropertyType.IsInterface: false } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new();" : "";
 
     private string ConstructorKey(Type owner, ConstructorInfo c)
         => $"{GetTypeKey(owner)}::.ctor({string.Join(",", c.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})";
@@ -953,8 +951,8 @@ internal sealed partial class ShimEmitter
         {
             if (apField.FieldType.Name == "DirectProperty`2" && _table.Parts.GetValueOrDefault(owner.FullName ?? "") == p.Name)
             {
+                sb.AppendLine($"{indent}{header} {{ get => _parts; set => SetAndRaise({apField.Name}, ref _parts, value); }}");
                 sb.AppendLine($"{indent}private {propType} _parts;");
-                sb.AppendLine($"{indent}{header} {{ get => _parts; set {{ var old = _parts; if (ReferenceEquals(old, value)) return; _parts = value; RaisePropertyChanged({apField.Name}, old, value); }} }}");
                 return;
             }
             var gPart = gVis ? $"{AccessorPrefix(getter!, propVis)}get => GetValue({apField.Name}); " : "";
@@ -1075,6 +1073,14 @@ internal sealed partial class ShimEmitter
         if (!adder.IsStatic && derivesInteractive && routedEventFields.TryGetValue(e.Name, out var reField))
         {
             sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {{ add => AddHandler({reField.Name}, value); remove => RemoveHandler({reField.Name}, value); }}");
+            return;
+        }
+
+        if (!adder.IsStatic && e.EventHandlerType!.FullName == "System.EventHandler" && IsAvaloniaObject(owner) && IsAsked(owner) && Binder!.Event(owner, e) is { } raised)
+        {
+            var held = $"_{char.ToLowerInvariant(e.Name[0])}{e.Name[1..]}";
+            sb.AppendLine($"{indent}private global::FerroUI.Avalonia.Interop.FerroEvent {held};");
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} unsafe event {eType} {Esc(e.Name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref {held}, this, FerroHandle, &FerroAbi.{raised}).Raised += value; remove {{ if ({held} != null) {held}.Raised -= value; }} }}");
             return;
         }
 
@@ -1205,6 +1211,12 @@ internal sealed partial class ShimEmitter
                 sb.AppendLine($"{indent}{sig} => {Esc(ps[0].Name!)}.{verb}Handler({routed.Name}, {Esc(ps[1].Name!)});");
                 return;
             }
+        }
+
+        if (Binder?.Extension(m) is { } ofObject)
+        {
+            sb.AppendLine($"{indent}{sig} {ofObject}");
+            return;
         }
 
         if (IsCalled(owner) && Binder!.Method(owner, m) is { } asked)

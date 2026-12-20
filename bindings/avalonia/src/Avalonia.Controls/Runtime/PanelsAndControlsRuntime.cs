@@ -25,23 +25,17 @@ namespace Avalonia.Controls
         public static void SetAlignSelf(Layoutable layoutable, FlexAlignItems? value) => layoutable.SetValue(AlignSelfProperty, value);
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("Child")]
     public partial class LayoutTransformControl
     {
-        static LayoutTransformControl()
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            LayoutTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, e) => x.OnLayoutTransformChanged(e));
+            base.OnOwnPropertyChanged(change);
+            // FerroUI turns the child: the transform is one of its own.
+            if (change.Property == ChildProperty && change.NewValue is Control child) RenderTransformProperty.ReadBack(child);
         }
 
         public Control? TransformRoot => Child;
-
-        /// <summary>FerroUI has the value of the transform, so one that can change is given to it again when it does.</summary>
-        private void OnLayoutTransformChanged(AvaloniaPropertyChangedEventArgs e)
-        {
-            if (e.OldValue is Transform before) before.Changed -= OnTransformChanged;
-            if (e.NewValue is Transform after) after.Changed += OnTransformChanged;
-        }
-
-        private void OnTransformChanged(object? sender, EventArgs e) => SyncPropertyToFerro(LayoutTransformProperty, null, LayoutTransform);
     }
 }
 

@@ -11,7 +11,7 @@ use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
-use ferroui_capi::{call, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{call, FerroStatus, FERRO_OK};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};

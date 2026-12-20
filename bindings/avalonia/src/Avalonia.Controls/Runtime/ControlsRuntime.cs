@@ -90,9 +90,7 @@ namespace Avalonia.Controls
             }
             if (id == 0 || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
             ulong child = (change.NewValue as Control)?.FerroHandle ?? 0;
-            if (FerroSharedRing.ActiveBatchRing is not { } ring) FerroNative.SetHandle(handle, id, child);
-            else if (child != 0) ring.EnqueueSetHandle(handle, id, child);
-            else ring.EnqueueClear(handle, id);
+            FerroNative.SetHandle(handle, id, child);
         }
 
         /// <summary>A header that is an element is a logical child.</summary>
@@ -1502,7 +1500,6 @@ namespace Avalonia.Controls.Presenters
         private Templates.IDataTemplate? _presentedTemplate;
         private StyledElement? _presentedBy;
         private Templates.IRecyclingDataTemplate? _recycling;
-        internal Control? PresentedChild => _presentedChild;
 
         /// <summary>The control whose content or header this is: what is shown is its logical child.</summary>
         private StyledElement? Host => TemplatedParent switch
