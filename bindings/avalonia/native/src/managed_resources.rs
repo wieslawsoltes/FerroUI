@@ -7,20 +7,25 @@
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
-use crate::slots::{kind_of_value, take, write_value};
+use crate::slots::{kind_of, kind_of_value, take, write_value};
+use crate::store::{number_of as number_of_property, own_beside, priority_of};
 use ferroui_base::controls::{
     IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
-use ferroui_base::data::core::ValueTypes;
+use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::BindingPriority;
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
-use ferroui_base::styling::{ControlTheme, StyleBase, Styles, ThemeVariant};
+use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
-use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroObjectImpl, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
 use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_controls::Application;
+use ferroui_markup_xaml::converters::ColorToBrushConverter;
+use ferroui_markup_xaml::data::ResourceAdapter;
+use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
@@ -75,6 +80,9 @@ pub struct ResourceCalls {
     pub build: unsafe extern "C" fn(*const Form, *mut ValueForm) -> u8,
     /// What a resource of .NET is for FerroUI: an object, a text, or null for nothing it knows.
     pub native: unsafe extern "C" fn(*const Form, *mut ValueForm),
+    /// Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it is one as it is, and 2 for the object
+    /// written in its place.
+    pub adapt: unsafe extern "C" fn(i32, *mut ValueForm) -> u8,
     /// Tells an object what it watches: the resources changed (1, with the number of the change), the variant (2), or the owner (4).
     pub told: unsafe extern "C" fn(*mut c_void, i32, i32),
     /// Tells an owner that is no object of FerroUI that its resources changed.
@@ -396,8 +404,7 @@ struct Own {
 /// The application of FerroUI that stands for one of .NET: the one that runs for the one .NET has now, and else its own.
 fn application_of(object: &FerroObject) -> Option<Ref<Application>> {
     let own = object.downcast_ref::<Application>()?;
-    let is_now = OWN.with(|known| known.borrow().object.as_ref().and_then(WeakRef::upgrade).is_some_and(|known| std::ptr::eq(&*known, object)));
-    Some(Application::current().filter(|_| is_now).unwrap_or_else(|| own.to_ref()))
+    Some(Application::current().filter(|_| is_own(object)).unwrap_or_else(|| own.to_ref()))
 }
 
 fn own_application() -> Option<Ref<Application>> {
@@ -413,18 +420,24 @@ fn own_application() -> Option<Ref<Application>> {
 pub unsafe extern "C" fn ferro_avalonia_application(object: *const FerroObject) -> FerroStatus {
     // SAFETY: the caller's.
     let object = unsafe { &*object };
-    call(|| {
-        let before = OWN.with(|own| own.replace(Own { object: Some(object.to_weak()), ..Own::default() }));
-        let Some(application) = Application::current() else { return };
-        if before.resources.is_some() {
-            application.set_resources(ResourceDictionary::new());
-        }
-        if let Some(styles) = before.styles {
-            application.styles().remove(styles);
-        }
-        application.set_requested_theme_variant(Some(ThemeVariant::default()));
-        drop(before.subscriptions);
-    })
+    call(|| begin(object))
+}
+
+fn is_own(object: &FerroObject) -> bool {
+    OWN.with(|own| own.borrow().object.as_ref().and_then(WeakRef::upgrade).is_some_and(|known| std::ptr::eq(&*known, object)))
+}
+
+fn begin(object: &FerroObject) {
+    let before = OWN.with(|own| own.replace(Own { object: Some(object.to_weak()), ..Own::default() }));
+    let Some(application) = Application::current() else { return };
+    if before.resources.is_some() {
+        application.set_resources(ResourceDictionary::new());
+    }
+    if let Some(styles) = before.styles {
+        application.styles().remove(styles);
+    }
+    application.set_requested_theme_variant(Some(ThemeVariant::default()));
+    drop(before.subscriptions);
 }
 
 /// Gives the application of FerroUI that runs now what the one of .NET has: it began after that, or its styles were cleared for another
@@ -486,14 +499,15 @@ pub unsafe extern "C" fn ferro_avalonia_resources_set(owner: *const FerroObject,
             styles.set_resources(dictionary);
         } else if let Some(style) = owner.downcast_ref::<StyleBase>() {
             style.set_resources(dictionary);
-        } else if let Some(application) = application_of(owner) {
-            OWN.with(|own| {
-                let mut own = own.borrow_mut();
-                if own.object.as_ref().and_then(WeakRef::upgrade).is_some_and(|object| std::ptr::eq(&*object, owner)) {
-                    own.resources = Some(dictionary.clone());
-                }
-            });
-            application.set_resources(dictionary);
+        } else if owner.is::<Application>() {
+            // Of several the one that is given something last is the one that runs.
+            if !is_own(owner) {
+                begin(owner);
+            }
+            OWN.with(|own| own.borrow_mut().resources = Some(dictionary.clone()));
+            if let Some(application) = application_of(owner) {
+                application.set_resources(dictionary);
+            }
         }
     })
 }
@@ -896,6 +910,130 @@ pub unsafe extern "C" fn ferro_avalonia_resource_find(object: *const FerroObject
     let before = LAST.with(|last| last.replace(known));
     drop(before);
     is_known
+}
+
+// ---- properties that follow a resource ----------------------------------------------------------------------------------
+
+/// A resource a property follows, for the setter of a style.
+pub struct ResourceReference(Rc<DynamicResourceExtension>, Option<Rc<DynamicResourceExtension>>);
+
+type Adapted = Option<(u32, BoxedValue, BoxedValue)>;
+
+ferroui_base::ferro_thread_local! {
+    /// The last resource that was made a value, by the property: many elements take the same one after another.
+    static ADAPTED: RefCell<Adapted> = const { RefCell::new(None) };
+}
+
+/// A resource as the value of a property of .NET with objects; `own` is the property of FerroUI beside it.
+fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, value: ResourceValue) -> ResourceValue {
+    if let (Some(value), Some((id, from, made))) = (&value, &ADAPTED.with(|adapted| adapted.borrow().clone())) {
+        if *id == property.id() && Rc::ptr_eq(value, from) {
+            return Some(made.clone());
+        }
+    }
+    let (mut form, unset) = (ValueForm::none(), || Some(FerroProperty::unset_value()));
+    let Some(calls) = CALLS.with(Cell::get).filter(|_| write(&value, &mut form)) else { return unset() };
+    // SAFETY: .NET gave the function; the form lives through the call, and its text as long as the value.
+    let answer = unsafe { (calls.adapt)(number_of_property(property), &mut form) };
+    let known = value.as_ref().and_then(|value| managed_object(&**value));
+    let made = match (answer, known) {
+        (1, Some(object)) => object,
+        (2, _) => ManagedObject::new(Form { number: form.value, serial: form.second }),
+        _ => return unset(),
+    };
+    if let Some(native) = own.and_then(|own| own_value(own, value.clone())) {
+        made.set_native(native);
+    }
+    let made: BoxedValue = Rc::new(made);
+    let before = value.and_then(|value| ADAPTED.with(|adapted| adapted.replace(Some((property.id(), value, made.clone())))));
+    drop(before);
+    Some(made)
+}
+
+/// A resource as the value of a property of FerroUI.
+fn own_value(own: &'static FerroProperty, value: ResourceValue) -> ResourceValue {
+    let target = ValueType::new(own.property_type(), own.property_type_name());
+    let value = match target.is::<Rc<dyn IBrush>>() || target.is::<Option<Rc<dyn IBrush>>>() {
+        true => ColorToBrushConverter::convert_to(value, Some(ValueType::of::<Rc<dyn IBrush>>())),
+        false => value,
+    };
+    let Some(value) = value else { return ValueTypes::null_value(target) };
+    ValueTypes::try_cast(&value, target)
+}
+
+/// What follows a resource for a property, and for the one of FerroUI beside it.
+///
+/// # Safety
+/// `key` is a key, and `place` the handle of an object or 0.
+unsafe fn following(property: &'static FerroProperty, key: *const KeyForm, variant: i32, place: FerroHandle, priority: BindingPriority) -> ResourceReference {
+    // SAFETY: the caller's.
+    let key = unsafe { key_of(key) };
+    let place = object_of(place);
+    let host = place.as_ref().and_then(|place| match place.cast::<StyledElement>() {
+        Some(element) => Some(ResourceHostRef::Element(element)),
+        None => application_of(place).map(|application| ResourceHostRef::Other(application.as_resource_host())),
+    });
+    let provider = place.filter(|_| host.is_none()).and_then(|place| provider_of(&place));
+    let make = |adapter: Option<ResourceAdapter>| DynamicResourceExtension::for_language(key.clone(), host.clone(), provider.clone(), variant_at(variant), priority, adapter);
+    if kind_of(property) != 13 {
+        return ResourceReference(make(None), None);
+    }
+    let own = own_beside(property);
+    let adapter: ResourceAdapter = Rc::new(move |property, value| adapt(property, own, value));
+    ResourceReference(make(Some(adapter)), own.map(|_| make(None)))
+}
+
+/// Makes a reference to a resource for the setter of a style (`SetterForm`), which takes it over. With `place` an object that is no
+/// element looks there, and with a variant the resource is one of that. UI thread only.
+///
+/// # Safety
+/// `property` is the address of a property, and `key` a key.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_resource_reference(property: *const FerroProperty, key: *const KeyForm, variant: i32, place: FerroHandle) -> *mut ResourceReference {
+    let mut made = std::ptr::null_mut();
+    // SAFETY: the caller's; a property lives as long as the program.
+    call(|| made = Box::into_raw(Box::new(unsafe { following(&*property, key, variant, place, BindingPriority::Style) })));
+    made
+}
+
+/// Gives a style the setters of a reference.
+///
+/// # Safety
+/// `reference` is one of [`ferro_avalonia_resource_reference`], which is not used again.
+pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroProperty, reference: *mut ResourceReference) {
+    // SAFETY: the caller's.
+    let ResourceReference(following, own) = *unsafe { Box::from_raw(reference) };
+    // First the one FerroUI shows: when the other changes, it is there.
+    if let Some((beside, own)) = own_beside(property).zip(own) {
+        style.add_setter(Setter::with_value(beside, SetterValue::BindingBase(own)));
+    }
+    style.add_setter(Setter::with_value(property, SetterValue::BindingBase(following)));
+}
+
+/// Has a property of an object follow a resource: the number of what does, for `ferro_avalonia_store_end`, 0 for a failure. UI thread
+/// only.
+///
+/// # Safety
+/// The addresses are those of an object and a property, and `key` is a key.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObject, property: *const FerroProperty, key: *const KeyForm, variant: i32, place: FerroHandle, priority: i32) -> i64 {
+    let Some(priority) = priority_of(priority) else { return 0 };
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let mut number = 0;
+    call(|| {
+        // SAFETY: the caller's.
+        let ResourceReference(following, own) = unsafe { self::following(property, key, variant, place, priority) };
+        let own = own_beside(property).zip(own).map(|(beside, own)| object.bind_binding(beside, &*own));
+        let following = object.bind_binding(property, &*following);
+        number = crate::store::keep_lease(object, Disposable::create(move || {
+            following.dispose();
+            if let Some(own) = &own {
+                own.dispose();
+            }
+        }));
+    });
+    number
 }
 
 // ---- changes ----------------------------------------------------------------------------------------------------------

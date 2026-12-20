@@ -8,7 +8,10 @@
 use crate::managed::managed_of;
 use crate::managed_binding::ManagedBinding;
 use crate::managed_object::{Form, ManagedObject};
+use crate::managed_resources::{add_following, ResourceReference};
 use crate::slots::take;
+use crate::store::own_beside;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::{Animatable, AnimationTask, IAnimation, IClock};
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, ObservableExt};
@@ -37,7 +40,8 @@ pub struct StyleCalls {
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
-/// .NET keeps the property, and 4 for an animation; the form of the object is there. `property` is null for the last two.
+/// .NET keeps the property, 4 for an animation, and 5 for a resource by its reference; the form of the object is there. `property` is null for the last two. For an object
+/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too.
 #[repr(C)]
 pub struct SetterForm {
     pub property: *const FerroProperty,
@@ -118,6 +122,24 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
                 }
                 continue;
             };
+            if given.what == 5 {
+                // SAFETY: the caller's.
+                unsafe { add_following(style, property, given.value as *mut ResourceReference) };
+                continue;
+            }
+            if given.what == 0 && given.kind == 13 && given.fourth == 1 {
+                if let Some(own) = own_beside(property) {
+                    let native = native_of(own, given.third);
+                    if let Some(native) = native {
+                        // SAFETY: the form of an object lies there.
+                        let form = unsafe { place.cast::<Form>().read() };
+                        // First the one FerroUI shows: when the other changes, it is there.
+                        style.add_setter(Setter::with_value(own, SetterValue::Value(native.clone())));
+                        style.add_setter(Setter::with_value(property, SetterValue::Value(Rc::new(ManagedObject::with_native(form, native)))));
+                        continue;
+                    }
+                }
+            }
             // SAFETY: the value has the form `kind` says.
             let value = match given.what {
                 0 => unsafe { take(property, given.kind, place) }.map(SetterValue::Value),
@@ -131,6 +153,16 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
         }
     });
     if is_known { status } else { FERRO_INVALID_ARGUMENT }
+}
+
+/// The value of a property of FerroUI for a handle, 0 for null.
+fn native_of(own: &'static FerroProperty, handle: FerroHandle) -> Option<BoxedValue> {
+    let target = ValueType::new(own.property_type(), own.property_type_name());
+    match object_of(handle) {
+        Some(object) => ValueTypes::try_cast(&(Rc::new(object) as BoxedValue), target),
+        None if handle == 0 => ValueTypes::null_value(target),
+        None => None,
+    }
 }
 
 /// A template in a setter: each element gets an object of its own.

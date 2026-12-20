@@ -379,6 +379,8 @@ namespace Avalonia
             }
 
             RaisePropertyChanged(ParentProperty, oldParent!, parent);
+            // FerroUI tells those that come into a tree; a root that is put into one is in its own already.
+            if (this is ILogicalRoot) NativeResources.Notify(this);
         }
 
 

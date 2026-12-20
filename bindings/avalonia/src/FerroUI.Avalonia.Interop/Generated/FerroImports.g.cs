@@ -337,6 +337,7 @@ public unsafe struct ResourceCalls
     public delegate* unmanaged[Cdecl]<void*, OwnerForm*, byte, void> Owned;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, byte> Build;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, void> Native;
+    public delegate* unmanaged[Cdecl]<int, ValueForm*, byte> Adapt;
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> OwnerTold;
 }
@@ -356,8 +357,10 @@ public unsafe struct StyleCalls
 }
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
-/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 4 for an animation;
-/// the form of the object is there. <c>property</c> is null for the last two.</summary>
+/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, 4 for an animation, and
+/// 5 for a resource by its reference; the form of the object is there. <c>property</c> is null for the last
+/// two. For an object <c>fourth</c> is 1 when <c>third</c> is the handle of what it is for FerroUI, whose
+/// property beside this one gets it too.</summary>
 public unsafe struct SetterForm
 {
     public void* Property;
@@ -1016,6 +1019,17 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_find")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ResourceFind(void* @object, int what, KeyForm* key, int variant, ValueForm* found);
+
+    /// <summary>Makes a reference to a resource for the setter of a style (<c>SetterForm</c>), which takes
+    /// it over. With <c>place</c> an object that is no element looks there, and with a variant the resource
+    /// is one of that. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_reference")]
+    public static partial void* ResourceReference(void* property, KeyForm* key, int variant, ulong place);
+
+    /// <summary>Has a property of an object follow a resource: the number of what does, for
+    /// <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_follow")]
+    public static partial long ResourceFollow(void* @object, void* property, KeyForm* key, int variant, ulong place, int priority);
 
     /// <summary>Tells what uses the resources of an object that they changed: an element and what is in it,
     /// the application, or the owner of a provider. UI thread only.</summary>

@@ -492,7 +492,7 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// The property `name` of the class `owner`, when .NET can read its values in memory. UI thread only.
+/// The property `name` of the class `owner`, with the kind 0 when .NET can not read its values in memory. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, and `out` is writable.
@@ -505,7 +505,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
     };
     let kind = kind_of(property);
     // An ID of a slot has 16 bits.
-    if kind == 0 || property.is_direct() || property.id() >= u32::from(u16::MAX) {
+    if property.is_direct() || property.id() >= u32::from(u16::MAX) {
         return false;
     }
     // SAFETY: the caller's.

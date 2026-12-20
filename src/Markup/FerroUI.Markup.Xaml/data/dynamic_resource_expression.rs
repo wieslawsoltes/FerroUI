@@ -51,9 +51,13 @@ impl From<DynamicResourceAnchor> for HeldAnchor {
 
 /// The binding expression of a dynamic resource: publishes the resource and
 /// follows the resources and the theme variant of its host.
+/// Makes a resource a value of a property.
+pub type ResourceAdapter = Rc<dyn Fn(&'static FerroProperty, Option<BoxedValue>) -> Option<BoxedValue>>;
+
 pub(crate) struct DynamicResourceExpression {
     this: Weak<DynamicResourceExpression>,
     base: UntypedBindingExpressionBase,
+    adapter: Option<ResourceAdapter>,
     resource_key: ResourceKey,
     anchor: Option<HeldAnchor>,
     #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -101,7 +105,7 @@ impl DynamicResourceExpression {
         theme_variant: Option<ThemeVariant>,
         priority: BindingPriority,
     ) -> Rc<Self> {
-        Self::with_held_anchor(resource_key, anchor.map(HeldAnchor::from), theme_variant, priority)
+        Self::with_held_anchor(resource_key, anchor.map(HeldAnchor::from), theme_variant, priority, None)
     }
 
     /// [`new`](Self::new) with the anchor as it is kept.
@@ -110,6 +114,7 @@ impl DynamicResourceExpression {
         anchor: Option<HeldAnchor>,
         theme_variant: Option<ThemeVariant>,
         priority: BindingPriority,
+        adapter: Option<ResourceAdapter>,
     ) -> Rc<Self> {
         ferroui_base::perf_count!(DynamicResourceExpressionsCreated);
         let expression = Rc::new_cyclic(|this: &Weak<DynamicResourceExpression>| Self {
@@ -117,6 +122,7 @@ impl DynamicResourceExpression {
             base: UntypedBindingExpressionBase::new(this.clone(), priority, None, false),
             resource_key,
             anchor,
+            adapter,
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             reload_anchor: RefCell::new(None),
             host: RefCell::new(None),
@@ -269,6 +275,7 @@ impl DynamicResourceExpression {
         // Taken before the lookup: a change notified while it runs is newer.
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
         let target_property_some = self.base.target_property().is_some();
+        let is_converted_there = self.adapter.is_none();
         let target_type = self.base.target_type();
         let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
             if self.target_type_is_brush.get() { Self::convert_color_if_brush } else { Self::identity_value };
@@ -282,7 +289,7 @@ impl DynamicResourceExpression {
                 // fallback may clear or re-enter `fast_host`.
                 let fast = self.fast_host.borrow().as_ref().and_then(WeakResourceHost::upgrade);
                 if let Some(fast) = fast {
-                    if target_property_some {
+                    if target_property_some && is_converted_there {
                         if let Some((converted, inv)) = fast.try_get_cached_resource_for_target(
                             &self.resource_key,
                             theme.as_ref(),
@@ -314,8 +321,7 @@ impl DynamicResourceExpression {
                             &host,
                             &self.resource_key,
                             theme.as_ref(),
-                            target_type,
-                            color_conv,
+                            is_converted_there.then_some((target_type, color_conv)),
                         );
                     if found.is_some() && no_closer_theme_dicts {
                         if let Some(resolved) = resolved_host {
@@ -359,6 +365,9 @@ impl DynamicResourceExpression {
         }
         if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
             return value;
+        }
+        if let (Some(adapter), Some(property)) = (&self.adapter, self.base.target_property()) {
+            return adapter(property, value);
         }
         // What is assignable to the type of the property is cast to it (a
         // handle of a class to a contract it implements, a value to its

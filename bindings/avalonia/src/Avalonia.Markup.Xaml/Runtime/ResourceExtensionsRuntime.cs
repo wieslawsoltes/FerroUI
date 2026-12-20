@@ -73,111 +73,17 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             AvaloniaProperty targetProperty,
             BindingPriority? priorityOverride = null,
             Action<object?>? valueSink = null)
-            => valueSink == null ? base.CreateExpression(target, targetProperty, priorityOverride ?? _ownPriority)
-                : new DynamicResourceBindingExpression(targetProperty, ResourceKey, target as StyledElement ?? _anchor, _theme, priorityOverride ?? _ownPriority, valueSink);
-
-        private sealed class DynamicResourceBindingExpression : BindingExpressionBase
         {
-            private readonly object? _key;
-            private readonly Action<object?> _valueSink;
-            private bool _disposed;
-
-            public DynamicResourceBindingExpression(
-                AvaloniaProperty targetProperty,
-                object? key,
-                object? place,
-                ThemeVariant? theme,
-                BindingPriority priority,
-                Action<object?> valueSink)
-            {
-                _targetProperty = targetProperty;
-                _key = key;
-                _priority = priority;
-                _valueSink = valueSink;
-
-                _element = place as StyledElement;
-                if (_element != null)
-                {
-                    _element.ResourcesChanged += OnResourcesChanged;
-                    _element.AttachedToLogicalTree += OnTreeChanged;
-                    _element.ActualThemeVariantChanged += OnThemeChanged;
-                }
-                if (_element is Visual vis)
-                    vis.AttachedToVisualTree += OnVisualTreeChanged;
-                _provider = _element == null ? place as IResourceProvider : null;
-                _theme = theme;
-                if (_provider != null)
-                {
-                    _provider.OwnerChanged += OnOwnerChanged;
-                    WatchOwner();
-                }
-                else if (_element == null && place is IResourceHost host)
-                {
-                    _owner = host;
-                    host.ResourcesChanged += OnResourcesChanged;
-                }
-                UpdateTarget();
-            }
-
-            private readonly StyledElement? _element;
-            private readonly IResourceProvider? _provider;
-            private readonly ThemeVariant? _theme;
-            private IResourceHost? _owner;
-
-            /// <summary>A resource in a dictionary sees the ones of the element or the application that has it.</summary>
-            private void OnOwnerChanged(object? sender, EventArgs e)
-            {
-                WatchOwner();
-                UpdateTarget();
-            }
-
-            private void WatchOwner()
-            {
-                var owner = _provider?.Owner;
-                if (ReferenceEquals(owner, _owner)) return;
-                if (_owner != null) _owner.ResourcesChanged -= OnResourcesChanged;
-                _owner = owner;
-                if (owner != null) owner.ResourcesChanged += OnResourcesChanged;
-            }
-
-            private bool TryFind(object key, out object? found)
-            {
-                if (_element != null)
-                    return _element.TryFindResource(key, _element.ActualThemeVariant, out found);
-                found = null;
-                var theme = _theme ?? (_owner as IThemeVariantHost)?.ActualThemeVariant;
-                return _owner != null && _owner.TryFindResource(key, theme, out found)
-                    || _provider != null && _provider.TryGetResource(key, theme, out found)
-                    || Application.Current?.TryGetResource(key, theme, out found) == true;
-            }
-
-            private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e) => UpdateTarget();
-            private void OnTreeChanged(object? sender, LogicalTree.LogicalTreeAttachmentEventArgs e) => UpdateTarget();
-            private void OnVisualTreeChanged(object? sender, VisualTreeAttachmentEventArgs e) => UpdateTarget();
-            private void OnThemeChanged(object? sender, EventArgs e) => UpdateTarget();
-
-            public override void UpdateTarget()
-            {
-                if (_disposed || _key == null || _targetProperty == null) return;
-                var val = TryFind(_key, out var found) ? Converters.ColorToBrushConverter.Convert(found, _targetProperty.PropertyType) : AvaloniaProperty.UnsetValue;
-                _valueSink(val);
-            }
-
-            public override void Dispose()
-            {
-                if (_disposed) return;
-                _disposed = true;
-                if (_element != null)
-                {
-                    _element.ResourcesChanged -= OnResourcesChanged;
-                    _element.AttachedToLogicalTree -= OnTreeChanged;
-                    _element.ActualThemeVariantChanged -= OnThemeChanged;
-                }
-                if (_element is Visual vis)
-                    vis.AttachedToVisualTree -= OnVisualTreeChanged;
-                if (_provider != null) _provider.OwnerChanged -= OnOwnerChanged;
-                if (_owner != null) _owner.ResourcesChanged -= OnResourcesChanged;
-            }
+            var priority = priorityOverride ?? _ownPriority;
+            if (Resource is not { } resource) throw new InvalidOperationException("DynamicResource must have a ResourceKey.");
+            if (valueSink is null) return targetProperty.IsDirect ? base.CreateExpression(target, targetProperty, priority) : new ResourceExpression(target, targetProperty, resource, priority);
+            // Who takes the values itself.
+            Func<object?, object?> convert = value => ColorToBrushConverter.Convert(value, targetProperty.PropertyType);
+            var values = (target as IResourceHost ?? _anchor as IResourceHost) is { } host ? host.GetResourceObservable(resource.Key, convert)
+                : _anchor is IResourceProvider provider ? provider.GetResourceObservable(resource.Key, _theme, convert) : Avalonia.Reactive.Observable.Empty<object?>();
+            return new ObservableBindingExpression<object?>(targetProperty, values, priority, valueSink);
         }
+
+        internal override (object Key, object? Place, ThemeVariant? Variant)? Resource => ResourceKey is { } key ? (key, _anchor, _theme) : null;
     }
 }

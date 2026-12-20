@@ -6,12 +6,14 @@
 //! change of an object it made through the table of the class ([`changed_slot`]), with the value before and after.
 
 use crate::managed::{managed_of, original};
+use crate::managed_object::ManagedObject;
 use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
+use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, WeakRef};
 use ferroui_capi::{FerroStatus, FERRO_OK};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -113,6 +115,59 @@ ferroui_base::ferro_thread_local! {
     static UNHEARD: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
     /// The numbers of the properties in .NET, by their IDs; 0 for one .NET does not know.
     static NUMBERS: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The property of FerroUI beside one of .NET, by the ID of that.
+    static PAIRS: RefCell<Vec<Option<&'static FerroProperty>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
+/// one of them gives it to both, so .NET does not send it on. UI thread only.
+///
+/// # Safety
+/// Both are addresses of properties.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroProperty, own: *const FerroProperty) {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (id, own): (_, &'static FerroProperty) = unsafe { ((*property).id() as usize, &*own) };
+    PAIRS.with(|pairs| {
+        let mut pairs = pairs.borrow_mut();
+        if pairs.len() <= id {
+            pairs.resize(id + 64, None);
+        }
+        pairs[id] = Some(own);
+    });
+}
+
+/// The property of FerroUI beside one of .NET.
+pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroProperty> {
+    PAIRS.with(|pairs| pairs.borrow().get(property.id() as usize).copied().flatten())
+}
+
+/// Whether the property of FerroUI beside one of .NET has the same value already.
+fn has_same(this: &FerroObject, own: &'static FerroProperty, value: &dyn Any) -> bool {
+    let Some(object) = value.downcast_ref::<ManagedObject>() else { return false };
+    match object.native() {
+        Some(native) => this.get_value_untyped(own).value_eq(&*native),
+        None => object.form().number == 0 && !this.is_set(own),
+    }
+}
+
+/// Keeps what .NET ends with [`ferro_avalonia_store_end`]: its number.
+pub(crate) fn keep_lease(object: &FerroObject, lease: Rc<dyn IDisposable>) -> i64 {
+    keep(Source { next: Rc::new(WhileThere(object.to_weak())), lease, is_kept: true })
+}
+
+/// What the table here keeps as long as an object is there.
+struct WhileThere(WeakRef<FerroObject>);
+
+impl Takes for WhileThere {
+    fn take(&self, _: Option<BindingValue<*const c_void>>) {}
+
+    fn is_over(&self) -> bool {
+        self.0.upgrade().is_none()
+    }
 }
 
 fn keep(source: Source) -> i64 {
@@ -379,7 +434,13 @@ fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
 /// Tells .NET a change of a property it knows.
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let number = number_of(change.property());
-    if number == 0 || is_unheard(this, change.property()) {
+    if number == 0 {
+        return;
+    }
+    let own = own_beside(change.property());
+    let is_given = own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change.new_value()));
+    // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
+    if (own.is_none() || is_given) && is_unheard(this, change.property()) {
         return;
     }
     let Some((data, calls)) = managed_of(this) else { return };
@@ -392,7 +453,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     if !unsafe { give(change.property(), kind, change.new_value(), after.as_mut_ptr().cast()) } {
         return;
     }
-    let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1;
+    let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) << 2;
     // SAFETY: .NET gave the function and the data; the room lives through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
 }

@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Collections;
+using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
@@ -30,7 +31,7 @@ namespace Avalonia.Controls
 
         static NativeResources()
         {
-            var calls = new ResourceCalls { Has = &Has, Find = &Find, Owned = &Owned, Build = &Build, Native = &Native, Told = &Told, OwnerTold = &OwnerTold };
+            var calls = new ResourceCalls { Has = &Has, Find = &Find, Owned = &Owned, Build = &Build, Native = &Native, Adapt = &Adapt, Told = &Told, OwnerTold = &OwnerTold };
             FerroImports.ResourceCalls(&calls);
         }
 
@@ -153,8 +154,16 @@ namespace Avalonia.Controls
         /// <summary>The providers that are no objects of FerroUI, with one that stands for each.</summary>
         private static readonly ConditionalWeakTable<object, AvaloniaObject> s_others = new();
 
-        private static ulong HandleOf(IResourceProvider provider) => provider is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(provider, static other =>
+        private delegate bool Finds(object key, ThemeVariant? theme, out object? value);
+
+        /// <summary>Whether a dictionary of an application answers itself.</summary>
+        private static bool Answers(IResourceProvider provider)
+            => provider is ResourceDictionary known && provider.GetType() != typeof(ResourceDictionary) && ((Finds)known.TryGetResource).Method.DeclaringType != typeof(ResourceDictionary);
+
+        private static ulong HandleOf(IResourceProvider provider) => provider is AvaloniaObject known && !Answers(provider) ? known.FerroHandle : s_others.GetValue(provider, static other =>
             other is IResourceDictionary ? new ResourceDictionary { MergedDictionaries = { new Other((IResourceProvider)other) } } : new Other((IResourceProvider)other)).FerroHandle;
+
+        internal static ResourceProvider StandIn(IResourceProvider provider) => new Other(provider);
 
         /// <summary>Stands for a provider of any class.</summary>
         private sealed class Other(IResourceProvider provider) : ResourceProvider
@@ -235,6 +244,27 @@ namespace Avalonia.Controls
             FerroNative.Check(FerroImports.ResourcesWatch((void*)target.NativeAddress, what));
         }
 
+        private static ulong PlaceOf(object? place) => place switch { IResourceProvider provider => HandleOf(provider), AvaloniaObject known => known.FerroHandle, _ => 0 };
+
+        /// <summary>What a setter has for a resource (<see cref="SetterForm"/>).</summary>
+        internal static ulong ReferenceTo(AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource)
+        {
+            Key key;
+            Key.Write(&key, resource.Key);
+            try { return (ulong)FerroImports.ResourceReference((void*)property.Slot.Address, &key.Form, resource.Variant?.Number ?? 0, PlaceOf(resource.Place)); }
+            finally { key.Free(); }
+        }
+
+        /// <summary>Has a property follow a resource: the number of what does (<see cref="FerroSlots.End"/>).</summary>
+        internal static long Follow(AvaloniaObject target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority)
+        {
+            Key key;
+            Key.Write(&key, resource.Key);
+            FerroElementBridge.Enter();
+            try { return FerroImports.ResourceFollow((void*)target.NativeAddress, (void*)property.Slot.Address, &key.Form, resource.Variant?.Number ?? 0, PlaceOf(resource.Place), (int)priority); }
+            finally { key.Free(); FerroElementBridge.Leave(); }
+        }
+
         internal static int NumberOf(ThemeVariant variant)
         {
             Key key;
@@ -312,6 +342,22 @@ namespace Avalonia.Controls
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
 
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte Adapt(int property, ValueForm* form)
+        {
+            try
+            {
+                var target = AvaloniaProperty.OfNumber(property);
+                var value = Read(form);
+                var made = value is Color color && target.PropertyType == typeof(IBrush) ? new ImmutableSolidColorBrush(color) : value;
+                if (!target.IsValidValue(made) && !Utilities.TypeUtilities.TryConvertImplicit(target.PropertyType, made, out made)) return 0;
+                if (form->What == 2 && ReferenceEquals(made, value)) return 1;
+                *(FerroObjectForm*)&form->Value = made is null ? default : NativeStyles.Keep(made);
+                return 2;
+            }
+            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+        }
+
         /// <summary>The last text FerroUI reads.</summary>
         private static byte[]? s_text;
         private static GCHandle s_pinned;
@@ -349,6 +395,23 @@ namespace Avalonia.Controls
                 }
                 _themes.Add(theme);
             }
+        }
+    }
+
+    /// <summary>A property that follows a resource: FerroUI finds it and hears when it is another one.</summary>
+    internal sealed class ResourceExpression : BindingExpressionBase
+    {
+        private long _number;
+
+        public ResourceExpression(AvaloniaObject target, AvaloniaProperty property, (object, object?, ThemeVariant?) resource, BindingPriority priority)
+        {
+            (_targetProperty, _priority) = (property, priority);
+            _number = NativeResources.Follow(target, property, resource, priority);
+        }
+
+        public override void Dispose()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _number, 0) is not 0 and var number) FerroNative.Check(FerroSlots.End(number));
         }
     }
 

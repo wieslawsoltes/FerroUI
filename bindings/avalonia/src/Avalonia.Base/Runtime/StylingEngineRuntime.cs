@@ -110,8 +110,15 @@ namespace Avalonia.Styling
         }
 
         /// <summary>The style of FerroUI for one of any class: what another <see cref="IStyle"/> has loaded is in one of its own.</summary>
-        internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other => [.. other.Children ?? []]).FerroHandle;
+        internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other => StandIn(other)).FerroHandle;
         private static readonly ConditionalWeakTable<IStyle, Styles> s_others = new();
+        private static Styles StandIn(IStyle other)
+        {
+            Styles styles = [.. other.Children ?? []];
+            // One of an application answers for its resources itself. What one of this package includes does that.
+            if (other is IResourceProvider provider && !OwnAssemblies.Contains(other.GetType())) styles.Resources.MergedDictionaries.Add(NativeResources.StandIn(provider));
+            return styles;
+        }
 
         /// <summary>Tells FerroUI a change of a list of styles.</summary>
         internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e)
@@ -164,13 +171,17 @@ namespace Avalonia.Styling
             *form = default;
             if (property.IsDirect) { form->What = 3; Put(this); return; }
             form->Property = (void*)property.Slot.Address;
-            if (Value is BindingBase) { form->What = 1; Put(Value); }
+            if (Value is BindingBase { Resource: { } resource }) { form->What = 5; form->Value = NativeResources.ReferenceTo(property, resource); }
+            else if (Value is BindingBase) { form->What = 1; Put(Value); }
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else
             {
                 try { form->Kind = property.WriteGiven(style, Value, &form->Value); }
                 catch (ArgumentException e) { throw new InvalidCastException($"Setter value '{Value ?? "(null)"}' is not a valid value for property '{property}'.", e); }
             }
+
+            // One object for both properties, where FerroUI has another one beside it.
+            if (form->What == 0 && form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = Media.NativeMedia.HandleOf(Value)) is var native && (native != 0 || Value is null)) form->Fourth = 1;
 
             void Put(object value) => *(FerroObjectForm*)&form->Value = style.KeepValue(value);
         }
