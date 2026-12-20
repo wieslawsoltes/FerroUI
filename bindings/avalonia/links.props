@@ -265,6 +265,7 @@
     <Linked Include="Avalonia.Controls/DateTimePickers/TimePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Notifications/Notification.cs" />
     <Linked Include="Avalonia.Controls/NumericUpDown/NumericUpDownValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Page/INavigation.cs" />
     <Linked Include="Avalonia.Controls/Page/ModalPoppedEventArgs.cs" />

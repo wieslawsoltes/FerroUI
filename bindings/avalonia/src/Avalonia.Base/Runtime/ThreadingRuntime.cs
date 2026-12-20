@@ -17,12 +17,17 @@ namespace Avalonia.Threading
         public DispatcherOperation? First { get; private set; }
         private DispatcherOperation? _last;
 
-        public void Add(DispatcherOperation job)
+        public void Add(DispatcherOperation job) => Add(job, _last);
+
+        /// <summary>Adds a job behind another one of the chain, or as the first.</summary>
+        public void Add(DispatcherOperation job, DispatcherOperation? before)
         {
-            job.PriorityPrev = _last;
-            if (_last is null) First = job;
-            else _last.PriorityNext = job;
-            _last = job;
+            job.PriorityPrev = before;
+            job.PriorityNext = before is null ? First : before.PriorityNext;
+            if (job.PriorityNext is { } after) after.PriorityPrev = job;
+            else _last = job;
+            if (before is null) First = job;
+            else before.PriorityNext = job;
         }
 
         public void Remove(DispatcherOperation job)
@@ -40,7 +45,7 @@ namespace Avalonia.Threading
     internal sealed class DispatcherPriorityQueue
     {
         private readonly PriorityChain?[] _chains = new PriorityChain?[DispatcherPriority.MaxValue - DispatcherPriority.Inactive + 1];
-        private DispatcherOperation? _taken;
+        private DispatcherOperation? _taken, _newest;
         private bool _hasUnplaced;
 
         /// <summary>The turns of FerroUI, on its thread.</summary>
@@ -57,8 +62,18 @@ namespace Avalonia.Threading
 
         public void Enqueue(DispatcherPriority priority, DispatcherOperation job)
         {
-            var chain = _chains[priority - DispatcherPriority.Inactive] ??= new PriorityChain(priority);
-            chain.Add(job);
+            job.SequentialPrev = _newest;
+            if (_newest != null) _newest.SequentialNext = job;
+            _newest = job;
+            Enqueue(ChainOf(priority), priority, job, null);
+        }
+
+        private PriorityChain ChainOf(DispatcherPriority priority) => _chains[priority - DispatcherPriority.Inactive] ??= new PriorityChain(priority);
+
+        private void Enqueue(PriorityChain chain, DispatcherPriority priority, DispatcherOperation job, DispatcherOperation? older)
+        {
+            if (job == _newest) chain.Add(job);
+            else chain.Add(job, older);
             chain.Count++;
             job.Chain = chain;
             if (Turns != null && priority >= DispatcherPriority.MinimumActiveValue && !FerroJobs.Place(priority.Value)) _hasUnplaced = true;
@@ -66,17 +81,33 @@ namespace Avalonia.Threading
 
         public void RemoveItem(DispatcherOperation job)
         {
-            if (job.Chain is not { } chain) return;
+            if (job.Chain is null) return;
+            if (job.SequentialPrev is { } older) older.SequentialNext = job.SequentialNext;
+            if (job.SequentialNext is { } newer) newer.SequentialPrev = job.SequentialPrev;
+            else _newest = job.SequentialPrev;
+            job.SequentialPrev = job.SequentialNext = null;
+            LeaveChain(job);
+        }
+
+        private void LeaveChain(DispatcherOperation job)
+        {
+            var chain = job.Chain!;
             job.Chain = null;
             chain.Count--;
             if (Turns is null || ReferenceEquals(job, _taken) || chain.Priority < DispatcherPriority.MinimumActiveValue) chain.Remove(job);
         }
 
+        /// <summary>A job keeps its place among the others by the time it came.</summary>
         public void ChangeItemPriority(DispatcherOperation job, DispatcherPriority priority)
         {
+            // Another one keeps the place it had, for the turn that comes.
+            if (Turns != null && job.Chain is { } old && old.Priority >= DispatcherPriority.MinimumActiveValue) old.Add(new FerroTurns(job.Dispatcher), job);
             _taken = job;
-            RemoveItem(job);
-            Enqueue(priority, job);
+            LeaveChain(job);
+            var chain = ChainOf(priority);
+            var older = job.SequentialPrev;
+            while (older != null && older.Chain != chain) older = older.SequentialPrev;
+            Enqueue(chain, priority, job, older);
         }
 
         /// <summary>The job whose turn has come: the first of its priority. Null: it was taken back.</summary>
@@ -176,7 +207,6 @@ namespace Avalonia.Threading
         [ModuleInitializer]
         internal static void Listen()
         {
-            FerroJobs.Turn = static priority => s_uiThread?.RunTurn(priority);
             FerroNative.WhenStarted(UseFerro);
         }
 #pragma warning restore CA2255
@@ -187,7 +217,11 @@ namespace Avalonia.Threading
             var dispatcher = UIThread;
             if (!dispatcher.CheckAccess() || dispatcher._initialized && dispatcher._impl is not FerroDispatcherImpl) return;
             bool hasLoops = FerroJobs.HasLoops, isNew = dispatcher._queue.Turns is null;
-            dispatcher._queue.Turns ??= new FerroTurns(dispatcher);
+            if (isNew)
+            {
+                dispatcher._queue.Turns = new FerroTurns(dispatcher);
+                FerroJobs.Turn = dispatcher.RunTurn;
+            }
             if (dispatcher._impl is not FerroDispatcherImpl || hasLoops != dispatcher.SupportsRunLoops)
                 dispatcher.ReplaceImplementation(hasLoops ? new FerroLoopDispatcherImpl() : new FerroDispatcherImpl());
             lock (dispatcher.InstanceLock) dispatcher._queue.PlaceAll(isNew);

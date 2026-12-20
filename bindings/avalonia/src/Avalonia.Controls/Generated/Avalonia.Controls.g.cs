@@ -4141,19 +4141,6 @@ namespace Avalonia.Controls.Notifications
          void CloseAll();
          void Show(global::Avalonia.Controls.Notifications.INotification notification);
     }
-    public partial class Notification : global::Avalonia.Controls.Notifications.INotification, global::System.ComponentModel.INotifyPropertyChanged
-    {
-        public Notification() { }
-        public Notification(string title, string message, global::Avalonia.Controls.Notifications.NotificationType type = (global::Avalonia.Controls.Notifications.NotificationType)0, global::System.Nullable<global::System.TimeSpan> expiration = default, global::System.Action onClick = null, global::System.Action onClose = null) { Title = title; Message = message; Type = type; OnClick = onClick; OnClose = onClose; }
-        public global::System.TimeSpan Expiration { get; set; } = global::System.TimeSpan.FromTicks(50000000L);
-        public string Message { get; set; }
-        public global::System.Action OnClick { get; set; }
-        public global::System.Action OnClose { get; set; }
-        public string Title { get; set; }
-        public global::Avalonia.Controls.Notifications.NotificationType Type { get; set; }
-        public event global::System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
-        protected virtual void OnPropertyChanged(string propertyName = null) { }
-    }
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":error", ":information", ":success", ":warning" })]
     public partial class NotificationCard : global::Avalonia.Controls.ContentControl
     {

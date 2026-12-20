@@ -827,8 +827,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Reads the formats on the clipboard of the window of <c>element</c>: an asynchronous
     /// operation whose result is one text item per format, its identifier (<c>Text</c>, <c>File</c>, an
-    /// identifier of an application, a name of the platform). A negative status at once for an element that
-    /// is not in a window. UI thread only.</summary>
+    /// identifier of an application, a name of the platform), and whose value has the bit <c>1 &lt;&lt;
+    /// i</c> for a format <c>i</c> of an application (<c>i</c> below 63). A negative status at once for an
+    /// element that is not in a window. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_get_formats")]
     public static partial long ClipboardGetFormats(ulong element);
 

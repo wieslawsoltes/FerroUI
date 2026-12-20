@@ -955,17 +955,6 @@ public static unsafe partial class FerroNative
             s_postCallbacks.TryRemove(token, out _);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void RunNativeJobs()
-    {
-        if (IsUiThread)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroHandleRegistry.DrainPendingReleases();
-            Api->RunJobs();
-        }
-    }
-
     private static int AddFontBytesCore(byte* uptr, int ulen, (nint Data, int Len) s)
         => Api->AddFontBytes(uptr, ulen, (byte*)s.Data, s.Len);
 
