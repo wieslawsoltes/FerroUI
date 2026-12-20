@@ -11252,3 +11252,11 @@
 11251	static_method ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters
 11252	static_method ferroui_base::diagnostics::MemoryDiagnostics::report
 11253	enum ferroui_base::diagnostics::MemoryCounterUnit
+11254	trait ferroui_base::platform::IPlatformAccessibilitySettings
+11255	trait_method ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values
+11256	trait_method ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+11257	struct ferroui_base::platform::PlatformAccessibilityValues
+11258	function ferroui_base::platform::scaled_font_size
+11259	enum ferroui_base::platform::PlatformContrast
+11260	assoc_const ferroui_base::platform::PlatformAccessibilityValues::DEFAULT
+11261	assoc_const ferroui_base::TypeInfo::LOOKUP_BY_NAME
