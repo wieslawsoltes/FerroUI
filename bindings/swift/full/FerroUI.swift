@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 4981396862085409226
+let ferroApiFingerprintOfBindings: Int64 = 1250064495861740355
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -7850,6 +7850,24 @@ extension TopLevelProtocol {
     public var transparencyLevelHint: String {
         get { ferroGetStringValue(handle, 1041) }
         nonmutating set { ferroSetStringValue(handle, 1041, newValue) }
+    }
+    /// BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled`
+    /// event: a running back gesture is cancelled.
+    @discardableResult
+    public func onBackGestureCancelled(_ handler: @escaping (Self) -> Void) -> Subscription {
+        ferroSubscribe(handle, 105) { handler(Self(handle: $0)) }
+    }
+    /// BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed`
+    /// event: a running back gesture moves.
+    @discardableResult
+    public func onBackGestureProgressed(_ handler: @escaping (Self) -> Void) -> Subscription {
+        ferroSubscribe(handle, 106) { handler(Self(handle: $0)) }
+    }
+    /// BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted`
+    /// event: a back gesture of the platform starts.
+    @discardableResult
+    public func onBackGestureStarted(_ handler: @escaping (Self) -> Void) -> Subscription {
+        ferroSubscribe(handle, 107) { handler(Self(handle: $0)) }
     }
     /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
     @discardableResult

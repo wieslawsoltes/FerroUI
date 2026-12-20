@@ -26954,7 +26954,7 @@
       "id": "src.ferro_ui_c_api.capi_event_table_append_only_preserves_prefix",
       "file": "src/FerroUI.CApi/api_ids.rs",
       "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_table_append_only_preserves_prefix",
-      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 104;"
+      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 107;"
     },
     {
       "id": "src.ferro_ui_c_api.api_types_module_exports_contract",
@@ -60794,6 +60794,72 @@
       "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
       "pattern": "FerroStatus ferro_browser_contrast_changed\\(bool is_dark_mode, bool is_forced_colors, bool is_more_contrast\\);",
       "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract"
+    },
+    {
+      "id": "src.ferro_ui_base.back_gesture_event_args_clamped",
+      "file": "src/FerroUI.Base/platform/system_navigation_manager_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.Platform.back_gesture_progress_clamped_and_enums_distinct",
+      "pattern": "pub enum BackGestureEdge \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.back_navigation_enable_guard",
+      "file": "src/FerroUI.Controls/back_navigation.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
+      "pattern": "pub fn get_is_back_gesture_enabled\\(element: &Control\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_android.predictive_back_edge_mapping",
+      "file": "src/Android/FerroUI.Android/platform/android_system_navigation_manager.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "pub\\(crate\\) fn back_gesture_event_args\\(event: &AndroidBackEvent\\) -> BackGestureEventArgs"
+    },
+    {
+      "id": "src.ferro_ui_base.needs_can_go_back_default_false",
+      "file": "src/FerroUI.Base/platform/system_navigation_manager_impl.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "fn needs_can_go_back\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.can_take_back_dedup",
+      "file": "src/FerroUI.Controls/back_navigation.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "pub\\(crate\\) fn can_take_back\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_view.system_navigation_manager_is_back_gesture_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
+      "pattern": "fn system_navigation_manager_is_back_gesture_enabled<M>"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "ferro_system_navigation_manager_set_is_back_gesture_enabled",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_lib_area_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.android_back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/android.rs",
+      "pattern": "ferro_android_back_event_edge_left",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.ios_back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/ios.rs",
+      "pattern": "ferro_ios_system_navigation_manager_new",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "ferro_back_gesture_event_args_new",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_lib_reexport_and_header_parity"
+    },
+    {
+      "id": "src.ferro_ui_ios.back_gesture_complete_velocity",
+      "file": "src/iOS/FerroUI.iOS/ios_back_gesture.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_back_gesture_leading_edge_and_completion",
+      "pattern": "pub const COMPLETE_VELOCITY: f64 = 300\\.0;"
     }
   ]
 }
