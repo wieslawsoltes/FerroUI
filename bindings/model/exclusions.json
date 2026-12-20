@@ -95,7 +95,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2178,
+      "max_items": 2181,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -105,7 +105,7 @@
         "kind": "trait_method",
         "reason_prefix": "not generated yet: the receiver self"
       },
-      "max_items": 2099,
+      "max_items": 2100,
       "reason": "Trait method taking `self` or `Rc<Self>` by value cannot be dispatched through a trait-object (`dyn Trait`) callback table across the C boundary."
     },
     {

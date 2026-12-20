@@ -75,7 +75,8 @@ pub struct Scene {
     /// What has the theme variant, around the panel.
     pub scope: Ref<ThemeVariantScope>,
     pub root: Ref<TestRoot>,
-    pub theme: Option<Rc<dyn IStyle>>,
+    /// Held for the life of the scene: the application has it as its styles.
+    _theme: Option<Rc<dyn IStyle>>,
     _application: UnitTestApplicationScope,
 }
 
@@ -97,7 +98,7 @@ impl Scene {
         scope.set_child(&panel.clone().upcast::<Control>());
         root.set_child(&scope);
         root.layout_manager().execute_initial_layout_pass();
-        Rc::new(Self { panel, scope, root, theme, _application: running })
+        Rc::new(Self { panel, scope, root, _theme: theme, _application: running })
     }
 
     pub fn lay_out(&self) {

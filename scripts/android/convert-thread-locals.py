@@ -49,6 +49,9 @@ ALLOWED = {
     # markup at run time, which no Android application of the repository links. Where one would, its
     # two variables are one key of the C library each.
     "external/XamlX/": "a third-party compiler without a dependency on ferroui-base",
+    # The counter of allocations of the benchmarks of styles is a global allocator: a variable of the table could
+    # allocate in it. The file is compiled into tests and the benchmarks only, never into an application.
+    "tests/FerroUI.StyleBenchmarks/harness.rs": "the counting allocator of the benchmarks of styles, tests only",
 }
 
 PATTERN = re.compile(r"(?<![\w:$])((?:::)?std::)?thread_local!")

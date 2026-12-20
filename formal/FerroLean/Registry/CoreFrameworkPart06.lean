@@ -288,7 +288,17 @@ LawEntry.mk "FerroLean.Src.FerroUIBase.SharePackage.share_ui_theme_discriminants
   LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.every_shared_answer_is_a_fresh_lookup" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L77" "A shared answer for a key of a resource is always what a lookup through the dictionaries finds now.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.kept_answers_hold_until_a_change" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L37-L77" "Kept answers stay what a lookup finds whatever finds and changes come; a change takes all of them.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.a_step_keeps_the_answers_sound" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L77" "An answer is kept only from a lookup during which nothing changed and nothing was made anew.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.a_kept_answer_is_what_a_lookup_finds" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L132" "The answer of find, kept or looked up, equals the lookup of the reference."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.a_kept_answer_is_what_a_lookup_finds" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L132" "The answer of find, kept or looked up, equals the lookup of the reference.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleWords.two_classes_never_share_a_bit" "coreFramework" "src/FerroUI.Base/styling/engine/names.rs" "L32-L35" "Two classes with a bit never share one: a mask says exactly which classes an element has.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleWords.a_class_above_the_width_is_in_the_list" "coreFramework" "src/FerroUI.Base/styling/engine/names.rs" "L32-L35" "A class numbered above the width of the mask has no bit and is kept as a list.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleWords.a_class_below_the_width_has_a_bit" "coreFramework" "src/FerroUI.Base/styling/engine/names.rs" "L32-L35" "A class numbered below the width of the mask has a bit.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleWords.the_word_says_what_it_holds" "coreFramework" "src/FerroUI.Base/property_store/side_cell.rs" "L14-L40" "The word of a store says whether it holds nothing, the rare part, or a state marked by its lowest bit.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleCompiled.now_and" "coreFramework" "src/FerroUI.Base/styling/engine/compile.rs" "L28-L68" "The condition of a compiled selector for two parts holds now exactly when both hold.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleCompiled.now_or" "coreFramework" "src/FerroUI.Base/styling/engine/compile.rs" "L28-L68" "The condition of a compiled selector for alternatives holds now exactly when one holds.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleCompiled.now_not" "coreFramework" "src/FerroUI.Base/styling/engine/compile.rs" "L28-L68" "The condition of a negated compiled selector holds now exactly when the inner one does not.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleLists.a_version_is_never_wrong" "coreFramework" "src/FerroUI.Base/styling/engine/mod.rs" "L538-L583" "What is kept for a version of a list stays right as long as the list keeps that version.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StyleLists.add_keeps_the_order" "coreFramework" "src/FerroUI.Base/styling/engine/set.rs" "L41-L61" "Rules and frames added to a sorted list keep it sorted by rank.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StylePositions.who_turns_held_or_holds" "coreFramework" "src/FerroUI.Base/property_store/style_part.rs" "L619-L679" "A rule that turns at a change of places held before or holds after it."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

@@ -1,5 +1,5 @@
 //! What the benchmarks of the style engine share: a case, its measurement, and the lines that
-//! `scripts/perf/style-engine.py` reads. The crate of the benchmarks on real controls has this file too.
+//! `scripts/perf/style-engine.py` reads. The tests of the engine in the base library include this file too.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -39,7 +39,7 @@ unsafe impl GlobalAlloc for Counting {
 static ALLOCATOR: Counting = Counting;
 
 /// The bytes the thread holds.
-pub fn live() -> i64 {
+pub(crate) fn live() -> i64 {
     BLOCKS.with(Cell::get).2
 }
 
@@ -62,14 +62,14 @@ fn instructions() -> u64 {
 }
 
 /// What a case does: `prepare` is not measured, `run` is, and does `operations` of them.
-pub struct Case {
+pub(crate) struct Case {
     operations: usize,
     prepare: Box<dyn FnMut()>,
     run: Box<dyn FnMut()>,
 }
 
 impl Case {
-    pub fn new(operations: usize, prepare: impl FnMut() + 'static, run: impl FnMut() + 'static) -> Self {
+    pub(crate) fn new(operations: usize, prepare: impl FnMut() + 'static, run: impl FnMut() + 'static) -> Self {
         Self { operations, prepare: Box::new(prepare), run: Box::new(run) }
     }
 }
@@ -115,7 +115,7 @@ fn measure(case: &mut Case, rounds: usize, budget: u128) -> Figures {
 /// A run of one of the two engines, or of both: `FERROUI_STYLE_ENGINE` (old, new), the cases whose names contain one of
 /// the parts in `FERROUI_STYLE_BENCH`, `FERROUI_STYLE_BENCH_MS` milliseconds for a case and at most
 /// `FERROUI_STYLE_BENCH_ROUNDS` rounds (15).
-pub struct Run {
+pub(crate) struct Run {
     parts: Vec<String>,
     engines: Vec<(&'static str, bool)>,
     milliseconds: u128,
@@ -124,7 +124,7 @@ pub struct Run {
 }
 
 impl Run {
-    pub fn of_environment(choose: fn(bool)) -> Self {
+    pub(crate) fn of_environment(choose: fn(bool)) -> Self {
         let of = |name: &str| std::env::var(name).unwrap_or_default();
         let only = of("FERROUI_STYLE_ENGINE");
         Self {
@@ -142,7 +142,7 @@ impl Run {
 
     /// Measures a case with each engine. A line is the name, the engine, the least and the middle time, the instructions,
     /// the bytes and the blocks of an operation, with tabs between them.
-    pub fn case(&self, name: &str, make: impl Fn() -> Case) {
+    pub(crate) fn case(&self, name: &str, make: impl Fn() -> Case) {
         for (engine, is_new) in self.engines.iter().filter(|_| self.asks_for(name)) {
             (self.choose)(*is_new);
             // A case that fails says so, and the others run.
@@ -159,7 +159,7 @@ impl Run {
     }
 
     /// The bytes that something holds, with each engine.
-    pub fn held(&self, name: &str, bytes: impl Fn() -> f64) {
+    pub(crate) fn held(&self, name: &str, bytes: impl Fn() -> f64) {
         for (engine, is_new) in self.engines.iter().filter(|_| self.asks_for(name)) {
             (self.choose)(*is_new);
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(&bytes)) {

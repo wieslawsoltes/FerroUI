@@ -109,7 +109,7 @@ def placesOf : Area → Places
       tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
   | .tree => {
       code := [base "StylingAndVisual" "SyncVisualChildren", native "managed" "ferro_avalonia_visual_insert",
-        controls "Controls" "NativeAttachChild"]
+        controls "Controls" "OnChildrenChanged"]
       tests := ["TestVisualTreeAndPanelOps", "TestManyChildren"], costs := [``OperationLaws.attach_crossings]
       contracts := ["second_list"] }
   | .items => {

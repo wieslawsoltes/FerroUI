@@ -9,7 +9,7 @@ use crate::*;
 use std::hint::black_box;
 use std::rc::Rc;
 
-#[path = "bench_harness.rs"]
+#[path = "../../../tests/FerroUI.StyleBenchmarks/harness.rs"]
 mod harness;
 
 use harness::{live, Case, Run};

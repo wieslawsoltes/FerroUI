@@ -114,6 +114,7 @@ pub(crate) mod test_support;
 pub mod testing;
 
 #[cfg(test)]
+#[path = "bench_tests.rs"]
 mod bench;
 
 #[cfg(test)]

@@ -18024,7 +18024,7 @@
     "Text"
    ],
    "events": [],
-   "doc": "A run of one of the two engines, or of both: `FERROUI_STYLE_ENGINE` (old, new), the cases whose names contain one of the parts in `FERROUI_STYLE_BENCH`, `FERROUI_STYLE_BENCH_MS` milliseconds for a case and at most `FERROUI_STYLE_BENCH_ROUNDS` rounds (15)."
+   "doc": "A terminal element in text flow hierarchy - contains a uniformatted run of unicode characters."
   },
   {
    "id": 370,

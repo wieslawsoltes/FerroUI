@@ -373,7 +373,7 @@ FerroUI has the tree that is laid out and drawn. .NET has two lists of children 
 - **Cost:**
   - Attach 1,000 elements, a style with 2 plain values for each: 2,000 crossings, 16,000 bytes of .NET; planned 1 crossings, 0 bytes of .NET
 - **Laws:** [`attach_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
-- **Code:** [`SyncVisualChildren`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs), [`ferro_avalonia_visual_insert`](../bindings/avalonia/native/src/managed.rs), [`NativeAttachChild`](../bindings/avalonia/src/Avalonia.Controls/Runtime/ControlsRuntime.cs).
+- **Code:** [`SyncVisualChildren`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs), [`ferro_avalonia_visual_insert`](../bindings/avalonia/native/src/managed.rs), [`OnChildrenChanged`](../bindings/avalonia/src/Avalonia.Controls/Runtime/ControlsRuntime.cs).
 - **Tests:** [`TestVisualTreeAndPanelOps`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestManyChildren`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
 - **Source contracts:** `avalonia.tree.second_list` in [contracts.json](../formal/contracts.json).
 - **Open:** one store, a reason to cross.

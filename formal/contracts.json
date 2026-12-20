@@ -53518,6 +53518,42 @@
       "pattern": "pub\\(crate\\) fn changed\\(\\) \\{\\s*CHANGES\\.set\\(CHANGES\\.get\\(\\)\\.wrapping_add\\(1\\)\\);"
     },
     {
+      "id": "src.ferro_ui_base.style_engine_side_cell_keeps_the_state",
+      "file": "src/FerroUI.Base/property_store/side_cell.rs",
+      "pattern": "pub\\(super\\) struct SideCell \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleMemory.an_old_set_goes_with_its_last_element"
+    },
+    {
+      "id": "src.ferro_ui_base.style_engine_store_takes_the_set",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "pub\\(crate\\) fn set_style_set\\(&self, set: Option<Rc<StyleSet>>",
+      "law": "FerroLean.Src.FerroUIBase.StyleSets.a_set_is_what_the_element_gets"
+    },
+    {
+      "id": "src.ferro_ui_base.style_engine_compiled_selector",
+      "file": "src/FerroUI.Base/styling/engine/compile.rs",
+      "pattern": "pub\\(crate\\) fn evaluate\\(",
+      "law": "FerroLean.Src.FerroUIBase.StyleCompiled.a_compiled_rule_is_the_selector"
+    },
+    {
+      "id": "src.ferro_ui_base.style_engine_lists_joined",
+      "file": "src/FerroUI.Base/styling/engine/mod.rs",
+      "pattern": "fn find_joined\\(",
+      "law": "FerroLean.Src.FerroUIBase.StyleLists.sets_are_joined_step_by_step"
+    },
+    {
+      "id": "src.ferro_ui_base.style_engine_class_masks",
+      "file": "src/FerroUI.Base/styling/engine/names.rs",
+      "pattern": "pub\\(crate\\) fn bit\\(class: u32\\) -> Mask \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleSets.equal_masks_are_one_state"
+    },
+    {
+      "id": "src.ferro_ui_base.style_engine_rules_of_a_set",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "pub\\(crate\\) struct Rule \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleSets.a_set_is_what_the_element_gets"
+    },
+    {
       "id": "src.ferro_ui_base.resource_dict_own_wins",
       "file": "src/FerroUI.Base/controls/resource_dictionary.rs",
       "law": "FerroLean.Src.FerroUIBase.Controls.resource_dict_own_wins",
@@ -54352,9 +54388,15 @@
       "description": "Compound Selector::match_selector combines via bounded meet to preserve Sometimes activators."
     },
     {
+      "id": "src.ferro_ui_base.value_store_frames_did_change_advances_generation",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "fn frames_did_change\\(&self\\) \\{\\s*self\\.bump_frame_generation\\(\\);",
+      "law": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_remove_empty_frame_advances_generation"
+    },
+    {
       "id": "src.ferro_ui_base.value_store_remove_empty_frame_advances_generation",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "frames\\.remove\\(index\\);[\\s\\S]*?self\\.bump_frame_generation\\(\\);",
+      "pattern": "frames\\.remove\\(index\\);[\\s\\S]*?self\\.(?:bump_frame_generation|frames_did_change)\\(\\);",
       "dotall": true,
       "law": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_remove_empty_frame_advances_generation",
       "description": "ValueStore::on_value_entry_removed bumps frame_generation on empty-frame removal."

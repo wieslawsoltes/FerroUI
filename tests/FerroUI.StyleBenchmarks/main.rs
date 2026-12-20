@@ -1,11 +1,11 @@
 //! The benchmarks of styles on real controls: what an application does all the time, under the themes applications have.
-//! `scripts/perf/style-engine.py` builds and runs them, with those of the engine alone (`styling/bench.rs` of the base
+//! `scripts/perf/style-engine.py` builds and runs them, with those of the engine alone (`styling/bench_tests.rs` of the base
 //! crate), compares the two engines and guards the counts.
 //!
 //! The window is a root that draws nothing, with the global styles of an application above it; the fonts and the text
 //! shaper are those of the tests.
 
-#[path = "../../src/FerroUI.Base/styling/bench_harness.rs"]
+#[path = "harness.rs"]
 mod harness;
 #[path = "../FerroUI.Benchmarks/test_root.rs"]
 #[allow(dead_code)]
