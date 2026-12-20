@@ -1348,6 +1348,10 @@ impl Visual {
         self.bounds.get()
     }
 
+    /// Where the bounds are in a visual.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const BOUNDS_PLACE: usize = std::mem::offset_of!(Visual, bounds);
+
     /// Sets the bounds of the control. Called by the layout system.
     pub fn set_bounds(&self, value: Rect) {
         // A layout pass sets this for every child, mostly to what it is: unchanged bounds do not

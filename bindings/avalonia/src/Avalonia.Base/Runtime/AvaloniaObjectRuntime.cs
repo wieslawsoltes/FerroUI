@@ -165,7 +165,7 @@ namespace Avalonia
         }
 
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
-        private nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
+        private protected nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
 
         protected virtual void OnNativeHandleCreated(ulong handle) { }
 
@@ -645,6 +645,10 @@ namespace Avalonia
                 FerroFreed.Take();
             }
         }
+
+        /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
+        private protected unsafe bool IsHeard(AvaloniaProperty property)
+            => _propertyChanged != null || _inpcHandler != null || _record == 0 || property.IsHeardByClass(this, _address, ((FerroRecord*)_record)->Class);
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {

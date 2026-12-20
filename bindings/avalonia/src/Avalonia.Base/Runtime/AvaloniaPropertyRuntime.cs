@@ -86,11 +86,12 @@ namespace Avalonia
         internal int Id { get; private set; }
         /// <summary>The properties a class of an application gives another default: FerroUI has the one of its own class.</summary>
         private protected static readonly ConcurrentDictionary<Type, ConcurrentBag<AvaloniaProperty>> s_defaults = new();
+        private protected static volatile bool s_hasDefaults;
 
         /// <summary>Gives a new element the defaults of its class of .NET.</summary>
         internal static void SendDefaults(AvaloniaObject element, Type type)
         {
-            if (s_defaults.IsEmpty || OwnAssemblies.Contains(type)) return;
+            if (!s_hasDefaults || OwnAssemblies.Contains(type)) return;
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
@@ -295,12 +296,15 @@ namespace Avalonia
         /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
         internal void ComesUnheard(AvaloniaObject target, nint address, int type)
         {
-            if (AnswerFor(target, address, type) == ByClass) return;
+            if (IsHeardByClass(target, address, type)) return;
             _isUnheard = true;
             FerroChanges.Unheard(_slot.Address, (uint)type);
             System.Threading.Interlocked.MemoryBarrier();
             if (_isHeard) FerroChanges.Heard(_slot.Address);
         }
+
+        /// <summary>Whether somebody hears a change of the property on the objects of a class, whichever object it is.</summary>
+        internal bool IsHeardByClass(AvaloniaObject target, nint address, int type) => AnswerFor(target, address, type) == ByClass;
 
         /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -312,8 +316,7 @@ namespace Avalonia
 
         private long Ask(AvaloniaObject target, nint address, int type)
         {
-            ref readonly var slot = ref Slot;
-            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? ByClass : FerroChanges.Quiet(address, slot.Address, slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
+            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? ByClass : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
             var answers = _answers;
@@ -643,7 +646,11 @@ namespace Avalonia
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
             bool hasDefault = !OwnAssemblies.Contains(type) && !EqualityComparer<TValue>.Default.Equals(metadata.DefaultValue, baseMeta.DefaultValue);
-            if (hasDefault) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+            if (hasDefault)
+            {
+                s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+                s_hasDefaults = true;
+            }
             SetMetadata(type, metadata);
             if (_slot.Address == 0) return;
             if (hasDefault) SendDefault(type);

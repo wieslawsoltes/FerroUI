@@ -933,46 +933,10 @@ pub extern "C" fn ferro_avalonia_apply_template(handle: FerroHandle) -> FerroSta
     with_layoutable(handle, Layoutable::apply_template)
 }
 
-/// What the layout knows of an element.
-#[repr(C)]
-pub struct LayoutInfo {
-    pub desired: [f64; 2],
-    pub bounds: [f64; 4],
-    /// Not a number where the element was never measured.
-    pub previous_measure: [f64; 2],
-    /// Not a number where the element was never arranged.
-    pub previous_arrange: [f64; 4],
-    /// 1: the measure is valid; 2: the arrangement is valid; 4: the element is in a tree with a layout.
-    pub flags: i32,
-}
-
-/// Reads what the layout knows of an element. Calls nothing back. UI thread only.
+/// Where .NET reads what the layout knows of an element.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_layout_info(handle: FerroHandle, out: *mut LayoutInfo) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(element) = object.downcast_ref::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let visual: &Visual = element.upcast();
-    let desired = element.desired_size();
-    let measured = element.previous_measure().map_or([f64::NAN; 2], |size| [size.width, size.height]);
-    let info = LayoutInfo {
-        desired: [desired.width, desired.height],
-        bounds: rect_values(visual.bounds()),
-        previous_measure: measured,
-        previous_arrange: element.previous_arrange().map_or([f64::NAN; 4], rect_values),
-        flags: i32::from(element.is_measure_valid())
-            | i32::from(element.is_arrange_valid()) << 1
-            | i32::from(visual.is_attached_to_visual_tree()) << 2,
-    };
-    // SAFETY: the caller's.
-    unsafe { out.write(info) };
-    FERRO_OK
+pub extern "C" fn ferro_avalonia_layout_places() -> ferroui_base::layout::LayoutPlaces {
+    Layoutable::PLACES
 }
 
 /// Turns the events of the layout of an element on or off: 1, `effective_viewport_changed`; 2,

@@ -93,7 +93,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseMeasure;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseArrange;
     public delegate* unmanaged[Cdecl]<ulong, int> ApplyTemplate;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, FerroLayoutInfo*, int> LayoutInfo;
     public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
     public delegate* unmanaged[Cdecl]<ulong, ulong, int, int> VisualInsert;
     public delegate* unmanaged[Cdecl]<ulong, ulong, int> VisualRemove;
