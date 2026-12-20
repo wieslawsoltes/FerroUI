@@ -25,7 +25,7 @@ use crate::thread::UiCell;
 use crate::{FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
 use ferroui_base::interactivity::{RoutedEvent, RoutedEventRegistry};
 use ferroui_base::metadata::{MarkupEvent, MarkupProperty};
-use ferroui_base::{FerroProperty, FerroPropertyRegistry, TypeInfo};
+use ferroui_base::{FerroObject, FerroProperty, FerroPropertyRegistry, TypeInfo};
 use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
@@ -368,6 +368,22 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
         }
     };
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
+}
+
+/// The routed event `name` of the class `owner` (`Button`, `Click`). UI thread only.
+pub fn routed_event_of(owner: &str, name: &str) -> Option<RoutedEvent> {
+    match find_event(find_type(owner).ok()?, name)? {
+        Event::Routed(event) => Some(event),
+        Event::Plain(_) => None,
+    }
+}
+
+/// The registered property the ID `id` stands for on the class of `object`. UI thread only.
+pub fn property_of(object: &FerroObject, id: i64) -> Option<&'static FerroProperty> {
+    match property(object.get_type(), id).ok()? {
+        Property::Registered(property) => Some(property),
+        Property::Plain(_) => None,
+    }
 }
 
 pub(crate) fn property_name(id: i64) -> Result<&'static str> {

@@ -4,6 +4,10 @@ namespace FerroLean.Registry.DataReactiveDiPart05
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_time_text_round_trips" "CApi/Values" "src/FerroUI.CApi/values.rs" "L597-L622" "The text of a length of time has the parts that make up the same ticks.",
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_time_text_parts_fit" "CApi/Values" "src/FerroUI.CApi/values.rs" "L597-L622" "Hours, minutes, seconds and the rest of a length of time fit the digits they are written with.",
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_flag_names_make_up_the_value" "CApi/Values" "src/FerroUI.CApi/values.rs" "L581-L592" "When no flag is left over, the named members make up the value, in whatever order they come.",
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_points_are_pairs" "CApi/Values" "src/FerroUI.CApi/values.rs" "L189-L197" "A text of points has two numbers for each point; an odd number of them is refused.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation" "CApi/Platform" "src/FerroUI.CApi.Platform/lib.rs" "L1-L260" "FerroUI.CApi.Platform exposes 64 opt-in pay-for-use platform/backend areas with +0 B when unselected.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_area_slot_bounds_fail_closed" "CApi/Platform" "src/FerroUI.CApi.Platform/lib.rs" "L1-L260" "Platform area slot indexing rejects out-of-bounds indices fail-closed.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_target_gating_sound" "CApi/Platform" "src/FerroUI.CApi.Platform/lib.rs" "L1-L260" "Target-gated platform areas activate iff both their Cargo feature and target cfg hold.",

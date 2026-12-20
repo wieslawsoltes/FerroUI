@@ -101,6 +101,11 @@ fn with<R>(id: i64, access: impl FnOnce(&mut Data) -> Result<R>) -> Result<R> {
     })
 }
 
+/// The data of the data object `id`, which stays in the table. UI thread only.
+pub fn transfer_of(id: i64) -> Option<Rc<dyn IDataTransfer>> {
+    with(id, |data| Ok(data.transfer.clone())).ok()
+}
+
 /// Takes the built data object `id` out of the table, for the clipboard or a drag.
 fn take_built(id: i64) -> Result<Rc<DataTransfer>> {
     thread::check()?;

@@ -142,6 +142,15 @@ pub(crate) fn status(body: impl FnOnce() -> Result<()>) -> FerroStatus {
     })
 }
 
+/// Runs `body`, which calls code that may panic, for an exported function of another crate: a panic is
+/// recorded for [`ferro_last_error`] and its status returned.
+pub fn call(body: impl FnOnce()) -> FerroStatus {
+    status(|| {
+        body();
+        Ok(())
+    })
+}
+
 /// [`guard`] for a function that returns a positive integer (an ID, a token) or a negative status.
 #[inline]
 pub(crate) fn status_or_value(body: impl FnOnce() -> Result<i64>) -> i64 {

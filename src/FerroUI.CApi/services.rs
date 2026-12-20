@@ -113,6 +113,26 @@ pub(crate) fn pick_folders(provider: Rc<dyn IStorageProvider>, options: FolderPi
     })
 }
 
+/// A picker with all its options, for a host that has them ([`pick`]).
+pub enum Picker {
+    /// Opens files.
+    Open(FilePickerOpenOptions),
+    /// Chooses the file to write.
+    Save(FilePickerSaveOptions),
+    /// Chooses folders.
+    Folder(FolderPickerOpenOptions),
+}
+
+/// Opens `picker` of `provider`: the operation of [`ferro_pick_files`], [`ferro_pick_save_file`] or
+/// [`ferro_pick_folders`], or a negative status. UI thread only.
+pub fn pick(provider: Rc<dyn IStorageProvider>, picker: Picker) -> i64 {
+    status_or_value(|| match picker {
+        Picker::Open(options) => open_files(provider, options),
+        Picker::Save(options) => save_file(provider, options),
+        Picker::Folder(options) => pick_folders(provider, options),
+    })
+}
+
 fn provider_of(element: FerroHandle) -> Result<Rc<dyn IStorageProvider>> {
     thread::check()?;
     Ok(top_level_of(element)?.storage_provider())

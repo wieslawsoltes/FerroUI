@@ -6440,7 +6440,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -60141,6 +60141,30 @@
       "file": "src/FerroUI.Controls.Map/osm.rs",
       "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_automation_scroll_and_osm_cache_policy",
       "pattern": "pub const OPEN_STREET_MAP_CACHE_AGE: Duration = Duration::from_secs\\(7 \\* 24 \\* 60 \\* 60\\);"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_time_text_round_trips",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.ValueTexts.capi_time_text_round_trips",
+      "pattern": "\\(seconds, part\\) = \\(ticks\\.unsigned_abs\\(\\) / 10_000_000, ticks\\.unsigned_abs\\(\\) % 10_000_000\\)"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_time_text_parts_fit",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.ValueTexts.capi_time_text_parts_fit",
+      "pattern": "seconds / 3600 % 24, seconds / 60 % 60, seconds % 60"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_flag_names_make_up_the_value",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.ValueTexts.capi_flag_names_make_up_the_value",
+      "pattern": "if left & member\\.value == member\\.value \\{\\s*left &= !member\\.value;"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_points_are_pairs",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.ValueTexts.capi_points_are_pairs",
+      "pattern": "numbers\\.chunks_exact\\(2\\);\\s*pairs\\.remainder\\(\\)\\.is_empty\\(\\)"
     }
   ]
 }

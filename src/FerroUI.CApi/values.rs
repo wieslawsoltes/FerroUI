@@ -21,12 +21,16 @@ use crate::{
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::metadata::{MarkupProperty, MarkupType, MarkupValue};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref};
+use ferroui_base::animation::SignedDuration;
+use ferroui_base::utilities::{CultureInfo, DateTime, DateTimeOffset, Decimal};
+use ferroui_base::media::Points;
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Point, Ref};
 use ferroui_controls::Control;
 use std::any::TypeId;
 use std::cell::RefCell;
 use std::ffi::c_char;
 use std::rc::Rc;
+use std::time::Duration;
 
 /// The object of `object` and what `property` is on its class: the start of every value call.
 /// The handle table checks the thread.
@@ -156,6 +160,12 @@ pub(crate) fn set_text_to(object: &Ref<FerroObject>, property: Property, text: &
 /// The untyped value text stands for in a property of the value type `type_id`: the member of an
 /// enumeration, the value its type parses from text, or the text.
 pub(crate) fn text_value(type_id: TypeId, text: &str) -> Result<BoxedValue> {
+    // The points of a shape, which markup makes item by item: pairs of numbers.
+    if type_id == TypeId::of::<Option<Points>>() {
+        if let Some(points) = points_of(text) {
+            return Ok(Rc::new(Some(points)));
+        }
+    }
     if let Some(markup) = value_markup(type_id) {
         return text_value_with_markup(Some(markup), text);
     }
@@ -175,10 +185,27 @@ pub(crate) fn text_value(type_id: TypeId, text: &str) -> Result<BoxedValue> {
     Ok(Rc::new(text.to_owned()))
 }
 
+/// The points `text` lists as pairs of numbers, separated by spaces or commas.
+fn points_of(text: &str) -> Option<Points> {
+    let numbers: Vec<f64> = text
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse().ok())
+        .collect::<Option<_>>()?;
+    let pairs = numbers.chunks_exact(2);
+    pairs.remainder().is_empty().then(|| Points::from_items(pairs.map(|pair| Point::new(pair[0], pair[1]))))
+}
+
 fn text_value_with_markup(markup: Option<&'static MarkupType>, text: &str) -> Result<BoxedValue> {
     if let Some(markup) = markup {
         if let Some(member) = markup.find_enum_member(text.trim(), true) {
             if let Some(value) = member.get(markup) {
+                return Ok(value);
+            }
+        }
+        // The names of several flags, separated by commas.
+        if markup.is_flags {
+            if let Some(value) = markup.find_enum_value(text).and_then(|value| markup.enum_from_value(value)) {
                 return Ok(value);
             }
         }
@@ -544,7 +571,54 @@ fn text_of(object: &Ref<FerroObject>, property: Property) -> Result<String> {
     if let Some(member) = MarkupType::find_by_handle(value.value_type_id()).and_then(|markup| markup.find_enum_member_of(&*value)) {
         return Ok(member.name.to_owned());
     }
-    Err(read_mismatch("text"))
+    if let Some(names) = flag_names(&value) {
+        return Ok(names);
+    }
+    round_trip_text(&value).ok_or_else(|| read_mismatch("text"))
+}
+
+/// The names of the flags of a combination that is no member itself, separated by commas.
+fn flag_names(value: &BoxedValue) -> Option<String> {
+    let markup = MarkupType::find_by_handle(value.value_type_id()).filter(|markup| markup.is_flags)?;
+    let mut left = markup.enum_to_value(&**value)?;
+    let mut names = Vec::new();
+    for member in markup.enum_members.iter().filter(|member| member.value != 0) {
+        if left & member.value == member.value {
+            left &= !member.value;
+            names.push(member.name);
+        }
+    }
+    (left == 0 && !names.is_empty()).then(|| names.join(", "))
+}
+
+/// The text of a number or a time that has no kind of its own in the ABI, as [`ferro_set_str`] reads
+/// it back whatever the culture is: a decimal, a date (ISO 8601) or a length of time
+/// (`[-][d.]hh:mm:ss[.fffffff]`).
+fn round_trip_text(value: &BoxedValue) -> Option<String> {
+    let culture = CultureInfo::invariant_culture();
+    if let Some(number) = value.downcast_ref::<Decimal>() {
+        return Some(number.to_string());
+    }
+    if let Some(date) = value.downcast_ref::<DateTime>() {
+        return Some(date.to_string_format("o", &culture));
+    }
+    if let Some(date) = value.downcast_ref::<DateTimeOffset>() {
+        return Some(date.to_string_format("o", &culture));
+    }
+    let ticks = match value.downcast_ref::<SignedDuration>() {
+        Some(span) => span.ticks(),
+        None => i64::try_from(value.downcast_ref::<Duration>()?.as_nanos() / 100).ok()?,
+    };
+    let (seconds, part) = (ticks.unsigned_abs() / 10_000_000, ticks.unsigned_abs() % 10_000_000);
+    let mut text = String::from(if ticks < 0 { "-" } else { "" });
+    if seconds >= 86_400 {
+        text += &format!("{}.", seconds / 86_400);
+    }
+    text += &format!("{:02}:{:02}:{:02}", seconds / 3600 % 24, seconds / 60 % 60, seconds % 60);
+    if part != 0 {
+        text += &format!(".{part:07}");
+    }
+    Some(text)
 }
 
 /// Reads the text of `property` of `object` (see [`ferro_set_str`]) as UTF-8 into `buffer`, with

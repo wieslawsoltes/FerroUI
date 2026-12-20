@@ -260,6 +260,12 @@ pub fn object_of(handle: FerroHandle) -> Option<Ref<FerroObject>> {
     get(handle).ok()
 }
 
+/// The handle an object has, without counting a reference: none where nobody outside holds it. UI thread
+/// only.
+pub fn known_handle(object: &FerroObject) -> Option<FerroHandle> {
+    find(address(object))
+}
+
 /// The handle of `object` with one more reference counted, for a Rust host of the ABI: what
 /// [`ferro_create`] would have returned for it. `None` off the UI thread.
 pub fn handle_of(object: Ref<FerroObject>) -> Option<FerroHandle> {

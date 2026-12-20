@@ -275,6 +275,28 @@ pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
     handles::insert(BitmapSource::new(Pixels::Fixed(bitmap)).upcast())
 }
 
+/// The handle of a bitmap of a Rust host of the ABI, with one reference counted, or `0`. UI thread only.
+pub fn issue_bitmap(bitmap: Bitmap) -> FerroHandle {
+    issue(|| Ok(Pixels::Fixed(bitmap)))
+}
+
+/// [`issue_bitmap`] for a bitmap that is written in place through the shared-buffer pattern.
+pub fn issue_writeable(bitmap: WriteableBitmap) -> FerroHandle {
+    issue(|| Ok(Pixels::Writeable(bitmap)))
+}
+
+/// The bitmap of a handle, for a Rust host of the ABI. UI thread only.
+pub fn bitmap_of_handle(bitmap: FerroHandle) -> Option<Bitmap> {
+    Some(Bitmap::from_ref(bitmap_of(bitmap).ok()?.bitmap().platform_impl()))
+}
+
+/// Tells what shows the bitmap of a handle that a Rust host drew into it. UI thread only.
+pub fn invalidate_bitmap(bitmap: FerroHandle) {
+    if let Ok(bitmap) = bitmap_of(bitmap) {
+        bitmap.changed();
+    }
+}
+
 /// Extracts the underlying [`Bitmap`] from a bitmap handle (`BitmapSource`), for frame comparison
 /// (#2368).
 #[cfg(feature = "capture")]
