@@ -1,0 +1,25 @@
+[package]
+name = "ferroui-style-benchmarks"
+description = "What an application does with styles, measured on real controls under the real themes with both engines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[[bin]]
+name = "ferroui-style-benchmarks"
+path = "main.rs"
+
+[dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+# `{DynamicResource}` as markup makes it.
+ferroui-markup-xaml = { workspace = true }
+ferroui-themes-fluent = { workspace = true }
+ferroui-themes-simple = { workspace = true }
+ferroui-themes-winui = { workspace = true }
