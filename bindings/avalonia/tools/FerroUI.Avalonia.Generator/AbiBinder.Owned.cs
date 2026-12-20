@@ -24,6 +24,7 @@ internal sealed partial class AbiBinder
             yield return $"internal {name}(Held held) {{ _held = held; }}";
             yield break;
         }
+        if (IsStatic(owner)) yield break;
         yield return "internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
         yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
         if (!owner.IsValueType) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }

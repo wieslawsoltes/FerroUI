@@ -18,7 +18,22 @@ public static unsafe partial class FerroClasses
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")] private static partial int Make(nint type, int count, FerroMade* made);
 
     /// <summary>The type of a class. A class of this package is the one of its name.</summary>
-    public static nint Of(Type type) => s_types.TryGetValue(type, out var known) ? known : s_types.GetOrAdd(type, Find);
+    public static nint Of(Type type) => s_types.TryGetValue(type, out var known) ? known : Named(type, s_types.GetOrAdd(type, Find));
+
+    private static readonly ConcurrentDictionary<nint, Type> s_classes = new();
+    private static nint Named(Type type, nint known)
+    {
+        // A class without a counterpart is the one above it, which has the name.
+        if (known != 0 && s_classes.GetOrAdd(known, type) is var other && other != type && other.IsSubclassOf(type)) s_classes[known] = type;
+        return known;
+    }
+
+    /// <summary>The class a type stands for, when .NET has used it.</summary>
+    public static Type? ClassOf(nint type) => s_classes.TryGetValue(type, out var known) ? known : null;
+
+    private static readonly ConcurrentDictionary<Type, ulong> s_handles = new();
+    /// <summary>A handle of the type of a class, for the calls that take one.</summary>
+    public static ulong HandleOf(Type type) => s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
 
     private static nint Find(Type type)
     {

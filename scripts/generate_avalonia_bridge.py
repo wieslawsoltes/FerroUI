@@ -382,7 +382,7 @@ def imported(rust: str) -> str:
 
 
 def name_of(text: str) -> str:
-    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string") else text
+    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string", "class") else text
 
 
 def documentation(text: str, prefix: str) -> list:

@@ -49,7 +49,6 @@ namespace Avalonia
         private AvaloniaObject? _inheritanceParent;
         private List<WeakReference<AvaloniaObject>>? _inheritanceChildren;
         private PropertyChangedEventHandler? _inpcHandler;
-        private List<StyleValueFrame>? _styleFrames;
 
         public AvaloniaObject()
         {
@@ -296,6 +295,9 @@ namespace Avalonia
 
         ref FerroHeld IFerroHolder.Held => ref _held;
         private nint Holder => GCHandle.ToIntPtr(_weak);
+        internal nint NativeAddress => Address;
+        /// <summary>Keeps an object for FerroUI, which has its place.</summary>
+        internal FerroObjectForm Keep(object? value) => _held.Keep(value, Holder);
 
         void IFerroElement.ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);
         bool IFerroElement.ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
@@ -604,37 +606,6 @@ namespace Avalonia
             }
         }
 
-        internal void AddStyleFrame(StyleValueFrame frame)
-        {
-            (_styleFrames ??= new(4)).Add(frame);
-            if (frame.IsActive) Show(frame);
-        }
-
-        internal void RemoveStyleFrame(StyleValueFrame frame)
-        {
-            if (_styleFrames?.Remove(frame) != true) return;
-            frame.IsActive = false;
-            frame.DeactivateAllBindings();
-        }
-
-        internal void UpdateStyleFrameActive(StyleValueFrame frame, bool active)
-        {
-            if (frame.IsActive == active) return;
-            frame.IsActive = active;
-            if (active) Show(frame);
-            else frame.DeactivateAllBindings();
-        }
-
-        /// <summary>Gives FerroUI the values of a style; those of later styles with the same priority come after them.</summary>
-        private void Show(StyleValueFrame frame)
-        {
-            foreach (var entry in frame.Entries) entry.Activate(this, frame.Priority);
-            foreach (var later in _styleFrames!)
-                if (later.IsActive && later.Priority == frame.Priority && later.Comes(after: frame))
-                    foreach (var entry in later.Entries)
-                        if (frame.Entries.Exists(one => ReferenceEquals(one.Property, entry.Property))) entry.Activate(this, later.Priority);
-        }
-
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(newValue), BindingPriority.LocalValue);
@@ -660,6 +631,7 @@ namespace Avalonia
 
         private void RaiseChanged(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs args)
         {
+            if (property.IsDirect) property.TellSelectors(_address);
             OnPropertyChangedCore(args);
             OnOwnPropertyChanged(args);
             OnPropertyChanged(args);
@@ -1254,8 +1226,6 @@ namespace Avalonia
         internal Data.BindingExpressionBase? GetBindingExpressionBaseInternal(AvaloniaProperty property)
         {
             if (_bindings is not null && _bindings.TryGetValue(property.Id, out var bound) && bound is Data.BindingExpressionBase local) return local;
-            foreach (var frame in _styleFrames ?? [])
-                if (frame.IsActive && frame.Entries.Find(entry => ReferenceEquals(entry.Property, property))?.ActiveBinding is Data.BindingExpressionBase styled) return styled;
             return null;
         }
 
@@ -1272,52 +1242,6 @@ namespace Avalonia
             public void OnCompleted() { }
             public void OnError(Exception error) { }
             public void OnNext(T value) => onNext(value);
-        }
-    }
-
-    internal enum StyleFrameKind
-    {
-        Theme = 0,
-        TemplatedParentTheme = 1,
-        Style = 2,
-    }
-
-    internal sealed class StyleSetterEntry(AvaloniaProperty property, object? rawValue)
-    {
-        public AvaloniaProperty Property { get; } = property;
-        public object? RawValue { get; } = rawValue;
-        public IDisposable? ActiveBinding { get; private set; }
-
-        public void Activate(AvaloniaObject target, BindingPriority priority)
-        {
-            Deactivate();
-            if (RawValue is BindingBase binding) { ActiveBinding = binding.CreateExpression(target, Property); return; }
-            var value = RawValue is Styling.ITemplate template && (Property.PropertyType == typeof(object) || !Property.PropertyType.IsAssignableFrom(template.GetType())) ? template.Build() : RawValue;
-            ActiveBinding = Property.RouteSetValue(target, value, priority);
-        }
-
-        public void Deactivate()
-        {
-            var active = ActiveBinding;
-            ActiveBinding = null;
-            active?.Dispose();
-        }
-    }
-
-    internal sealed class StyleValueFrame(BindingPriority priority, StyleFrameKind kind, List<StyleSetterEntry> entries, bool isActive)
-    {
-        private static long s_nextOrder;
-        private readonly long _order = System.Threading.Interlocked.Increment(ref s_nextOrder);
-
-        public BindingPriority Priority { get; } = priority;
-        public StyleFrameKind Kind { get; } = kind;
-        public bool IsActive { get; set; } = isActive;
-        public List<StyleSetterEntry> Entries { get; } = entries;
-        public bool Comes(StyleValueFrame after) => Kind != after.Kind ? Kind > after.Kind : _order > after._order;
-
-        public void DeactivateAllBindings()
-        {
-            foreach (var entry in Entries) entry.Deactivate();
         }
     }
 

@@ -4,6 +4,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using Avalonia.Animation;
 using Avalonia.Collections;
@@ -13,6 +15,8 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Metadata;
 using Avalonia.Styling;
+using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Controls
 {
@@ -418,331 +422,135 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Styling
 {
-    internal struct SelectorEvalResult
-    {
-        public bool StructuralMatch;
-        public bool IsDynamic;
-        public bool IsActiveNow;
-        public HashSet<StyledElement>? WatchedClassElements;
-        public List<(StyledElement Element, AvaloniaProperty Property)>? WatchedProperties;
-
-        public void AddWatchedClass(StyledElement el)
-        {
-            WatchedClassElements ??= new HashSet<StyledElement>();
-            WatchedClassElements.Add(el);
-        }
-
-        public void AddWatchedProperty(StyledElement el, AvaloniaProperty prop)
-        {
-            WatchedProperties ??= new List<(StyledElement, AvaloniaProperty)>();
-            WatchedProperties.Add((el, prop));
-        }
-
-        public void MergeWatchersFrom(in SelectorEvalResult other)
-        {
-            if (other.WatchedClassElements != null)
-            {
-                WatchedClassElements ??= new HashSet<StyledElement>();
-                foreach (var e in other.WatchedClassElements) WatchedClassElements.Add(e);
-            }
-            if (other.WatchedProperties != null)
-            {
-                WatchedProperties ??= new List<(StyledElement, AvaloniaProperty)>();
-                WatchedProperties.AddRange(other.WatchedProperties);
-            }
-        }
-    }
-
+    /// <summary>A selector of FerroUI.</summary>
     public abstract partial class Selector
     {
-        protected Selector() { }
+        internal static Selector Of(ulong handle) => new Known(handle);
+        internal unsafe Type? TargetType => FerroClasses.ClassOf((nint)FerroImports.SelectorTarget(FerroHandle));
         public override string ToString() => ToString(null);
         public abstract string ToString(Style? owner);
 
-        internal virtual Type? TargetType => null;
-        internal abstract SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers);
-    }
-
-    public static partial class Selectors
-    {
-        public static Selector Child(this Selector? previous) => new ChildSelector(previous);
-        public static Selector Class(this Selector? previous, string name) => new ClassSelector(previous, name);
-        public static Selector Descendant(this Selector? previous) => new DescendantSelector(previous);
-        public static Selector Is<T>(this Selector? previous) where T : StyledElement => new IsSelector(previous, typeof(T));
-        public static Selector Is(this Selector? previous, Type type) => new IsSelector(previous, type);
-        public static Selector Name(this Selector? previous, string name) => new NameSelector(previous, name);
-        public static Selector Nesting(this Selector? previous) => new NestingSelector(previous);
-        public static Selector Not(this Selector? previous, Func<Selector?, Selector> argument) => new NotSelector(previous, argument(null));
-        public static Selector Not(this Selector? previous, Selector argument) => new NotSelector(previous, argument);
-        public static Selector NthChild(this Selector? previous, int step, int offset) => new NthChildSelector(previous, step, offset, fromEnd: false);
-        public static Selector NthLastChild(this Selector? previous, int step, int offset) => new NthChildSelector(previous, step, offset, fromEnd: true);
-        public static Selector OfType<T>(this Selector? previous) where T : StyledElement => new OfTypeSelector(previous, typeof(T));
-        public static Selector OfType(this Selector? previous, Type type) => new OfTypeSelector(previous, type);
-        public static Selector Or(params Selector[] selectors) => new OrSelector(selectors);
-        public static Selector Or(IReadOnlyList<Selector> selectors) => new OrSelector(selectors);
-        public static Selector PropertyEquals<T>(this Selector? previous, AvaloniaProperty<T> property, object? value) => new PropertyEqualsSelector(previous, property, value);
-        public static Selector PropertyEquals(this Selector? previous, AvaloniaProperty property, object? value) => new PropertyEqualsSelector(previous, property, value);
-        public static Selector Template(this Selector? previous) => new TemplateSelector(previous);
-    }
-
-    internal static class SelectorHelper
-    {
-        public static SelectorEvalResult EvaluatePrevious(Selector? previous, StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
+        private sealed unsafe class Known(ulong handle) : Selector(handle)
         {
-            if (previous is null)
-                return new SelectorEvalResult { StructuralMatch = true, IsDynamic = false, IsActiveNow = true };
-            return previous.Evaluate(control, ownerStyle, collectWatchers);
-        }
-    }
-
-    internal sealed class OfTypeSelector(Selector? previous, Type targetType) : Selector
-    {
-        internal override Type? TargetType => targetType;
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + targetType.Name;
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            if (control.StyleKey != targetType)
-                return default;
-            return SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-        }
-    }
-
-    internal sealed class IsSelector(Selector? previous, Type targetType) : Selector
-    {
-        internal override Type? TargetType => targetType;
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + $":is({targetType.Name})";
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            if (!targetType.IsAssignableFrom(control.StyleKey))
-                return default;
-            return SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-        }
-    }
-
-    internal sealed class NameSelector(Selector? previous, string name) : Selector
-    {
-        internal override Type? TargetType => previous?.TargetType;
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + "#" + name;
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            if (!string.Equals(control.Name, name, StringComparison.Ordinal))
-                return default;
-            return SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-        }
-    }
-
-    internal sealed class ClassSelector(Selector? previous, string className) : Selector
-    {
-        internal override Type? TargetType => previous?.TargetType;
-        public override string ToString(Style? owner)
-            => (previous?.ToString(owner) ?? "") + (className.StartsWith(':') ? className : "." + className);
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            var prev = SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-            if (!prev.StructuralMatch) return default;
-            prev.IsDynamic = true;
-            if (collectWatchers) prev.AddWatchedClass(control);
-            if (prev.IsActiveNow && !control.Classes.Contains(className))
-                prev.IsActiveNow = false;
-            return prev;
-        }
-    }
-
-    internal sealed class PropertyEqualsSelector(Selector? previous, AvaloniaProperty property, object? value) : Selector
-    {
-        internal override Type? TargetType => previous?.TargetType;
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + $"[{property.Name}={value}]";
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            var prev = SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-            if (!prev.StructuralMatch) return default;
-            prev.IsDynamic = true;
-            if (collectWatchers) prev.AddWatchedProperty(control, property);
-            if (prev.IsActiveNow)
+            public override string ToString(Style? owner)
             {
-                var current = control.GetValue(property);
-                if (!Equals(current, value))
-                    prev.IsActiveNow = false;
+                byte* room = stackalloc byte[256];
+                var text = new FerroBound.Text(room, 256);
+                int status;
+                do status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, owner?.FerroHandle ?? 0, text.Room, text.Size, text.Length); while (text.Grow(status));
+                FerroAbi.Check(status);
+                return text.Take();
             }
-            return prev;
         }
     }
 
-    internal sealed class NestingSelector(Selector? previous) : Selector
+    /// <summary>What FerroUI asks .NET for its styles (<c>managed_styles.rs</c>).</summary>
+    internal static unsafe class NativeStyles
     {
-        public override string ToString(Style? owner)
+        /// <summary>Keeps the values of selectors, which FerroUI gives back when it drops them.</summary>
+        private sealed class Values : AvaloniaObject { }
+        private static readonly Values s_values = new();
+
+        static NativeStyles()
         {
-            if (owner?.Parent is Style ps && ps.Selector != null)
-                return (previous?.ToString(owner) ?? "") + ps.Selector.ToString(ps);
-            return (previous?.ToString(owner) ?? "") + "^";
+            var calls = new StyleCalls { Setters = &Setters, Build = &Build, Apply = &Apply, Equal = &AreEqual, Find = &Find };
+            FerroImports.StyleCalls(&calls);
         }
 
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            var prev = SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-            if (!prev.StructuralMatch) return default;
+        internal static void Start() { }
 
-            if (ownerStyle is ControlTheme ct)
+        /// <summary>What a style refuses is an operation that is not valid, with the text of FerroUI.</summary>
+        internal static void Check(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
+
+        private static object? Of(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
+        private static object? Of(void* data) => GCHandle.FromIntPtr((nint)data).Target;
+
+        internal static Selector PropertyEquals(Selector? previous, AvaloniaProperty property, object? value)
+        {
+            ArgumentNullException.ThrowIfNull(property);
+            ulong* room = stackalloc ulong[4];
+            uint kind = property.WriteForm(s_values, value, room);
+            int number = property.IsDirect ? property.Id : 0;
+            fixed (byte* text = FerroBound.Utf8(value?.ToString(), stackalloc byte[128], out long length))
+                return Selector.Of(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Setters(void* data, void* style)
+        {
+            try { (Of(data) as StyleBase)?.Give(style); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Build(FerroObjectForm* template, void* data, FerroObjectForm* built)
+        {
+            try { if (Of(template) is ITemplate known && Of(data) is AvaloniaObject target) *built = target.Keep(known.Build()); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Apply(FerroObjectForm* what, void* data, byte on)
+        {
+            try
             {
-                if (ct.TargetType != null && !ct.TargetType.IsAssignableFrom(control.StyleKey))
-                    return default;
-                return prev;
+                if (Of(data) is not StyledElement target) return;
+                if (Of(what) is Setter setter) setter.ApplyTo(target, hasActivator: on != 0);
+                else if (Of(what) is Animation.Animation animation) animation.Run(target, on != 0);
             }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
 
-            if (ownerStyle is Style parentStyle)
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte AreEqual(FerroObjectForm* one, FerroObjectForm* other, void* data, int property)
+        {
+            try { return Equals(property == 0 ? Of(one) : (Of(data) as AvaloniaObject)?.GetValue(AvaloniaProperty.OfNumber(property)), Of(other)) ? (byte)1 : (byte)0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte Find(void* data, ResourceQuestion* question, FoundResource* found)
+        {
+            try
             {
-                if (parentStyle.Selector is null) return default;
-                var nested = parentStyle.Selector.Evaluate(control, parentStyle.Parent as StyleBase, collectWatchers);
-                if (!nested.StructuralMatch) return default;
-                nested.IsDynamic |= prev.IsDynamic;
-                nested.IsActiveNow &= prev.IsActiveNow;
-                if (collectWatchers) nested.MergeWatchersFrom(prev);
-                return nested;
+                if (Of(data) is not IResourceNode host) return 0;
+                object? key = question->Class != null ? FerroClasses.ClassOf((nint)question->Class) : System.Text.Encoding.UTF8.GetString(question->Text, (int)question->Length);
+                var variant = question->Variant == null ? null : ThemeVariant.Named(System.Text.Encoding.UTF8.GetString(question->Variant, (int)question->VariantLength));
+                if (key is null || !host.TryGetResource(key, variant, out var value)) return 0;
+                return Write(value, found) ? (byte)1 : (byte)0;
             }
-
-            return default;
+            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
-    }
 
-    internal sealed class TemplateSelector(Selector? previous) : Selector
-    {
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + " /template/ ";
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
+        /// <summary>Writes a resource as FerroUI has it: a number, a struct, or an object of FerroUI.</summary>
+        private static bool Write(object? value, FoundResource* found)
         {
-            if (control.TemplatedParent is not StyledElement tp)
-                return default;
-            return SelectorHelper.EvaluatePrevious(previous, tp, ownerStyle, collectWatchers);
-        }
-    }
-
-    internal sealed class ChildSelector(Selector? previous) : Selector
-    {
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + " > ";
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            var parent = control.Parent;
-            if (parent is null) return default;
-            return SelectorHelper.EvaluatePrevious(previous, parent, ownerStyle, collectWatchers);
-        }
-    }
-
-    internal sealed class DescendantSelector(Selector? previous) : Selector
-    {
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + " ";
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            SelectorEvalResult combined = default;
-            for (var cur = control.Parent; cur != null; cur = cur.Parent)
+            (long kind, bool known) = value switch
             {
-                var r = SelectorHelper.EvaluatePrevious(previous, cur, ownerStyle, collectWatchers);
-                if (r.StructuralMatch)
-                {
-                    if (!combined.StructuralMatch)
-                    {
-                        combined = r;
-                    }
-                    else
-                    {
-                        combined.IsDynamic |= r.IsDynamic;
-                        combined.IsActiveNow |= r.IsActiveNow;
-                        if (collectWatchers) combined.MergeWatchersFrom(r);
-                    }
-                    if (!combined.IsDynamic && combined.IsActiveNow)
-                        return combined;
-                }
-            }
-            return combined;
+                double number => (2, Put(found, number)), bool state => (3, Put(found, state)), int number => (4, Put(found, number)),
+                Thickness sides => (5, Put(found, sides)), CornerRadius corners => (6, Put(found, corners)), Rect rect => (7, Put(found, rect)),
+                Point point => (8, Put(found, point)), Size size => (9, Put(found, size)), Vector vector => (10, Put(found, vector)), Media.Color color => (11, Put(found, color)),
+                _ => (0L, Media.NativeMedia.HandleOf(value) is not 0 and var handle && Put(found, handle)),
+            };
+            found->Kind = kind;
+            return known;
         }
-    }
 
-    internal sealed class NotSelector(Selector? previous, Selector argument) : Selector
-    {
-        public override string ToString(Style? owner) => (previous?.ToString(owner) ?? "") + $":not({argument.ToString(owner)})";
+        private static bool Put<T>(FoundResource* found, T value) where T : unmanaged { *(T*)&found->Value = value; return true; }
 
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
+        /// <summary>The style of FerroUI for one of any class: what another <see cref="IStyle"/> has loaded is in one of its own.</summary>
+        internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other => [.. other.Children]).FerroHandle;
+        private static readonly ConditionalWeakTable<IStyle, Styles> s_others = new();
+
+        /// <summary>Tells FerroUI a change of a list of styles.</summary>
+        internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e)
         {
-            var prev = SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-            if (!prev.StructuralMatch) return default;
-
-            var inner = argument.Evaluate(control, ownerStyle, collectWatchers);
-            if (!inner.StructuralMatch)
-                return prev;
-            if (!inner.IsDynamic)
-                return default; // Statically matched inner -> :not(...) never matches!
-
-            prev.IsDynamic = true;
-            prev.IsActiveNow = prev.IsActiveNow && !inner.IsActiveNow;
-            if (collectWatchers) prev.MergeWatchersFrom(inner);
-            return prev;
-        }
-    }
-
-    internal sealed class OrSelector(IReadOnlyList<Selector> selectors) : Selector
-    {
-        public override string ToString(Style? owner) => string.Join(", ", selectors.Select(s => s.ToString(owner)));
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            SelectorEvalResult combined = default;
-            for (int i = 0; i < selectors.Count; i++)
-            {
-                var r = selectors[i].Evaluate(control, ownerStyle, collectWatchers);
-                if (r.StructuralMatch)
-                {
-                    if (!combined.StructuralMatch)
-                    {
-                        combined = r;
-                    }
-                    else
-                    {
-                        combined.IsDynamic |= r.IsDynamic;
-                        combined.IsActiveNow |= r.IsActiveNow;
-                        if (collectWatchers) combined.MergeWatchersFrom(r);
-                    }
-                }
-            }
-            return combined;
-        }
-    }
-
-    internal sealed class NthChildSelector(Selector? previous, int step, int offset, bool fromEnd) : Selector
-    {
-        public override string ToString(Style? owner)
-            => (previous?.ToString(owner) ?? "") + (fromEnd ? $":nth-last-child({step}n+{offset})" : $":nth-child({step}n+{offset})");
-
-        internal override SelectorEvalResult Evaluate(StyledElement control, StyleBase? ownerStyle, bool collectWatchers)
-        {
-            var prev = SelectorHelper.EvaluatePrevious(previous, control, ownerStyle, collectWatchers);
-            if (!prev.StructuralMatch) return default;
-
-            var parent = control.Parent;
-            if (parent is null) return default;
-            var children = ((ILogical)parent).LogicalChildren;
-            int idx = -1;
-            for (int i = 0; i < children.Count; i++)
-            {
-                if (ReferenceEquals(children[i], control)) { idx = i; break; }
-            }
-            if (idx < 0) return default;
-            int pos = fromEnd ? (children.Count - idx) : (idx + 1);
-            bool matches;
-            if (step == 0)
-                matches = pos == offset;
-            else
-            {
-                int diff = pos - offset;
-                matches = (diff % step == 0) && (diff / step >= 0);
-            }
-            if (!matches) return default;
-            return prev;
+            int removed = e.OldItems?.Count ?? 0, added = e.NewItems?.Count ?? 0;
+            if (removed > 0) Check(FerroImports.StylesChange((void*)owner.NativeAddress, e.OldStartingIndex, removed, null, 0));
+            if (added == 0) return;
+            var handles = new ulong[added];
+            for (int i = 0; i < added; i++) handles[i] = HandleOf((IStyle)e.NewItems![i]!);
+            fixed (ulong* first = handles) Check(FerroImports.StylesChange((void*)owner.NativeAddress, e.NewStartingIndex, 0, first, added));
         }
     }
 
@@ -751,12 +559,7 @@ namespace Avalonia.Styling
         private object? _value;
 
         public Setter() { }
-
-        public Setter(AvaloniaProperty property, object? value)
-        {
-            Property = property;
-            Value = value;
-        }
+        public Setter(AvaloniaProperty property, object? value) { Property = property; Value = value; }
 
         public AvaloniaProperty? Property { get; set; }
 
@@ -766,135 +569,81 @@ namespace Avalonia.Styling
         public object? Value
         {
             get => _value;
-            set
-            {
-                if (value is StyledElement)
-                    throw new InvalidOperationException("Cannot set a control as a Setter value.");
-                _value = value;
-            }
+            set => _value = value is StyledElement ? throw new InvalidOperationException("Cannot assign a control to Setter.Value. Wrap the control in a <Template>.") : value;
         }
 
-        public override string ToString() => $"Setter: {Property?.Name} = {Value}";
-    }
+        public override string ToString() => $"Setter: {Property} = {Value}";
 
-    internal sealed class StyleAttachment
-    {
-        private readonly StyledElement _target;
-        private readonly StyleValueFrame _frame;
-        private readonly Selector? _selector;
-        private readonly StyleBase? _ownerStyle;
-        private readonly List<StyledElement>? _watchedClasses;
-        private readonly List<(StyledElement Element, AvaloniaProperty Property)>? _watchedProperties;
-        private readonly List<IDisposable>? _animationSubs;
-        private bool _detached;
-
-        public StyleAttachment(
-            StyledElement target,
-            StyleValueFrame? frame,
-            Selector? selector,
-            StyleBase? ownerStyle,
-            in SelectorEvalResult match,
-            List<IDisposable>? animationSubs = null)
+        /// <summary>Writes the setter as FerroUI takes it. The style keeps its objects.</summary>
+        internal unsafe void WriteTo(StyleBase style, SetterForm* form)
         {
-            _target = target;
-            _frame = frame!;
-            _selector = selector;
-            _ownerStyle = ownerStyle;
-            _animationSubs = animationSubs;
-
-            if (match.IsDynamic && selector != null)
+            var property = Property ?? throw new InvalidOperationException("Setter.Property must be set.");
+            *form = default;
+            if (property.IsDirect) { form->What = 3; Put(this); return; }
+            form->Property = (void*)property.Slot.Address;
+            if (Value is BindingBase) { form->What = 1; Put(Value); }
+            else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
+            else
             {
-                if (match.WatchedClassElements != null)
-                {
-                    _watchedClasses = new List<StyledElement>(match.WatchedClassElements);
-                    for (int i = 0; i < _watchedClasses.Count; i++)
-                        _watchedClasses[i].Classes.CollectionChanged += OnWatchedClassesChanged;
-                }
-                if (match.WatchedProperties != null)
-                {
-                    _watchedProperties = new List<(StyledElement, AvaloniaProperty)>(match.WatchedProperties);
-                    var subscribed = new HashSet<StyledElement>();
-                    for (int i = 0; i < _watchedProperties.Count; i++)
-                    {
-                        if (subscribed.Add(_watchedProperties[i].Element))
-                            _watchedProperties[i].Element.AddPropertyListener(OnWatchedPropertyChanged, bounds: false);
-                    }
-                }
+                try { form->Kind = property.WriteForm(style, Value, &form->Value); }
+                catch (ArgumentException e) { throw new InvalidCastException($"Setter value '{Value ?? "(null)"}' is not a valid value for property '{property}'.", e); }
             }
 
-            if (_frame != null)
-                _target.AddStyleFrame(_frame);
+            void Put(object value) => *(FerroObjectForm*)&form->Value = style.Keep(value);
         }
 
-        private void OnWatchedClassesChanged(object? sender, NotifyCollectionChangedEventArgs e) => Reevaluate();
-
-        private void OnWatchedPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        /// <summary>Gives an element the value of a property that .NET keeps.</summary>
+        internal void ApplyTo(StyledElement target, bool hasActivator)
         {
-            if (_watchedProperties == null) return;
-            for (int i = 0; i < _watchedProperties.Count; i++)
-            {
-                if (ReferenceEquals(_watchedProperties[i].Element, sender) && _watchedProperties[i].Property == e.Property)
-                {
-                    Reevaluate();
-                    return;
-                }
-            }
-        }
-
-        private void Reevaluate()
-        {
-            if (_detached || _selector == null || _frame == null) return;
-            var eval = _selector.Evaluate(_target, _ownerStyle, collectWatchers: false);
-            bool active = eval.StructuralMatch && eval.IsActiveNow;
-            _target.UpdateStyleFrameActive(_frame, active);
-        }
-
-        public void Detach()
-        {
-            if (_detached) return;
-            _detached = true;
-            if (_watchedClasses != null)
-            {
-                for (int i = 0; i < _watchedClasses.Count; i++)
-                    _watchedClasses[i].Classes.CollectionChanged -= OnWatchedClassesChanged;
-            }
-            if (_watchedProperties != null)
-            {
-                var unsubscribed = new HashSet<StyledElement>();
-                for (int i = 0; i < _watchedProperties.Count; i++)
-                {
-                    if (unsubscribed.Add(_watchedProperties[i].Element))
-                        _watchedProperties[i].Element.RemovePropertyListener(OnWatchedPropertyChanged);
-                }
-            }
-            if (_animationSubs != null)
-            {
-                for (int i = 0; i < _animationSubs.Count; i++)
-                    _animationSubs[i].Dispose();
-            }
-            if (_frame != null)
-                _target.RemoveStyleFrame(_frame);
+            if (hasActivator) throw new InvalidOperationException($"Cannot set direct property '{Property}' in a style with an activator.");
+            if (Value is BindingBase binding) target.Bind(Property!, binding);
+            else target.SetValue(Property!, Value is ITemplate template ? template.Build() : Value);
         }
     }
 
     public abstract partial class StyleBase
     {
-        private protected override bool IsCounterpart => false;
         private readonly AvaloniaList<IStyle> _children;
-        private readonly List<SetterBase> _setters = new();
-        private readonly List<IAnimation> _animations = new();
+        private readonly AvaloniaList<SetterBase> _setters = new();
+        private readonly AvaloniaList<IAnimation> _animations = new();
+        private bool _isGiven;
         private IResourceDictionary? _resources;
         private IResourceHost? _owner;
         private IStyle? _parent;
 
         protected StyleBase()
         {
+            NativeStyles.Start();
             _children = new AvaloniaList<IStyle> { ResetBehavior = ResetBehavior.Remove };
             _children.CollectionChanged += OnChildrenChanged;
+            _setters.CollectionChanged += OnSettersChanged;
+            _animations.CollectionChanged += OnSettersChanged;
+        }
+
+        /// <summary>FerroUI asks for the setters once; a change after that has it ask again.</summary>
+        private unsafe void OnSettersChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (!_isGiven) return;
+            _isGiven = false;
+            FerroImports.StyleChanged((void*)NativeAddress);
+        }
+
+        internal unsafe void Give(void* style)
+        {
+            _isGiven = true;
+            var forms = new SetterForm[_setters.Count + _animations.Count];
+            fixed (SetterForm* first = forms)
+            {
+                int count = 0;
+                foreach (var setter in _setters) if (setter is Setter known) known.WriteTo(this, first + count++);
+                foreach (var animation in _animations) { *(FerroObjectForm*)&first[count].Value = Keep(animation); first[count++].What = 4; }
+                NativeStyles.Check(FerroImports.StyleSetters(style, first, count));
+            }
         }
 
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
+            NativeStyles.Change(this, e);
             if (e.OldItems != null)
             {
                 foreach (var item in e.OldItems)
@@ -1002,129 +751,40 @@ namespace Avalonia.Styling
             _owner = null;
             OwnerChanged?.Invoke(this, EventArgs.Empty);
         }
-
-        internal List<IDisposable>? AttachAnimationsTo(StyledElement target)
-        {
-            if (_animations.Count == 0) return null;
-            List<IDisposable>? subs = null;
-            for (int i = 0; i < _animations.Count; i++)
-            {
-                if (_animations[i] is Animation.Animation anim)
-                {
-                    subs ??= new List<IDisposable>(_animations.Count);
-                    subs.Add(anim.ApplyTo(target));
-                }
-            }
-            return subs;
-        }
-
-        internal List<StyleSetterEntry> BuildSetterEntries(bool hasActivator)
-        {
-            var entries = new List<StyleSetterEntry>(_setters.Count);
-            for (int i = 0; i < _setters.Count; i++)
-            {
-                if (_setters[i] is Setter setter && setter.Property != null)
-                {
-                    if (hasActivator && setter.Property.IsDirect)
-                        throw new InvalidOperationException($"Cannot set direct property '{setter.Property.Name}' in a style with an activator.");
-                    entries.Add(new StyleSetterEntry(setter.Property, setter.Value));
-                }
-            }
-            return entries;
-        }
     }
 
     public partial class Style
     {
+        private Selector? _selector;
+
         public Style() { }
+        public Style(Func<Selector?, Selector> selector) { ArgumentNullException.ThrowIfNull(selector); Selector = selector(null); }
 
-        public Style(Func<Selector?, Selector> selector)
+        public unsafe Selector? Selector
         {
-            if (selector is null) throw new ArgumentNullException(nameof(selector));
-            Selector = selector(null);
+            get => _selector;
+            set { NativeStyles.Check(FerroImports.StyleSelector((void*)NativeAddress, value?.FerroHandle ?? 0)); _selector = value; }
         }
 
-        public Selector? Selector { get; set; }
-
-        public override string ToString() => Selector != null ? $"Style: {Selector.ToString(this)}" : "Style";
-
-        internal void TryAttach(StyledElement target, StyleFrameKind kind, List<StyleAttachment> attachments, StyleBase? ownerStyle = null)
-        {
-            var effectiveOwner = ownerStyle ?? (Parent as StyleBase);
-            SelectorEvalResult eval = Selector != null
-                ? Selector.Evaluate(target, effectiveOwner, collectWatchers: true)
-                : new SelectorEvalResult { StructuralMatch = true, IsDynamic = false, IsActiveNow = true };
-
-            if (eval.StructuralMatch)
-            {
-                var entries = BuildSetterEntries(eval.IsDynamic);
-                var animSubs = eval.IsActiveNow ? AttachAnimationsTo(target) : null;
-                if (entries.Count > 0 || (animSubs != null && animSubs.Count > 0))
-                {
-                    var priority = eval.IsDynamic ? BindingPriority.StyleTrigger : BindingPriority.Style;
-                    var frame = entries.Count > 0 ? new StyleValueFrame(priority, kind, entries, eval.IsActiveNow) : null;
-                    attachments.Add(new StyleAttachment(target, frame, Selector, effectiveOwner, eval, animSubs));
-                }
-            }
-
-            for (int i = 0; i < Children.Count; i++)
-            {
-                if (Children[i] is Style childStyle)
-                    childStyle.TryAttach(target, kind, attachments, this);
-            }
-        }
+        public override string ToString() => Selector?.ToString(this) ?? "Style";
     }
 
     public partial class ControlTheme
     {
-        internal static volatile bool s_anyCreated;
-        public ControlTheme() { s_anyCreated = true; }
-        public ControlTheme(Type targetType) { s_anyCreated = true; TargetType = targetType; }
-        public Type? TargetType { get; set; }
-        public ControlTheme? BasedOn { get; set; }
+        private Type? _targetType;
+        private ControlTheme? _basedOn;
 
-        public override string ToString() => TargetType != null ? $"ControlTheme: {TargetType.Name}" : "ControlTheme";
+        public ControlTheme() { }
+        public ControlTheme(Type targetType) { TargetType = targetType; }
+        public Type? TargetType { get => _targetType; set { _targetType = value; Send(); } }
+        public ControlTheme? BasedOn { get => _basedOn; set { _basedOn = value; Send(); } }
+        private unsafe void Send() => NativeStyles.Check(FerroImports.ThemeSet((void*)NativeAddress, _targetType is null ? null : (void*)FerroClasses.Of(_targetType), _basedOn?.FerroHandle ?? 0));
 
-        internal void AttachPrimaryTo(StyledElement target, List<StyleAttachment> attachments)
-        {
-            // Apply BasedOn chain base-first so derived theme setters override base setters.
-            BasedOn?.AttachPrimaryTo(target, attachments);
-
-            if (TargetType != null && !TargetType.IsAssignableFrom(target.StyleKey))
-                return;
-
-            var entries = BuildSetterEntries(hasActivator: false);
-            var animSubs = AttachAnimationsTo(target);
-            if (entries.Count > 0 || (animSubs != null && animSubs.Count > 0))
-            {
-                var frame = entries.Count > 0 ? new StyleValueFrame(BindingPriority.Style, StyleFrameKind.Theme, entries, isActive: true) : null;
-                SelectorEvalResult staticMatch = new() { StructuralMatch = true, IsDynamic = false, IsActiveNow = true };
-                attachments.Add(new StyleAttachment(target, frame, null, this, staticMatch, animSubs));
-            }
-
-            // Attach child styles that target this control directly (e.g. ^:pointerover, ^.foo)
-            for (int i = 0; i < Children.Count; i++)
-            {
-                if (Children[i] is Style childStyle)
-                    childStyle.TryAttach(target, StyleFrameKind.Theme, attachments, this);
-            }
-        }
-
-        internal void AttachChildStylesToTemplateChild(StyledElement templateChild, List<StyleAttachment> attachments)
-        {
-            BasedOn?.AttachChildStylesToTemplateChild(templateChild, attachments);
-
-            for (int i = 0; i < Children.Count; i++)
-            {
-                if (Children[i] is Style childStyle)
-                    childStyle.TryAttach(templateChild, StyleFrameKind.TemplatedParentTheme, attachments, this);
-            }
-        }
+        public override string ToString() => TargetType?.Name ?? "ControlTheme";
     }
 
     public partial class Styles
     {
-        private protected override bool IsCounterpart => false;
         private readonly AvaloniaList<IStyle> _items;
         private IResourceDictionary? _resources;
         private IResourceHost? _owner;
@@ -1150,6 +810,7 @@ namespace Avalonia.Styling
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
+            NativeStyles.Change(this, e);
             List<IStyle>? removed = null;
             List<IStyle>? added = null;
 
@@ -1283,40 +944,6 @@ namespace Avalonia.Styling
             }
             _owner = null;
             OwnerChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        internal void TryAttachAll(StyledElement target, List<StyleAttachment> attachments)
-        {
-            for (int i = 0; i < _items.Count; i++)
-            {
-                var item = _items[i];
-                if (item is Style st)
-                    st.TryAttach(target, StyleFrameKind.Style, attachments);
-                else if (item is Styles nested)
-                    nested.TryAttachAll(target, attachments);
-                else
-                    AttachGenericIStyle(item, target, attachments);
-            }
-        }
-
-        internal static void AttachGenericIStyle(IStyle style, StyledElement target, List<StyleAttachment> attachments)
-        {
-            if (style is Style st)
-            {
-                st.TryAttach(target, StyleFrameKind.Style, attachments);
-                return;
-            }
-            if (style is Styles sts)
-            {
-                sts.TryAttachAll(target, attachments);
-                return;
-            }
-            var children = style.Children;
-            if (children != null)
-            {
-                for (int i = 0; i < children.Count; i++)
-                    AttachGenericIStyle(children[i], target, attachments);
-            }
         }
     }
 }

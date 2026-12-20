@@ -312,9 +312,9 @@ public unsafe struct StyleCalls
 {
     public delegate* unmanaged[Cdecl]<void*, void*, void> Setters;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, FerroObjectForm*, void> Build;
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, bool, void> Apply;
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, bool> Equal;
-    public delegate* unmanaged[Cdecl]<void*, ResourceQuestion*, FoundResource*, bool> Find;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
+    public delegate* unmanaged[Cdecl]<void*, ResourceQuestion*, FoundResource*, byte> Find;
 }
 
 /// <summary>A resource that is looked for: a type, or a text. The variant of the theme is a text; null is
@@ -998,7 +998,7 @@ public static unsafe partial class FerroImports
     /// <summary>Sets the type a theme is for, null for none, and the theme it is based on, 0 for none. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_set")]
-    public static partial int ThemeSet(void* theme, void* class, ulong basedOn);
+    public static partial int ThemeSet(void* theme, void* @class, ulong basedOn);
 
     /// <summary>Attaches a style to an element whatever collection it is in, as a test of a style does. UI
     /// thread only.</summary>
@@ -1016,13 +1016,18 @@ public static unsafe partial class FerroImports
     public static partial int ApplicationStyles(ulong styles);
 
     /// <summary>Makes the selector of a property with a value, after <c>previous</c>, 0 for none;
-    /// <c>text</c> is how the selector shows the value. 0 for a failure. UI thread only.</summary>
+    /// <c>text</c> is how the selector shows the value. With a <c>number</c> the property is one .NET keeps,
+    /// and <c>property</c> a number that moves when it changes. 0 for a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_property")]
-    public static partial ulong SelectorProperty(ulong previous, void* property, uint kind, void* value, byte* text, int length);
+    public static partial ulong SelectorProperty(ulong previous, void* property, uint kind, void* value, byte* text, int length, int number);
 
     /// <summary>A handle of a type, for the functions of the C ABI that take one. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
-    public static partial ulong TypeHandle(void* class);
+    public static partial ulong TypeHandle(void* @class);
+
+    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
+    public static partial void* SelectorTarget(ulong selector);
 
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with

@@ -32,11 +32,11 @@ pub struct StyleCalls {
     pub build: unsafe extern "C" fn(*const Form, *mut c_void, *mut Form),
     /// Gives an element the value of a setter whose property .NET keeps (the last argument: whether the style has an activator), or starts
     /// an animation on it and ends it (whether it runs).
-    pub apply: unsafe extern "C" fn(*const Form, *mut c_void, bool),
-    /// Whether two objects are equal.
-    pub equal: unsafe extern "C" fn(*const Form, *const Form) -> bool,
+    pub apply: unsafe extern "C" fn(*const Form, *mut c_void, u8),
+    /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
+    pub equal: unsafe extern "C" fn(*const Form, *const Form, *mut c_void, i32) -> u8,
     /// Finds a resource of a host of .NET: whether it has one FerroUI can use.
-    pub find: unsafe extern "C" fn(*mut c_void, *const ResourceQuestion, *mut FoundResource) -> bool,
+    pub find: unsafe extern "C" fn(*mut c_void, *const ResourceQuestion, *mut FoundResource) -> u8,
 }
 
 /// A resource that is looked for: a type, or a text. The variant of the theme is a text; null is none.
@@ -184,7 +184,7 @@ impl SetterBase for Applied {
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
         if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function and the data; the form lives through the call.
-            unsafe { (calls.apply)(&self.0.form(), data, instance.has_activator()) };
+            unsafe { (calls.apply)(&self.0.form(), data, u8::from(instance.has_activator())) };
         }
         SetterInstance::applied()
     }
@@ -207,7 +207,7 @@ impl Running {
         let Some(target) = self.target.upgrade() else { return };
         if let (Some((data, _)), Some(calls)) = (managed_of(&target), CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function and the data; the form lives through the call.
-            unsafe { (calls.apply)(&self.animation.form(), data, on) };
+            unsafe { (calls.apply)(&self.animation.form(), data, u8::from(on)) };
         }
     }
 }
@@ -342,7 +342,7 @@ impl IResourceNode for Resources {
         }
         let mut found = FoundResource::default();
         // SAFETY: .NET gave the function and the data; the texts and both structs live through the call.
-        if !unsafe { (calls.find)(data, &question, &mut found) } {
+        if unsafe { (calls.find)(data, &question, &mut found) } == 0 {
             self.missing.borrow_mut().insert(asked);
             return None;
         }
@@ -456,10 +456,18 @@ struct Expected {
     property: &'static FerroProperty,
     value: BoxedValue,
     text: String,
+    /// The number in .NET of a property .NET keeps: `property` is a number that moves with it.
+    number: i32,
 }
 
 impl PropertyTest for Expected {
     fn is_match(&self, element: &StyledElement) -> bool {
+        if self.number != 0 {
+            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), CALLS.with(Cell::get), self.value.downcast_ref::<ManagedObject>()) else { return false };
+            let (none, wanted) = (Form::default(), wanted.form());
+            // SAFETY: .NET gave the function and the data; both forms live through the call.
+            return unsafe { (calls.equal)(&none, &wanted, data, self.number) } != 0;
+        }
         let now = element.get_value_untyped(self.property);
         if now.value_eq(&*self.value) {
             return true;
@@ -467,7 +475,7 @@ impl PropertyTest for Expected {
         let (Some(now), Some(wanted)) = (now.downcast_ref::<ManagedObject>(), self.value.downcast_ref::<ManagedObject>()) else { return false };
         let (now, wanted) = (now.form(), wanted.form());
         // SAFETY: .NET gave the function; both forms live through the call.
-        now.number != 0 && wanted.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&now, &wanted) })
+        now.number != 0 && wanted.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&now, &wanted, std::ptr::null_mut(), 0) } != 0)
     }
 
     fn value_text(&self) -> String {
@@ -475,13 +483,13 @@ impl PropertyTest for Expected {
     }
 }
 
-/// Makes the selector of a property with a value, after `previous`, 0 for none; `text` is how the selector shows the value. 0 for a
-/// failure. UI thread only.
+/// Makes the selector of a property with a value, after `previous`, 0 for none; `text` is how the selector shows the value. With a
+/// `number` the property is one .NET keeps, and `property` a number that moves when it changes. 0 for a failure. UI thread only.
 ///
 /// # Safety
 /// `property` is the address of a property, `value` of a value of the type of `kind`, and `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, property: *const FerroProperty, kind: u32, value: *const c_void, text: *const u8, length: i32) -> u64 {
+pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, property: *const FerroProperty, kind: u32, value: *const c_void, text: *const u8, length: i32, number: i32) -> u64 {
     let mut made = 0;
     call(|| {
         // SAFETY: the caller's.
@@ -489,7 +497,7 @@ pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, propert
         // SAFETY: the caller's.
         let Some(value) = (unsafe { boxed(property, kind, value) }) else { return };
         let Ok(previous) = ferroui_capi_base::opaque::optional_clone_value::<Selector>(previous) else { return };
-        let test = Expected { property, value, text: String::from_utf8_lossy(text).into_owned() };
+        let test = Expected { property, value, text: String::from_utf8_lossy(text).into_owned(), number };
         made = ferroui_capi_base::opaque::insert::<Selector>(Selectors::property_test(previous, property, Rc::new(test)));
     });
     made
@@ -503,4 +511,11 @@ pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, propert
 pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u64 {
     // SAFETY: the caller's; a type lives as long as the process.
     unsafe { class.as_ref::<'static>() }.map_or(0, ferroui_capi_base::opaque::insert_static)
+}
+
+/// The type a selector is for, null for none. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeInfo {
+    let selector = ferroui_capi_base::opaque::clone_value::<Selector>(selector).ok();
+    selector.and_then(|selector| selector.target_type()).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }

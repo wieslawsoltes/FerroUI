@@ -62,6 +62,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         bool element = IsElement(t);
         var type = all.OrderByDescending(a => element && (a.Kind == "class" || a.Name == "FerroObject")).ThenByDescending(a => a.Path.Contains("::" + space + "::", StringComparison.Ordinal) && space.Length > 0).ThenBy(a => a.Path.Length).First();
         if (t.IsEnum) return type.Variants.Length > 0 ? (Form.Enum, type) : (Form.None, type);
+        // A class of functions only.
+        if (IsStatic(t) && table.Owned.Contains(t.FullName ?? "")) return (Form.Owned, type);
         if (t.IsInterface) return type.Kind == "trait" ? (Form.Interface, type) : (Form.None, type);
         if (type.Struct != null) return t.IsValueType ? (Form.Value, type) : (Form.None, type);
         if (type.ValueStruct != null && t.IsValueType) return (Form.Value, type with { Struct = type.ValueStruct });
@@ -78,6 +80,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         for (var b = t; b != null; b = b.BaseType) if (b.FullName == "Avalonia.Automation.Peers.ControlAutomationPeer") return true;
         return false;
     }
+
+    public static bool IsStatic(Type t) => t is { IsAbstract: true, IsSealed: true };
 
     private static bool IsElement(Type t)
     {
@@ -220,9 +224,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     public string? Method(Type owner, MethodInfo m)
     {
-        if (m.IsGenericMethod) return No("generic method");
         var key = KeyOf(owner, m.Name, m.GetParameters());
         if (table.Net.TryGetValue(key, out var net)) return net;
+        if (m.IsGenericMethod) return No("generic method");
         var snake = table.Members.GetValueOrDefault(key) ?? AbiModel.Snake(m.Name);
         if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
             return "{ " + string.Join(" ", parts.Select(p => $"{Escape(p.Name!)} = this.{owner.GetProperties().First(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Name};")) + " }";

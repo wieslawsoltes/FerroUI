@@ -379,7 +379,7 @@ internal sealed partial class ShimEmitter
         }
 
         // A struct whose fields are public and that has no public constructor has one of its fields for the packages.
-        if (bound && ctors.Count == 0 && Binder!.Fields(t) is var all && all.All(field => AbiBinder.PublicField(t, field.Snake) != null))
+        if (bound && !isStatic && ctors.Count == 0 && Binder!.Fields(t) is var all && all.All(field => AbiBinder.PublicField(t, field.Snake) != null))
             sb.AppendLine($"{mIndent}internal {Esc(bareName)}({string.Join(", ", all.Select(static field => $"{field.Type} {field.Name}"))}) {{ {string.Join(" ", all.Select(static field => $"this.{field.Name} = {field.Name};"))} }}");
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
