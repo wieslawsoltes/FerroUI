@@ -169,14 +169,6 @@ namespace Avalonia.Automation.Peers
         public global::Avalonia.Controls.TabbedPage Owner { get => (global::Avalonia.Controls.TabbedPage)base.Owner; }
         protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)35;
     }
-    public unsafe partial class TableViewRowAutomationPeer : global::Avalonia.Automation.Peers.ListItemAutomationPeer
-    {
-        public TableViewRowAutomationPeer(global::Avalonia.Controls.TableViewRow owner) : base(owner) { }
-        protected internal TableViewRowAutomationPeer() : base((global::Avalonia.Controls.ContentControl)default!) { }
-        public global::Avalonia.Controls.TableViewRow Owner { get => (global::Avalonia.Controls.TableViewRow)base.Owner; }
-        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)31;
-        protected override string GetNameCore() { return base.GetNameCore(); }
-    }
     public unsafe partial class ToggleSplitButtonAutomationPeer : global::Avalonia.Automation.Peers.SplitButtonAutomationPeer, global::Avalonia.Automation.Provider.IToggleProvider
     {
         public global::Avalonia.Controls.ToggleSplitButton Owner { get => (global::Avalonia.Controls.ToggleSplitButton)base.Owner; }
@@ -2873,67 +2865,6 @@ namespace Avalonia.Controls
         protected override void UpdateActivePage(global::Avalonia.Controls.NavigationType navigationType) { base.UpdateActivePage(navigationType); }
         protected override void UpdateContentSafeAreaPadding() { base.UpdateContentSafeAreaPadding(); }
     }
-    public partial class TableView : global::Avalonia.Controls.ListBox
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableView;
-        public static readonly global::Avalonia.StyledProperty<bool> CanUserResizeColumnsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableView, bool>("CanUserResizeColumns", defaultValue: true);
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TableView, global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.TableViewColumn>> ColumnsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TableView, global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.TableViewColumn>>("Columns", static o => o.Columns, static (o, v) => o.Columns = v);
-        public TableView() { }
-        public bool CanUserResizeColumns { get => GetValue(CanUserResizeColumnsProperty); set => SetValue(CanUserResizeColumnsProperty, value); }
-    }
-    public partial class TableViewCell : global::Avalonia.Controls.ContentControl
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCell;
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TableViewCell, global::Avalonia.Controls.TableViewColumn> ColumnProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TableViewCell, global::Avalonia.Controls.TableViewColumn>("Column", static o => o.Column, null);
-        public TableViewCell() { }
-    }
-    public partial class TableViewColumn : global::Avalonia.StyledElement
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumn;
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TableViewColumn, double> ActualWidthProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TableViewColumn, double>("ActualWidth", static o => o.ActualWidth, null);
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Data.BindingBase> BindingProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Data.BindingBase>("Binding");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TableViewColumn, bool> CanUserEffectivelyResizeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TableViewColumn, bool>("CanUserEffectivelyResize", static o => o.CanUserEffectivelyResize, null);
-        public static readonly global::Avalonia.StyledProperty<global::System.Nullable<bool>> CanUserResizeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableViewColumn, global::System.Nullable<bool>>("CanUserResize");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> CellTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Controls.Templates.IDataTemplate>("CellTemplate");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme> CellThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Styling.ControlTheme>("CellTheme");
-        public static readonly global::Avalonia.StyledProperty<object> HeaderProperty = global::Avalonia.Controls.Primitives.HeaderedContentControl.HeaderProperty.AddOwner<global::Avalonia.Controls.TableViewColumn>();
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> HeaderTemplateProperty = global::Avalonia.Controls.Primitives.HeaderedContentControl.HeaderTemplateProperty.AddOwner<global::Avalonia.Controls.TableViewColumn>();
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme> HeaderThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Styling.ControlTheme>("HeaderTheme");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.TableViewColumn>(new global::Avalonia.StyledPropertyMetadata<global::Avalonia.Layout.HorizontalAlignment>(new global::Avalonia.Data.Optional<global::Avalonia.Layout.HorizontalAlignment>(global::Avalonia.Layout.HorizontalAlignment.Left)));
-        public static readonly global::Avalonia.StyledProperty<bool> IsVisibleProperty = global::Avalonia.Visual.IsVisibleProperty.AddOwner<global::Avalonia.Controls.TableViewColumn>();
-        public static readonly global::Avalonia.StyledProperty<double> MaxWidthProperty = global::Avalonia.Layout.Layoutable.MaxWidthProperty.AddOwner<global::Avalonia.Controls.TableViewColumn>();
-        public static readonly global::Avalonia.StyledProperty<double> MinWidthProperty = global::Avalonia.Layout.Layoutable.MinWidthProperty.AddOwner<global::Avalonia.Controls.TableViewColumn>();
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Controls.TableView> TableViewProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Controls.TableView>("TableView", static o => o.TableView, null);
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.GridLength> WidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TableViewColumn, global::Avalonia.Controls.GridLength>("Width", defaultValue: new global::Avalonia.Controls.GridLength(1d, global::Avalonia.Controls.GridUnitType.Star));
-        public TableViewColumn() { }
-        [global::Avalonia.Data.AssignBindingAttribute()]
-        [global::Avalonia.Metadata.InheritDataTypeFromItemsAttribute("ItemsSource", AncestorType = typeof(global::Avalonia.Controls.TableView))]
-        public global::Avalonia.Data.BindingBase Binding { get => GetValue(BindingProperty); set => SetValue(BindingProperty, value); }
-        [global::Avalonia.Metadata.InheritDataTypeFromItemsAttribute("ItemsSource", AncestorType = typeof(global::Avalonia.Controls.TableView))]
-        public global::Avalonia.Controls.Templates.IDataTemplate CellTemplate { get => GetValue(CellTemplateProperty); set => SetValue(CellTemplateProperty, value); }
-        public global::Avalonia.Styling.ControlTheme CellTheme { get => GetValue(CellThemeProperty); set => SetValue(CellThemeProperty, value); }
-        public object Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-        public global::Avalonia.Controls.Templates.IDataTemplate HeaderTemplate { get => GetValue(HeaderTemplateProperty); set => SetValue(HeaderTemplateProperty, value); }
-        public global::Avalonia.Styling.ControlTheme HeaderTheme { get => GetValue(HeaderThemeProperty); set => SetValue(HeaderThemeProperty, value); }
-        public global::Avalonia.Layout.HorizontalAlignment HorizontalContentAlignment { get => GetValue(HorizontalContentAlignmentProperty); set => SetValue(HorizontalContentAlignmentProperty, value); }
-        public bool IsVisible { get => GetValue(IsVisibleProperty); set => SetValue(IsVisibleProperty, value); }
-        public double MaxWidth { get => GetValue(MaxWidthProperty); set => SetValue(MaxWidthProperty, value); }
-        public double MinWidth { get => GetValue(MinWidthProperty); set => SetValue(MinWidthProperty, value); }
-        public global::Avalonia.Controls.GridLength Width { get => GetValue(WidthProperty); set => SetValue(WidthProperty, value); }
-    }
-    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Resizer", typeof(global::Avalonia.Controls.Primitives.Thumb))]
-    public partial class TableViewColumnHeader : global::Avalonia.Controls.ContentControl
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeader;
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TableViewColumnHeader, global::Avalonia.Controls.TableViewColumn> ColumnProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TableViewColumnHeader, global::Avalonia.Controls.TableViewColumn>("Column", static o => o.Column, null);
-        public TableViewColumnHeader() { }
-    }
-    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_CellsPresenter", typeof(global::Avalonia.Controls.Presenters.TableViewCellsPresenter))]
-    public partial class TableViewRow : global::Avalonia.Controls.ListBoxItem
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewRow;
-        public TableViewRow() { }
-    }
     public partial class TextBlock : global::Avalonia.Controls.Control
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBlock;
@@ -4442,20 +4373,6 @@ namespace Avalonia.Controls.Presenters
         global::Avalonia.Controls.Control global::Avalonia.Controls.IScrollAnchorProvider.CurrentAnchor { get => default!; }
         void global::Avalonia.Controls.IScrollAnchorProvider.RegisterAnchorCandidate(global::Avalonia.Controls.Control element) { }
         void global::Avalonia.Controls.IScrollAnchorProvider.UnregisterAnchorCandidate(global::Avalonia.Controls.Control element) { }
-    }
-    public partial class TableViewCellsPresenter : global::Avalonia.Controls.Panel
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCellsPresenter;
-        public TableViewCellsPresenter() { }
-        protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
-        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
-    }
-    public partial class TableViewColumnHeadersPresenter : global::Avalonia.Controls.Panel
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeadersPresenter;
-        public TableViewColumnHeadersPresenter() { }
-        protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
-        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
     }
     public partial class TextPresenter : global::Avalonia.Controls.Control
     {
