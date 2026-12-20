@@ -679,6 +679,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     let mut ready = 0;
+    let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
     status_of(|| {
         while ready < count {
             let object = match managed.and_then(|class| class.maker.get()) {
@@ -696,6 +697,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             // SAFETY: the handle keeps the object.
             let object = unsafe { &*address };
             let record = give_record(object);
+            if is_style {
+                crate::managed_styles::connect(object);
+            }
             if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(object).is_some()) {
                 record.hooks.set(hooks);
                 record.is_known.set(true);
@@ -734,6 +738,7 @@ pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
+    crate::managed_styles::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),

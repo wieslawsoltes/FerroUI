@@ -7,9 +7,57 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+/// Entries that the frames of many objects have in common: the plain setters of a style. They give the same value
+/// everywhere, so they know no owner and are never unsubscribed.
+pub(crate) type SharedEntries = Rc<[Rc<dyn IValueEntry>]>;
+
+/// The entries of a frame: its own, shared ones, or both. The size is that of a vector.
+enum Entries {
+    Own(Vec<Rc<dyn IValueEntry>>),
+    Shared(SharedEntries),
+    Both(Box<(SharedEntries, Vec<Rc<dyn IValueEntry>>)>),
+}
+
+impl Entries {
+    #[inline]
+    fn parts(&self) -> (&[Rc<dyn IValueEntry>], &[Rc<dyn IValueEntry>]) {
+        match self {
+            Self::Own(own) => (own, &[]),
+            Self::Shared(shared) => (shared, &[]),
+            Self::Both(both) => (&both.0, &both.1),
+        }
+    }
+
+    #[inline]
+    fn find(&self, property: &FerroProperty) -> Option<&Rc<dyn IValueEntry>> {
+        let (first, second) = self.parts();
+        let id = property.id();
+        first.iter().chain(second).find(|entry| entry.property().id() == id)
+    }
+
+    fn own(&self) -> &[Rc<dyn IValueEntry>] {
+        match self {
+            Self::Own(own) => own,
+            Self::Shared(_) => &[],
+            Self::Both(both) => &both.1,
+        }
+    }
+
+    fn own_mut(&mut self) -> &mut Vec<Rc<dyn IValueEntry>> {
+        if let Self::Shared(shared) = self {
+            *self = Self::Both(Box::new((shared.clone(), Vec::new())));
+        }
+        match self {
+            Self::Own(own) => own,
+            Self::Both(both) => &mut both.1,
+            Self::Shared(_) => unreachable!("shared entries were joined by own ones above"),
+        }
+    }
+}
+
 /// State shared by all value frame kinds.
 pub(crate) struct ValueFrameBase {
-    entries: RefCell<Vec<Rc<dyn IValueEntry>>>,
+    entries: RefCell<Entries>,
     owner: OptionCell<WeakRef<FerroObject>>,
     is_shared: Cell<bool>,
     priority: BindingPriority,
@@ -19,7 +67,7 @@ pub(crate) struct ValueFrameBase {
 impl ValueFrameBase {
     pub fn new(priority: BindingPriority, type_: FrameType) -> Self {
         Self {
-            entries: RefCell::new(Vec::new()),
+            entries: RefCell::new(Entries::Own(Vec::new())),
             owner: OptionCell::new(),
             is_shared: Cell::new(false),
             priority,
@@ -31,6 +79,12 @@ impl ValueFrameBase {
     /// and therefore has no single owner.
     pub fn new_shared(priority: BindingPriority, type_: FrameType) -> Self {
         Self { is_shared: Cell::new(true), ..Self::new(priority, type_) }
+    }
+
+    /// Creates the state for a frame that begins with entries other frames have too.
+    pub fn with_entries(priority: BindingPriority, type_: FrameType, entries: SharedEntries) -> Self {
+        let entries = if entries.is_empty() { Entries::Own(Vec::new()) } else { Entries::Shared(entries) };
+        Self { entries: RefCell::new(entries), ..Self::new(priority, type_) }
     }
 
     /// Whether the frame is shared between several stores.
@@ -48,7 +102,9 @@ impl ValueFrameBase {
 
     #[inline]
     pub fn entry_count(&self) -> usize {
-        self.entries.borrow().len()
+        let entries = self.entries.borrow();
+        let (first, second) = entries.parts();
+        first.len() + second.len()
     }
 
     #[inline]
@@ -78,25 +134,32 @@ impl ValueFrameBase {
     }
 
     pub fn contains(&self, property: &FerroProperty) -> bool {
-        self.entries.borrow().iter().any(|e| e.property().id() == property.id())
+        self.entries.borrow().find(property).is_some()
     }
 
     pub fn get_entry(&self, index: usize) -> Rc<dyn IValueEntry> {
-        self.entries.borrow()[index].clone()
+        let entries = self.entries.borrow();
+        let (first, second) = entries.parts();
+        first.get(index).unwrap_or_else(|| &second[index - first.len()]).clone()
     }
 
     pub fn find_entry(&self, property: &FerroProperty) -> Option<Rc<dyn IValueEntry>> {
-        self.entries.borrow().iter().find(|e| e.property().id() == property.id()).cloned()
+        self.entries.borrow().find(property).cloned()
     }
 
     pub fn add(&self, value: Rc<dyn IValueEntry>) {
         debug_assert!(!value.property().is_direct());
-        self.entries.borrow_mut().push(value);
+        self.entries.borrow_mut().own_mut().push(value);
     }
 
     pub fn remove(&self, property: &FerroProperty) {
         debug_assert!(!property.is_direct());
+        // A shared entry never completes.
         let mut entries = self.entries.borrow_mut();
+        if entries.own().is_empty() {
+            return;
+        }
+        let entries = entries.own_mut();
         if let Some(index) = entries.iter().position(|e| e.property().id() == property.id()) {
             entries.remove(index);
         }
@@ -105,13 +168,18 @@ impl ValueFrameBase {
     /// Makes room for `additional` entries, and no more: the frame of a style
     /// gets one for each of its setters, once.
     pub fn reserve(&self, additional: usize) {
-        self.entries.borrow_mut().reserve_exact(additional);
+        if additional > 0 {
+            self.entries.borrow_mut().own_mut().reserve_exact(additional);
+        }
     }
 
     pub fn unsubscribe_all(&self) {
+        if self.entries.borrow().own().is_empty() {
+            return;
+        }
         // The entries as they are now, out of the list while they unsubscribe; the frames of a control hold a
         // few entries each, which need no allocation.
-        let entries: SmallVec<[Rc<dyn IValueEntry>; 16]> = self.entries.borrow().iter().cloned().collect();
+        let entries: SmallVec<[Rc<dyn IValueEntry>; 16]> = self.entries.borrow().own().iter().cloned().collect();
         for entry in entries {
             entry.unsubscribe();
         }

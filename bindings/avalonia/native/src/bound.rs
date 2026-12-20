@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 841] = [
+static TABLE: [Bound; 857] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -639,6 +639,19 @@ static TABLE: [Bound; 841] = [
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_commit_selection as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_resolve_page_at_index as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_store_selected_index as *const ()),
+    Bound(ferroui_capi_base::ferro_selector_to_string_with_owner as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_child as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_class as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_descendant as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_is_type_info as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_name as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_nesting as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_not as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_nth_child as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_nth_last_child as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_of_type_info as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_or as *const ()),
+    Bound(ferroui_capi_base::ferro_selectors_template as *const ()),
     Bound(ferroui_capi_controls::ferro_shape_defining_geometry as *const ()),
     Bound(ferroui_capi_controls::ferro_shape_rendered_geometry as *const ()),
     Bound(ferroui_capi_base::ferro_size_aspect_ratio as *const ()),
@@ -671,6 +684,9 @@ static TABLE: [Bound; 841] = [
     Bound(ferroui_capi_controls::ferro_split_button_update_pseudo_classes as *const ()),
     Bound(ferroui_capi_controls::ferro_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_base::ferro_stream_geometry_parse as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_apply_styling as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_set_name as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_styles as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_get_max_size_from_constraint as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_invalidate_text_layout as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_text_layout as *const ()),
@@ -855,7 +871,7 @@ static TABLE: [Bound; 841] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 12973369999791512650 {
+    if fingerprint == 214812952680746862 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

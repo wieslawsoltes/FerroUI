@@ -12715,6 +12715,10 @@ FerroStatus ferro_i_style_instance_is_active(FerroHandle this, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_template_build(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::styling::ITemplate::build_for`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_template_build_for(FerroHandle this, FerroHandle target_, FerroHandle* out);
+
 // Calls `ferroui_base::styling::IThemeVariantHost::actual_theme_variant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_theme_variant_host_actual_theme_variant(FerroHandle this, FerroHandle* out);
@@ -12726,6 +12730,14 @@ FerroStatus ferro_i_theme_variant_host_actual_theme_variant_changed(FerroHandle 
 // Calls `ferroui_base::styling::IThemeVariantRoot::is_theme_variant_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_theme_variant_root_is_theme_variant_root(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::styling::PropertyTest::is_match`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_property_test_is_match(FerroHandle this, FerroHandle element, bool* out);
+
+// Calls `ferroui_base::styling::PropertyTest::value_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_property_test_value_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::threading::DispatcherEventArgs::dispatcher`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -43380,6 +43392,10 @@ FerroStatus ferro_selectors_or(const FerroHandle* selectors, int64_t selectors_c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selectors_property_equals_untyped(FerroHandle previous, FerroHandle property, FerroHandle value, FerroHandle* out);
 
+// Calls `ferroui_base::styling::Selectors::property_test`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selectors_property_test(FerroHandle previous, FerroHandle property, FerroHandle test, FerroHandle* out);
+
 // Calls `ferroui_base::styling::Selectors::template`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selectors_template(FerroHandle previous, FerroHandle* out);
@@ -43487,6 +43503,10 @@ FerroStatus ferro_setter_set_setter_value(FerroHandle this, FerroHandle value, F
 // Calls `ferroui_base::styling::Setter::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_setter_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::styling::SetterInstance::applied`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_setter_instance_applied(FerroHandle* out);
 
 // Calls `ferroui_base::styling::TargetPropertyPath::empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

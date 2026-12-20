@@ -30,6 +30,15 @@ namespace Avalonia.Animation
             return new AnimationRunner(this, target, clock);
         }
 
+        /// <summary>The elements a style runs this animation on.</summary>
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<StyledElement, IDisposable> _running = new();
+
+        internal void Run(StyledElement target, bool on)
+        {
+            if (_running.Remove(target, out var before)) before.Dispose();
+            if (on) _running.Add(target, ApplyTo(target));
+        }
+
         private sealed class EmptyDisposable : IDisposable
         {
             public static readonly EmptyDisposable Instance = new();

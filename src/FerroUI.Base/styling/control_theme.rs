@@ -131,7 +131,10 @@ impl ControlTheme {
 
         if self.has_setters_or_animations() && target_type.is_assignable_from(target.style_key()) {
             crate::perf_count!(ControlThemesMatched);
-            self.try_attach_instance(target, None, type_, true)?;
+            self.load_setters();
+            if self.has_setters_or_animations() {
+                self.try_attach_instance(target, None, type_, true)?;
+            }
             return Ok(SelectorMatchResult::AlwaysThisType);
         }
 

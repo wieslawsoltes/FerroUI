@@ -148,3 +148,8 @@ const _: fn(&Layoutable) -> &Visual = |element| element.upcast();
 #[cfg(test)]
 #[path = "language_binding_tests.rs"]
 mod tests;
+
+/// The default a property has for a class, as an untyped value.
+pub fn default_value(property: &FerroProperty, class: &'static crate::TypeInfo) -> crate::BoxedValue {
+    property.routes().route_get_default_value(class)
+}
