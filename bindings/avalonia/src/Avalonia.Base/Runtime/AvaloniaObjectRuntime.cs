@@ -149,6 +149,10 @@ namespace Avalonia
             OnNativeHandleCreated(handle);
         }
 
+        /// <summary>The handle for a property of FerroUI that takes what this object is there; 0 for one FerroUI keeps values for only.</summary>
+        internal ulong Counterpart => IsCounterpart ? _ferroHandle : 0;
+        private protected virtual bool IsCounterpart => FerroClasses.Of(GetType()) != FerroClasses.Of(typeof(AvaloniaObject));
+
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
         private nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
 
@@ -293,7 +297,7 @@ namespace Avalonia
         private unsafe T ReadElsewhere<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
-            return FerroSlots.Read(Address, property.Slot.Address, property.Slot.Kind, room) > 0 ? FromForm(property, room) : property.GetDefaultValue(this);
+            return FerroSlots.Read(Address, property.Slot.Address, property.Slot.Kind, room) >= 0 ? FromForm(property, room) : property.GetDefaultValue(this);
         }
 
         public T GetValue<T>(DirectPropertyBase<T> property)
@@ -325,7 +329,7 @@ namespace Avalonia
 
         internal object? GetBaseValueBoxed(AvaloniaProperty property) => property.RouteGetBaseValue(this);
 
-        /// <summary>The priority of a value, with 256 for an animated one and 512 for one that is set.</summary>
+        /// <summary>The priority of a value, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
         private int StateOf(AvaloniaProperty property) => FerroSlots.State(Address, property.Slot.Address);
         internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
             => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Animation : (BindingPriority)priority;
@@ -345,7 +349,7 @@ namespace Avalonia
         }
 
         internal Diagnostics.AvaloniaPropertyValue GetDiagnosticCore(AvaloniaProperty property)
-            => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, false);
+            => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, !property.IsDirect && (StateOf(property) & 1024) != 0);
 
         private static void ValidatePriority(BindingPriority priority)
         {

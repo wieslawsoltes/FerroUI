@@ -43,6 +43,7 @@ namespace Avalonia.Controls
 
     public abstract partial class ResourceProvider
     {
+        private protected override bool IsCounterpart => false;
         private List<IResourceHost>? _owners;
 
         public ResourceProvider() { }
@@ -878,6 +879,7 @@ namespace Avalonia.Styling
 
     public abstract partial class StyleBase
     {
+        private protected override bool IsCounterpart => false;
         private readonly AvaloniaList<IStyle> _children;
         private readonly List<SetterBase> _setters = new();
         private readonly List<IAnimation> _animations = new();
@@ -1122,6 +1124,7 @@ namespace Avalonia.Styling
 
     public partial class Styles
     {
+        private protected override bool IsCounterpart => false;
         private readonly AvaloniaList<IStyle> _items;
         private IResourceDictionary? _resources;
         private IResourceHost? _owner;

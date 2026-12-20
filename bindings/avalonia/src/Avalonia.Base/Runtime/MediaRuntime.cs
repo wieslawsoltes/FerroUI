@@ -27,7 +27,7 @@ namespace Avalonia.Media
         internal static ulong HandleOf(object? value) => value switch
         {
             null => 0,
-            AvaloniaObject known => known.FerroHandle,
+            AvaloniaObject known => known.Counterpart,
             Bitmap bitmap => bitmap.FerroHandle,
             IBrush or IPen or IDashStyle or IEffect or ITransform => TwinOf(value)?.FerroHandle ?? 0,
             _ => 0,
