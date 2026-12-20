@@ -118,6 +118,9 @@ mod selector_tests;
 mod style_tests;
 
 #[cfg(test)]
+mod spec_tests;
+
+#[cfg(test)]
 mod container_tests;
 
 #[cfg(test)]
