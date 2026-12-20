@@ -79,7 +79,7 @@ internal sealed partial class ShimEmitter
     private bool IsBound(Type t) => Binder is { } binder && (binder.IsOwned(t) || binder.HasLayout(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t)));
 
     /// <summary>Whether FerroUI is asked by the members of a class that has its properties in .NET: a peer of a control, or an object of the media.</summary>
-    private bool IsAsked(Type t) => AbiBinder.IsPeer(t) || _table.Asked.Contains(t.FullName ?? "");
+    private bool IsAsked(Type t) => AbiBinder.IsPeer(t) || _table.Asked.Contains(t.FullName ?? "") || _table.Views.ContainsKey(t.FullName ?? "");
 
     /// <summary>Whether a static class is one FerroUI has too: its members are calls where they can be.</summary>
     private bool IsCalled(Type t) => t is { IsAbstract: true, IsSealed: true } && Binder?.FormOf(t).Type != null;
@@ -353,6 +353,11 @@ internal sealed partial class ShimEmitter
         {
             sb.AppendLine($"{mIndent}protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(ferroCls.Name)};");
         }
+        if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
+        {
+            var type = t.GetProperty(collection)!.PropertyType;
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {(type.IsInterface ? "global::Avalonia.Points" : FormatType(type))}()); using (Adopting({collection}Property)) {collection} = parts; }}");
+        }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring
         const BindingFlags declaredFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -617,7 +622,8 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>Whether a value is an object of its own for each that has it.</summary>
-    private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal);
+    private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal)
+        && !value.StartsWith("new global::Avalonia.Animation.IterationCount(", StringComparison.Ordinal);
 
     /// <summary>The getter and the setter of a direct property: those of a property written by hand; one that is
     /// generated reads the property, which keeps the value.</summary>
@@ -985,7 +991,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (!isIndexer && !IsPlain(owner, p) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
+        if ((!isIndexer || _table.Views.ContainsKey(owner.FullName ?? "")) && !IsPlain(owner, p) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
         {
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {peerReads} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {peerWrites} " : "")}}}");
             return;
@@ -1160,6 +1166,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (Binder?.Net(owner, m) is { } net)
+        {
+            sb.AppendLine($"{indent}{sig} {net}");
+            return;
+        }
+
         if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
             sb.AppendLine($"{indent}{sig} {called}");
@@ -1218,6 +1230,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{sig} {ofObject}");
             return;
         }
+        if (_table.Extends.ContainsKey(owner.FullName ?? "")) Binder!.Unbound.Add($"{owner.FullName}.{Signature(m)}: {Binder.Why}");
 
         if (IsCalled(owner) && Binder!.Method(owner, m) is { } asked)
         {

@@ -25,6 +25,12 @@ pub const HOOK_SCROLL: u32 = 1 << 7;
 pub const HOOK_INPUT: u32 = 1 << 8;
 /// The class overrides one of `members` (one with `call` is only called).
 pub const HOOK_MEMBERS: u32 = 1 << 9;
+/// FerroUI raises events of the class that have no arguments (`signal` in `members`).
+pub const HOOK_SIGNALS: u32 = 1 << 10;
+/// The class overrides a member of a gesture recognizer.
+pub const HOOK_GESTURES: u32 = 1 << 11;
+/// The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`.
+pub const HOOK_DATA_CONTEXT: u32 = 1 << 12;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -40,6 +46,8 @@ pub struct ManagedCallbacks {
     pub bounds_changed: unsafe extern "C" fn(*mut c_void, before: *const f64, after: *const f64),
     /// The measure of the element is no longer valid.
     pub measure_invalidated: unsafe extern "C" fn(*mut c_void),
+    /// The update of the data context of the element begins, or ends.
+    pub data_context: unsafe extern "C" fn(*mut c_void, is_begin: bool),
     /// Builds the control template `template` for the object, registers its names in `scope`, and returns
     /// the element of its root (0 for none). Null for `template`: what it built last is removed.
     pub build_template: unsafe extern "C" fn(*mut c_void, template: *mut c_void, scope: i64) -> FerroHandle,
@@ -71,6 +79,8 @@ pub struct ManagedCallbacks {
     pub scroll: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64, target: FerroHandle) -> i64,
     /// The text of item `index`, as UTF-8 into `capacity` bytes: how many bytes it has.
     pub item_text: unsafe extern "C" fn(*mut c_void, index: i32, text: *mut u8, capacity: i32) -> i32,
+    /// The element item `index` is, 0 where it is none.
+    pub item_control: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// Builds the item template of an items control for item `index` (0 for none).
     pub build_item: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// An event of the input, for the handlers of the object or for the member it overrides.
@@ -102,8 +112,11 @@ pub struct ManagedCallbacks {
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),
+    /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
+    /// and numbers; a text it asks for is written as `item_text` does.
+    pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
     /// FerroUI changed the children of a panel it fills itself (0) the values a template reads of the
-    /// control (1) or a list it fills of elements that are no children (4).
+    /// control (1) a list it fills of elements that are no children (4) or what an element shows (5).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
     /// Attaches the object at the end of `path`, the handles of elements below the object, the nearest
     /// first.
@@ -124,6 +137,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn render(_: *mut c_void, _: i64) {}
         unsafe extern "C" fn bounds_changed(_: *mut c_void, _: *const f64, _: *const f64) {}
         unsafe extern "C" fn measure_invalidated(_: *mut c_void) {}
+        unsafe extern "C" fn data_context(_: *mut c_void, _: bool) {}
         unsafe extern "C" fn build_template(_: *mut c_void, _: *mut c_void, _: i64) -> FerroHandle {
             0
         }
@@ -153,6 +167,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn item_text(_: *mut c_void, _: i32, _: *mut u8, _: i32) -> i32 {
             0
         }
+        unsafe extern "C" fn item_control(_: *mut c_void, _: i32) -> FerroHandle {
+            0
+        }
         unsafe extern "C" fn build_item(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
@@ -173,6 +190,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
+        unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {
+            0
+        }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn find_element(_: *mut c_void, _: *const FerroHandle, _: i32) {}
         Self {
@@ -181,6 +201,7 @@ impl ManagedCallbacks {
             render,
             bounds_changed,
             measure_invalidated,
+            data_context,
             build_template,
             template_applied,
             build_panel,
@@ -196,6 +217,7 @@ impl ManagedCallbacks {
             closed,
             scroll,
             item_text,
+            item_control,
             build_item,
             input,
             member,
@@ -208,6 +230,7 @@ impl ManagedCallbacks {
             selection_changed,
             tree_selection_changed,
             class_changed,
+            search,
             made,
             find_element,
         }

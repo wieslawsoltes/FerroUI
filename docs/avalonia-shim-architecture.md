@@ -323,9 +323,15 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 
 **Events.** An event without arguments that FerroUI has too is raised by FerroUI only. The generated event asks for it when the first handler is added (`FerroEvent`), and its object is known weakly.
 
+**Parts of an object FerroUI made.** An object of .NET that is made for one of FerroUI reads the collection named in `parts` once (`MediaParts.Take`), and gives FerroUI each change of it from then on. So what FerroUI parses or copies, as the figures of a path, is there.
+
+**Gestures.** The recognizers are those of FerroUI: a pointer that moves does not enter .NET for them, and an element shows those its control has too. A recognizer of an application derives from `GestureRecognizer`, whose four members are slots of the table of its class (`managed_gestures.rs`). The events of the gestures cross with their values, as a swipe does.
+
+**Fonts.** A collection of fonts is one of FerroUI under its key (`managed_fonts.rs`): .NET gives it the files, and FerroUI reads them, matches families and finds a font for a character. Its members are bound through `views`.
+
 The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
 
-`bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
+`bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), `views` (a class whose members are those of types of FerroUI with other names, and the handle of each), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
 
 **Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
 

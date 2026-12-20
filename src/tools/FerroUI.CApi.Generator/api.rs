@@ -818,6 +818,13 @@ impl Workspace {
                         };
                     }
                 }
+                // What takes an object of any derived class takes one of the class itself.
+                "IntoRef" if !object => {
+                    return match self.arg_shape(context, last, 0, depth) {
+                        Shape::Class { path, .. } => Shape::Class { path, by: ClassUse::Ref },
+                        _ => Shape::Opaque(plain_text(&quote::ToTokens::to_token_stream(&bound.path))),
+                    };
+                }
                 "Into" if !object => return self.arg_shape(context, last, 0, depth),
                 "AsRef" if !object => {
                     let inner = self.arg_shape(context, last, 0, depth);

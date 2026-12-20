@@ -26,17 +26,15 @@ namespace Avalonia
                 return null;
             }
             bool isNew = FerroElementBridge.ElementOf(handle) is not T;
-            var taken = AvaloniaObject.Existing(handle, () =>
-            {
-                IsTaking = true;
-                try { return (T)s_classes[FerroNative.Api->TypeOf(handle)](); }
-                finally { IsTaking = false; }
-            });
+            T? taken;
+            IsTaking = true;
+            try { taken = AvaloniaObject.Existing(handle, () => (T)s_classes[FerroNative.Api->TypeOf(handle)]()); }
+            finally { IsTaking = false; }
             if (isNew) taken?.Taken();
             return taken;
         }
 
-        /// <summary>An object is being made for one FerroUI has: its values are there already.</summary>
+        /// <summary>An object is being made for one FerroUI has: its values are there already, and FerroUI does with it what it did.</summary>
         [ThreadStatic] public static bool IsTaking;
     }
 
@@ -87,17 +85,6 @@ namespace Avalonia.Media
             Matrix matrix;
             FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));
             using (Adopting(MatrixProperty)) SetCurrentValue(MatrixProperty, matrix);
-        }
-    }
-
-    public partial class PolylineGeometry
-    {
-        private protected override unsafe void OnTaken()
-        {
-            base.OnTaken();
-            int rule;
-            FerroAbi.Check(FerroAbi.ferro_polyline_geometry_fill_rule(FerroHandle, &rule));
-            FillRule = (FillRule)rule;
         }
     }
 }

@@ -238,25 +238,6 @@ namespace Avalonia.Media.TextFormatting
 
     public unsafe partial class TextLayout
     {
-        /// <summary>One text with a look, and others for parts of it.</summary>
-        private sealed class StyledSource(string text, TextRunProperties look, IReadOnlyList<ValueSpan<TextRunProperties>>? parts) : ITextSource
-        {
-            public TextRun? GetTextRun(int index)
-            {
-                if (index >= text.Length) return null;
-                int end = text.Length;
-                var own = look;
-                foreach (var part in parts ?? [])
-                {
-                    if (index < part.Start) { end = Math.Min(end, part.Start); break; }
-                    if (index >= part.Start + part.Length) continue;
-                    (own, end) = (part.Value, Math.Min(end, part.Start + part.Length));
-                    break;
-                }
-                return new TextCharacters(text.AsMemory(index, end - index), own);
-            }
-        }
-
         /// <summary>The trimmings by their numbers.</summary>
         private static readonly TextTrimming?[] s_trimmings = [TextTrimming.None, TextTrimming.CharacterEllipsis, TextTrimming.WordEllipsis, TextTrimming.PrefixCharacterEllipsis, TextTrimming.LeadingCharacterEllipsis, TextTrimming.PathSegmentEllipsis];
         private readonly TextRun[] _drawn = null!;
@@ -284,7 +265,7 @@ namespace Avalonia.Media.TextFormatting
 
         private TextLayout(TextRunProperties look, string text, TextAlignment alignment, TextWrapping wrapping, TextTrimming? trimming, FlowDirection flow, double maxWidth, double maxHeight,
             double lineHeight, double letterSpacing, int maxLines, IReadOnlyList<ValueSpan<TextRunProperties>>? parts)
-            : this(new StyledSource(text, look, parts), new GenericTextParagraphProperties(flow, alignment, true, false, look, wrapping, lineHeight, 0, letterSpacing), trimming, maxWidth, maxHeight, maxLines, null) { }
+            : this(new FormattedTextSource(text, look, parts), new GenericTextParagraphProperties(flow, alignment, true, false, look, wrapping, lineHeight, 0, letterSpacing), trimming, maxWidth, maxHeight, maxLines, null) { }
 
         private Size Size { get { Size size; FerroNative.Check(FerroAbi.ferro_text_layout_size(FerroHandle, &size)); return size; } }
         public double Height => Size.Height;
@@ -304,50 +285,6 @@ namespace Avalonia.Media.TextFormatting
 
         public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, FerroHandle, origin, _drawn);
         public void Dispose() { }
-    }
-}
-
-namespace Avalonia.Media
-{
-    public sealed unsafe partial class FontManager
-    {
-        private readonly Dictionary<Typeface, GlyphTypeface?> _typefaces = new();
-
-        private static FerroBound.Temporary Native()
-        {
-            ulong manager;
-            FerroAbi.Check(FerroAbi.ferro_font_manager_current(&manager));
-            return new(manager, null);
-        }
-
-        public bool TryGetGlyphTypeface(Typeface typeface, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
-        {
-            if (!_typefaces.TryGetValue(typeface, out glyphTypeface))
-            {
-                ulong wanted, found;
-                FerroAbi.Check(FerroAbi.ferro_typeface_with_style((typeface.FontFamily ?? FontFamily.Default).FerroHandle, (int)typeface.Style, (int)typeface.Weight, (int)typeface.Stretch, &wanted));
-                using var manager = Native();
-                using var known = new FerroBound.Temporary(wanted, typeface.FontFamily);
-                FerroAbi.Check(FerroAbi.ferro_font_manager_try_get_glyph_typeface(manager.Handle, wanted, &found));
-                _typefaces[typeface] = glyphTypeface = found == 0 ? null : new GlyphTypeface(found);
-            }
-            return glyphTypeface != null;
-        }
-
-        public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, FontFamily? fontFamily, CultureInfo? culture, out Typeface typeface)
-        {
-            typeface = default;
-            ulong found, family;
-            using var manager = Native();
-            fixed (byte* name = FerroBound.Utf8(culture?.Name, stackalloc byte[64], out long length))
-                FerroAbi.Check(FerroAbi.ferro_font_manager_try_match_character(manager.Handle, codepoint, (int)fontStyle, (int)fontWeight, (int)fontStretch, fontFamily?.FerroHandle ?? 0, (byte)(culture is null ? 0 : 1), name, length, &found));
-            GC.KeepAlive(fontFamily);
-            if (found == 0) return false;
-            using var match = new FerroBound.Temporary(found, null);
-            FerroAbi.Check(FerroAbi.ferro_typeface_font_family(found, &family));
-            typeface = new Typeface(new FontFamily(family), fontStyle, fontWeight, fontStretch);
-            return true;
-        }
     }
 }
 

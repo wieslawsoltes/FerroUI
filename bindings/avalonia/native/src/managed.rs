@@ -13,10 +13,12 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
+use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
 use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
+use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
@@ -30,9 +32,9 @@ use ferroui_capi::{
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -251,6 +253,28 @@ fn measure_invalidated_slot(this: &Layoutable) {
     }
 }
 
+fn data_context_begin_slot(this: &StyledElement) {
+    (original_table(this).on_data_context_begin_update)(this);
+    tell_data_context(this, true);
+}
+
+fn data_context_end_slot(this: &StyledElement) {
+    (original_table(this).on_data_context_end_update)(this);
+    tell_data_context(this, false);
+}
+
+fn tell_data_context(this: &StyledElement, is_begin: bool) {
+    // The data context of FerroUI gets the same value, in an update of its own.
+    let property = crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get);
+    if !property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
+        return;
+    }
+    if let Some((peer, calls)) = managed(this.upcast()) {
+        // SAFETY: as in `measure_slot`.
+        unsafe { (calls.data_context)(peer.data, is_begin) };
+    }
+}
+
 fn render_slot(this: &Visual, context: &mut DrawingContext<'_>) {
     (original_table(this).render)(this, context);
     if let Some((peer, calls)) = managed(this.upcast()) {
@@ -406,8 +430,14 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     if std::ptr::eq(class, FerroObject::TYPE) {
         return Some(std::mem::size_of::<FerroObjectVTable>());
     }
-    // It adds no function to the table.
-    let class = if std::ptr::eq(class, ManagedRange::TYPE) { RangeBase::TYPE } else { class };
+    // They add no function to the table.
+    let class = if std::ptr::eq(class, ManagedRange::TYPE) {
+        RangeBase::TYPE
+    } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
+        GestureRecognizer::TYPE
+    } else {
+        class
+    };
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
@@ -434,6 +464,10 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             root.on_property_changed_core = crate::store::changed_slot;
             if object.is::<StyledElement>() {
                 (*(table as *mut StyledTable)).style_key_override = style_key_slot;
+                if hooks & HOOK_DATA_CONTEXT != 0 {
+                    (*(table as *mut StyledTable)).on_data_context_begin_update = data_context_begin_slot;
+                    (*(table as *mut StyledTable)).on_data_context_end_update = data_context_end_slot;
+                }
             }
         }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
@@ -457,6 +491,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if object.is::<InputElement>() && hooks & HOOK_INPUT != 0 {
             crate::managed_events::patch(&mut *(table as *mut InputTable));
+        }
+        if object.is::<GestureRecognizer>() && hooks & HOOK_GESTURES != 0 {
+            crate::managed_gestures::patch(&mut *(table as *mut GestureTable));
         }
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
@@ -565,6 +602,8 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
     if is(RangeBase::TYPE) {
         ManagedRange::TYPE
+    } else if is(GestureRecognizer::TYPE) {
+        ManagedRecognizer::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
     } else if is(PopupFlyoutBase::TYPE) {
@@ -725,6 +764,7 @@ pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
+    crate::managed_search::forget(address);
     crate::managed_styles::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
@@ -788,6 +828,9 @@ fn connect(object: &Ref<FerroObject>) {
         tab.leave_indicator_to_theme();
     }
     crate::managed_popups::connect(object);
+    if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
+        crate::managed_events::connect_signals(object);
+    }
 }
 
 /// Tells .NET when a window closes, whoever closes it.
@@ -920,46 +963,10 @@ pub extern "C" fn ferro_avalonia_apply_template(handle: FerroHandle) -> FerroSta
     with_layoutable(handle, Layoutable::apply_template)
 }
 
-/// What the layout knows of an element.
-#[repr(C)]
-pub struct LayoutInfo {
-    pub desired: [f64; 2],
-    pub bounds: [f64; 4],
-    /// Not a number where the element was never measured.
-    pub previous_measure: [f64; 2],
-    /// Not a number where the element was never arranged.
-    pub previous_arrange: [f64; 4],
-    /// 1: the measure is valid; 2: the arrangement is valid; 4: the element is in a tree with a layout.
-    pub flags: i32,
-}
-
-/// Reads what the layout knows of an element. Calls nothing back. UI thread only.
+/// Where .NET reads what the layout knows of an element.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_layout_info(handle: FerroHandle, out: *mut LayoutInfo) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(element) = object.downcast_ref::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let visual: &Visual = element.upcast();
-    let desired = element.desired_size();
-    let measured = element.previous_measure().map_or([f64::NAN; 2], |size| [size.width, size.height]);
-    let info = LayoutInfo {
-        desired: [desired.width, desired.height],
-        bounds: rect_values(visual.bounds()),
-        previous_measure: measured,
-        previous_arrange: element.previous_arrange().map_or([f64::NAN; 4], rect_values),
-        flags: i32::from(element.is_measure_valid())
-            | i32::from(element.is_arrange_valid()) << 1
-            | i32::from(visual.is_attached_to_visual_tree()) << 2,
-    };
-    // SAFETY: the caller's.
-    unsafe { out.write(info) };
-    FERRO_OK
+pub extern "C" fn ferro_avalonia_layout_places() -> ferroui_base::layout::LayoutPlaces {
+    Layoutable::PLACES
 }
 
 /// Turns the events of the layout of an element on or off: 1, `effective_viewport_changed`; 2,
@@ -1286,12 +1293,28 @@ impl ManagedItem {
         numbered(number).map(Peer::of)
     }
 
-    /// The .NET object of the items control, and the index of the item in it now.
+    /// The .NET object of the items control, and the index of the item in it now, -1 where it is not among the items.
     fn place(&self) -> Option<(Peer, ManagedCallbacks, i32)> {
-        let peer = self.owner_peer()?;
+        Some((self.owner_peer()?, callbacks()?, self.index().unwrap_or(-1)))
+    }
+
+    /// The element the item is.
+    fn element(&self) -> Option<Ref<FerroObject>> {
+        let (peer, calls, index) = self.place().filter(|place| place.2 >= 0)?;
+        // SAFETY: .NET gave the function and the data.
+        control_of(unsafe { (calls.item_control)(peer.data, index) }).map(Ref::upcast)
+    }
+
+    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
+    pub(crate) fn index(&self) -> Option<i32> {
         let items = items_of(self.owner)?;
-        let index = items.snapshot().iter().position(|item| item.id == self.id)?;
-        Some((peer, callbacks()?, i32::try_from(index).ok()?))
+        let items = items.snapshot();
+        let last = LAST_PLACE.with(Cell::get);
+        let near = items.get(last).and_then(|known| usize::try_from(last as i64 + self.id - known.id).ok());
+        let is_here = |at: &usize| items.get(*at).is_some_and(|item| item.id == self.id);
+        let index = near.filter(is_here).or_else(|| items.iter().position(|item| item.id == self.id))?;
+        LAST_PLACE.with(|place| place.set(index));
+        i32::try_from(index).ok()
     }
 }
 
@@ -1317,7 +1340,7 @@ struct ManagedItemTemplate;
 
 impl ITemplateWithParam<Option<BoxedValue>, Option<Ref<Control>>> for ManagedItemTemplate {
     fn build(&self, data: &Option<BoxedValue>) -> Option<Ref<Control>> {
-        let (peer, calls, index) = data.as_ref()?.downcast_ref::<ManagedItem>()?.place()?;
+        let (peer, calls, index) = data.as_ref()?.downcast_ref::<ManagedItem>()?.place().filter(|place| place.2 >= 0)?;
         // SAFETY: .NET gave the function and the data.
         control_of(unsafe { (calls.build_item)(peer.data, index) })
     }
@@ -1332,10 +1355,17 @@ impl IDataTemplate for ManagedItemTemplate {
 /// Whether the items of an items control have a template of .NET. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated: bool) -> FerroStatus {
-    let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
-        return FERRO_TYPE_MISMATCH;
+    let template = templated.then(|| Rc::new(ManagedItemTemplate) as Rc<dyn IDataTemplate>);
+    let Some(object) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
     };
-    status_of(|| control.set_item_template(templated.then(|| Rc::new(ManagedItemTemplate) as Rc<dyn IDataTemplate>)))
+    if let Some(control) = object.downcast_ref::<ItemsControl>() {
+        status_of(|| control.set_item_template(template))
+    } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
+        status_of(|| control.set_item_template(template))
+    } else {
+        FERRO_TYPE_MISMATCH
+    }
 }
 
 ferroui_base::ferro_thread_local! {
@@ -1345,6 +1375,9 @@ ferroui_base::ferro_thread_local! {
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
+    static KEPT: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+    /// Where the item was that was looked for last.
+    static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
 }
 
 /// The key of the items of a control or of a selection model: its address.
@@ -1394,12 +1427,15 @@ pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
     let first = NEXT_ITEM.with(|next| next.replace(next.get() + count as i64));
     if first == 0 {
         ferroui_base::data::core::ValueTypes::register_display::<ManagedItem>();
+        // An item that is an element is seen as that: its content, and whether it is enabled.
+        ferroui_base::data::core::ValueTypes::register_interface_object::<ManagedItem>(ManagedItem::element);
     }
     (0..count as i64).map(|offset| ManagedItem { id: first + offset, owner }).collect()
 }
 
-/// Tells an items control how the items of .NET changed. `change` is 0 (added at `index`), 1 (removed
-/// from `index`), 2 (replaced at `index`), 3 (moved from `index` to `target`) or 4 (all new). UI thread
+/// Tells an items control, or a box that completes what is typed, how the items of .NET changed. `change` is 0 (added at `index`), 1 (removed
+/// from `index`), 2 (replaced at `index`), 3 (moved from `index` to `target`) 4 (all new) or 5 (another list; with a count of -1
+/// there are no items to select from). UI thread
 /// only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_changed(
@@ -1409,24 +1445,71 @@ pub extern "C" fn ferro_avalonia_items_changed(
     count: i32,
     target: i32,
 ) -> FerroStatus {
-    let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
+    let Some(object) = object_of(handle).filter(|object| object.is::<ItemsControl>() || object.is::<AutoCompleteBox>()) else {
         return FERRO_TYPE_MISMATCH;
     };
-    let key = owner_of(root(&control));
-    if change != 4 && items_of(key).is_some() {
-        return apply_change(key, change, index, count, target);
+    let key = owner_of(&object);
+    let kept = KEPT.with(RefCell::take);
+    let selected = if change >= 4 && items_of(key).is_some() { selected_items(&object) } else { Vec::new() };
+    if change != 5 && items_of(key).is_some() {
+        return change_list(key, (change, index, count, target), object.is::<SelectingItemsControl>().then_some((selected, kept)));
     }
-    let Ok(count) = usize::try_from(count) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
     status_of(|| {
-        let items = Rc::new(FerroList::from_items(new_items(key, count)));
-        change_items(key, Some(items.clone()), items_of(key), || control.set_items_source(Some(ItemsSource::from(items))));
+        // Without a count there are no items to select from yet.
+        let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(same_items(new_items(key, count), &selected, &kept))));
+        while_leaving(key, selected, || {
+            ITEMS.with(|all| match &items {
+                Some(items) => drop(all.borrow_mut().insert(key, items.clone())),
+                None => drop(all.borrow_mut().remove(&key)),
+            });
+            let source = items.map(ItemsSource::from);
+            if let Some(control) = object.downcast_ref::<ItemsControl>() {
+                control.set_items_source(source);
+            } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
+                control.set_items_source(source);
+            }
+        });
     })
+}
+
+/// The selected items of a control, by their indexes: those .NET keeps for the time after all items are others.
+fn selected_items(object: &FerroObject) -> Vec<ManagedItem> {
+    let Some(control) = object.downcast_ref::<SelectingItemsControl>() else { return Vec::new() };
+    control.selection().selected_items().iter().filter_map(|item| item?.downcast_ref::<ManagedItem>().cloned()).collect()
+}
+
+/// New items, of which some are the ones that were selected: `places` has for each of those its place now, or -1.
+fn same_items(mut items: Vec<ManagedItem>, selected: &[ManagedItem], places: &[i32]) -> Vec<ManagedItem> {
+    for (item, place) in selected.iter().zip(places) {
+        if let Some(now) = usize::try_from(*place).ok().and_then(|place| items.get_mut(place)) {
+            *now = item.clone();
+        }
+    }
+    items
+}
+
+/// Where the selected items of a control are after the change [`ferro_avalonia_items_changed`] tells next, by which all items are
+/// others: a place for each, -1 for one that is gone. UI thread only.
+///
+/// # Safety
+/// `places` has `count` numbers.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_items_keep(places: *const i32, count: i32) {
+    let places = match usize::try_from(count) {
+        // SAFETY: the caller's.
+        Ok(count) if count > 0 && !places.is_null() => unsafe { std::slice::from_raw_parts(places, count) }.to_vec(),
+        _ => Vec::new(),
+    };
+    KEPT.with(|kept| kept.replace(places));
 }
 
 /// Changes the items of a control or a selection model as [`ferro_avalonia_items_changed`] says it.
 pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, target: i32) -> FerroStatus {
+    change_list(owner, (change, index, count, target), None)
+}
+
+/// `kept` has the items that are selected in a control, and their places after the change.
+fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32), kept: Option<(Vec<ManagedItem>, Vec<i32>)>) -> FerroStatus {
     let (Ok(at), Ok(count)) = (usize::try_from(index.max(0)), usize::try_from(count)) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -1437,6 +1520,7 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
         let held = items.count();
         let leaving = match change {
             1 | 2 if at < held => items.snapshot()[at..held.min(at + count)].to_vec(),
+            4 if kept.is_some() => kept.as_ref().map(|kept| kept.0.clone()).unwrap_or_default(),
             4 => items.snapshot().to_vec(),
             _ => Vec::new(),
         };
@@ -1451,7 +1535,10 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
-            4 => drop(items.replace_all(new_items(owner, count))),
+            4 => {
+                let (selected, places) = kept.unwrap_or_default();
+                drop(items.replace_all(same_items(new_items(owner, count), &selected, &places)));
+            }
             _ => {}
         });
     })

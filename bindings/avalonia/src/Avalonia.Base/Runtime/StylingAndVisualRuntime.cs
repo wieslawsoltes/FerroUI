@@ -197,8 +197,9 @@ namespace Avalonia
         {
             if (e.OldItems != null)
             {
-                foreach (var item in e.OldItems)
+                for (int i = 0; i < e.OldItems.Count; i++)
                 {
+                    var item = e.OldItems[i];
                     if (item is StyledElement oldSe)
                     {
                         if (ReferenceEquals(oldSe._parent, this))
@@ -215,8 +216,9 @@ namespace Avalonia
             if (e.NewItems != null)
             {
                 var myRoot = GetLogicalRoot();
-                foreach (var item in e.NewItems)
+                for (int i = 0; i < e.NewItems.Count; i++)
                 {
+                    var item = e.NewItems[i];
                     if (item is StyledElement newSe)
                     {
                         if (newSe._parent == null)
@@ -358,8 +360,6 @@ namespace Avalonia
                 if (h != 0 && (ph != 0 || parent == null)) FerroElementBridge.SetLogicalParent(h, ph);
             }
             var oldParent = _parent;
-            bool hasOwnDc = IsSet(DataContextProperty);
-            object? oldDc = hasOwnDc ? null : DataContext;
 
             if (parent == null)
             {
@@ -373,22 +373,13 @@ namespace Avalonia
                     ((ILogical)this).NotifyDetachedFromLogicalTree(args);
                 }
 
-                RaisePropertyChanged(ParentProperty, oldParent!, null!);
-
-                if (!hasOwnDc && !Equals(oldDc, DataContext))
-                    RaiseDataContext3Phase();
+                if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, null!);
                 return;
             }
 
             _parent = parent;
             // What a presenter shows inherits from the presenter, whose control is the parent.
             InheritanceParent ??= parent;
-
-            if (!hasOwnDc)
-            {
-                if (!Equals(oldDc, DataContext))
-                    RaiseDataContext3Phase();
-            }
 
             var root = parent.GetLogicalRoot();
             if (root != null && this is not ILogicalRoot)
@@ -397,7 +388,7 @@ namespace Avalonia
                 ((ILogical)this).NotifyAttachedToLogicalTree(args);
             }
 
-            RaisePropertyChanged(ParentProperty, oldParent!, parent);
+            if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, parent);
 
             bool hasAnyListenerOrChild = _extra?.ResourcesChanged != null
                 || (_logicalChildren != null && _logicalChildren.Count > 0)
@@ -420,38 +411,10 @@ namespace Avalonia
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         protected virtual void OnDataContextEndUpdate() { }
 
-        internal void RaiseDataContext3Phase()
-        {
-            var targets = new List<StyledElement>(4);
-            CollectDataContextTargets(this, targets, isRoot: true);
-
-            for (int i = 0; i < targets.Count; i++)
-                targets[i].OnDataContextBeginUpdate();
-            for (int i = 0; i < targets.Count; i++)
-            {
-                targets[i].OnDataContextChanged(EventArgs.Empty);
-            }
-            for (int i = targets.Count - 1; i >= 0; i--)
-                targets[i].OnDataContextEndUpdate();
-        }
-
-        private static void CollectDataContextTargets(StyledElement node, List<StyledElement> targets, bool isRoot)
-        {
-            if (!isRoot && node.IsSet(DataContextProperty)) return;
-            targets.Add(node);
-            // What inherits from the element: its logical children and the parts of its template.
-            for (int i = 0; i < node.InheritanceChildCount; i++)
-                if (node.InheritanceChildAt(i) is StyledElement child)
-                    CollectDataContextTargets(child, targets, isRoot: false);
-        }
-
         /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
         internal void InheritFrom(StyledElement? parent)
         {
-            if (ReferenceEquals(InheritanceParent, parent)) return;
-            var before = DataContext;
             InheritanceParent = parent;
-            if (!IsSet(DataContextProperty) && !Equals(before, DataContext)) RaiseDataContext3Phase();
         }
 
         /// <summary>Tells the element and what is in it, the parts of templates too, that the variant around it is another one.</summary>
@@ -465,9 +428,9 @@ namespace Avalonia
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == DataContextProperty && change.Priority != BindingPriority.Inherited)
+            if (change.Property == DataContextProperty)
             {
-                RaiseDataContext3Phase();
+                OnDataContextChanged(EventArgs.Empty);
             }
             else if (change.Property.IsClass)
             {
@@ -521,7 +484,7 @@ namespace Avalonia
             }
             if (this is Visual v && v.HasVisualChildren)
             {
-                var vc = v.VisualChildren;
+                var vc = v.KnownVisuals;
                 // The logical children among them have heard of it. Asking each for its parent takes no search.
                 for (int i = 0; i < vc.Count; i++)
                     if (!ReferenceEquals(vc[i].Parent, this)) ((ILogical)vc[i]).NotifyResourcesChanged(e);
@@ -622,38 +585,33 @@ namespace Avalonia
         internal ulong NativePanelParentHandle;
         private bool _isInPopup;
 
-        private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
-
-        /// <summary>The members of the layout and of the drawing a class of an application overrides.</summary>
-        private FerroHooks HooksOf(Type type)
-        {
-            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OverriddenMembers();
-            return hooks;
-        }
+        /// <summary>For each class, the members of the layout and of the drawing an application overrides, and whether FerroUI changes properties of it.</summary>
+        private static readonly ConcurrentDictionary<Type, (FerroHooks Hooks, bool Reports)> s_classes = new();
 
         /// <summary>Asks this object, the first one of its class, what FerroUI calls it for: the members an application overrides, and what a class of this
         /// package needs for every object.</summary>
         private protected virtual FerroHooks OverriddenMembers()
-            => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
+            => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0)
+            | (IsOfApplication((Action)OnDataContextBeginUpdate) || IsOfApplication((Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
             var type = GetType();
-            var hooks = HooksOf(type);
-            if (!s_reporting.TryGetValue(type, out bool reports))
+            if (!s_classes.TryGetValue(type, out var known))
             {
-                s_reporting[type] = reports = ReportProperties(type);
+                s_classes[type] = known = (OverriddenMembers(), ReportProperties(type));
                 if (!OwnAssemblies.Contains(type)) FerroClasses.SetStyleKey(type, StyleKey);
-                FerroClasses.SetHooks(type, hooks);
+                FerroClasses.SetHooks(type, known.Hooks);
             }
+            var (hooks, reports) = known;
             AvaloniaProperty.SendDefaults(this, type);
             if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks, true);
+            // One of FerroUI goes on as it was: .NET only hears of it.
+            if (FerroObjects.IsTaking) hooks &= FerroHooks.Signals;
             if (BoundsProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Bounds;
             if (hooks != FerroHooks.None || reports) RequestHooks(handle, hooks);
         }
-
-        private static readonly ConcurrentDictionary<Type, bool> s_reporting = new();
 
         /// <summary>Names the properties of a class FerroUI changes itself (<c>bridge.json</c>), once for each class.</summary>
         private bool ReportProperties(Type type)
@@ -700,8 +658,8 @@ namespace Avalonia
             if (_extra != null) _extra.PopupHost = null;
             using (new AdoptionScope())
             {
-                host.VisualChildren.Remove(this);
-                if (host._visualParent is { } above && host.VisualChildren.Count == 0) above.VisualChildren.Remove(host);
+                host.KnownVisuals.Remove(this);
+                if (host._visualParent is { } above && host.KnownVisuals.All(static left => left._isFound)) above.KnownVisuals.Remove(host);
             }
         }
 
@@ -751,7 +709,10 @@ namespace Avalonia
 
         void IFerroElement.ElementMade(int what) => OnMade(what);
         /// <summary>FerroUI changed the children of a panel it fills itself (0), or the values a template reads of the control (1).</summary>
-        internal virtual void OnMade(int what) { }
+        internal virtual void OnMade(int what)
+        {
+            if (what == 5) ReadVisuals();
+        }
         void IFerroElement.ElementClassChanged(string name, bool has) => ClassList.Adopt(name, has);
         void IFerroElement.ElementPropertyChanged(int property, in FerroValue value, nint old) => AvaloniaProperty.Reported(property).Adopt(this, in value, old);
         void IFerroElement.ElementInput(ref FerroInputEvent input) => OnElementInput(ref input);
@@ -852,6 +813,7 @@ namespace Avalonia
         void IFerroElement.ElementLayoutUpdated() => OnElementLayoutUpdated();
         ulong IFerroElement.ElementBuildTemplate(object template, long scope) => BuildElementTemplate(template, scope);
         void IFerroElement.ElementTemplateApplied() => OnElementTemplateApplied();
+        void IFerroElement.ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
         void IFerroElement.ElementTemplateRemoved() => OnElementTemplateRemoved();
         bool IFerroElement.ElementClosing(int reason, bool isProgrammatic) => OnElementClosing(reason, isProgrammatic);
         void IFerroElement.ElementClosed() => OnElementClosed();
@@ -885,7 +847,17 @@ namespace Avalonia
         internal virtual void ElementContainerIndexChanged(Visual? container, int oldIndex, int newIndex) { }
         internal virtual void ElementClearContainer(Visual? container) { }
 
-        protected internal IAvaloniaList<Visual> VisualChildren => _visualChildren ??= CreateVisualChildren();
+        protected internal IAvaloniaList<Visual> VisualChildren
+        {
+            get
+            {
+                if (!_isAsked && !IsAdopting) AskForVisuals();
+                return KnownVisuals;
+            }
+        }
+
+        /// <summary>Those .NET knows already.</summary>
+        internal IAvaloniaList<Visual> KnownVisuals => _visualChildren ??= CreateVisualChildren();
         internal bool HasVisualChildren => _visualChildren != null && _visualChildren.Count > 0;
         protected internal Visual? VisualParent => _visualParent;
         protected internal Visual? VisualRoot => _visualRoot;
@@ -903,8 +875,9 @@ namespace Avalonia
             if (!IsAdopting) SyncVisualChildren(e);
             if (e.OldItems != null)
             {
-                foreach (var item in e.OldItems)
+                for (int i = 0; i < e.OldItems.Count; i++)
                 {
+                    var item = e.OldItems[i];
                     if (item is Visual child)
                     {
                         if (ReferenceEquals(child._visualParent, this))
@@ -919,8 +892,9 @@ namespace Avalonia
             }
             if (e.NewItems != null)
             {
-                foreach (var item in e.NewItems)
+                for (int i = 0; i < e.NewItems.Count; i++)
                 {
+                    var item = e.NewItems[i];
                     if (item is Visual child)
                     {
                         var oldParent = child._visualParent;
@@ -960,8 +934,9 @@ namespace Avalonia
             }
             if (e.NewItems == null) return;
             int index = e.NewStartingIndex;
-            foreach (var item in e.NewItems)
+            for (int i = 0; i < e.NewItems.Count; i++)
             {
+                var item = e.NewItems[i];
                 if (item is Visual { FerroHandle: not 0 } child) FerroElementBridge.InsertVisualChild(parent, child.FerroHandle, index);
                 if (index >= 0) index++;
             }
@@ -971,9 +946,7 @@ namespace Avalonia
         {
             get
             {
-                var h = FerroHandle;
-                if (h == 0 || !FerroNative.IsAvailable) return default;
-                var b = FerroElementBridge.LayoutInfo(h).Bounds;
+                var b = FerroLayout.Bounds(Address);
                 return new Rect(b.X, b.Y, b.Width, b.Height);
             }
             // The layout places an element: what an override of ArrangeCore sets is not kept.
@@ -1098,7 +1071,7 @@ namespace Avalonia
         internal void AttachVisualChild(Visual child)
         {
             using var adoption = new AdoptionScope();
-            var list = VisualChildren;
+            var list = KnownVisuals;
             if (!ReferenceEquals(child._visualParent, this))
                 list.Add(child);
             if (!ReferenceEquals(child.Parent, this) && child.Parent == null)
