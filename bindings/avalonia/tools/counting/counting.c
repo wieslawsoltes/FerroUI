@@ -17,7 +17,18 @@ __attribute__((visibility("hidden"))) void *ferroui_targets[PLACES];
 extern void *const ferroui_jumps[PLACES];
 static void *s_library;
 
+// Writes the counts at the end of a program that has no test around it: `FERROUI_COUNTING_FILE` names the file.
+static void report(void) {
+    const char *path = getenv("FERROUI_COUNTING_FILE");
+    FILE *file = path ? fopen(path, "w") : NULL;
+    if (!file) return;
+    for (int place = 0; place < PLACES; place++)
+        if (ferroui_counts[place]) fprintf(file, "%llu %s\n", (unsigned long long)ferroui_counts[place], NAMES[place]);
+    fclose(file);
+}
+
 __attribute__((constructor)) static void load(void) {
+    atexit(report);
     const char *path = getenv("FERROUI_COUNTED_LIBRARY");
     s_library = path ? dlopen(path, RTLD_NOW | RTLD_GLOBAL) : NULL;
     if (!s_library) {

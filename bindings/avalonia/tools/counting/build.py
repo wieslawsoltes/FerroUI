@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds a library that stands between FerroUI.Avalonia and the library of FerroUI and counts every crossing, exactly.
 
-    build.py <output library>
+    build.py <output library> [<folder of FerroUI.Avalonia>]
 
 It has every function .NET imports, by the same name, and the functions of both tables. Each adds one to its counter and jumps to the
 function of the real library, whatever its arguments are: the few instructions use only the registers a call may change. The functions of
@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-AVALONIA = os.path.dirname(os.path.dirname(HERE))
+AVALONIA = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.dirname(HERE))
 
 
 def read(path):
@@ -51,6 +51,9 @@ def api_table():
 
 
 def bound_table():
+    # Versions before the generated calls have none.
+    if not os.path.exists(os.path.join(AVALONIA, "native/src/bound.rs")):
+        return []
     return re.findall(r"Bound\(\w+::(?:\w+::)*(\w+) as ", read("native/src/bound.rs"))
 
 
