@@ -374,6 +374,33 @@ namespace Avalonia.Controls.Primitives
         /// has, is known here at the end.</summary>
         private int _updates;
         private (bool Is, object? Value) _wantedItem, _wantedValue;
+        private bool _wantsItems;
+
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext;
+
+        /// <summary>FerroUI waits with the selection while the data changes, too: the items and what is selected of them may come in any order.</summary>
+        protected override void OnDataContextBeginUpdate()
+        {
+            base.OnDataContextBeginUpdate();
+            _updates++;
+        }
+
+        protected override void OnDataContextEndUpdate()
+        {
+            base.OnDataContextEndUpdate();
+            if (_updates == 0 || --_updates > 0) return;
+            var (items, item, value) = TakeWanted();
+            if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
+            else if (item.Is || value.Is) Follow(() => Select(item.Value, value.Value));
+            else Follow(ShowSelectedItem);
+        }
+
+        private (bool Items, (bool Is, object? Value) Item, (bool Is, object? Value) Value) TakeWanted()
+        {
+            var wanted = (_wantsItems, _wantedItem, _wantedValue);
+            (_wantsItems, _wantedItem, _wantedValue) = (false, default, default);
+            return wanted;
+        }
 
         public override void BeginInit()
         {
@@ -385,11 +412,11 @@ namespace Avalonia.Controls.Primitives
         {
             if (_updates > 0 && --_updates == 0)
             {
-                var (item, value) = (_wantedItem, _wantedValue);
-                _wantedItem = _wantedValue = default;
+                var (items, item, value) = TakeWanted();
                 if (value.Is && IndexOfValue(value.Value) is >= 0 and var found) FerroImports.SelectItem(FerroHandle, found);
                 else if (item.Is) FerroImports.SelectItem(FerroHandle, ItemsView.IndexOf(item.Value));
                 FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false));
+                if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
                 // Without items what is wanted waits for them.
                 if (ItemsSource != null || ItemsView.Count > 0 || !(item.Is || value.Is)) Follow(ShowSelectedItem);
             }
@@ -477,7 +504,8 @@ namespace Avalonia.Controls.Primitives
                 var before = _selectedItems;
                 if (before != null && ReferenceEquals(before, value)) return;
                 HaveSelectedItems(value ?? new AvaloniaList<object?>());
-                Follow(() => SelectItems(_selectedItems!, replace: true));
+                if (_updates > 0) _wantsItems = true;
+                else Follow(() => SelectItems(_selectedItems!, replace: true));
                 RaisePropertyChanged(SelectedItemsProperty, before!, _selectedItems!);
             }
         }

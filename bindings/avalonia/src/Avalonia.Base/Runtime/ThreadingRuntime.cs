@@ -94,7 +94,10 @@ namespace Avalonia.Threading
             var chain = job.Chain!;
             job.Chain = null;
             chain.Count--;
-            if (Turns is null || ReferenceEquals(job, _taken) || chain.Priority < DispatcherPriority.MinimumActiveValue) chain.Remove(job);
+            bool isTaken = ReferenceEquals(job, _taken);
+            // What a job refers to does not live until the next one.
+            if (isTaken) _taken = null;
+            if (Turns is null || isTaken || chain.Priority < DispatcherPriority.MinimumActiveValue) chain.Remove(job);
         }
 
         /// <summary>A job keeps its place among the others by the time it came.</summary>

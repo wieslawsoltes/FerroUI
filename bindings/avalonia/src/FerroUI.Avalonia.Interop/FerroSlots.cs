@@ -62,17 +62,17 @@ public static unsafe partial class FerroSlots
     public static partial bool Coerces(nint property, nint type, uint kind, int number);
 
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property")] [return: MarshalAs(UnmanagedType.U1)]
-    private static partial bool Register(byte* name, int length, nint owner, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool inherits, FerroSlotProperty* property);
+    private static partial bool Register(byte* name, int length, nint owner, uint kind, void* value, uint flags, FerroSlotProperty* property);
     /// <summary>Gives the objects of a class another default for a property.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_default")] [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool SetDefault(nint property, nint type, uint kind, void* value);
 
     /// <summary>Registers a property of .NET in FerroUI.</summary>
-    public static FerroSlotProperty Register(string name, nint owner, uint kind, void* value, bool inherits)
+    public static FerroSlotProperty Register(string name, nint owner, uint kind, void* value, bool inherits, bool isDataContext = false)
     {
         FerroSlotProperty property = default;
         var text = Encoding.UTF8.GetBytes(name);
-        fixed (byte* bytes = text) return Register(bytes, text.Length, owner, kind, value, inherits, &property) ? property : default;
+        fixed (byte* bytes = text) return Register(bytes, text.Length, owner, kind, value, (inherits ? 1u : 0) | (isDataContext ? 2u : 0), &property) ? property : default;
     }
 
     private static readonly Layout s_layout = Load();

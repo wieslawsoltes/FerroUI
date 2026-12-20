@@ -122,6 +122,18 @@ pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<cra
     crate::ferro_property::box_enum_member(members, members.index_of(number)?)
 }
 
+/// Begins or ends the update of the data context of an object, which a binding has in a property of its own.
+pub fn notify_data_context(object: &FerroObject, property: &'static FerroProperty, update_started: bool) {
+    if let Some(element) = object.downcast_ref::<crate::StyledElement>() {
+        element.data_context_notifying_core(property, update_started);
+    }
+}
+
+/// Whether the update of the data context of an element that is running is the one of `property`.
+pub fn is_updating_data_context(element: &crate::StyledElement, property: &'static FerroProperty) -> bool {
+    element.is_updating_data_context(property)
+}
+
 /// Whether a property refuses some values: a binding writes only what it has checked in the same way.
 pub fn is_validated<T: StyledValue>(property: &'static StyledProperty<T>) -> bool {
     property.is_validated()
