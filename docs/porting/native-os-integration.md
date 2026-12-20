@@ -180,6 +180,19 @@ with `with_accessibility_settings()` of the builder extension of its platform (o
 `with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
 theirs for every application.
 
+Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
+namespace `org.freedesktop.appearance`):
+
+- **Motion.** `reduced-motion` (1 is reduced) is `animations_enabled`, read at start and on
+  `SettingChanged`.
+- **Contrast.** `contrast` (1 is higher contrast) was already the contrast preference of the colour
+  values (#560); `contrast()` reports it as forced colours. A change of either now also raises
+  `accessibility_settings_changed`, as does a first read that differs from the defaults.
+- **Accent colour.** `accent-color`, as before.
+- **Text size and scroll bars.** Not in the portal namespace. GNOME folds `text-scaling-factor`
+  into `Xft.dpi`, which the X11 backend can take as its scaling; reading it again could scale text
+  twice. The scroll bar setting stays the default (scroll bars hide).
+- **Cost.** One more read in the task that reads the colour values at start; no new connection.
 Windows (#1832):
 
 - **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), the `text_scale_factor`
