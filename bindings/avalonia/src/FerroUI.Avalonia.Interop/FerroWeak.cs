@@ -37,3 +37,20 @@ public static class FerroWeak
         weak.Target = null;
     }
 }
+
+/// <summary>Owns what FerroUI keeps for an object of .NET. It is an object of its own because a finalizer keeps everything its object refers to for one
+/// more collection, and because a finalizer that ran before may know the object and give it to somebody: what is owned stays as long as it is there.</summary>
+public abstract class FerroOwner
+{
+    /// <summary>The weak handle of the object it is owned for.</summary>
+    public nint Weak;
+
+    /// <summary>Gives it back, on the thread of the finalizers.</summary>
+    protected abstract void Release();
+
+    ~FerroOwner()
+    {
+        if (Weak != 0 && GCHandle.FromIntPtr(Weak).Target is not null) GC.ReRegisterForFinalize(this);
+        else Release();
+    }
+}

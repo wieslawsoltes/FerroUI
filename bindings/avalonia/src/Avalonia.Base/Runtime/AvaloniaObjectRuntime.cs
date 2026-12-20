@@ -57,13 +57,10 @@ namespace Avalonia
         }
 
         /// <summary>
-        /// Owns the element of FerroUI. It is an object of its own because a finalizer keeps everything its object
-        /// refers to for one more collection: on a control that is the whole tree around it.
+        /// Owns the element of FerroUI.
         /// </summary>
-        private sealed class NativeElement(ulong handle)
+        private sealed class NativeElement(ulong handle) : FerroOwner
         {
-            /// <summary>The weak handle FerroUI knows the .NET object by, freed after the element is released.</summary>
-            internal IntPtr Peer;
             private bool _left;
 
             internal void SetLeft(bool left)
@@ -71,16 +68,10 @@ namespace Avalonia
                 if (_left != left) FerroHandleRegistry.ElementLeft(_left = left);
             }
 
-            ~NativeElement()
+            protected override void Release()
             {
-                // A finalizer ran before this one that knows the object and may have given it to somebody: as long as it is there, its element is.
-                if (Peer != 0 && GCHandle.FromIntPtr(Peer).Target is not null)
-                {
-                    GC.ReRegisterForFinalize(this);
-                    return;
-                }
                 SetLeft(false);
-                FerroHandleRegistry.ScheduleRelease(handle, Peer);
+                FerroHandleRegistry.ScheduleRelease(handle, Weak);
             }
         }
 
@@ -163,7 +154,7 @@ namespace Avalonia
             ulong handle = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
             if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
             _ferroHandle = handle;
-            _native = new NativeElement(handle) { Peer = GCHandle.ToIntPtr(_weak) };
+            _native = new NativeElement(handle) { Weak = GCHandle.ToIntPtr(_weak) };
             if (_address == 0) _address = FerroSlots.AddressOf(handle);
             OnNativeObjectCreated(handle);
             OnNativeHandleCreated(handle);
@@ -509,6 +500,9 @@ namespace Avalonia
         {
             if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
+            // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
+            if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
+                && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerroTyped(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority) { IsEffectiveValueChange = isEffective };

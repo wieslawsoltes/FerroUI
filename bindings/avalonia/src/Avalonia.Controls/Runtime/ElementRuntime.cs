@@ -31,6 +31,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
+            if (change.Property == BoundsProperty) OnBoundsChanged(change);
             if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
             if (change.Property == ToolTip.TipProperty) WatchToolTip();
             if (change.Property == FocusAdornerProperty) SetPartTemplate(3, FocusAdorner, 1);

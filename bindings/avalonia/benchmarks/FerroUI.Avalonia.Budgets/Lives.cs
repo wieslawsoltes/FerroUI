@@ -43,11 +43,11 @@ internal static class Lives
     private static void Leave(Action<Late> atTheEnd) => _ = new Late(atTheEnd) { Kept = new Border { Width = 3, Tag = "kept" } };
 
     /// <summary>The memory of an element is its own as long as somebody has the element: others that are made, and written, do not change it.</summary>
-    private static void IsItself(Border element)
+    private static void IsItself(Border element, double width = 3)
     {
         var others = new Border[300];
         for (int i = 0; i < others.Length; i++) others[i] = new Border { Width = 1000 + i, Height = 1000 + i, Tag = i };
-        if (element.Width != 3 || (string?)element.Tag != "kept") throw new InvalidOperationException($"The element has the values of another one: {element.Width}, {element.Tag}");
+        if (element.Width != width || (string?)element.Tag != "kept") throw new InvalidOperationException($"The element has the values of another one: {element.Width}, {element.Tag}");
         element.Width = 5;
         element.Height = 6;
         for (int i = 0; i < others.Length; i++)
@@ -218,6 +218,34 @@ internal static class Lives
             if (got is null) throw new InvalidOperationException("The job of the finalizer did not run");
             gone.Add(new(got));
             IsItself(got);
+        }),
+        ("bindings of an element a finalizer keeps", static gone =>
+        {
+            var source = new Border { Width = 3, Tag = "kept" };
+            Bind(source);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Jobs();
+            if (Late.Found is not { } found) throw new InvalidOperationException("The finalizer did not run");
+            Late.Found = null;
+            gone.Add(new(found));
+            source.Width = 9;
+            if (found.Width != 9) throw new InvalidOperationException($"The binding of the element ended: {found.Width}");
+            // Others take their place: the first ones end, once.
+            source.Height = 4;
+            found.Bind(Layoutable.WidthProperty, new Binding("Height") { Source = source });
+            found.Bind(Control.TagProperty, new Binding("Height") { Source = source, StringFormat = "{0}" });
+            source.Width = 11;
+            if (found.Width != 4) throw new InvalidOperationException($"The first binding goes on: {found.Width}");
+            IsItself(source, 11);
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static void Bind(Border source)
+            {
+                var late = new Late(static late => Late.Found = late.Kept) { Kept = new Border() };
+                late.Kept.Bind(Layoutable.WidthProperty, new Binding("Width") { Source = source });
+                late.Kept.Bind(Control.TagProperty, new Binding("Tag") { Source = source, StringFormat = "{0}" });
+            }
         }),
         ("what a class of an application overrides", static gone =>
         {
