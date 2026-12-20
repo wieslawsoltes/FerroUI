@@ -6,9 +6,6 @@ using System.Text.Json;
 
 namespace FerroUI.Avalonia.Budgets;
 
-/// <summary>What an operation may cost for each thing, for a small and a larger number of them.</summary>
-internal sealed record Budget(double Calls, double Callbacks, double Bytes);
-
 /// <summary>Counts each operation and compares it with its budget (<c>budgets.json</c>): more is an error, less asks for a lower budget.</summary>
 internal static class BudgetTests
 {
@@ -17,13 +14,15 @@ internal static class BudgetTests
 
     /// <param name="write">Writes what was counted as the new budgets.</param>
     /// <param name="detail">Names the functions an operation calls.</param>
-    public static int Check(string file, string? only, bool write, bool detail)
+    /// <param name="counts">A file that takes what was counted.</param>
+    public static int Check(string file, string? only, bool write, bool detail, string? counts = null)
     {
         if (!Counting.IsOn) { Console.WriteLine("The counting library is not the one that is loaded (tools/counting/build.py)."); return 2; }
         var budgets = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Budget>>(File.ReadAllText(file))! : [];
         int over = 0, under = 0;
+        var all = new SortedDictionary<string, Budget>();
         Console.WriteLine($"{"for each thing",-66} {"calls",18} {"calls of .NET",18} {"bytes of .NET",20}");
-        foreach (var operation in Operations.All.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
+        foreach (var operation in Operations.All.Concat(Operations.Styles).Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
             foreach (int size in s_sizes)
             {
                 var (counted, functions) = Count(operation, size);
@@ -38,8 +37,10 @@ internal static class BudgetTests
                 }
                 Console.WriteLine($"{name,-66} {Column(counted.Calls, budget?.Calls, .005, 18)} {Column(counted.Callbacks, budget?.Callbacks, .005, 18)} {Column(counted.Bytes, budget?.Bytes, 2, 20)}{(budget is null ? " new" : "")}");
                 if (detail) foreach (var (function, count) in functions.Take(12)) Console.WriteLine($"      {(double)count / (size * operation.Per),10:0.###} {function}");
+                all[name] = counted;
                 if (write) budgets[name] = counted;
             }
+        if (counts is not null) File.WriteAllText(counts, JsonSerializer.Serialize(all));
         if (write) File.WriteAllText(file, JsonSerializer.Serialize(budgets, s_format) + "\n");
         Console.WriteLine($"{over} over their budget, {under} under it{(under != 0 && !write ? ": lower them with `budgets --write`" : "")}");
         return over == 0 || write ? 0 : 1;
@@ -47,21 +48,23 @@ internal static class BudgetTests
 
     private static (Budget, List<(string, long)>) Count(Operation operation, int size)
     {
-        var (run, end) = operation.Make(size);
+        var made = operation.Make(size);
         // What is done once, for the process or for the class, is no part of it, and neither are the boxes code makes that is not optimized yet.
         for (int i = 0; i < 4; i++)
         {
-            for (int round = 0; round < 12; round++) run();
+            for (int round = 0; round < 12; round++) { made.Before(); made.Run(); }
             System.Threading.Thread.Sleep(60);
         }
         Alive.Settle();
-        run();
+        made.Before();
+        made.Run();
+        made.Before();
         var before = Counting.Now();
         long bytes = GC.GetAllocatedBytesForCurrentThread();
-        run();
+        made.Run();
         bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
         var (calls, callbacks, functions) = Counting.Since(before);
-        end();
+        made.End();
         Alive.Settle();
         double things = size * operation.Per;
         return (new(Math.Round(calls / things, 3), Math.Round(callbacks / things, 3), Math.Round(bytes / things, 1)), functions);

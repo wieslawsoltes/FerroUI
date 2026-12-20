@@ -17,9 +17,18 @@ namespace FerroUI.Avalonia.Budgets;
 /// <summary>Something an application does to <c>n</c> things. The same operation is counted for the budgets and timed for the benchmarks.</summary>
 /// <param name="Make">Makes what it is done to: the action, which may run many times, and what ends it.</param>
 /// <param name="Per">How many times the thing is done for each of the <c>n</c>.</param>
-internal sealed record Operation(string Name, Func<int, (Action Run, Action End)> Make, double Per = 1);
+internal sealed record Operation(string Name, Func<int, Case> Make, double Per = 1);
 
-internal static class Operations
+/// <summary>What is counted and timed, and what ends it.</summary>
+internal sealed record Case(Action Run, Action End)
+{
+    /// <summary>What has to be done before each time, and is no part of it.</summary>
+    public Action Before { get; init; } = static () => { };
+
+    public static implicit operator Case((Action Run, Action End) made) => new(made.Run, made.End);
+}
+
+internal static partial class Operations
 {
     private static double s_sink;
     private static int s_value;
@@ -139,7 +148,7 @@ internal static class Operations
         {
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList(), Width = 300, Height = 300 };
             var (window, _) = Show([list]);
-return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
+            return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
         }, .1),
         new("select an item of a list", static n =>
         {

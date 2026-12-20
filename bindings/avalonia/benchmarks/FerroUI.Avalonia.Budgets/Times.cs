@@ -7,6 +7,9 @@ using System.Text.Json;
 
 namespace FerroUI.Avalonia.Budgets;
 
+/// <summary>What an operation may cost for each thing, for a small and a larger number of them.</summary>
+internal sealed record Budget(double Calls, double Callbacks, double Bytes);
+
 /// <summary>The time of an operation for each thing: the fastest round, the middle one, and the middle half of them.</summary>
 internal sealed record Timed(double Least, double Middle, double Quarter, double ThreeQuarters, double Bytes);
 
@@ -18,47 +21,12 @@ internal static class Times
 
     public static int Measure(string file, string? only, double seconds, bool write)
     {
-        const int Size = 1000;
         var known = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Timed>>(File.ReadAllText(file))! : [];
-        var operations = Operations.All.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray();
-        var results = operations.ToDictionary(static o => o.Name, static _ => (Times: new List<double>(), Bytes: new List<double>()));
-        // The run time optimizes code that ran often, a moment later and beside it.
-        for (int i = 0; i < 4; i++)
-        {
-            foreach (var operation in operations)
-            {
-                var (run, end) = operation.Make(100);
-                for (int round = 0; round < 12; round++) run();
-                end();
-            }
-            System.Threading.Thread.Sleep(120);
-        }
-        long until = Stopwatch.GetTimestamp() + (long)(seconds * Stopwatch.Frequency);
-        // In turns, each in short bursts: what the machine does meanwhile meets all of them.
-        while (Stopwatch.GetTimestamp() < until || results.Values.Any(static r => r.Times.Count < 12))
-            foreach (var operation in operations)
-            {
-                var (run, end) = operation.Make(Size);
-                run(); run();
-                long burst = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 100;
-                int rounds = 0;
-                do
-                {
-                    long bytes = GC.GetAllocatedBytesForCurrentThread(), from = Stopwatch.GetTimestamp();
-                    run();
-                    double took = Stopwatch.GetElapsedTime(from).TotalNanoseconds;
-                    results[operation.Name].Times.Add(took / (Size * operation.Per));
-                    results[operation.Name].Bytes.Add((GC.GetAllocatedBytesForCurrentThread() - bytes) / (Size * operation.Per));
-                } while (++rounds < 3 || rounds < 50 && Stopwatch.GetTimestamp() < burst);
-                end();
-            }
-        Alive.Settle();
+        var results = Sample(Operations.All.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds);
         Console.WriteLine($"{"ns for each thing, of " + Size,-66} {"least",10} {"middle",10} {"middle half",20} {"bytes",8}   before");
-        foreach (var (name, (times, bytes)) in results)
+        foreach (var (name, samples) in results)
         {
-            times.Sort();
-            bytes.Sort();
-            var now = new Timed(times[0], times[times.Count / 2], times[times.Count / 4], times[times.Count * 3 / 4], bytes[bytes.Count / 2]);
+            var now = samples.Timed;
             string note = "";
             if (known.TryGetValue(name, out var before))
             {
@@ -71,5 +39,97 @@ internal static class Times
         }
         if (write) File.WriteAllText(file, JsonSerializer.Serialize(known, s_format) + "\n");
         return 0;
+    }
+
+    private const int Size = 1000;
+
+    /// <summary>Times the operations in turns for a number of seconds.</summary>
+    public static SortedDictionary<string, Samples> Sample(Operation[] operations, double seconds)
+    {
+        var results = new SortedDictionary<string, Samples>(StringComparer.Ordinal);
+        foreach (var operation in operations) results[operation.Name] = new([], []);
+        // The run time optimizes code that ran often, a moment later and beside it.
+        for (int i = 0; i < 4; i++)
+        {
+            foreach (var operation in operations)
+            {
+                var made = operation.Make(100);
+                for (int round = 0; round < 12; round++) { made.Before(); made.Run(); }
+                made.End();
+            }
+            System.Threading.Thread.Sleep(120);
+        }
+        long until = Stopwatch.GetTimestamp() + (long)(seconds * Stopwatch.Frequency);
+        // In turns, each in short bursts: what the machine does meanwhile meets all of them.
+        while (Stopwatch.GetTimestamp() < until || results.Values.Any(static r => r.Times.Count < 12))
+            foreach (var operation in operations)
+            {
+                var made = operation.Make(Size);
+                for (int i = 0; i < 2; i++) { made.Before(); made.Run(); }
+                long burst = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 100;
+                int rounds = 0;
+                do
+                {
+                    made.Before();
+                    long bytes = GC.GetAllocatedBytesForCurrentThread(), from = Stopwatch.GetTimestamp();
+                    made.Run();
+                    double took = Stopwatch.GetElapsedTime(from).TotalNanoseconds;
+                    results[operation.Name].Times.Add(took / (Size * operation.Per));
+                    results[operation.Name].Bytes.Add((GC.GetAllocatedBytesForCurrentThread() - bytes) / (Size * operation.Per));
+                } while (++rounds < 3 || rounds < 50 && Stopwatch.GetTimestamp() < burst);
+                made.End();
+            }
+#if !OFFICIAL
+        Alive.Settle();
+#endif
+        return results;
+    }
+
+    /// <summary>Times the cases of styles and adds what they took to a file.</summary>
+    public static int AddSamples(string file, string? only, double seconds)
+    {
+        var all = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Samples>>(File.ReadAllText(file))! : [];
+        foreach (var (name, samples) in Sample(Operations.Styles.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
+            if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); }
+            else all[name] = samples;
+        File.WriteAllText(file, JsonSerializer.Serialize(all));
+        return 0;
+    }
+
+    /// <summary>The cases of styles beside the official packages: what each took, what it calls, and how many times as fast it is.</summary>
+    public static int Compare(string ours, string official, string counts)
+    {
+        static SortedDictionary<string, T> Read<T>(string file) => JsonSerializer.Deserialize<SortedDictionary<string, T>>(File.ReadAllText(file))!;
+        var (mine, theirs, counted) = (Read<Samples>(ours), Read<Samples>(official), Read<Budget>(counts));
+        var slower = new List<(double Factor, string Line)>();
+        Console.WriteLine($"{"for each thing, of " + Size,-36} {"least ns",10} {"middle",10} {"calls",7} {"of .NET",8} {"bytes",8} | {"official",10} {"middle",10} {"bytes",8}");
+        foreach (var operation in Operations.Styles.Where(o => mine.ContainsKey(o.Name) && theirs.ContainsKey(o.Name)))
+        {
+            var (now, other) = (mine[operation.Name].Timed, theirs[operation.Name].Timed);
+            counted.TryGetValue($"{operation.Name} ({Size})", out var budget);
+            double factor = other.Least / now.Least;
+            string words = factor >= 1.05 ? $"{factor:0.0}x faster" : factor > .95 ? "the same" : $"{factor:0.0#}x slower";
+            string line = $"{operation.Name,-36} {now.Least,10:0} {now.Middle,10:0} {budget?.Calls,7:0.#} {budget?.Callbacks,8:0.#} {now.Bytes,8:0} | {other.Least,10:0} {other.Middle,10:0} {other.Bytes,8:0}   {words}";
+            Console.WriteLine(line);
+            if (factor <= .95) slower.Add((factor, line));
+        }
+        Console.WriteLine(slower.Count == 0 ? "None is slower than the official packages." : $"Slower than the official packages ({slower.Count}), the slowest first:");
+        foreach (var (_, line) in slower.OrderBy(static s => s.Factor)) Console.WriteLine(line);
+        return 0;
+    }
+}
+
+/// <summary>What the rounds of an operation took and allocated, for each thing.</summary>
+internal sealed record Samples(List<double> Times, List<double> Bytes)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Timed Timed
+    {
+        get
+        {
+            Times.Sort();
+            Bytes.Sort();
+            return new(Times[0], Times[Times.Count / 2], Times[Times.Count / 4], Times[Times.Count * 3 / 4], Bytes[Bytes.Count / 2]);
+        }
     }
 }
