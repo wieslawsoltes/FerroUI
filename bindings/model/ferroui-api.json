@@ -70903,7 +70903,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 6537761320202838325,
+ "model_fingerprint": -1874244400168124352,
  "generated_areas": [
   {
    "name": "base",
@@ -73751,6 +73751,7 @@
     "ferro_binding_chain_error_set_expression",
     "ferro_binding_chain_error_expression_error_point",
     "ferro_binding_chain_error_set_expression_error_point",
+    "ferro_binding_chain_error_reason",
     "ferro_binding_chain_error_message",
     "ferro_binding_chain_error_to_string",
     "ferro_binding_error_type_to_binding_value_type",

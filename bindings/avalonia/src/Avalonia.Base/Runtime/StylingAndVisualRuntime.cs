@@ -92,11 +92,7 @@ namespace Avalonia
 
         public object? DataContext
         {
-            get
-            {
-                if (IsSet(DataContextProperty)) return GetValue(DataContextProperty);
-                return DataContextParent?.DataContext;
-            }
+            get => GetValue(DataContextProperty);
             set => SetValue(DataContextProperty, value);
         }
 

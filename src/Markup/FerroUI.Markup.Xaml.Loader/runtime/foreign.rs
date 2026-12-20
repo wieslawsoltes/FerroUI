@@ -34,6 +34,8 @@ pub trait ForeignBackEnd {
     /// Whether an include of the document at `absolute_uri`, which is none of the group, stays one that is
     /// loaded when it is asked for.
     fn can_load(&self, absolute_uri: &str) -> bool;
+    /// The scheme of the URIs of its assets.
+    fn scheme(&self) -> &'static str;
 }
 
 /// A document of a group.
@@ -55,6 +57,7 @@ impl RuntimeBackEnd for BackEnd {
     }
     fn configure(&self, configuration: &TransformerConfiguration) {
         let host = self.0.clone();
+        configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>().set_scheme(host.scheme());
         configuration.get_or_create_extra::<XamlRuntimeIncludeFallback>().set(Some(Rc::new(move |uri: &str| host.can_load(uri))));
     }
     fn interpreter(
