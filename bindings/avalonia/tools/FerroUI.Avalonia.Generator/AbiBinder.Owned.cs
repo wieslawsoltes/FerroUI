@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>The types whose instances own a handle of FerroUI, and the lists a call takes and gives.</summary>
+internal sealed partial class AbiBinder
+{
+    /// <summary>Whether each instance of a type owns a handle.</summary>
+    public bool IsOwned(Type t) => table.Owned.Contains(t.FullName ?? "") && FormOf(t).Form == Form.Owned;
+
+    /// <summary>Whether FerroUI never changes a value of a type: what it gives once can be kept.</summary>
+    private bool IsImmutable(AbiType type) => type.Kind == "struct" && (model.Members.GetValueOrDefault(type.Path) ?? []).All(static i => i.Receiver != "&mut self" && !i.Name.StartsWith("set_", StringComparison.Ordinal));
+
+    /// <summary>What an owned type has beside its public members: the handle, the constructor that takes one, and for a struct the value of one that nobody made.</summary>
+    public IEnumerable<string> OwnedMembers(Type owner, string name)
+    {
+        if (FormOf(owner).Form == Form.Inline)
+        {
+            yield return $"internal struct Held {{ {string.Concat(Fields(owner).Select(static f => $"internal {f.Type} {f.Name["_held.".Length..]}; "))}}}";
+            yield return "internal readonly Held _held;";
+            yield return $"internal {name}(Held held) {{ _held = held; }}";
+            yield break;
+        }
+        yield return "internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
+        yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
+        if (!owner.IsValueType) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
+        if (model.Members.GetValueOrDefault(FormOf(owner).Type!.Path)?.FirstOrDefault(static i => i.Name == "value_default" && i.Function != null) is not { } none) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
+        Used.Add(none.Function!);
+        yield return "[global::System.ThreadStatic] private static global::FerroUI.Avalonia.Interop.FerroOwned t_none;";
+        yield return $"private static global::FerroUI.Avalonia.Interop.FerroOwned None() {{ ulong none; FerroAbi.Check(FerroAbi.{none.Function}(&none)); return t_none = new(none); }}";
+        yield return "private global::FerroUI.Avalonia.Interop.FerroOwned Ferro => _ferro ?? t_none ?? None();";
+        yield return "internal ulong FerroHandle => Ferro.Handle;";
+    }
+
+    /// <summary>What compares the values of an owned type.</summary>
+    private string? OwnedComparison(Type owner, MethodInfo m)
+    {
+        var ps = m.GetParameters();
+        var type = FormOf(owner).Type!;
+        // A small struct is compared where it lies.
+        if (!IsOwned(owner))
+        {
+            if (m.Name == "Equals" && ps is [{ } same] && same.ParameterType == owner && HasOwnEquality(owner))
+                return Bind(owner, ["value_equals"], false, [("other", owner, false)], m.ReturnType, [])?.Replace("other", Escape(same.Name!), StringComparison.Ordinal) is { } body
+                    ? owner.IsValueType ? body : $"{{ if ({Escape(same.Name!)} is null) return false;{body[1..]}" : null;
+            if (m.Name == "GetHashCode" && ps.Length == 0 && HasOwnEquality(owner) && Bind(owner, ["value_hash"], false, [], m.ReturnType, []) is { } number) return number;
+            if (m.Name is not ("op_Equality" or "op_Inequality")) return null;
+        }
+        AbiItem? Find(string name) => model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => i.Name == name && i.Function != null);
+        if (m.Name is "op_Equality" or "op_Inequality")
+            return $"=> {(m.Name == "op_Inequality" ? "!" : "")}{(owner.IsValueType ? $"{Escape(ps[0].Name!)}.Equals({Escape(ps[1].Name!)})" : $"object.Equals({Escape(ps[0].Name!)}, {Escape(ps[1].Name!)})")};";
+        if (m.Name == "Equals" && ps is [{ } one])
+        {
+            bool any = one.ParameterType.FullName == "System.Object";
+            if (any && HasTypedEquals(owner)) return $"=> {Escape(one.Name!)} is {format(owner)} other && Equals(other);";
+            if (!any && one.ParameterType != owner || Find("value_equals") is not { } equals) return null;
+            Used.Add(equals.Function!);
+            var other = any ? "known" : Escape(one.Name!);
+            var missing = any ? $"{Escape(one.Name!)} is not {format(owner)} known" : owner.IsValueType ? null : $"{other} is null";
+            return $"{{ {(missing == null ? "" : $"if ({missing}) return false; ")}if (ReferenceEquals(_ferro, {other}._ferro)) return true; byte same; FerroAbi.Check(FerroAbi.{equals.Function}(FerroHandle, {other}.FerroHandle, &same)); global::System.GC.KeepAlive(_ferro); global::System.GC.KeepAlive({other}._ferro); return same != 0; }}";
+        }
+        if (m.Name != "GetHashCode" || ps.Length > 0) return null;
+        if (Find("value_hash") is { } hash)
+        {
+            Used.Add(hash.Function!);
+            return $"{{ int hash; FerroAbi.Check(FerroAbi.{hash.Function}(FerroHandle, &hash)); return hash; }}";
+        }
+        // The numbers of a value that FerroUI compares but does not count.
+        var numbers = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetIndexParameters().Length == 0 && p.PropertyType.IsValueType && Getter(owner, p) != null).Select(static p => p.Name).Take(8).ToArray();
+        return numbers.Length == 0 ? null : $"=> global::System.HashCode.Combine({string.Join(", ", numbers)});";
+    }
+
+    /// <summary>The members that keep what a getter makes, and the getter over them: what a static property gives, once for each
+    /// thread, as each has its own handles; and what an object that never changes gives, with its handle.</summary>
+    public List<string> KeptMembers(Type owner, PropertyInfo p, ref string read)
+    {
+        if (p.GetIndexParameters().Length > 0 || read.Length == 0) return [];
+        var type = format(p.PropertyType);
+        if (p.GetMethod!.IsStatic)
+        {
+            if (p.SetMethod != null || !IsOwned(p.PropertyType) || p.PropertyType.IsValueType) return [];
+            List<string> members = [$"[global::System.ThreadStatic] private static {type} t_{AbiModel.Snake(p.Name)};", $"private static {type} Make{p.Name}() {read}"];
+            read = $"=> t_{AbiModel.Snake(p.Name)} ??= Make{p.Name}();";
+            return members;
+        }
+        if (!IsOwned(owner) || !IsImmutable(FormOf(owner).Type!) || !IsKept(p.PropertyType)) return [];
+        int place = owner.GetProperties().Where(o => o.GetIndexParameters().Length == 0 && IsKept(o.PropertyType)).OrderBy(static o => o.Name, StringComparer.Ordinal).ToList().IndexOf(p);
+        var ferro = owner.IsValueType ? "Ferro" : "_ferro";
+        List<string> reader = [$"private {type} Read{p.Name}() {read}"];
+        read = $"=> {ferro}.Kept({place}) is {type} known ? known : {ferro}.Keep({place}, Read{p.Name}());";
+        return reader;
+    }
+
+    /// <summary>Whether a value is an object, which is not made twice.</summary>
+    private bool IsKept(Type t) => !t.IsEnum && !t.IsPrimitive && FormOf(t).Form != Form.Value && Nullable(t) == null && t.FullName != "System.TimeSpan";
+
+    /// <summary>An object FerroUI gives: the one of .NET for its handle.</summary>
+    private string? Made(Type t, string handle)
+    {
+        if (table.Made.TryGetValue(t.FullName ?? "", out var made)) return string.Format(System.Globalization.CultureInfo.InvariantCulture, made, handle);
+        return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
+    }
+
+    // ---- Lists -------------------------------------------------------------------------------------------------------------
+
+    /// <summary>What a list, an array or a span is of.</summary>
+    private static (Type Item, bool IsSpan)? ListOf(Type t)
+    {
+        if (t.IsArray) return (t.GetElementType()!, true);
+        if (!t.IsConstructedGenericType) return null;
+        return t.GetGenericTypeDefinition().FullName switch
+        {
+            "System.ReadOnlySpan`1" or "System.Span`1" => (t.GenericTypeArguments[0], true),
+            "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
+                or "System.Collections.Generic.List`1" or "System.Collections.Immutable.ImmutableArray`1" => (t.GenericTypeArguments[0], false),
+            _ => null,
+        };
+    }
+
+    /// <summary>The type of C# that lies in memory as an item of a C array does.</summary>
+    private string? SameLayout(Type item, string c)
+    {
+        if (Numbers.TryGetValue(item.FullName ?? "", out var number) && number.C == c) return number.Cs;
+        if (item.FullName == "System.Char" && c == "uint16_t") return "char";
+        return FormOf(item) is (Form.Value, { } type) && type.Struct == c && HasLayout(item) ? format(item) : null;
+    }
+
+    private bool IsList(AbiParameter p, Queue<AbiParameter> c) => p.Type.StartsWith("const ", StringComparison.Ordinal) && p.Type.EndsWith('*') && c.Count > 0 && c.Peek().Name.StartsWith(p.Name + "_count", StringComparison.Ordinal);
+
+    /// <summary>Passes a list as the address of its first item and their number; nothing is copied where the items lie in a row.</summary>
+    private bool InList(Writer w, AbiParameter p, Queue<AbiParameter> c, Type t, string e)
+    {
+        if (ListOf(t) is not { } list) return Fail($"list from {t.Name}");
+        c.Dequeue();
+        var name = w.Name(e);
+        var bare = p.Type["const ".Length..^1];
+        if (SameLayout(list.Item, bare) is { } same)
+        {
+            w.Before.Add($"global::System.ReadOnlySpan<{same}> {name} = {(list.IsSpan ? e : $"FerroBound.Items({e})")};");
+            w.Fixed.Add($"fixed ({same}* {name}_first = {name})");
+            w.Arguments.Add(same == "char" ? $"(ushort*){name}_first" : $"{name}_first"); w.Arguments.Add($"{name}.Length");
+            return true;
+        }
+        if (bare != "FerroHandle" || !IsOwned(list.Item) || list.IsSpan && !t.IsArray) return Fail($"list of {list.Item.Name}");
+        // The items stay alive until FerroUI has read their handles.
+        w.Before.Add($"var {name}_items = FerroBound.Items({e}).ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
+        w.After.Insert(0, $"global::System.GC.KeepAlive({name}_items);");
+        w.Fixed.Add($"fixed (ulong* {name}_first = {name})");
+        w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
+        return true;
+    }
+
+    /// <summary>Takes a list FerroUI writes into the room of the caller.</summary>
+    private string? OutList(Writer w, AbiParameter p, Queue<AbiParameter> c, Type t)
+    {
+        if (ListOf(t) is not { } list || w.Text) return No($"{t.Name} from a list");
+        c.Dequeue(); c.Dequeue();
+        var bare = p.Type[..^1];
+        var same = SameLayout(list.Item, bare);
+        if (same == null && (bare != "FerroHandle" || Made(list.Item, "handle") == null)) return No($"list of {list.Item.Name}");
+        var of = same ?? "ulong";
+        w.Text = true;
+        w.Before.Add($"{of}* __room = stackalloc {of}[16]; var __text = new FerroBound.List<{of}>(__room, 16);");
+        w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+        var array = same != null ? "__text.Take()" : $"__text.Take(static handle => {Made(list.Item, "handle")})";
+        return t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName switch
+        {
+            "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",
+            "System.Collections.Generic.List`1" => $"new({array})",
+            _ => null,
+        } is { } other ? other : array;
+    }
+}

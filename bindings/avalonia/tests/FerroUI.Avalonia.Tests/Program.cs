@@ -130,8 +130,7 @@ internal static partial class Program
     {
         var slider = new Slider { Minimum = 0, Maximum = 100, Value = 10 };
         Assert(slider.FerroHandle != 0, "Slider must have native FerroHandle");
-        using var sig = slider.BindSharedSignal(global::Avalonia.Controls.Primitives.RangeBase.ValueProperty);
-        Assert(sig.IsValid, "Shared signal slot must be allocated");
+        using var sig = FerroSharedSignals.Bind<double>(slider.FerroHandle, FerroIds.Properties.Value);
 
         long allocBefore = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 100; i++)

@@ -58,6 +58,10 @@ FerroStatus ferro_i_metal_platform_surface_rendering_session_is_y_flipped(FerroH
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_metal_platform_surface_rendering_session_dispose(FerroHandle this);
 
+// Calls `ferroui_metal::IMetalExternalObjectsFeature::get_synchronization_capabilities`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_metal_external_objects_feature_get_synchronization_capabilities(FerroHandle this, const char* image_handle_type, int64_t image_handle_type_length, int32_t* out);
+
 // Calls `ferroui_metal::IMetalExternalObjectsFeature::import_image`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_metal_external_objects_feature_import_image(FerroHandle this, FerroHandle handle, FerroHandle properties, FerroHandle* out);

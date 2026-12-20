@@ -624,6 +624,28 @@ pub unsafe extern "C" fn ferro_invoke_command_action_base_resolve_parameter(obje
     })
 }
 
+/// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interactive_behavior_base_routing_strategies(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveBehaviorBase>(object)?;
+        let result = ::ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_interactive_behavior_base_set_routing_strategies(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveBehaviorBase>(object)?;
+        ::ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactivity::InvokeCommandBehaviorBase::command` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_invoke_command_behavior_base_command(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1441,7 +1463,7 @@ pub unsafe extern "C" fn ferro_method_descriptor_parameters(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactivity::helpers::MethodDescriptor, _>(this, |receiver| {
             let result = ::ferroui_xaml_interactivity::helpers::MethodDescriptor::parameters(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_base::data::core::ValueType>))?;
             Ok(())
         })?;
         Ok(())
@@ -2014,6 +2036,28 @@ pub unsafe extern "C" fn ferro_event_trigger_base_resolved_source(object: FerroH
         let receiver = shim::object::<::ferroui_xaml_interactivity::EventTriggerBase>(object)?;
         let result = ::ferroui_xaml_interactivity::EventTriggerBase::resolved_source(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interactive_trigger_base_routing_strategies(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveTriggerBase>(object)?;
+        let result = ::ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_interactive_trigger_base_set_routing_strategies(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveTriggerBase>(object)?;
+        ::ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
         Ok(())
     })
 }

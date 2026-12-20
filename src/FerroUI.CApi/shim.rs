@@ -64,6 +64,22 @@ pub fn failed_debug(error: &dyn std::fmt::Debug) -> Fault {
     Fault(Error::new(FERRO_ERROR, format!("{error:?}")))
 }
 
+/// The value a text of the caller stands for (an address).
+#[inline]
+pub fn parsed<T: std::str::FromStr>(text: &str) -> Outcome<T> {
+    text.parse().map_err(|_| fault(FERRO_INVALID_ARGUMENT, "the text is not what the function takes"))
+}
+
+/// A number that is the same for equal values.
+#[inline]
+pub fn hash<T: std::hash::Hash>(value: &T) -> i32 {
+    use std::hash::Hasher;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    value.hash(&mut hasher);
+    let hash = hasher.finish();
+    (hash ^ (hash >> 32)) as i32
+}
+
 /// Fails unless the calling thread is the UI thread.
 #[inline]
 pub fn ui() -> Outcome<()> {

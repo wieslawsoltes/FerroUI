@@ -808,7 +808,7 @@ pub unsafe extern "C" fn ferro_drawing_context_impl_render_options(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_skia::DrawingContextImpl, _>(this, |receiver| {
             let result = ::ferroui_skia::DrawingContextImpl::render_options(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -1095,7 +1095,7 @@ pub unsafe extern "C" fn ferro_skia_options_new(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_skia::SkiaOptions::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SkiaOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_skia::SkiaOptions>(result));
         Ok(())
     })
 }
@@ -1165,7 +1165,7 @@ pub unsafe extern "C" fn ferro_skia_platform_options(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_skia::SkiaPlatform::options();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_skia::SkiaOptions>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_skia::SkiaOptions>(result));
         Ok(())
     })
 }
@@ -1335,7 +1335,7 @@ pub unsafe extern "C" fn ferro_text_rendering_source_parameters(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_skia::TextRenderingSource, _>(this, |receiver| {
             let result = ::ferroui_skia::TextRenderingSource::parameters(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::platform::surfaces::PlatformTextRenderingParameters>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::platform::surfaces::PlatformTextRenderingParameters>(result));
             Ok(())
         })?;
         Ok(())
@@ -1375,6 +1375,17 @@ pub unsafe extern "C" fn ferro_writeable_bitmap_impl_new(size: ::ferroui_capi_ba
         let out = unsafe { shim::out(out) }?;
         let format = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::PixelFormat>(format)?;
         let result = ::ferroui_skia::WriteableBitmapImpl::new(size.into_rust()?, dpi.into_rust()?, format, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_skia::WriteableBitmapImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::WriteableBitmapImpl::new` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_writeable_bitmap_impl_new_by_value(size: ::ferroui_capi_base::FerroBasePixelSize, dpi: ::ferroui_capi_base::FerroBaseVector, format: ::ferroui_capi_base::FerroBasePixelFormat, alpha_format: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_skia::WriteableBitmapImpl::new(size.into_rust()?, dpi.into_rust()?, format.into_rust()?, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
         out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_skia::WriteableBitmapImpl>(result));
         Ok(())
     })

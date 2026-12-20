@@ -72,6 +72,14 @@ FerroStatus ferro_rect_obstacle_bottom(const FerroPretextLayoutRectObstacle* thi
 // ferro_last_error(). Any thread.
 FerroStatus ferro_interval_width(const FerroPretextLayoutInterval* this, double* out);
 
+// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_obstacle_layout_helper_carve_text_line_slots(FerroPretextLayoutInterval base_slot, const FerroPretextLayoutInterval* blocked, int64_t blocked_count, double min_slot_width, FerroPretextLayoutInterval* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_obstacle_layout_helper_carve_text_line_slots_view(FerroPretextLayoutInterval base_slot, const FerroPretextLayoutInterval* blocked, int64_t blocked_count, double min_slot_width, FerroSlice* out);
+
 // Calls `ferroui_pretext_layout::ObstacleLayoutHelper::circle_interval_for_band`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_obstacle_layout_helper_circle_interval_for_band(double cx, double cy, double radius, double band_top, double band_bottom, double horizontal_padding, double vertical_padding, FerroPretextLayoutInterval* out, bool* present);

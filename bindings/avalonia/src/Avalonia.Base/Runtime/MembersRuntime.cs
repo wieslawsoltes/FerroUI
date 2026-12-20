@@ -74,23 +74,6 @@ namespace Avalonia
 
 namespace Avalonia.Media
 {
-    public partial class FontFeature
-    {
-        /// <summary>Reads a feature as `liga`, `+liga`, `-liga`, `ss01=2` or `kern[2:5]=0`.</summary>
-        public static FontFeature Parse(string s)
-        {
-            var match = System.Text.RegularExpressions.Regex.Match(s ?? throw new ArgumentNullException(nameof(s)), """^\s*(?<on>[+-])?\s*(?<tag>\w{4})\s*(\[\s*(?<start>\d+)?(\s*(?<to>:)\s*)?(?<end>\d+)?\s*\])?\s*(?(on)()|(=\s*(?<value>\d+|on|off))?)\s*$""", System.Text.RegularExpressions.RegexOptions.ExplicitCapture);
-            if (!match.Success || match.Groups["start"].Success && !match.Groups["to"].Success && match.Groups["end"].Success) throw new FormatException("The text is no font feature.");
-            int Number(string name, int missing) => match.Groups[name].Success ? int.Parse(match.Groups[name].Value, CultureInfo.InvariantCulture) : missing;
-            int start = Number("start", 0);
-            return new FontFeature
-            {
-                Tag = match.Groups["tag"].Value, Start = start,
-                End = match.Groups["start"].Success && !match.Groups["to"].Success ? start + 1 : Number("end", -1),
-                Value = match.Groups["on"].Value == "-" || match.Groups["value"].Value == "off" ? 0 : match.Groups["value"].Value == "on" ? 1 : Number("value", 1),
-            };
-        }
-    }
 
     public sealed partial class FontManager
     {
@@ -109,61 +92,6 @@ namespace Avalonia.Media
 
             public override Uri Key { get; } = new(SystemFontScheme + ":SystemFonts", UriKind.Absolute);
         }
-    }
-
-    public static partial class BrushExtensions
-    {
-        public static IImmutableBrush ToImmutable(this IBrush brush) => brush switch
-        {
-            null => throw new ArgumentNullException(nameof(brush)),
-            IImmutableBrush immutable => immutable,
-            ISolidColorBrush solid => new Immutable.ImmutableSolidColorBrush(solid),
-            ILinearGradientBrush linear => new Immutable.ImmutableLinearGradientBrush(StopsOf(linear), linear.Opacity, TransformOf(linear), linear.TransformOrigin, linear.SpreadMethod, linear.StartPoint, linear.EndPoint),
-            IRadialGradientBrush radial => new Immutable.ImmutableRadialGradientBrush(StopsOf(radial), radial.Opacity, TransformOf(radial), radial.TransformOrigin, radial.SpreadMethod, radial.Center, radial.GradientOrigin, radial.RadiusX, radial.RadiusY),
-            IConicGradientBrush conic => new Immutable.ImmutableConicGradientBrush(StopsOf(conic), conic.Opacity, TransformOf(conic), conic.TransformOrigin, conic.SpreadMethod, conic.Center, conic.Angle),
-            _ => throw new ArgumentException($"A {brush.GetType().Name} has no immutable form.", nameof(brush)),
-        };
-
-        private static Immutable.ImmutableTransform? TransformOf(IBrush brush) => brush.Transform is null ? null : new(brush.Transform.Value);
-        private static List<Immutable.ImmutableGradientStop> StopsOf(IGradientBrush brush) => brush.GradientStops.Select(stop => new Immutable.ImmutableGradientStop(stop.Offset, stop.Color)).ToList();
-
-        public static Immutable.ImmutableDashStyle ToImmutable(this IDashStyle style)
-            => style as Immutable.ImmutableDashStyle ?? new Immutable.ImmutableDashStyle(style.Dashes!, style.Offset);
-
-        public static Immutable.ImmutablePen ToImmutable(this IPen pen)
-            => pen as Immutable.ImmutablePen ?? new Immutable.ImmutablePen(pen.Brush?.ToImmutable(), pen.Thickness, pen.DashStyle?.ToImmutable(), pen.LineCap, pen.LineJoin, pen.MiterLimit);
-    }
-
-    public readonly partial struct RenderOptions
-    {
-        internal static RenderOptions Of(Visual visual) => visual.Options?.Render ?? default;
-
-        private static void Set(Visual visual, RenderOptions options)
-        {
-            (visual.Options ??= new VisualOptions()).Render = options;
-            FerroImports.VisualRenderOptions(visual.FerroHandle, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
-                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
-        }
-
-        public static BitmapBlendingMode GetBitmapBlendingMode(Visual visual) => Of(visual).BitmapBlendingMode;
-        public static void SetBitmapBlendingMode(Visual visual, BitmapBlendingMode value) => Set(visual, Of(visual) with { BitmapBlendingMode = value });
-        public static BitmapInterpolationMode GetBitmapInterpolationMode(Visual visual) => Of(visual).BitmapInterpolationMode;
-        public static void SetBitmapInterpolationMode(Visual visual, BitmapInterpolationMode value) => Set(visual, Of(visual) with { BitmapInterpolationMode = value });
-        public static EdgeMode GetEdgeMode(Visual visual) => Of(visual).EdgeMode;
-        public static void SetEdgeMode(Visual visual, EdgeMode value) => Set(visual, Of(visual) with { EdgeMode = value });
-        public static bool? GetRequiresFullOpacityHandling(Visual visual) => Of(visual).RequiresFullOpacityHandling;
-        public static void SetRequiresFullOpacityHandling(Visual visual, bool? value) => Set(visual, Of(visual) with { RequiresFullOpacityHandling = value });
-        public static TextRenderingMode GetTextRenderingMode(Visual visual) => TextOptions.GetTextRenderingMode(visual);
-        public static void SetTextRenderingMode(Visual visual, TextRenderingMode value) => TextOptions.SetTextRenderingMode(visual, value);
-
-        public RenderOptions MergeWith(RenderOptions other) => new()
-        {
-            BitmapInterpolationMode = BitmapInterpolationMode == BitmapInterpolationMode.Unspecified ? other.BitmapInterpolationMode : BitmapInterpolationMode,
-            EdgeMode = EdgeMode == EdgeMode.Unspecified ? other.EdgeMode : EdgeMode,
-            TextRenderingMode = TextRenderingMode == TextRenderingMode.Unspecified ? other.TextRenderingMode : TextRenderingMode,
-            BitmapBlendingMode = BitmapBlendingMode == BitmapBlendingMode.Unspecified ? other.BitmapBlendingMode : BitmapBlendingMode,
-            RequiresFullOpacityHandling = RequiresFullOpacityHandling ?? other.RequiresFullOpacityHandling,
-        };
     }
 
     /// <summary>How an element draws, where it says so.</summary>
@@ -221,5 +149,40 @@ namespace Avalonia.Media.Fonts
             }
             catch (System.IO.IOException) { return []; }
         }
+    }
+}
+
+namespace Avalonia.Media
+{
+    public readonly partial struct RenderOptions
+    {
+        internal static RenderOptions Of(Visual visual) => visual.Options?.Render ?? default;
+
+        private static void Set(Visual visual, RenderOptions options)
+        {
+            (visual.Options ??= new VisualOptions()).Render = options;
+            FerroImports.VisualRenderOptions(visual.FerroHandle, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
+                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
+        }
+
+        public static BitmapBlendingMode GetBitmapBlendingMode(Visual visual) => Of(visual).BitmapBlendingMode;
+        public static void SetBitmapBlendingMode(Visual visual, BitmapBlendingMode value) => Set(visual, Of(visual) with { BitmapBlendingMode = value });
+        public static BitmapInterpolationMode GetBitmapInterpolationMode(Visual visual) => Of(visual).BitmapInterpolationMode;
+        public static void SetBitmapInterpolationMode(Visual visual, BitmapInterpolationMode value) => Set(visual, Of(visual) with { BitmapInterpolationMode = value });
+        public static EdgeMode GetEdgeMode(Visual visual) => Of(visual).EdgeMode;
+        public static void SetEdgeMode(Visual visual, EdgeMode value) => Set(visual, Of(visual) with { EdgeMode = value });
+        public static bool? GetRequiresFullOpacityHandling(Visual visual) => Of(visual).RequiresFullOpacityHandling;
+        public static void SetRequiresFullOpacityHandling(Visual visual, bool? value) => Set(visual, Of(visual) with { RequiresFullOpacityHandling = value });
+        public static TextRenderingMode GetTextRenderingMode(Visual visual) => TextOptions.GetTextRenderingMode(visual);
+        public static void SetTextRenderingMode(Visual visual, TextRenderingMode value) => TextOptions.SetTextRenderingMode(visual, value);
+
+        public RenderOptions MergeWith(RenderOptions other) => new()
+        {
+            BitmapInterpolationMode = BitmapInterpolationMode == BitmapInterpolationMode.Unspecified ? other.BitmapInterpolationMode : BitmapInterpolationMode,
+            EdgeMode = EdgeMode == EdgeMode.Unspecified ? other.EdgeMode : EdgeMode,
+            TextRenderingMode = TextRenderingMode == TextRenderingMode.Unspecified ? other.TextRenderingMode : TextRenderingMode,
+            BitmapBlendingMode = BitmapBlendingMode == BitmapBlendingMode.Unspecified ? other.BitmapBlendingMode : BitmapBlendingMode,
+            RequiresFullOpacityHandling = RequiresFullOpacityHandling ?? other.RequiresFullOpacityHandling,
+        };
     }
 }

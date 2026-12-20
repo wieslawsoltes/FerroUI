@@ -326,6 +326,10 @@ FerroStatus ferro_visual_line_element_handles_line_borders(FerroHandle this, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_line_element_is_document_offset_visible(FerroHandle this, int64_t relative_text_offset, bool* out);
 
+// Calls `ferroui_edit::VisualLineElement::query_cursor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_line_element_query_cursor(FerroHandle this, int32_t modifiers, FerroHandle* out);
+
 // Calls `ferroui_edit::VisualLineElement::on_pointer_pressed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_line_element_on_pointer_pressed(FerroHandle this, FerroHandle view, FerroHandle event);
@@ -507,6 +511,14 @@ FerroStatus ferro_column_ruler_renderer_columns_view(FerroHandle this, FerroSlic
 // Calls `ferroui_edit::ColumnRulerRenderer::pen`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_ruler_renderer_pen(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_edit::ColumnRulerRenderer::set_ruler`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_column_ruler_renderer_set_ruler(FerroHandle this, const int32_t* columns, int64_t columns_count, FerroHandle pen);
+
+// Calls `ferroui_edit::ColumnRulerRenderer::set_columns`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_column_ruler_renderer_set_columns(FerroHandle this, const int32_t* columns, int64_t columns_count);
 
 // Calls `ferroui_edit::ColumnRulerRenderer::set_pen`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2276,13 +2288,37 @@ FerroStatus ferro_visual_line_element_text_run_properties_snapshot(FerroHandle t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_edit::OpenUriRoutedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_open_uri_routed_event_args_new(const char* uri, int64_t uri_length, FerroHandle* out);
+
 // Calls `ferroui_edit::VisualLineLinkText::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_link_text_new(int64_t length_, FerroHandle properties, FerroHandle* out);
 
+// Calls `ferroui_edit::VisualLineLinkText::link_is_clickable`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visual_line_link_text_link_is_clickable(FerroHandle this, int32_t modifiers, bool* out);
+
 // Calls `ferroui_edit::VisualLineText::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_text_new(int64_t length_, FerroHandle properties, FerroHandle* out);
+
+// Calls `ferroui_edit::SimpleHighlightingBrush::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simple_highlighting_brush_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit::SimpleHighlightingBrush::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simple_highlighting_brush_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit::OverloadProviderRef::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overload_provider_ref_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit::SyntaxHighlighting::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_syntax_highlighting_value_equals(FerroHandle this, FerroHandle other, bool* out);
 
 #ifdef __cplusplus
 }

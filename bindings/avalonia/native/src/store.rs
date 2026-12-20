@@ -1,0 +1,236 @@
+//! The property store of FerroUI for the objects of .NET: values at a priority, sources of values, coercion,
+//! inheritance, and what changed.
+//!
+//! .NET has no store of its own. A property of a class of .NET is a property of FerroUI (`slots.rs`); a value is a
+//! number, a struct with the layout of C, or the place of an object of .NET (`managed_object.rs`). .NET is told each
+//! change of an object it made through the table of the class ([`changed_slot`]), with the value before and after.
+
+use crate::managed::{managed_of, original};
+use crate::slots::{give, kind_of, open, put, Room};
+use ferroui_base::data::{BindingPriority, BindingValue};
+use ferroui_base::reactive::IDisposable;
+use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
+use ferroui_capi::{call, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use std::cell::RefCell;
+use std::ffi::c_void;
+use std::rc::Rc;
+
+/// A source of values: what takes the next one, and what ends it.
+pub(crate) struct Source {
+    /// `None`: there are no more.
+    pub(crate) next: Box<dyn Fn(Option<BindingValue<*const c_void>>)>,
+    pub(crate) lease: Rc<dyn IDisposable>,
+}
+
+#[derive(Default)]
+struct Sources {
+    all: Vec<Option<Rc<Source>>>,
+    free: Vec<u32>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
+    /// The numbers of the properties in .NET, by their IDs; 0 for one .NET does not know.
+    static NUMBERS: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+}
+
+fn keep(source: Source) -> i64 {
+    SOURCES.with(|sources| {
+        let mut sources = sources.borrow_mut();
+        let source = Some(Rc::new(source));
+        let at = match sources.free.pop() {
+            Some(at) => {
+                sources.all[at as usize] = source;
+                at as usize
+            }
+            None => {
+                sources.all.push(source);
+                sources.all.len() - 1
+            }
+        };
+        at as i64 + 1
+    })
+}
+
+fn source(number: i64) -> Option<Rc<Source>> {
+    SOURCES.with(|sources| sources.borrow().all.get(usize::try_from(number - 1).ok()?)?.clone())
+}
+
+fn priority_of(number: i32) -> Option<BindingPriority> {
+    use BindingPriority::{Animation, Inherited, LocalValue, Style, StyleTrigger, Template, Unset};
+    [Animation, LocalValue, StyleTrigger, Template, Style, Inherited, Unset].into_iter().find(|priority| *priority as i32 == number)
+}
+
+/// The number .NET gave a property, 0 for none.
+fn number_of(property: &FerroProperty) -> i32 {
+    NUMBERS.with(|numbers| numbers.borrow().get(property.id() as usize).copied().unwrap_or(0))
+}
+
+/// Names a property by its number in .NET: from now on .NET is told its changes. UI thread only.
+///
+/// # Safety
+/// `property` is the address of a property.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroProperty, number: i32) {
+    // SAFETY: the caller's.
+    let id = unsafe { (*property).id() } as usize;
+    NUMBERS.with(|numbers| {
+        let mut numbers = numbers.borrow_mut();
+        if numbers.len() <= id {
+            numbers.resize(id + 64, 0);
+        }
+        numbers[id] = number;
+    });
+}
+
+/// Gives a property a value at a priority other than the local one: the number of what holds it until
+/// [`ferro_avalonia_store_end`], 0 for a failure. UI thread only.
+///
+/// # Safety
+/// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, priority: i32) -> i64 {
+    let Some(priority) = priority_of(priority) else { return 0 };
+    let mut lease = None;
+    // SAFETY: the caller's; a property lives as long as the program.
+    let status = call(|| lease = unsafe { put(&*object, &*property, kind, value, priority) });
+    match lease {
+        Some(lease) if status == FERRO_OK => keep(Source { next: Box::new(|_| {}), lease }),
+        _ => 0,
+    }
+}
+
+/// Opens a source of values of a property: an observable or a binding of .NET. Its number, 0 for a failure. UI thread
+/// only.
+///
+/// # Safety
+/// As [`ferro_avalonia_store_set`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32) -> i64 {
+    let Some(priority) = priority_of(priority) else { return 0 };
+    let mut opened = None;
+    // SAFETY: the caller's.
+    let status = call(|| opened = unsafe { open(&*object, &*property, kind, priority) });
+    match opened {
+        Some(opened) if status == FERRO_OK => keep(opened),
+        _ => 0,
+    }
+}
+
+/// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
+/// it is, 2 for `value`, and 3 when there are no more. UI thread only.
+///
+/// # Safety
+/// `value` is the address of a value of the type the source was opened for, when `state` is 2.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void) -> FerroStatus {
+    let Some(source) = source(number) else { return FERRO_INVALID_ARGUMENT };
+    call(|| {
+        (source.next)(match state {
+            0 => Some(BindingValue::unset()),
+            1 => Some(BindingValue::do_nothing()),
+            2 => Some(BindingValue::new(value)),
+            _ => None,
+        });
+    })
+}
+
+/// Ends a source, or takes a value back that was set at a priority. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_store_end(number: i64) -> FerroStatus {
+    let ended = SOURCES.with(|sources| {
+        let mut sources = sources.borrow_mut();
+        let at = usize::try_from(number - 1).ok()?;
+        let ended = sources.all.get_mut(at)?.take();
+        if ended.is_some() {
+            sources.free.push(at as u32);
+        }
+        ended
+    });
+    match ended {
+        Some(ended) => call(|| ended.lease.dispose()),
+        None => FERRO_OK,
+    }
+}
+
+/// The value of a property below an animation, written to `out`: whether it has one. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_store_set`]; `out` has room for the value.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> bool {
+    // SAFETY: the caller's.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let mut has = false;
+    let status = call(|| {
+        // SAFETY: the caller's.
+        has = unsafe { give(property, kind, (*object.get_base_value_untyped(property)).as_any(), out) };
+    });
+    status == FERRO_OK && has
+}
+
+/// The priority of the value of a property (`BindingPriority`), and whether an animation gives it (256) and whether the
+/// property is set (512). UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_store_set`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, property: *const FerroProperty) -> i32 {
+    // SAFETY: the caller's.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let mut state = 0;
+    call(|| {
+        state = (object.value_priority(property) as i32 & 255) | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9;
+    });
+    state
+}
+
+/// Coerces the value of a property again. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_store_set`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_coerce(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    call(|| object.coerce_value(property))
+}
+
+/// Has an object inherit values from another, or from none. UI thread only.
+///
+/// # Safety
+/// The addresses are those of objects; `parent` may be null.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_inherit(object: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (object, parent) = unsafe { (&*object, parent.as_ref()) };
+    call(|| object.set_inheritance_parent(parent.map(|parent| parent.to_ref())))
+}
+
+/// The slot of the table of an object of .NET for a property that changed: the class of FerroUI first, as upstream, then
+/// .NET.
+pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    (original(this).on_property_changed_core)(this, change);
+    tell(this, change);
+}
+
+/// Tells .NET a change of a property it knows.
+pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    let number = number_of(change.property());
+    if number == 0 {
+        return;
+    }
+    let Some((data, calls)) = managed_of(this) else { return };
+    let kind = kind_of(change.property());
+    let mut room: Room = [0; 8];
+    let (before, after) = room.split_at_mut(4);
+    // SAFETY: each half has room for a value of every kind.
+    let had = change.old_value().is_some_and(|old| unsafe { give(change.property(), kind, old, before.as_mut_ptr().cast()) });
+    // SAFETY: as above.
+    if !unsafe { give(change.property(), kind, change.new_value(), after.as_mut_ptr().cast()) } {
+        return;
+    }
+    let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1;
+    // SAFETY: .NET gave the function and the data; the room lives through the call.
+    unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
+}

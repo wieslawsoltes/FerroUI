@@ -51,5 +51,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_service_key_any(std::ptr::null_mut()) } < 0, "ferro_service_key_any");
     assert!(unsafe { ferro_service_key_is_any(0, std::ptr::null_mut()) } < 0, "ferro_service_key_is_any");
     assert!(unsafe { ferro_service_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_service_error_to_string");
+    assert!(unsafe { ferro_dependency_injection_service_type_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_dependency_injection_service_type_value_equals");
+    assert!(unsafe { ferro_dependency_injection_service_type_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_dependency_injection_service_type_value_hash");
+    assert!(unsafe { ferro_service_key_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_service_key_value_equals");
+    assert!(unsafe { ferro_service_key_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_service_key_value_hash");
+    assert!(unsafe { ferro_service_identifier_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_service_identifier_value_equals");
+    assert!(unsafe { ferro_service_identifier_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_service_identifier_value_hash");
 }
 

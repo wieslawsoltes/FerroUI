@@ -110,5 +110,8 @@ fn generated_functions_1() {
     assert!(ferro_observable_localized_string_dispose(0) < 0, "ferro_observable_localized_string_dispose");
     assert!(unsafe { ferro_observable_localized_string_is_disposed(0, std::ptr::null_mut()) } < 0, "ferro_observable_localized_string_is_disposed");
     assert!(ferro_observable_localized_string_refresh(0) < 0, "ferro_observable_localized_string_refresh");
+    assert!(unsafe { ferro_culture_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_culture_value_equals");
+    assert!(unsafe { ferro_culture_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_culture_value_hash");
+    assert!(unsafe { ferro_culture_value_default(std::ptr::null_mut()) } < 0, "ferro_culture_value_default");
 }
 

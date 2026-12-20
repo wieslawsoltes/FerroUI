@@ -479,7 +479,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_capabilities(this: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngine, _>(this, |receiver| {
             let result = ::ferroui_controls_webview::IWebViewEngine::capabilities(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewCapabilities>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_webview::WebViewCapabilities>(result));
             Ok(())
         })?;
         Ok(())
@@ -552,7 +552,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_factory_capabilities(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineFactory, _>(this, |receiver| {
             let result = ::ferroui_controls_webview::IWebViewEngineFactory::capabilities(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewCapabilities>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_webview::WebViewCapabilities>(result));
             Ok(())
         })?;
         Ok(())
@@ -850,7 +850,7 @@ pub unsafe extern "C" fn ferro_web_view_diagnostics_platform_status(platform: i3
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls_webview::WebViewDiagnostics::platform_status(crate::webview::enums::web_view_platform_from(platform)?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewFeatureStatus>))?;
         Ok(())
     })
 }
@@ -1189,7 +1189,7 @@ pub unsafe extern "C" fn ferro_web_view2_capabilities(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_webview::WebView2>(object)?;
         let result = ::ferroui_controls_webview::WebView2::capabilities(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewCapabilities>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_webview::WebViewCapabilities>(result));
         Ok(())
     })
 }

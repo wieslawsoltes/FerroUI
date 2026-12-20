@@ -487,7 +487,7 @@ pub unsafe extern "C" fn ferro_motion_target_read_property(this: FerroHandle, pr
         let property = unsafe { shim::text(property, property_length) }?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_motion::MotionTarget, _>(this, |receiver| {
             let result = ::ferroui_motion::MotionTarget::read_property(receiver, property);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_motion::MotionValue>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::MotionValue>(result));
             Ok(())
         })?;
         Ok(())
@@ -520,7 +520,7 @@ pub unsafe extern "C" fn ferro_motion_sample_keyframes(keys: *const FerroHandle,
         let keys = unsafe { shim::slice(keys, keys_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionKeyframe>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionEase, _>(default_ease, |default_ease| {
             let result = ::ferroui_motion::animation::sample_keyframes(&keys, t, default_ease);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
             Ok(())
         })?;
         Ok(())
@@ -535,7 +535,7 @@ pub unsafe extern "C" fn ferro_motion_default_base_for_property(property: *const
         shim::ui()?;
         let property = unsafe { shim::text(property, property_length) }?;
         let result = ::ferroui_motion::default_base_for_property(property);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
         Ok(())
     })
 }
@@ -637,7 +637,7 @@ pub unsafe extern "C" fn ferro_motion_read_visual_property(visual: FerroHandle, 
         ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::CompositionVisual, _>(visual, |visual| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::CompositorProperty, _>(prop, |prop| {
                 let result = ::ferroui_motion::read_visual_property(visual, prop);
-                out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_motion::MotionValue>(result));
+                out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::MotionValue>(result));
                 Ok(())
             })?;
             Ok(())
@@ -685,7 +685,7 @@ pub unsafe extern "C" fn ferro_motion_ease_presets_slice(buffer: *mut FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_motion::ease_presets_slice();
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EasePreset>))?;
         Ok(())
     })
 }
@@ -697,7 +697,7 @@ pub unsafe extern "C" fn ferro_motion_ease_presets(buffer: *mut FerroHandle, cap
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_motion::ease_presets();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EasePreset>))?;
         Ok(())
     })
 }
@@ -909,7 +909,7 @@ pub unsafe extern "C" fn ferro_motion_split_text(source: *const c_char, source_l
         shim::ui()?;
         let source = unsafe { shim::text(source, source_length) }?;
         let result = ::ferroui_motion::split_text(source, crate::motion::enums::text_split_mode_from(mode)?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::TextSegment>))?;
         Ok(())
     })
 }
@@ -1054,7 +1054,7 @@ pub unsafe extern "C" fn ferro_property_track_editable_keyframes(this: FerroHand
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::PropertyTrack, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(fallback_base, |fallback_base| {
                 let result = ::ferroui_motion::PropertyTrack::editable_keyframes(receiver, fallback_base);
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionKeyframe>))?;
                 Ok(())
             })?;
             Ok(())
@@ -1100,7 +1100,7 @@ pub unsafe extern "C" fn ferro_property_track_sample_progress(this: FerroHandle,
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(base_value, |base_value| {
                 ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionEase, _>(default_ease, |default_ease| {
                     let result = ::ferroui_motion::PropertyTrack::sample_progress(receiver, progress, base_value, default_ease, shim::index(target_index)?, shim::index(total_targets)?);
-                    out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+                    out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
                     Ok(())
                 })?;
                 Ok(())
@@ -1283,7 +1283,7 @@ pub unsafe extern "C" fn ferro_compositor_property_from_name(name: *const c_char
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_motion::CompositorProperty::from_name(name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::CompositorProperty>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::CompositorProperty>(result));
         Ok(())
     })
 }
@@ -1553,7 +1553,7 @@ pub unsafe extern "C" fn ferro_linear_stop_new(value: f64, has_position: bool, p
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::LinearStop::new(value, has_position.then_some(position));
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::LinearStop>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::LinearStop>(result));
         Ok(())
     })
 }
@@ -1564,7 +1564,7 @@ pub unsafe extern "C" fn ferro_motion_ease_linear_simple(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::LinearSimple();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1575,7 +1575,7 @@ pub unsafe extern "C" fn ferro_motion_ease_out_quad(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::OutQuad();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1586,7 +1586,7 @@ pub unsafe extern "C" fn ferro_motion_ease_cubic_bezier(x1: f64, y1: f64, x2: f6
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::cubic_bezier(x1, y1, x2, y2);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1597,7 +1597,7 @@ pub unsafe extern "C" fn ferro_motion_ease_spring_perceived(bounce: f64, duratio
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::spring_perceived(bounce, duration_ms);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1608,7 +1608,7 @@ pub unsafe extern "C" fn ferro_motion_ease_spring_physics(mass: f64, stiffness: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::spring_physics(mass, stiffness, damping, velocity);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1619,7 +1619,7 @@ pub unsafe extern "C" fn ferro_motion_ease_steps(steps: u32, from_start: bool, o
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::steps(steps, from_start);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1630,7 +1630,7 @@ pub unsafe extern "C" fn ferro_motion_ease_irregular(length_: u32, randomness: f
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionEase::irregular(length_, randomness, seed);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1712,7 +1712,7 @@ pub unsafe extern "C" fn ferro_motion_ease_parse(input: *const c_char, input_len
         let out = unsafe { shim::out(out) }?;
         let input = unsafe { shim::text(input, input_length) }?;
         let result = ::ferroui_motion::MotionEase::parse(input);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -1724,7 +1724,7 @@ pub unsafe extern "C" fn ferro_motion_object_ref_setter(id: *const c_char, id_le
         let out = unsafe { shim::out(out) }?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_motion::MotionObjectRef::setter(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionObjectRef>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionObjectRef>(result));
         Ok(())
     })
 }
@@ -1736,7 +1736,7 @@ pub unsafe extern "C" fn ferro_motion_object_ref_animation(id: *const c_char, id
         let out = unsafe { shim::out(out) }?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_motion::MotionObjectRef::animation(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionObjectRef>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionObjectRef>(result));
         Ok(())
     })
 }
@@ -1748,7 +1748,7 @@ pub unsafe extern "C" fn ferro_motion_object_ref_timeline(id: *const c_char, id_
         let out = unsafe { shim::out(out) }?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_motion::MotionObjectRef::timeline(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionObjectRef>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionObjectRef>(result));
         Ok(())
     })
 }
@@ -1760,7 +1760,7 @@ pub unsafe extern "C" fn ferro_motion_object_ref_layout(id: *const c_char, id_le
         let out = unsafe { shim::out(out) }?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_motion::MotionObjectRef::layout(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionObjectRef>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionObjectRef>(result));
         Ok(())
     })
 }
@@ -2235,7 +2235,7 @@ pub unsafe extern "C" fn ferro_path_motion_from_points(points: *const crate::mot
         let out = unsafe { shim::out(out) }?;
         let points = unsafe { shim::slice(points, points_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_motion::PathMotion::from_points(points);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::PathMotion>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::PathMotion>(result));
         Ok(())
     })
 }
@@ -2289,7 +2289,7 @@ pub unsafe extern "C" fn ferro_path_motion_from_svg_path(d: *const c_char, d_len
         let out = unsafe { shim::out(out) }?;
         let d = unsafe { shim::text(d, d_length) }?;
         let result = ::ferroui_motion::PathMotion::from_svg_path(d);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::PathMotion>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::PathMotion>(result));
         Ok(())
     })
 }
@@ -2340,7 +2340,7 @@ pub unsafe extern "C" fn ferro_morph_path_new(from: *const crate::motion::FerroM
         let from = unsafe { shim::slice(from, from_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let to = unsafe { shim::slice(to, to_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_motion::MorphPath::new(&from, &to, shim::index(resolution)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MorphPath>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MorphPath>(result));
         Ok(())
     })
 }
@@ -2379,7 +2379,7 @@ pub unsafe extern "C" fn ferro_random_spec_new(min: f64, max: f64, out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::RandomSpec::new(min, max);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::RandomSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::RandomSpec>(result));
         Ok(())
     })
 }
@@ -2391,7 +2391,7 @@ pub unsafe extern "C" fn ferro_random_spec_with_decimals(this: FerroHandle, deci
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::RandomSpec>(this)?;
         let result = ::ferroui_motion::RandomSpec::with_decimals(receiver, decimals);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::RandomSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::RandomSpec>(result));
         Ok(())
     })
 }
@@ -2403,7 +2403,7 @@ pub unsafe extern "C" fn ferro_random_spec_with_seed(this: FerroHandle, has_seed
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::RandomSpec>(this)?;
         let result = ::ferroui_motion::RandomSpec::with_seed(receiver, has_seed.then_some(seed));
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::RandomSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::RandomSpec>(result));
         Ok(())
     })
 }
@@ -2415,7 +2415,7 @@ pub unsafe extern "C" fn ferro_random_spec_with_per_target(this: FerroHandle, pe
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::RandomSpec>(this)?;
         let result = ::ferroui_motion::RandomSpec::with_per_target(receiver, per_target);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::RandomSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::RandomSpec>(result));
         Ok(())
     })
 }
@@ -2731,7 +2731,7 @@ pub unsafe extern "C" fn ferro_spring_config_perceived(bounce: f64, duration_ms:
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::SpringConfig::perceived(bounce, duration_ms);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2742,7 +2742,7 @@ pub unsafe extern "C" fn ferro_spring_config_physics(mass: f64, stiffness: f64, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::SpringConfig::physics(mass, stiffness, damping, velocity);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2754,7 +2754,7 @@ pub unsafe extern "C" fn ferro_spring_config_preset(name: *const c_char, name_le
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_motion::SpringConfig::preset(name);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2766,7 +2766,7 @@ pub unsafe extern "C" fn ferro_spring_config_with_perceived(this: FerroHandle, b
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::SpringConfig>(this)?;
         let result = ::ferroui_motion::SpringConfig::with_perceived(receiver, bounce, duration_ms);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2778,7 +2778,7 @@ pub unsafe extern "C" fn ferro_spring_config_with_physics(this: FerroHandle, mas
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::SpringConfig>(this)?;
         let result = ::ferroui_motion::SpringConfig::with_physics(receiver, mass, stiffness, damping, velocity);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2790,7 +2790,7 @@ pub unsafe extern "C" fn ferro_spring_config_with_velocity(this: FerroHandle, ve
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::SpringConfig>(this)?;
         let result = ::ferroui_motion::SpringConfig::with_velocity(receiver, velocity);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2802,7 +2802,7 @@ pub unsafe extern "C" fn ferro_spring_config_stretch(this: FerroHandle, target_d
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::SpringConfig>(this)?;
         let result = ::ferroui_motion::SpringConfig::stretch(receiver, target_duration_ms);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::SpringConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::SpringConfig>(result));
         Ok(())
     })
 }
@@ -2953,7 +2953,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_step(step: f64, out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::StaggerSpec::step(step);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -2964,7 +2964,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_range(min: f64, max: f64, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::StaggerSpec::range(min, max);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -2977,7 +2977,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_from(this: FerroHandle, from: F
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let from = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerOrigin>(from)?;
         let result = ::ferroui_motion::StaggerSpec::with_from(receiver, from);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -2989,7 +2989,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_grid(this: FerroHandle, cols: i
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let result = ::ferroui_motion::StaggerSpec::with_grid(receiver, shim::index(cols)?, shim::index(rows)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -3002,7 +3002,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_axis(this: FerroHandle, has_axi
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let axis = if has_axis { Some(crate::motion::enums::stagger_axis_from(axis)?) } else { None };
         let result = ::ferroui_motion::StaggerSpec::with_axis(receiver, axis);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -3014,7 +3014,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_reversed(this: FerroHandle, rev
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let result = ::ferroui_motion::StaggerSpec::with_reversed(receiver, reversed);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -3026,7 +3026,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_start(this: FerroHandle, start:
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let result = ::ferroui_motion::StaggerSpec::with_start(receiver, start);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -3039,7 +3039,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_ease(this: FerroHandle, ease: F
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let ease = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_motion::MotionEase>(ease)?;
         let result = ::ferroui_motion::StaggerSpec::with_ease(receiver, ease);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -3051,7 +3051,7 @@ pub unsafe extern "C" fn ferro_stagger_spec_with_jitter(this: FerroHandle, jitte
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::StaggerSpec>(this)?;
         let result = ::ferroui_motion::StaggerSpec::with_jitter(receiver, jitter, seed);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::StaggerSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::StaggerSpec>(result));
         Ok(())
     })
 }
@@ -3119,7 +3119,7 @@ pub unsafe extern "C" fn ferro_time_position_parse(expr: *const c_char, expr_len
         let out = unsafe { shim::out(out) }?;
         let expr = unsafe { shim::text(expr, expr_length) }?;
         let result = ::ferroui_motion::TimePosition::parse(expr);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_motion::TimePosition>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::TimePosition>(result));
         Ok(())
     })
 }
@@ -3159,7 +3159,7 @@ pub unsafe extern "C" fn ferro_timeline_entry_position(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::TimelineEntry, _>(this, |receiver| {
             let result = ::ferroui_motion::TimelineEntry::position(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_motion::TimePosition>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_motion::TimePosition>(result));
             Ok(())
         })?;
         Ok(())
@@ -3226,7 +3226,7 @@ pub unsafe extern "C" fn ferro_motion_timeline_resolve_spans(this: FerroHandle, 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionTimeline, _>(this, |receiver| {
             let result = ::ferroui_motion::MotionTimeline::resolve_spans(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::ResolvedEntrySpan>))?;
             Ok(())
         })?;
         Ok(())
@@ -3470,7 +3470,7 @@ pub unsafe extern "C" fn ferro_playback_params_resolve(this: FerroHandle, defaul
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::PlaybackParams, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionDefaults, _>(defaults, |defaults| {
                 let result = ::ferroui_motion::PlaybackParams::resolve(receiver, defaults, shim::index(target_index)?, shim::index(total_targets)?);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::ResolvedPlaybackParams>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::ResolvedPlaybackParams>(result));
                 Ok(())
             })?;
             Ok(())
@@ -3686,7 +3686,7 @@ pub unsafe extern "C" fn ferro_motion_value_number(v: f64, out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionValue::number(v);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
         Ok(())
     })
 }
@@ -3697,7 +3697,7 @@ pub unsafe extern "C" fn ferro_motion_value_px(v: f64, out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionValue::px(v);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
         Ok(())
     })
 }
@@ -3708,7 +3708,7 @@ pub unsafe extern "C" fn ferro_motion_value_deg(v: f64, out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_motion::MotionValue::deg(v);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
         Ok(())
     })
 }
@@ -3720,7 +3720,7 @@ pub unsafe extern "C" fn ferro_motion_value_color_hex(hex: *const c_char, hex_le
         let out = unsafe { shim::out(out) }?;
         let hex = unsafe { shim::text(hex, hex_length) }?;
         let result = ::ferroui_motion::MotionValue::color_hex(hex);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
         Ok(())
     })
 }
@@ -3732,7 +3732,7 @@ pub unsafe extern "C" fn ferro_motion_value_parse(input: *const c_char, input_le
         let out = unsafe { shim::out(out) }?;
         let input = unsafe { shim::text(input, input_length) }?;
         let result = ::ferroui_motion::MotionValue::parse(input);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
         Ok(())
     })
 }
@@ -3774,7 +3774,7 @@ pub unsafe extern "C" fn ferro_motion_value_lerp(this: FerroHandle, other: Ferro
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(other, |other| {
                 let result = ::ferroui_motion::MotionValue::lerp(receiver, other, t);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
                 Ok(())
             })?;
             Ok(())
@@ -3791,7 +3791,7 @@ pub unsafe extern "C" fn ferro_motion_value_add_delta(this: FerroHandle, delta: 
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(delta, |delta| {
                 let result = ::ferroui_motion::MotionValue::add_delta(receiver, delta);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
                 Ok(())
             })?;
             Ok(())
@@ -3808,7 +3808,7 @@ pub unsafe extern "C" fn ferro_motion_value_sub_base(this: FerroHandle, base: Fe
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(base, |base| {
                 let result = ::ferroui_motion::MotionValue::sub_base(receiver, base);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
                 Ok(())
             })?;
             Ok(())
@@ -3837,7 +3837,7 @@ pub unsafe extern "C" fn ferro_value_modifier_apply(this: FerroHandle, value: Fe
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionValue>(value)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::ValueModifier, _>(this, |receiver| {
             let result = ::ferroui_motion::ValueModifier::apply(receiver, value);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionValue>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
             Ok(())
         })?;
         Ok(())
@@ -3851,7 +3851,7 @@ pub unsafe extern "C" fn ferro_motion_keyframe_new(progress: f64, value: FerroHa
         let out = unsafe { shim::out(out) }?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionValue>(value)?;
         let result = ::ferroui_motion::MotionKeyframe::new(progress, value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionKeyframe>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionKeyframe>(result));
         Ok(())
     })
 }
@@ -3864,7 +3864,7 @@ pub unsafe extern "C" fn ferro_motion_keyframe_with_ease(this: FerroHandle, ease
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionKeyframe>(this)?;
         let ease = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionEase>(ease)?;
         let result = ::ferroui_motion::MotionKeyframe::with_ease(receiver, ease);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionKeyframe>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionKeyframe>(result));
         Ok(())
     })
 }
@@ -3877,9 +3877,40 @@ pub unsafe extern "C" fn ferro_property_value_spec_resolve_keyframes(this: Ferro
         ::ferroui_capi_base::opaque::with::<::ferroui_motion::PropertyValueSpec, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(base_value, |base_value| {
                 let result = ::ferroui_motion::PropertyValueSpec::resolve_keyframes(receiver, base_value, shim::index(target_index)?, shim::index(total_targets)?);
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionKeyframe>))?;
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::MotionObjectRef::value_equals` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_object_ref_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionObjectRef, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionObjectRef, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::MotionObjectRef::value_hash` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_object_ref_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionObjectRef, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

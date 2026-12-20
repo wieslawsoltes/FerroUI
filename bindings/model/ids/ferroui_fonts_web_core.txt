@@ -124,3 +124,6 @@
 123	method ferroui_fonts_web_core::css::CssParseError::to_string
 124	method ferroui_fonts_web_core::FontDecodeError::to_string
 125	method ferroui_fonts_web_core::loading::FontFaceSetError::to_string
+126	method ferroui_fonts_web_core::css::FontTechs::value_equals
+127	method ferroui_fonts_web_core::css::FontTechs::value_hash
+128	constructor ferroui_fonts_web_core::css::FontTechs::value_default

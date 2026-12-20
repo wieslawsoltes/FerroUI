@@ -492,6 +492,12 @@ FerroStatus ferro_item_template_change_label(FerroHandle this, char* buffer, int
 // ferro_last_error(). Any thread.
 FerroStatus ferro_item_template_slot_can_copy_inline(FerroHandle this, FerroHandle document, bool* out);
 
+// Returns the constant `ferroui_designer_tools::component_palette::PaletteLayer::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+//
+// Calls `ferroui_designer_tools::component_palette::PaletteLayer::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_palette_layer_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_designer_tools::component_palette::PaletteLayer::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_palette_layer_title(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -598,6 +604,12 @@ FerroStatus ferro_layout_helper_scene_rectangle(FerroHandle this, FerroDesignerT
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_scene_label(FerroHandle this, FerroDesignerToolsPoint position, const char* text, int64_t text_length, int32_t role);
 
+// Returns the constant `ferroui_designer_tools::WrapKind::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+//
+// Calls `ferroui_designer_tools::WrapKind::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wrap_kind_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_designer_tools::WrapKind::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wrap_kind_label(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -681,6 +693,12 @@ FerroStatus ferro_selection_set_hidden(FerroHandle this, uint64_t node, bool hid
 // Calls `ferroui_designer_tools::Selection::prune`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_prune(FerroHandle this, FerroHandle document);
+
+// Returns the constant `ferroui_designer_tools::theme_variants::HighContrastProvider::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+//
+// Calls `ferroui_designer_tools::theme_variants::HighContrastProvider::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_high_contrast_provider_all(int32_t* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_designer_tools::theme_variants::HighContrastProvider::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

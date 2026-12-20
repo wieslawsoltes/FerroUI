@@ -652,3 +652,12 @@
 651	method ferroui_edit::SyntaxHighlighting::to_string
 652	method ferroui_edit::EditorInputHandlerError::to_string
 653	method ferroui_edit::VisualLineError::to_string
+654	method ferroui_edit::SimpleHighlightingBrush::value_equals
+655	method ferroui_edit::SimpleHighlightingBrush::value_hash
+656	method ferroui_edit::OverloadProviderRef::value_equals
+657	method ferroui_edit::SyntaxHighlighting::value_equals
+658	trait_method ferroui_edit::VisualLineElement::query_cursor
+659	method ferroui_edit::ColumnRulerRenderer::set_ruler
+660	method ferroui_edit::ColumnRulerRenderer::set_columns
+661	method ferroui_edit::VisualLineLinkText::link_is_clickable
+662	constructor ferroui_edit::OpenUriRoutedEventArgs::new

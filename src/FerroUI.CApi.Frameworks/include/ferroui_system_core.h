@@ -390,6 +390,50 @@ FerroStatus ferro_drop_guard_disarm(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_task_work_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_system::component_model::DataErrorsChangedEventArgs::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_errors_changed_event_args_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_system::component_model::DataErrorsChangedEventArgs::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_errors_changed_event_args_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_system::EnumValue::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_enum_value_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_system::EnumValue::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_enum_value_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_system::task::Canceled::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_canceled_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_system::task::Canceled::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_canceled_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_system::task::Canceled::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_canceled_value_default(FerroHandle* out);
+
+// Calls `ferroui_system::task::Id::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_system::task::Id::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_id_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_system::task::OnFinishedId::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_on_finished_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_system::task::OnFinishedId::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_on_finished_id_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

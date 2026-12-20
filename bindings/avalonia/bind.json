@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. kernel: functions the runtime itself calls.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kernel: functions the runtime itself calls.",
   "members": {
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
     "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
@@ -7,12 +7,115 @@
     "Avalonia.Media.HslColor.ToRgb(Double,Double,Double,Double)": "hsl_to_rgb",
     "Avalonia.Media.HsvColor.ToHsl(Double,Double,Double,Double)": "hsv_to_hsl",
     "Avalonia.Media.HsvColor.ToRgb(Double,Double,Double,Double)": "hsv_to_rgb",
-    "Avalonia.RoundedRect.new(Rect&,CornerRadius&)": "from_corner_radius"
+    "Avalonia.RoundedRect.new(Rect&,CornerRadius&)": "from_corner_radius",
+    "Avalonia.Input.KeyGesture.Matches(KeyEventArgs)": "matches_key",
+    "Avalonia.Media.FontFamily.Default()": "default_family"
   },
   "net": {
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
-    "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);"
+    "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);",
+    "Avalonia.Input.KeyGesture.ToString(String,IFormatProvider)": "=> format switch { null or \"\" or \"g\" => ToString(), \"p\" => global::Avalonia.Input.Platform.KeyGestureFormatInfo.GetInstance(formatProvider).Format(this), _ => throw new global::System.FormatException(\"Unknown format specifier\") };",
+    "Avalonia.Vector.op_Implicit(Vector2)": "=> new(v.X, v.Y);",
+    "Avalonia.Vector3D.op_Implicit(Vector3)": "=> new(vector.X, vector.Y, vector.Z);",
+    "Avalonia.Data.BindingValue`1.op_Implicit(Optional`1)": "=> optional.HasValue ? new(optional.Value) : Unset;",
+    "Avalonia.Styling.ThemeVariant.op_Explicit(PlatformThemeVariant)": "=> themeVariant == global::Avalonia.Platform.PlatformThemeVariant.Dark ? Dark : Light;",
+    "Avalonia.Styling.ThemeVariant.op_Explicit(ThemeVariant)": "{ for (; themeVariant is not null; themeVariant = themeVariant.InheritVariant) if (themeVariant == Dark || themeVariant == Light) return themeVariant == Dark ? global::Avalonia.Platform.PlatformThemeVariant.Dark : global::Avalonia.Platform.PlatformThemeVariant.Light; return null; }",
+    "Avalonia.Media.FontFamily.FamilyTypefaces()": "=> [];",
+    "Avalonia.Input.PointerPointProperties.new()": ": this(default, default) { }"
   },
+  "owned": [
+    "Avalonia.Media.BoxShadows",
+    "Avalonia.Media.FontVariationSettings",
+    "Avalonia.Media.UnicodeRange",
+    "Avalonia.Media.Transformation.TransformOperations",
+    "Avalonia.Media.Transformation.TransformOperations+Builder",
+    "Avalonia.Media.FontFamily",
+    "Avalonia.Media.Fonts.FamilyNameCollection",
+    "Avalonia.Media.Fonts.FontFamilyKey"
+  ],
+  "inline": [
+    "Avalonia.Input.KeyGesture",
+    "Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo"
+  ],
+  "asked": [
+    "Avalonia.Media.Geometry",
+    "Avalonia.Media.StreamGeometry",
+    "Avalonia.Media.RectangleGeometry",
+    "Avalonia.Media.EllipseGeometry",
+    "Avalonia.Media.LineGeometry",
+    "Avalonia.Media.CombinedGeometry",
+    "Avalonia.Media.GeometryGroup",
+    "Avalonia.Media.PolylineGeometry",
+    "Avalonia.Media.PathGeometry",
+    "Avalonia.Media.PathFigure",
+    "Avalonia.Media.PathSegment",
+    "Avalonia.Media.LineSegment",
+    "Avalonia.Media.BezierSegment",
+    "Avalonia.Media.QuadraticBezierSegment",
+    "Avalonia.Media.ArcSegment",
+    "Avalonia.Media.PolyLineSegment",
+    "Avalonia.Media.PolyBezierSegment",
+    "Avalonia.Media.Transform",
+    "Avalonia.Media.TranslateTransform",
+    "Avalonia.Media.RotateTransform",
+    "Avalonia.Media.ScaleTransform",
+    "Avalonia.Media.SkewTransform",
+    "Avalonia.Media.MatrixTransform",
+    "Avalonia.Media.TransformGroup",
+    "Avalonia.Media.Brush",
+    "Avalonia.Media.SolidColorBrush",
+    "Avalonia.Media.GradientStop",
+    "Avalonia.Media.GradientBrush",
+    "Avalonia.Media.LinearGradientBrush",
+    "Avalonia.Media.RadialGradientBrush",
+    "Avalonia.Media.ConicGradientBrush",
+    "Avalonia.Media.TileBrush",
+    "Avalonia.Media.ImageBrush",
+    "Avalonia.Media.VisualBrush",
+    "Avalonia.Media.DrawingBrush",
+    "Avalonia.Media.DashStyle",
+    "Avalonia.Media.Pen",
+    "Avalonia.Media.Drawing",
+    "Avalonia.Media.GeometryDrawing",
+    "Avalonia.Media.ImageDrawing",
+    "Avalonia.Media.GlyphRunDrawing",
+    "Avalonia.Media.DrawingGroup",
+    "Avalonia.Media.DrawingImage",
+    "Avalonia.Media.Effect",
+    "Avalonia.Media.BlurEffect",
+    "Avalonia.Media.DropShadowEffectBase",
+    "Avalonia.Media.DropShadowEffect",
+    "Avalonia.Media.DropShadowDirectionEffect",
+    "Avalonia.Media.TextDecoration",
+    "Avalonia.Media.Imaging.CroppedBitmap"
+  ],
+  "handles": {
+    "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
+    "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
+    "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})"
+  },
+  "made": {
+    "Avalonia.Media.Geometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
+    "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
+  },
+  "converters": {
+    "Avalonia.Media.TransformConverter": "Avalonia.Media.Transformation.TransformOperations",
+    "Avalonia.Markup.Xaml.Converters.FontFamilyTypeConverter": "Avalonia.Media.FontFamily"
+  },
+  "calls": {
+    "Avalonia.Base": [
+      "ferro_path_command_numbers_view"
+    ],
+    "Avalonia.Controls": [
+      "ferro_managed_popup_positioner_place_by_value",
+      "ferro_control_automation_peer_create_peer_for_element"
+    ]
+  },
+  "idle": [
+    "Avalonia.Controls.TextBox.CopyGesture",
+    "Avalonia.Controls.TextBox.CutGesture",
+    "Avalonia.Controls.TextBox.PasteGesture"
+  ],
   "kernel": [
     "ferro_culture_info_get_culture_info",
     "ferro_culture_info_current_formatting",
@@ -24,6 +127,10 @@
     "ferro_dispatcher_run_jobs",
     "ferro_dispatcher_supports_run_loops",
     "ferro_dispatcher_ui_thread",
-    "ferro_opaque_release"
+    "ferro_opaque_release",
+    "ferro_release_any",
+    "ferro_slice_release",
+    "ferro_uri_ref_parse",
+    "ferro_uri_ref_to_string"
   ]
 }

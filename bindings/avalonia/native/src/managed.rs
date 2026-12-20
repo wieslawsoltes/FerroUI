@@ -51,6 +51,8 @@ struct Peer {
     interest: u32,
     /// The address of the child a .NET template built, 0 for none.
     template_child: usize,
+    /// FerroUI tells .NET what happens to the element.
+    is_known: bool,
 }
 
 /// A copy of the virtual table of a class with the slots of `hooks` replaced: the table follows the
@@ -121,6 +123,12 @@ fn peer_of(object: &FerroObject) -> Option<Peer> {
 #[inline]
 pub(crate) fn callbacks() -> Option<ManagedCallbacks> {
     CALLBACKS.with(Cell::get)
+}
+
+/// The .NET object of an object and the functions of .NET, for what calls it.
+#[inline]
+pub(crate) fn managed_of(object: &FerroObject) -> Option<(*mut c_void, ManagedCallbacks)> {
+    managed(object).map(|(peer, calls)| (peer.data, calls))
 }
 
 /// The peer and the callbacks, for a slot that calls .NET.
@@ -384,6 +392,9 @@ fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
 /// The size of the virtual table of the class of an object.
 fn table_size(object: &FerroObject) -> Option<usize> {
     let class = class_of(object).map_or_else(|| object.get_type(), |class| class.made_as);
+    if std::ptr::eq(class, FerroObject::TYPE) {
+        return Some(std::mem::size_of::<FerroObjectVTable>());
+    }
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
@@ -405,7 +416,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         let table = head.add(1) as *mut u8;
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
         if !class.is_null() {
-            (*(table as *mut FerroObjectVTable)).type_info = (*class).type_info;
+            let root = &mut *(table as *mut FerroObjectVTable);
+            root.type_info = (*class).type_info;
+            root.on_property_changed_core = crate::store::changed_slot;
             if object.is::<StyledElement>() {
                 (*(table as *mut StyledTable)).style_key_override = style_key_slot;
             }
@@ -506,9 +519,12 @@ ferroui_base::ferro_thread_local! {
     static CLASSES: RefCell<HashMap<usize, &'static ManagedClass>> = RefCell::new(HashMap::new());
 }
 
-/// The type of the class of FerroUI with the type ID `id`, null for none. UI thread only.
+/// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
+    if id == 0 {
+        return FerroObject::TYPE;
+    }
     ferroui_capi::type_of(id).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
@@ -547,21 +563,33 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
     }
 }
 
-/// Makes an object of a class of FerroUI or of .NET: its handle, 0 where it has no constructor. Its address goes to `address`. UI
-/// thread only.
+/// Makes the object of FerroUI for `data`, the weak `GCHandle` of one of .NET, whose class is `class`: its handle. Its address goes
+/// to `address`. The object of a class that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
 /// `class` is a type this module gave; `address` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, address: *mut *const FerroObject) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut c_void, address: *mut *const FerroObject) -> FerroHandle {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     let mut handle = 0;
     status_of(|| {
-        let Some(object) = made_as.create_instance() else { return };
+        let mut above = Some(made_as);
+        let object = loop {
+            match above {
+                Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.create_instance() {
+                    Some(object) => break object,
+                    None => above = class.base_type(),
+                },
+                _ => break FerroObject::new(),
+            }
+        };
         if let Some(class) = managed {
             give_table(&object, 0, class);
+        }
+        if !data.is_null() {
+            PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks: 0, interest: 0, template_child: 0, is_known: false }));
         }
         // SAFETY: the caller's.
         unsafe { address.write(&*object as *const FerroObject) };
@@ -611,12 +639,16 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         return FERRO_TYPE_MISMATCH;
     }
     let (interest, template_child) = before.map_or((0, 0), |peer| (peer.interest, peer.template_child));
-    PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks, interest, template_child }));
+    PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks, interest, template_child, is_known: true }));
     crate::managed_scroll::attach(&object, data, hooks);
     if hooks & HOOK_ITEMS != 0 {
         crate::managed_selection::listen(&object);
     }
-    if before.is_none() {
+    if before.is_none() && class_of(&object).is_none() {
+        // An element FerroUI made: no table of a class of .NET tells its changes.
+        object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+    }
+    if before.is_none_or(|peer| !peer.is_known) {
         if let Some(window) = object.cast::<Window>() {
             connect_window(&window);
         }

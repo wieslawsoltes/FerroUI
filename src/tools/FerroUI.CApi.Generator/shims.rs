@@ -11,12 +11,12 @@
 //! generator emits a function only where it has a form for every part of the signature; the rest
 //! keep their status in the model with the reason.
 
-use crate::api::{DefKind, Receiver, Workspace};
+use crate::api::{DefKind, Receiver, Signature, Workspace};
 use crate::code::ident_name;
 use crate::items::{ApiItem, Status};
 use crate::json::Json;
 use crate::shape::{ClassUse, Shape};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use syn::{Fields, Item};
 
@@ -1837,12 +1837,30 @@ fn zero_of(ty: &CType) -> String {
 struct Types {
     /// path -> (area, C name of the mirror)
     structs: BTreeMap<String, (String, String)>,
+    /// path -> (area, C name of the mirror): small structs that cross as handles, and as C structs
+    /// in the `_by_value` functions ([`by_value_structs`]).
+    by_value: BTreeMap<String, (String, String)>,
+    /// path -> how a small struct with private fields is made and read.
+    access: HashMap<String, Access>,
     /// path -> (area, snake name of the conversions, upper-case prefix of the constants)
     enums: BTreeMap<String, (String, String, String)>,
     /// path -> (owner area or "system", derives Clone): opaque structs and data enumerations (#2099).
     opaques: BTreeMap<String, (String, bool)>,
+    /// Opaque types that do not change and hold plain data only ([`values_of_no_thread`]).
+    any_thread: BTreeSet<String>,
     /// path -> owner area or "system": concrete object-safe public traits (#2099).
     interfaces: BTreeMap<String, String>,
+}
+
+/// How a small struct with private fields is made and read through its public functions.
+#[derive(Clone)]
+struct Access {
+    /// The constructor that takes every field.
+    make: String,
+    /// The places of its parameters among the fields.
+    order: Vec<usize>,
+    /// The method that returns each field.
+    read: Vec<String>,
 }
 
 /// Which C ABI form of a function is being planned.
@@ -1854,6 +1872,8 @@ enum PlanForm {
     View,
     /// The `_buffer` zero-copy form for a locked framebuffer result (`FerroHandle* lock, FerroBuffer* buffer`, #2069, #2097).
     Buffer,
+    /// The `_by_value` form: small structs of numbers cross as C structs, not as handles.
+    Value,
 }
 
 /// The generator of the areas.
@@ -2109,6 +2129,30 @@ impl<'a> Generator<'a> {
         Ok(())
     }
 
+    /// Whether a member is of a small struct, takes one or returns one.
+    fn has_small_struct(&self, item: &ApiItem) -> bool {
+        fn holds(shape: &Shape, types: &Types) -> bool {
+            match shape {
+                Shape::Struct(path) => types.by_value.contains_key(path),
+                Shape::Ref { inner, .. }
+                | Shape::Option(inner)
+                | Shape::Slice(inner)
+                | Shape::Vec(inner)
+                | Shape::Iter(inner)
+                | Shape::Result(inner, _) => holds(inner, types),
+                Shape::Tuple(items) => items.iter().any(|item| holds(item, types)),
+                _ => false,
+            }
+        }
+        let of_small = item.parent.as_ref().is_some_and(|parent| self.types.by_value.contains_key(parent))
+            && item.signature.as_ref().is_some_and(|signature| signature.receiver != Receiver::None);
+        of_small
+            || item.signature.as_ref().is_some_and(|signature| {
+                holds(&signature.output.shape, &self.types)
+                    || signature.params.iter().any(|param| holds(&param.shape, &self.types))
+            })
+    }
+
     fn enum_conversion(&self, path: &str, from: &str) -> Plan<(String, String)> {
         let (area, name, _) = self
             .types
@@ -2126,10 +2170,16 @@ impl<'a> Generator<'a> {
     }
 
     fn mirror(&self, path: &str, from: &str) -> Plan<(String, String)> {
+        let small = || {
+            (self.plan_form.get() == PlanForm::Value)
+                .then(|| self.types.by_value.get(path))
+                .flatten()
+        };
         let (area, name) = self
             .types
             .structs
             .get(path)
+            .or_else(small)
             .ok_or_else(|| format!("{path} has no C struct yet"))?;
         if !self.can_use(area, from) {
             return Err(format!("{path} belongs to `{area}`, not reachable from `{from}`"));
@@ -2203,6 +2253,16 @@ impl<'a> Generator<'a> {
                 mutable: false,
             } if matches!(**inner, Shape::Str) => self.text_param(&c, ty, used),
             Shape::String => self.text_param(&c, ty, used),
+            // An address crosses as its text.
+            url if is_url(url) => {
+                let mut plan = self.text_param(&c, "&str", used)?;
+                let length = plan.params[1].name.clone();
+                plan.prelude = vec![format!(
+                    "let {c} = shim::parsed(unsafe {{ shim::text({c}, {length}) }}?)?;"
+                )];
+                plan.argument = if ty.trim_start().starts_with('&') { format!("&{c}") } else { c.clone() };
+                Ok(plan)
+            }
             Shape::Enum(path) => {
                 let (from, _) = self.enum_conversion(path, area)?;
                 Ok(ParamPlan {
@@ -2318,6 +2378,28 @@ impl<'a> Generator<'a> {
                         argument: c.clone(),
                         fails_on_zero: true,
                     });
+                }
+                if *mutable && self.plan_form.get() == PlanForm::Value {
+                    if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                        let place = safe_name(&format!("{c}_place"), used);
+                        return Ok(ParamPlan {
+                            params: vec![CParam {
+                                name: c.clone(),
+                                ty: CType { rust: format!("*mut {mirror}"), c: format!("{c_name}*") },
+                                zero: "std::ptr::null_mut()".to_string(),
+                            }],
+                            prelude: vec![
+                                format!("let {place} = unsafe {{ shim::out({c}) }}?;"),
+                                format!("let mut {c} = unsafe {{ shim::value({c}.cast_const()) }}?.into_rust()?;"),
+                            ],
+                            wrappers: vec![(
+                                "(|| -> shim::Outcome<()> {".to_string(),
+                                format!("}})()?;\n        {place}.set({mirror}::from_rust(&{c}));"),
+                            )],
+                            argument: format!("&mut {c}"),
+                            fails_on_zero: true,
+                        });
+                    }
                 }
                 if !*mutable && matches!(**inner, Shape::Struct(_)) {
                     if let Ok((mirror, c_name)) = self.mirror(path, area) {
@@ -2681,6 +2763,22 @@ impl<'a> Generator<'a> {
                         };
                         self.interface_param(&c, &inner_ty, path, area, true)
                     }
+                    url if is_url(url) => {
+                        let length = safe_name(&format!("{c}_length"), used);
+                        Ok(ParamPlan {
+                            params: vec![
+                                has_param,
+                                CParam { name: c.clone(), ty: ctype("*const c_char", "const char*"), zero: "std::ptr::null()".to_string() },
+                                CParam { name: length.clone(), ty: ctype("i64", "int64_t"), zero: "0".to_string() },
+                            ],
+                            prelude: vec![format!(
+                                "let {c} = if {has} {{ Some(shim::parsed(unsafe {{ shim::text({c}, {length}) }}?)?) }} else {{ None }};"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: if inner_ty.trim_start().starts_with('&') { format!("{c}.as_ref()") } else { c.clone() },
+                            fails_on_zero: false,
+                        })
+                    }
                     text if is_text(text) => {
                         let compact: String =
                             inner_ty.chars().filter(|ch| !ch.is_whitespace()).collect();
@@ -2720,6 +2818,14 @@ impl<'a> Generator<'a> {
                     unreachable!()
                 };
                 self.sequence_param(&c, name, item, *mutable, false, area, used)
+            }
+            // What the framework walks through once is a sequence of the caller.
+            Shape::Iter(item) if ty.trim_start().starts_with("impl ") => {
+                let mut plan = self.sequence_param(&c, name, item, false, true, area, used)?;
+                if !ty.contains("IntoIterator") {
+                    plan.argument.push_str(".into_iter()");
+                }
+                Ok(plan)
             }
             Shape::Vec(item) if ty.trim_start().starts_with("Vec<") => {
                 self.sequence_param(&c, name, item, false, true, area, used)
@@ -3243,7 +3349,7 @@ impl<'a> Generator<'a> {
             Mirror(String, String),
             Enum(String),
             Class,
-            Opaque { is_clone: bool },
+            Opaque { is_clone: bool, path: String },
         }
         let moved = ty.trim_start().starts_with("Vec<");
         let kind = match item {
@@ -3259,7 +3365,7 @@ impl<'a> Generator<'a> {
                     if !moved && !is_clone {
                         return Err(format!("borrowed sequence of non-Clone {path}"));
                     }
-                    SeqItem::Opaque { is_clone }
+                    SeqItem::Opaque { is_clone, path: path.clone() }
                 }
             }
             Shape::DataEnum(path) => {
@@ -3267,7 +3373,7 @@ impl<'a> Generator<'a> {
                 if !moved && !is_clone {
                     return Err(format!("borrowed sequence of non-Clone {path}"));
                 }
-                SeqItem::Opaque { is_clone }
+                SeqItem::Opaque { is_clone, path: path.clone() }
             }
             Shape::Enum(path) => {
                 let (_, to) = self.enum_conversion(path, area)?;
@@ -3341,13 +3447,13 @@ impl<'a> Generator<'a> {
             SeqItem::Class => format!(
                 "let handles: Vec<FerroHandle> = result.iter().map(shim::handle).collect::<shim::Outcome<Vec<_>>>()?; {buffer}.copy(&handles)?;"
             ),
-            SeqItem::Opaque { is_clone } => {
+            SeqItem::Opaque { is_clone, path } => {
                 if moved {
-                    format!("{buffer}.set(result.into_iter().map({opaque}::insert))?;")
+                    format!("{buffer}.set(result.into_iter().map({opaque}::insert::<::{path}>))?;")
                 } else {
                     debug_assert!(*is_clone);
                     format!(
-                        "{buffer}.set(result.iter().cloned().map({opaque}::insert))?;"
+                        "{buffer}.set(result.iter().cloned().map({opaque}::insert::<::{path}>))?;"
                     )
                 }
             }
@@ -3542,6 +3648,12 @@ impl<'a> Generator<'a> {
                     checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
                     writes: vec![format!("{name}.set(shim::microseconds(result));")],
                 })
+            }
+            url if is_url(url) => {
+                let mut plan = self.output("String", &Shape::String, area, used)?;
+                let buffer = plan.params[0].name.clone();
+                plan.writes = vec![format!("{buffer}.set(result.as_str())?;")];
+                Ok(plan)
             }
             Shape::String | Shape::Ref { .. } if is_text(shape) => {
                 let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
@@ -3940,7 +4052,7 @@ impl<'a> Generator<'a> {
                         };
                         self.interface_output(&inner_ty, path, area, true, used)
                     }
-                    shape if is_text(shape) => {
+                    shape if is_text(shape) || is_url(shape) => {
                         let mut plan = self.output(&inner_ty, shape, area, used)?;
                         let present = out_name("present", used);
                         plan.params.push(CParam {
@@ -3953,7 +4065,9 @@ impl<'a> Generator<'a> {
                             "let {present} = unsafe {{ shim::optional_out({present}) }};"
                         ));
                         // `Option<&str>` is passed as it is; an owned text is borrowed.
-                        let text = if inner_ty.trim_start().starts_with('&') {
+                        let text = if is_url(shape) {
+                            "result.as_ref().map(|url| url.as_str())"
+                        } else if inner_ty.trim_start().starts_with('&') {
                             "result"
                         } else {
                             "result.as_deref()"
@@ -4019,6 +4133,7 @@ impl<'a> Generator<'a> {
         match error {
             Shape::String | Shape::Str => Ok("shim::failed_display"),
             Shape::Ref { inner, .. } if matches!(**inner, Shape::Str) => Ok("shim::failed_display"),
+            Shape::Opaque(path) if path == "url::ParseError" => Ok("shim::failed_display"),
             Shape::Struct(path) | Shape::Enum(path) | Shape::DataEnum(path) => {
                 let &(krate, def) = self
                     .defs
@@ -4108,6 +4223,15 @@ fn future_inner_ty(ty: &str) -> String {
     after[..end].trim().to_string()
 }
 
+/// Whether a type is the `Url` of the `url` crate, or a reference to one.
+fn is_url(shape: &Shape) -> bool {
+    match shape {
+        Shape::Opaque(path) => crate::items::names_url(path),
+        Shape::Ref { inner, mutable: false } => matches!(&**inner, Shape::Opaque(path) if crate::items::names_url(path)),
+        _ => false,
+    }
+}
+
 fn is_text(shape: &Shape) -> bool {
     match shape {
         Shape::String | Shape::Str => true,
@@ -4195,7 +4319,9 @@ pub fn generate(
             }
         }
     }
-    let types = collect_types(workspace, values, hand_written);
+    let mut types = collect_types(workspace, values, hand_written);
+    types.any_thread = values_of_no_thread(workspace, items, &types);
+    (types.by_value, types.access) = by_value_structs(workspace, items, &types, hand_written);
     // The argument types of the routed events of the areas.
     let mut event_args = HashSet::new();
     for (_, _, _, args) in events {
@@ -4258,8 +4384,22 @@ pub fn generate(
                 continue;
             }
             if matches!(item.kind, "const" | "assoc_const") {
-                match generator.plan_const(item, position, area, &mut used_names) {
-                    Ok(shim) => shims.push(shim),
+                // A sequence that has no view has the form with the buffer of the caller.
+                let planned = generator.plan_const(item, position, area, &mut used_names).or_else(|_| {
+                    generator.plan_form.set(PlanForm::Default);
+                    generator.plan_const(item, position, area, &mut used_names)
+                });
+                match planned {
+                    Ok(shim) => {
+                        shims.push(shim);
+                        // A small struct by value too.
+                        if matches!(&item.const_type, Some((_, Shape::Struct(path))) if generator.types.by_value.contains_key(path)) {
+                            let before = generator.plan_form.replace(PlanForm::Value);
+                            let by_value = generator.plan_const(item, position, area, &mut used_names);
+                            generator.plan_form.set(before);
+                            shims.extend(by_value);
+                        }
+                    }
                     Err(why) => not_generated.push((position, why)),
                 }
                 continue;
@@ -4285,6 +4425,15 @@ pub fn generate(
                     {
                         shims.push(view);
                     }
+                    // Small structs cross by value too. The constants after it keep the form they
+                    // had before there was this one.
+                    let before = generator.plan_form.get();
+                    if let Ok(by_value) =
+                        generator.plan(item, position, area, &mut used_names, PlanForm::Value)
+                    {
+                        shims.push(by_value);
+                    }
+                    generator.plan_form.set(before);
                 }
                 Err(why) => not_generated.push((position, why)),
             }
@@ -4347,6 +4496,7 @@ pub fn generate(
                     PlanForm::Default => "c_function",
                     PlanForm::View => "c_view",
                     PlanForm::Buffer => "c_buffer",
+                    PlanForm::Value => "c_by_value",
                 },
                 shim.c_name.as_str(),
             );
@@ -4357,7 +4507,7 @@ pub fn generate(
                 item.path.clone(),
             ));
         }
-        for (path, (owner, name)) in &generator.types.structs {
+        for (path, (owner, name)) in generator.types.structs.iter().chain(&generator.types.by_value) {
             if owner == area.name {
                 generated
                     .structs
@@ -4382,6 +4532,14 @@ pub fn generate(
                 item.reason = String::new();
                 item.detail.set("c_struct", name.as_str());
                 item.detail.set("area", area.name);
+            }
+            if let Some((_, name)) = generator
+                .types
+                .by_value
+                .get(&item.path)
+                .filter(|(owner, _)| owner == area.name)
+            {
+                item.detail.set("c_value_struct", name.as_str());
             }
             let constants = generator
                 .types
@@ -4860,10 +5018,262 @@ fn collect_types(
     }
     Types {
         structs,
+        by_value: BTreeMap::new(),
+        access: HashMap::new(),
         enums,
         opaques,
+        any_thread: BTreeSet::new(),
         interfaces,
     }
+}
+
+/// Whether every field of the struct is public.
+fn has_public_fields(workspace: &Workspace, path: &str) -> bool {
+    workspace.crates.iter().any(|api| {
+        api.defs.iter().any(|def| {
+            def.path() == path
+                && matches!(
+                    api.code.modules[def.module].items.get(def.item),
+                    Some(Item::Struct(declared))
+                        if declared.fields.iter().all(|field| matches!(field.vis, syn::Visibility::Public(_)))
+                )
+        })
+    })
+}
+
+impl Types {
+    /// The lines of a function with the values that belong to no thread in the table of the process.
+    fn in_table(&self, body: Vec<String>) -> Vec<String> {
+        const FUNCTIONS: [&str; 8] = [
+            "insert", "optional_insert", "insert_cloned", "optional_insert_cloned", "insert_rc",
+            "optional_insert_rc", "get_rc", "optional_get_rc",
+        ];
+        let name = |line: &str, at: usize| {
+            let start = line[..at].rfind("::").map_or(0, |end| end + 2);
+            let end = line[at + 5..].find('>').map(|end| at + 5 + end)?;
+            (FUNCTIONS.contains(&&line[start..at]) && self.any_thread.contains(&line[at + 5..end])).then_some(at)
+        };
+        body.into_iter()
+            .map(|mut line| {
+                let places: Vec<usize> = line.match_indices("::<::").filter_map(|(at, _)| name(&line, at)).collect();
+                for at in places.into_iter().rev() {
+                    line.insert_str(at, "_value");
+                }
+                line
+            })
+            .collect()
+    }
+}
+
+/// The types of the workspace by their name, with the crate each is in.
+type Declared<'a> = HashMap<&'a str, Vec<(usize, &'a Item)>>;
+
+/// The opaque types whose values belong to no thread: they can be copied, no method changes them,
+/// and their fields are plain data down to the last. The table they are put in takes `Send + Sync`
+/// values only, so a wrong one does not compile.
+fn values_of_no_thread(workspace: &Workspace, items: &[Vec<(i64, ApiItem)>], types: &Types) -> BTreeSet<String> {
+    let mut declared = Declared::new();
+    let mut by_path = Vec::new();
+    for (krate, api) in workspace.crates.iter().enumerate() {
+        for def in &api.defs {
+            if let Some(item @ (Item::Struct(_) | Item::Enum(_))) = api.code.modules[def.module].items.get(def.item) {
+                declared.entry(def.name.as_str()).or_default().push((krate, item));
+                by_path.push((def.path(), (krate, item)));
+            }
+        }
+    }
+    let changed: HashSet<&str> = items
+        .iter()
+        .flatten()
+        .filter(|(_, item)| item.signature.as_ref().is_some_and(|signature| signature.receiver == Receiver::Exclusive))
+        .filter_map(|(_, item)| item.parent.as_deref())
+        .collect();
+    by_path
+        .into_iter()
+        .filter(|(path, item)| {
+            types.opaques.get(*path).is_some_and(|(_, is_clone)| *is_clone)
+                && !changed.contains(path)
+                && is_plain_data(*item, &declared, &mut Vec::new())
+        })
+        .map(|(path, _)| path.to_string())
+        .collect()
+}
+
+/// Whether a type holds numbers, text, lists of them and other such types only.
+fn is_plain_data<'a>((krate, item): (usize, &'a Item), declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
+    const PLAIN: [&str; 26] = [
+        "Arc", "Box", "Option", "String", "Vec", "Url", "Duration", "bool", "char", "str", "f32", "f64", "i8",
+        "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "std", "url",
+    ];
+    fn is_plain<'a>(ty: &syn::Type, krate: usize, declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
+        match ty {
+            syn::Type::Array(array) => is_plain(&array.elem, krate, declared, above),
+            syn::Type::Slice(slice) => is_plain(&slice.elem, krate, declared, above),
+            syn::Type::Tuple(tuple) => tuple.elems.iter().all(|one| is_plain(one, krate, declared, above)),
+            syn::Type::Path(path) if path.qself.is_none() => {
+                let Some(last) = path.path.segments.last() else {
+                    return false;
+                };
+                let name = last.ident.to_string();
+                let inner = match &last.arguments {
+                    syn::PathArguments::None => true,
+                    syn::PathArguments::AngleBracketed(given) => given.args.iter().all(|one| {
+                        matches!(one, syn::GenericArgument::Type(ty) if is_plain(ty, krate, declared, above))
+                    }),
+                    syn::PathArguments::Parenthesized(_) => false,
+                };
+                // Two types of one name in other crates: which one is meant is not known here.
+                let known = declared.get(name.as_str()).map_or(&[][..], Vec::as_slice);
+                let mut own = known.iter().filter(|(of, _)| *of == krate);
+                inner
+                    && (PLAIN.contains(&name.as_str())
+                        || match (own.next(), own.next(), known) {
+                            (Some(one), None, _) | (None, None, [one]) => is_plain_data(*one, declared, above),
+                            _ => false,
+                        })
+            }
+            _ => false,
+        }
+    }
+    if above.iter().any(|known| std::ptr::eq(*known, item)) {
+        return true;
+    }
+    above.push(item);
+    let plain = match item {
+        Item::Struct(declaration) => {
+            declaration.generics.params.is_empty()
+                && declaration.fields.iter().all(|field| is_plain(&field.ty, krate, declared, above))
+        }
+        Item::Enum(declaration) => {
+            declaration.generics.params.is_empty()
+                && declaration.variants.iter().flat_map(|variant| &variant.fields).all(|field| is_plain(&field.ty, krate, declared, above))
+        }
+        _ => false,
+    };
+    above.pop();
+    plain
+}
+
+/// The small structs that cross by value although they are no C structs of the first functions:
+/// `Copy`, of plain fields that are public, or that a constructor takes and methods return, all by
+/// the names of the fields.
+fn by_value_structs(
+    workspace: &Workspace,
+    items: &[Vec<(i64, ApiItem)>],
+    types: &Types,
+    hand_written: &HashSet<String>,
+) -> (BTreeMap<String, (String, String)>, HashMap<String, Access>) {
+    const LARGEST: usize = 8;
+    let mut members: HashMap<&str, Vec<(&str, &Signature)>> = HashMap::new();
+    for (_, item) in items.iter().flatten() {
+        if let (Some(parent), Some(signature)) = (item.parent.as_deref(), &item.signature) {
+            members.entry(parent).or_default().push((item.name.as_str(), signature));
+        }
+    }
+    let mut access = HashMap::new();
+    let mut candidates = Vec::new();
+    for area in AREAS {
+        let Some(krate) = workspace.crate_index(area.krate) else {
+            continue;
+        };
+        let api = &workspace.crates[krate];
+        let mut names: HashMap<&str, usize> = HashMap::new();
+        for def in api.defs.iter().filter(|def| def.is_public() && def.kind == DefKind::Struct) {
+            *names.entry(def.name.as_str()).or_default() += 1;
+        }
+        for def in &api.defs {
+            let path = def.path();
+            if def.kind != DefKind::Struct
+                || names.get(def.name.as_str()) != Some(&1)
+                || !types.opaques.get(path).is_some_and(|(owner, _)| owner == area.name)
+            {
+                continue;
+            }
+            let Some(Item::Struct(declared)) = api.code.modules[def.module].items.get(def.item)
+            else {
+                continue;
+            };
+            let name = format!("Ferro{}{}", pascal(area.name), def.name);
+            if !derives(&declared.attrs, "Copy")
+                || has_attribute(&declared.attrs, "non_exhaustive")
+                || hand_written.contains(&name)
+            {
+                continue;
+            }
+            let Some(fields) = struct_fields(workspace, path)
+                .filter(|fields| (1..=LARGEST).contains(&fields.len()))
+            else {
+                continue;
+            };
+            if !has_public_fields(workspace, path) {
+                let Some(found) = members.get(path).and_then(|members| access_of(path, &fields, members)) else {
+                    continue;
+                };
+                access.insert(path.to_string(), found);
+            }
+            candidates.push((path.to_string(), area.name.to_string(), name, fields));
+        }
+    }
+    let mut found = BTreeMap::new();
+    loop {
+        let mut known = types.structs.clone();
+        known.extend(found.clone());
+        let before = found.len();
+        for (path, area, name, fields) in &candidates {
+            let is_plain = fields.iter().all(|(_, shape)| {
+                !matches!(shape, Shape::Array(..)) && field_supported(shape, area, &known, &types.enums)
+            });
+            if is_plain {
+                found.insert(path.clone(), (area.clone(), name.clone()));
+            }
+        }
+        if found.len() == before {
+            return (found, access);
+        }
+    }
+}
+
+/// The constructor and the methods that make and read every field of a struct.
+fn access_of(path: &str, fields: &[(String, Shape)], members: &[(&str, &Signature)]) -> Option<Access> {
+    let bare = |name: &str| name.trim_end_matches('_').to_string();
+    let read = fields
+        .iter()
+        .map(|(field, shape)| {
+            let readers: Vec<&str> = members
+                .iter()
+                .filter(|(_, signature)| {
+                    matches!(signature.receiver, Receiver::Shared | Receiver::Value)
+                        && signature.params.is_empty()
+                        && signature.output.shape == *shape
+                })
+                .map(|(name, _)| *name)
+                .collect();
+            let field = bare(field);
+            readers
+                .iter()
+                .find(|name| bare(name) == field)
+                .or_else(|| readers.iter().find(|name| name.ends_with(&format!("_{field}"))))
+                .map(|name| name.to_string())
+        })
+        .collect::<Option<Vec<String>>>()?;
+    members.iter().find_map(|(name, signature)| {
+        if signature.receiver != Receiver::None
+            || signature.output.shape != Shape::Struct(path.to_string())
+            || signature.params.len() != fields.len()
+        {
+            return None;
+        }
+        let order = signature
+            .params
+            .iter()
+            .map(|param| {
+                fields.iter().position(|(field, shape)| bare(field) == bare(&param.name) && *shape == param.shape)
+            })
+            .collect::<Option<Vec<usize>>>()
+            // A constructor that names one parameter as it likes.
+            .or_else(|| (*name == "new" && signature.params.iter().map(|param| &param.shape).eq(fields.iter().map(|(_, shape)| shape))).then(|| (0..fields.len()).collect()))?;
+        Some(Access { make: name.to_string(), order, read: read.clone() })
+    })
 }
 
 /// Whether `declared` is dyn-compatible (`dyn Trait` is valid in Rust).
@@ -5083,9 +5493,11 @@ impl Generator<'_> {
             return Err("constant produced no out-parameters".to_string());
         }
         let area_c = area_c_name(area.name);
+        let by_value = self.plan_form.get() == PlanForm::Value;
+        let suffix = if by_value { "_by_value" } else { "" };
         let base_name = match (item.kind, &parent_name) {
-            ("const", _) => format!("ferro_{area_c}_{}", snake(&item.name)),
-            (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
+            ("const", _) => format!("ferro_{area_c}_{}{suffix}", snake(&item.name)),
+            (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
             _ => return Err("constant without a name".to_string()),
         };
         if self.hand_written.contains(&base_name) {
@@ -5130,12 +5542,12 @@ impl Generator<'_> {
             item: position,
             c_name,
             params: out.params,
-            body,
+            body: self.types.in_table(body),
             doc,
             rust_path: item.path.clone(),
             is_unsafe,
             fails_without_arguments: true,
-            form: PlanForm::Default,
+            form: if by_value { PlanForm::Value } else { PlanForm::Default },
             thread: "Any thread.",
         })
     }
@@ -5799,7 +6211,7 @@ impl Generator<'_> {
             item: position,
             c_name,
             params,
-            body,
+            body: self.types.in_table(body),
             doc: String::new(),
             rust_path: item.path.clone(),
             is_unsafe: true,
@@ -5840,6 +6252,9 @@ impl Generator<'_> {
             && !returns_locked_framebuffer(&signature.output.ty, &signature.output.shape)
         {
             return Err("no framebuffer to lock".to_string());
+        }
+        if form == PlanForm::Value && !self.has_small_struct(item) {
+            return Err("no small struct".to_string());
         }
         let parent = item.parent.as_deref();
         let parent_def = parent.and_then(|path| self.defs.get(path).copied());
@@ -6160,6 +6575,7 @@ impl Generator<'_> {
             PlanForm::Default => "",
             PlanForm::View => "_view",
             PlanForm::Buffer => "_buffer",
+            PlanForm::Value => "_by_value",
         };
         let parent_name = if event_form {
             parent_name.map(|name| format!("Event{name}"))
@@ -6276,7 +6692,7 @@ impl Generator<'_> {
             item: position,
             c_name,
             params,
-            body,
+            body: self.types.in_table(body),
             // The documentation of the item is in the reference documentation (#2106), not in the
             // committed header: an edit of a doc comment does not change the generated ABI.
             doc: String::new(),
@@ -6366,6 +6782,10 @@ impl Generator<'_> {
                 );
             }
             let _ = writeln!(header);
+            if let Some(bits) = crate::code::flags_bits(declared) {
+                let _ = writeln!(rust, "    /// The flags of `{path}` with the bits `value`.\n    pub fn {name}_from(value: i32) -> Outcome<::{path}> {{\n        Ok(::{path}::from_bits_retain(value as {bits}))\n    }}\n\n    /// The bits of the flags of `{path}`.\n    pub fn {name}_to(value: ::{path}) -> i32 {{\n        value.bits() as i32\n    }}\n");
+                continue;
+            }
             let _ = writeln!(rust, "    /// The member of `{path}` with the value `value`.\n    pub fn {name}_from(value: i32) -> Outcome<::{path}> {{\n        match value {{");
             for (variant, value) in &values {
                 let _ = writeln!(
@@ -6406,10 +6826,12 @@ impl Generator<'_> {
         let _ = writeln!(rust, "}}\n");
         // The C structs, each after the structs it holds.
         let mut order: Vec<String> = Vec::new();
+        self.plan_form.set(PlanForm::Value);
         let mut pending: Vec<String> = self
             .types
             .structs
             .iter()
+            .chain(&self.types.by_value)
             .filter(|(_, (owner, _))| owner == area.name)
             .map(|(path, _)| path.clone())
             .collect();
@@ -6424,6 +6846,7 @@ impl Generator<'_> {
                                     .types
                                     .structs
                                     .get(inner)
+                                    .or_else(|| self.types.by_value.get(inner))
                                     .is_some_and(|(owner, _)| owner != area.name)
                         }
                         _ => true,
@@ -6439,7 +6862,10 @@ impl Generator<'_> {
             }
         }
         for path in &order {
-            let (_, name) = &self.types.structs[path];
+            let Some((_, name)) = self.types.structs.get(path).or_else(|| self.types.by_value.get(path)) else {
+                continue;
+            };
+            let access = self.types.access.get(path);
             let Some(fields) = struct_fields(self.workspace, path) else {
                 continue;
             };
@@ -6453,7 +6879,7 @@ impl Generator<'_> {
             let _ = writeln!(rust, "/// `{path}` as a C struct.\n#[repr(C)]\n#[derive(Clone, Copy, Debug, PartialEq)]\npub struct {name} {{");
             let mut into = Vec::new();
             let mut from = Vec::new();
-            for (field, shape) in &fields {
+            for (place, (field, shape)) in fields.iter().enumerate() {
                 let c_field = if tuple {
                     format!("field{field}")
                 } else {
@@ -6461,6 +6887,8 @@ impl Generator<'_> {
                 };
                 let rust_field = if tuple {
                     field.clone()
+                } else if let Some(access) = access {
+                    format!("{}()", rust_ident(&access.read[place]))
                 } else {
                     rust_ident(field)
                 };
@@ -6526,7 +6954,10 @@ impl Generator<'_> {
             }
             let _ = writeln!(header, "}} {name};\n");
             let _ = writeln!(rust, "}}\n");
-            let construct = if tuple {
+            let construct = if let Some(access) = access {
+                let values: Vec<String> = access.order.iter().map(|&place| into[place].1.clone()).collect();
+                format!("::{path}::{}({})", access.make, values.join(", "))
+            } else if tuple {
                 format!(
                     "::{path}({})",
                     into.iter()
@@ -6549,6 +6980,7 @@ impl Generator<'_> {
                 from.iter().map(|(field, value)| format!("{field}: {value}")).collect::<Vec<_>>().join(", ")
             );
         }
+        self.plan_form.set(PlanForm::Default);
         // The functions.
         let _ = writeln!(header, "#ifdef __cplusplus\nextern \"C\" {{\n#endif\n");
         for shim in shims {

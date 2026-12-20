@@ -412,6 +412,18 @@ pub unsafe extern "C" fn ferro_ios_pressure(force: f64, maximum_possible_force: 
     })
 }
 
+/// Calls `ferroui_ios::input_handler::convert_modifier_keys` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_convert_modifier_keys(has_ui_modifier: bool, ui_modifier: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::input_handler::convert_modifier_keys(if has_ui_modifier { Some(shim::signed_index(ui_modifier)?) } else { None });
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::input_handler::ts` (generated; see `include/ferroui_ios.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_ts(has_event_timestamp: bool, event_timestamp: f64, out: *mut u64) -> FerroStatus {
@@ -1058,7 +1070,7 @@ pub unsafe extern "C" fn ferro_i_system_settings_colors(this: FerroHandle, out: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::platform_settings::ISystemSettings, _>(this, |receiver| {
             let result = ::ferroui_ios::platform_settings::ISystemSettings::colors(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::platform_settings::SystemColors>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_ios::platform_settings::SystemColors>(result));
             Ok(())
         })?;
         Ok(())
@@ -1099,7 +1111,7 @@ pub unsafe extern "C" fn ferro_ios_color_values(colors: FerroHandle, out: *mut F
         shim::ui()?;
         let colors = ::ferroui_capi_base::opaque::clone_value::<::ferroui_ios::platform_settings::SystemColors>(colors)?;
         let result = ::ferroui_ios::platform_settings::color_values(colors);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }

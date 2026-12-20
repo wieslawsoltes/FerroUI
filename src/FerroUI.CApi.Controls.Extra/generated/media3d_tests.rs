@@ -66,8 +66,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_mesh_geometry3_d_version(0, std::ptr::null_mut()) } < 0, "ferro_mesh_geometry3_d_version");
     assert!(unsafe { ferro_mesh_geometry3_d_mesh_data(0, std::ptr::null_mut()) } < 0, "ferro_mesh_geometry3_d_mesh_data");
     assert!(unsafe { ferro_ray_hit_test_parameters_new(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ray_hit_test_parameters_new");
+    assert!(unsafe { ferro_ray_hit_test_parameters_new_by_value(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ray_hit_test_parameters_new_by_value");
     assert!(unsafe { ferro_ray_hit_test_parameters_origin(0, std::ptr::null_mut()) } < 0, "ferro_ray_hit_test_parameters_origin");
+    assert!(unsafe { ferro_ray_hit_test_parameters_origin_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_ray_hit_test_parameters_origin_by_value");
     assert!(unsafe { ferro_ray_hit_test_parameters_direction(0, std::ptr::null_mut()) } < 0, "ferro_ray_hit_test_parameters_direction");
+    assert!(unsafe { ferro_ray_hit_test_parameters_direction_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_ray_hit_test_parameters_direction_by_value");
     assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_visual_hit(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_visual_hit");
     assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_model_hit(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_model_hit");
     assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_mesh_hit(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_mesh_hit");
@@ -78,13 +81,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_vertex_index_3(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_vertex_index_3");
     assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_1(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_1");
     assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_2(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_2");
-    assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_3(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_3");
-    assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_is_front_face(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_is_front_face");
-    assert!(unsafe { ferro_light_color(0, std::ptr::null_mut()) } < 0, "ferro_light_color");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_3(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_vertex_weight_3");
+    assert!(unsafe { ferro_ray_mesh_geometry3_d_hit_test_result_is_front_face(0, std::ptr::null_mut()) } < 0, "ferro_ray_mesh_geometry3_d_hit_test_result_is_front_face");
+    assert!(unsafe { ferro_light_color(0, std::ptr::null_mut()) } < 0, "ferro_light_color");
     assert!(ferro_light_set_color(0, zeroed()) < 0, "ferro_light_set_color");
     assert!(unsafe { ferro_ambient_light_new(std::ptr::null_mut()) } < 0, "ferro_ambient_light_new");
     assert!(unsafe { ferro_ambient_light_with_color(zeroed(), std::ptr::null_mut()) } < 0, "ferro_ambient_light_with_color");
@@ -146,13 +149,13 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_matrix3_d_invert(std::ptr::null_mut()) } < 0, "ferro_matrix3_d_invert");
     assert!(unsafe { ferro_matrix3_d_append(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_append");
     assert!(unsafe { ferro_matrix3_d_prepend(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_prepend");
-    assert!(unsafe { ferro_matrix3_d_rotate(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_rotate");
-    assert!(unsafe { ferro_matrix3_d_rotate_prepend(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_rotate_prepend");
-    assert!(unsafe { ferro_matrix3_d_rotate_at(std::ptr::null_mut(), zeroed(), zeroed()) } < 0, "ferro_matrix3_d_rotate_at");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_matrix3_d_rotate(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_rotate");
+    assert!(unsafe { ferro_matrix3_d_rotate_prepend(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_rotate_prepend");
+    assert!(unsafe { ferro_matrix3_d_rotate_at(std::ptr::null_mut(), zeroed(), zeroed()) } < 0, "ferro_matrix3_d_rotate_at");
     assert!(unsafe { ferro_matrix3_d_rotate_at_prepend(std::ptr::null_mut(), zeroed(), zeroed()) } < 0, "ferro_matrix3_d_rotate_at_prepend");
     assert!(unsafe { ferro_matrix3_d_scale(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_scale");
     assert!(unsafe { ferro_matrix3_d_scale_prepend(std::ptr::null_mut(), zeroed()) } < 0, "ferro_matrix3_d_scale_prepend");
@@ -214,13 +217,13 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_rect3_d_empty(std::ptr::null_mut()) } < 0, "ferro_rect3_d_empty");
     assert!(unsafe { ferro_rect3_d_new(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_new");
     assert!(unsafe { ferro_rect3_d_from_location_size(zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_from_location_size");
-    assert!(unsafe { ferro_rect3_d_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_is_empty");
-    assert!(unsafe { ferro_rect3_d_x(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_x");
-    assert!(unsafe { ferro_rect3_d_y(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_y");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_rect3_d_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_is_empty");
+    assert!(unsafe { ferro_rect3_d_x(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_x");
+    assert!(unsafe { ferro_rect3_d_y(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_y");
     assert!(unsafe { ferro_rect3_d_z(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_z");
     assert!(unsafe { ferro_rect3_d_size_x(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_size_x");
     assert!(unsafe { ferro_rect3_d_size_y(0, std::ptr::null_mut()) } < 0, "ferro_rect3_d_size_y");
@@ -282,13 +285,13 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_transform3_d_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_transform3_d_changed");
     assert!(unsafe { ferro_translate_transform3_d_new(std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_new");
     assert!(unsafe { ferro_translate_transform3_d_with_offset(zeroed(), std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_with_offset");
-    assert!(unsafe { ferro_translate_transform3_d_with_offset_xyz(0.0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_with_offset_xyz");
-    assert!(unsafe { ferro_translate_transform3_d_offset_x(0, std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_offset_x");
-    assert!(ferro_translate_transform3_d_set_offset_x(0, 0.0) < 0, "ferro_translate_transform3_d_set_offset_x");
 }
 
 #[test]
 fn generated_functions_4() {
+    assert!(unsafe { ferro_translate_transform3_d_with_offset_xyz(0.0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_with_offset_xyz");
+    assert!(unsafe { ferro_translate_transform3_d_offset_x(0, std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_offset_x");
+    assert!(ferro_translate_transform3_d_set_offset_x(0, 0.0) < 0, "ferro_translate_transform3_d_set_offset_x");
     assert!(unsafe { ferro_translate_transform3_d_offset_y(0, std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_offset_y");
     assert!(ferro_translate_transform3_d_set_offset_y(0, 0.0) < 0, "ferro_translate_transform3_d_set_offset_y");
     assert!(unsafe { ferro_translate_transform3_d_offset_z(0, std::ptr::null_mut()) } < 0, "ferro_translate_transform3_d_offset_z");
@@ -350,13 +353,13 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_visual3_d_transform(0, std::ptr::null_mut()) } < 0, "ferro_visual3_d_transform");
     assert!(ferro_visual3_d_set_transform(0, 0) < 0, "ferro_visual3_d_set_transform");
     assert!(unsafe { ferro_visual3_d_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_visual3_d_changed");
-    assert!(unsafe { ferro_visual3_d_descendant_bounds(0, std::ptr::null_mut()) } < 0, "ferro_visual3_d_descendant_bounds");
-    assert!(unsafe { ferro_model_visual3_d_new(std::ptr::null_mut()) } < 0, "ferro_model_visual3_d_new");
-    assert!(unsafe { ferro_model_visual3_d_with_content(0, std::ptr::null_mut()) } < 0, "ferro_model_visual3_d_with_content");
 }
 
 #[test]
 fn generated_functions_5() {
+    assert!(unsafe { ferro_visual3_d_descendant_bounds(0, std::ptr::null_mut()) } < 0, "ferro_visual3_d_descendant_bounds");
+    assert!(unsafe { ferro_model_visual3_d_new(std::ptr::null_mut()) } < 0, "ferro_model_visual3_d_new");
+    assert!(unsafe { ferro_model_visual3_d_with_content(0, std::ptr::null_mut()) } < 0, "ferro_model_visual3_d_with_content");
     assert!(unsafe { ferro_model_visual3_d_content(0, std::ptr::null_mut()) } < 0, "ferro_model_visual3_d_content");
     assert!(ferro_model_visual3_d_set_content(0, 0) < 0, "ferro_model_visual3_d_set_content");
 }

@@ -37,21 +37,21 @@ namespace Avalonia.Controls.Presenters
             }
         }
 
-        public Panel? Panel => (TemplatedParent as ItemsControl)?.ItemsPanelRoot;
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == TemplatedParentProperty)
             {
-                if (change.OldValue is ItemsControl before && ReferenceEquals(before.Presenter, this)) before.SetPresenterInternal(null);
-                (change.NewValue as ItemsControl)?.SetPresenterInternal(this);
+                if (change.OldValue is ItemsControl before && ReferenceEquals(before.Presenter, this)) before.Presenter = null;
+                if (change.NewValue is ItemsControl now) now.Presenter = this;
             }
             else if (change.Property == ItemsPanelProperty && FerroHandle is not 0 and var h && FerroNative.IsAvailable)
             {
                 FerroElementBridge.SetPartTemplate(h, 1, ItemsPanel);
             }
         }
+
+        public Panel? Panel => (TemplatedParent as ItemsControl)?.ItemsPanelRoot;
 
         public sealed override void ApplyTemplate()
         {
@@ -65,15 +65,6 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class SelectingItemsControl
     {
-        public static SelectingItemsControl? ItemsControlFromItemContainer(Control container)
-        {
-            for (Visual? cur = container?.VisualParent; cur != null; cur = cur.VisualParent)
-            {
-                if (cur is SelectingItemsControl sic) return sic;
-            }
-            return null;
-        }
-
         protected Control? GetContainerFromEventSource(object? eventSource)
         {
             for (Visual? cur = eventSource as Visual; cur != null; cur = cur.VisualParent)
@@ -83,28 +74,6 @@ namespace Avalonia.Controls.Primitives
                     return c;
             }
             return null;
-        }
-
-        protected void UpdateSelection(
-            int index,
-            bool select = true,
-            bool rangeModifier = false,
-            bool toggleModifier = false,
-            bool rightButton = false,
-            bool fromFocus = false)
-            => FerroElementBridge.UpdateSelection(FerroHandle, index, select, rangeModifier, toggleModifier, rightButton, fromFocus);
-
-        protected void UpdateSelection(
-            Control container,
-            bool select = true,
-            bool rangeModifier = false,
-            bool toggleModifier = false,
-            bool rightButton = false,
-            bool fromFocus = false)
-        {
-            int idx = IndexFromContainer(container);
-            if (idx >= 0)
-                UpdateSelection(idx, select, rangeModifier, toggleModifier, rightButton, fromFocus);
         }
 
         public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
@@ -134,8 +103,5 @@ namespace Avalonia.Controls.Primitives
             }
             return false;
         }
-
-        protected bool MoveSelection(NavigationDirection direction, bool wrap = false, bool rangeModifier = false)
-            => FerroElementBridge.MoveSelection(FerroHandle, (int)direction, wrap, rangeModifier);
     }
 }

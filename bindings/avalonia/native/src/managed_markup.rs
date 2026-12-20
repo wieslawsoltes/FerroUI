@@ -5,7 +5,7 @@
 //! A type or a member is a number .NET gave it, an object a `GCHandle`, a text a slice of UTF-8, and a number a number: no
 //! value of FerroUI is an object of .NET because it crosses the boundary.
 
-use crate::managed_object::ManagedObject;
+use crate::managed_object::{Form, ManagedObject};
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, ManagedType, ManagedTypes};
 use ferroui_base::metadata::{IServiceProvider, MarkupInvokeError, MarkupValue};
@@ -206,7 +206,8 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
         return number(1, object.0.get() as i64);
     }
     if let Some(object) = value.downcast_ref::<ManagedObject>() {
-        return number(103, object.0 as i64);
+        let form = object.form();
+        return ManagedItem { kind: 103, type_id: 0, bits: form.number as i64, length: form.serial as i64 };
     }
     if let Some(text) = value.downcast_ref::<String>() {
         return ManagedItem { kind: 18, type_id: 0, bits: text.as_ptr() as i64, length: text.len() as i64 };
@@ -252,7 +253,7 @@ pub(crate) fn value(item: ManagedItem) -> MarkupValue {
         13 => Rc::new(f64::from_bits(item.bits as u64) as f32),
         14 => Rc::new(f64::from_bits(item.bits as u64)),
         101 => Rc::new(ManagedEnum { type_id: item.type_id, value: item.bits }),
-        103 => Rc::new(ManagedObject(item.bits as u64)),
+        103 => Rc::new(ManagedObject::new(Form { number: item.bits as u64, serial: item.length as u64 })),
         200 => FerroProperty::unset_value(),
         201 => BindingOperations::do_nothing(),
         _ => return None,

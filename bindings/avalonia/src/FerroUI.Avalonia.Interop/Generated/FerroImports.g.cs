@@ -268,6 +268,7 @@ public unsafe struct BindingFailure
 {
     public int Kind;
     public ulong Exception;
+    public ulong ExceptionSerial;
     public byte* Text;
     public long TextLength;
     public byte* Expression;

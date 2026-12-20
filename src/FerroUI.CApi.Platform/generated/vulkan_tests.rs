@@ -17,6 +17,7 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_import_image(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_import_image");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_import_semaphore(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_import_semaphore");
     assert!(unsafe { ferro_i_vulkan_external_semaphore_handle(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_external_semaphore_handle");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_version_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_new");
     assert!(unsafe { ferro_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_version_to_string");
     assert!(ferro_vulkan_platform_specific_options_set_khr_surface_factory(0, 0) < 0, "ferro_vulkan_platform_specific_options_set_khr_surface_factory");
-    assert!(unsafe { ferro_vulkan_platform_specific_options_khr_surface_factory(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_specific_options_khr_surface_factory");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_vulkan_platform_specific_options_khr_surface_factory(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_specific_options_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_graphics_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_new");
     assert!(unsafe { ferro_vulkan_platform_graphics_try_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_try_create");
 }

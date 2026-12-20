@@ -390,7 +390,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_parse(text: *const c_char, tex
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath>(result));
         Ok(())
     })
 }
@@ -558,7 +558,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_list_members(typed: bool, out:
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::list_members(typed);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
         Ok(())
     })
 }
@@ -570,7 +570,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_list_converter_members(out: *m
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::list_converter_members();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
         Ok(())
     })
 }
@@ -582,7 +582,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_core_types(buffer: *mut FerroH
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::core_types();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>))?;
         Ok(())
     })
 }
@@ -594,7 +594,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_property_types(buffer: *mut Fe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::property_types();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>))?;
         Ok(())
     })
 }
@@ -1159,7 +1159,7 @@ pub unsafe extern "C" fn ferro_parsed_binding_path_node_path(this: FerroHandle, 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::ParsedBindingPathNode, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::ParsedBindingPathNode::path(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::BindingExpressionNode>))?;
             Ok(())
         })?;
         Ok(())

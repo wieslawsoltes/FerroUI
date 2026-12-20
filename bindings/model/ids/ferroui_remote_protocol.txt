@@ -271,3 +271,13 @@
 270	method ferroui_remote_protocol::input::Key::to_string
 271	method ferroui_remote_protocol::input::ParsePhysicalKeyError::to_string
 272	method ferroui_remote_protocol::input::PhysicalKey::to_string
+273	method ferroui_remote_protocol::metsys_bson::DateTime::value_equals
+274	method ferroui_remote_protocol::metsys_bson::DateTime::value_hash
+275	constructor ferroui_remote_protocol::metsys_bson::DateTime::value_default
+276	method ferroui_remote_protocol::metsys_bson::ObjectId::value_equals
+277	method ferroui_remote_protocol::metsys_bson::ObjectId::value_hash
+278	constructor ferroui_remote_protocol::metsys_bson::ObjectId::value_default
+279	method ferroui_remote_protocol::FerroRemoteMessageGuidAttribute::value_equals
+280	method ferroui_remote_protocol::FerroRemoteMessageGuidAttribute::value_hash
+281	method ferroui_remote_protocol::HandlerToken::value_equals
+282	method ferroui_remote_protocol::HandlerToken::value_hash

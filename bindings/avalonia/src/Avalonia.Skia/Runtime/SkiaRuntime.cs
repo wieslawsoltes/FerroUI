@@ -43,8 +43,6 @@ namespace Avalonia.Skia
         }
 #pragma warning restore CA2255
 
-        public static void Initialize() => Initialize(new SkiaOptions());
-
         public static void Initialize(SkiaOptions options)
         {
             EnsureUnifiedSkiaBound();
@@ -186,9 +184,6 @@ namespace Avalonia.Skia.Helpers
 {
     public static partial class DrawingContextHelper
     {
-        public static Task RenderAsync(SKCanvas canvas, Visual visual)
-            => RenderAsync(canvas, visual, visual != null ? new Rect(visual.Bounds.Size) : default, SkiaPlatform.DefaultDpi);
-
         public static Task RenderAsync(SKCanvas canvas, Visual visual, Rect clipRect, Vector dpi)
         {
             if (canvas is null || visual is null)

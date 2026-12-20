@@ -27,6 +27,7 @@ fn generated_functions_0() {
     assert!(ferro_async_lock_dispose(0) < 0, "ferro_async_lock_dispose");
     assert!(unsafe { ferro_current_thread_scheduler_instance(std::ptr::null_mut()) } < 0, "ferro_current_thread_scheduler_instance");
     assert!(unsafe { ferro_current_thread_scheduler_is_schedule_required(std::ptr::null_mut()) } < 0, "ferro_current_thread_scheduler_is_schedule_required");
+    assert!(unsafe { ferro_scheduler_optimization_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_scheduler_optimization_all");
     assert!(unsafe { ferro_immediate_scheduler_instance(std::ptr::null_mut()) } < 0, "ferro_immediate_scheduler_instance");
     assert!(unsafe { ferro_scheduler_immediate(std::ptr::null_mut()) } < 0, "ferro_scheduler_immediate");
     assert!(unsafe { ferro_scheduler_current_thread(std::ptr::null_mut()) } < 0, "ferro_scheduler_current_thread");
@@ -81,11 +82,11 @@ fn generated_functions_0() {
     assert!(ferro_serial_disposable_value_set_disposable(0, 0) < 0, "ferro_serial_disposable_value_set_disposable");
     assert!(unsafe { ferro_serial_disposable_value_try_set_first(0, 0, std::ptr::null_mut()) } < 0, "ferro_serial_disposable_value_try_set_first");
     assert!(ferro_serial_disposable_value_dispose(0) < 0, "ferro_serial_disposable_value_dispose");
-    assert!(unsafe { ferro_reactive_serial_disposable_new(std::ptr::null_mut()) } < 0, "ferro_reactive_serial_disposable_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_reactive_serial_disposable_new(std::ptr::null_mut()) } < 0, "ferro_reactive_serial_disposable_new");
     assert!(unsafe { ferro_serial_disposable_disposable(0, std::ptr::null_mut()) } < 0, "ferro_serial_disposable_disposable");
     assert!(ferro_serial_disposable_set_disposable(0, 0) < 0, "ferro_serial_disposable_set_disposable");
     assert!(unsafe { ferro_single_assignment_disposable_value_new(std::ptr::null_mut()) } < 0, "ferro_single_assignment_disposable_value_new");

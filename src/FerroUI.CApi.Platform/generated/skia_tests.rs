@@ -125,5 +125,6 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_text_rendering_source_settings(0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_text_rendering_source_settings");
     assert!(unsafe { ferro_transformed_geometry_impl_new(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_transformed_geometry_impl_new");
     assert!(unsafe { ferro_writeable_bitmap_impl_new(zeroed(), zeroed(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_writeable_bitmap_impl_new");
+    assert!(unsafe { ferro_writeable_bitmap_impl_new_by_value(zeroed(), zeroed(), zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_writeable_bitmap_impl_new_by_value");
 }
 

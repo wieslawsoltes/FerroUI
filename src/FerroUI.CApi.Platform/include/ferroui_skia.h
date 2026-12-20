@@ -444,6 +444,10 @@ FerroStatus ferro_transformed_geometry_impl_new(FerroHandle source, FerroBaseMat
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_impl_new(FerroBasePixelSize size, FerroBaseVector dpi, FerroHandle format, int32_t alpha_format, FerroHandle* out);
 
+// Calls `ferroui_skia::WriteableBitmapImpl::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_writeable_bitmap_impl_new_by_value(FerroBasePixelSize size, FerroBaseVector dpi, FerroBasePixelFormat format, int32_t alpha_format, FerroHandle* out);
+
 #ifdef __cplusplus
 }
 #endif

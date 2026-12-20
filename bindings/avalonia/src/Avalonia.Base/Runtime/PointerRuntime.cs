@@ -7,109 +7,6 @@ using Avalonia.Interactivity;
 
 namespace Avalonia.Input
 {
-    public partial class PointerCaptureLostEventArgs
-    {
-        public PointerCaptureLostEventArgs(object source, IPointer pointer)
-            : base(InputElement.PointerCaptureLostEvent, source)
-        {
-            Pointer = pointer;
-        }
-
-        protected internal PointerCaptureLostEventArgs()
-            : base(InputElement.PointerCaptureLostEvent) { }
-
-        public IPointer Pointer { get; } = null!;
-    }
-
-    public partial struct PointerPointProperties
-    {
-        public static PointerPointProperties None => new();
-
-        public PointerPointProperties() : this(default, default) { }
-
-        public PointerPointProperties(RawInputModifiers modifiers, PointerUpdateKind kind)
-            : this(modifiers, kind, 0f, 0.5f, 0f, 0f, default) { }
-
-        public PointerPointProperties(RawInputModifiers modifiers, PointerUpdateKind kind, float twist, float pressure, float xTilt, float yTilt)
-            : this(modifiers, kind, twist, pressure, xTilt, yTilt, default) { }
-
-        public PointerPointProperties(RawInputModifiers modifiers, PointerUpdateKind kind, float twist, float pressure, float xTilt, float yTilt, Rect contactRect)
-        {
-            IsLeftButtonPressed = (modifiers & RawInputModifiers.LeftMouseButton) != 0;
-            IsMiddleButtonPressed = (modifiers & RawInputModifiers.MiddleMouseButton) != 0;
-            IsRightButtonPressed = (modifiers & RawInputModifiers.RightMouseButton) != 0;
-            IsXButton1Pressed = (modifiers & RawInputModifiers.XButton1MouseButton) != 0;
-            IsXButton2Pressed = (modifiers & RawInputModifiers.XButton2MouseButton) != 0;
-            IsBarrelButtonPressed = (modifiers & RawInputModifiers.PenBarrelButton) != 0;
-            IsInverted = (modifiers & RawInputModifiers.PenInverted) != 0;
-            IsEraser = (modifiers & RawInputModifiers.PenEraser) != 0;
-            PointerUpdateKind = kind;
-            Twist = twist;
-            Pressure = pressure;
-            XTilt = xTilt;
-            YTilt = yTilt;
-            ContactRect = contactRect;
-        }
-
-        public Rect ContactRect { get; }
-        public bool IsBarrelButtonPressed { get; }
-        public bool IsEraser { get; }
-        public bool IsInverted { get; }
-        public bool IsLeftButtonPressed { get; }
-        public bool IsMiddleButtonPressed { get; }
-        public bool IsRightButtonPressed { get; }
-        public bool IsXButton1Pressed { get; }
-        public bool IsXButton2Pressed { get; }
-        public PointerUpdateKind PointerUpdateKind { get; }
-        public float Pressure { get; }
-        public float Twist { get; }
-        public float XTilt { get; }
-        public float YTilt { get; }
-
-        public bool Equals(PointerPointProperties other) =>
-            IsLeftButtonPressed == other.IsLeftButtonPressed &&
-            IsMiddleButtonPressed == other.IsMiddleButtonPressed &&
-            IsRightButtonPressed == other.IsRightButtonPressed &&
-            IsXButton1Pressed == other.IsXButton1Pressed &&
-            IsXButton2Pressed == other.IsXButton2Pressed &&
-            IsBarrelButtonPressed == other.IsBarrelButtonPressed &&
-            IsInverted == other.IsInverted &&
-            IsEraser == other.IsEraser &&
-            PointerUpdateKind == other.PointerUpdateKind &&
-            Pressure.Equals(other.Pressure) &&
-            Twist.Equals(other.Twist) &&
-            XTilt.Equals(other.XTilt) &&
-            YTilt.Equals(other.YTilt) &&
-            ContactRect.Equals(other.ContactRect);
-
-        public override bool Equals(object? obj) => obj is PointerPointProperties p && Equals(p);
-        public override int GetHashCode() => HashCode.Combine(IsLeftButtonPressed, IsMiddleButtonPressed, IsRightButtonPressed, PointerUpdateKind, Pressure, ContactRect);
-        public override string ToString() => $"PointerPointProperties({PointerUpdateKind})";
-        public static bool operator ==(PointerPointProperties left, PointerPointProperties right) => left.Equals(right);
-        public static bool operator !=(PointerPointProperties left, PointerPointProperties right) => !left.Equals(right);
-    }
-
-    public partial struct PointerPoint
-    {
-        public PointerPoint(IPointer pointer, Point position, PointerPointProperties properties)
-        {
-            Pointer = pointer;
-            Position = position;
-            Properties = properties;
-        }
-
-        public IPointer Pointer { get; }
-        public Point Position { get; }
-        public PointerPointProperties Properties { get; }
-
-        public bool Equals(PointerPoint other) =>
-            Equals(Pointer, other.Pointer) && Position.Equals(other.Position) && Properties.Equals(other.Properties);
-        public override bool Equals(object? obj) => obj is PointerPoint other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Pointer, Position, Properties);
-        public override string ToString() => $"{Position}";
-        public static bool operator ==(PointerPoint left, PointerPoint right) => left.Equals(right);
-        public static bool operator !=(PointerPoint left, PointerPoint right) => !left.Equals(right);
-    }
 
     public partial class PointerEventArgs
     {
@@ -153,11 +50,7 @@ namespace Avalonia.Input
 
         protected internal PointerEventArgs() { }
 
-        public KeyModifiers KeyModifiers { get; }
-        public object? PlatformInputEventCookie { get; }
-        public IPointer Pointer { get; } = null!;
         public PointerPointProperties Properties { get; }
-        public ulong Timestamp { get; }
 
         public PointerPoint GetCurrentPoint(Visual? relativeTo)
             => new(Pointer, GetPosition(relativeTo), Properties);
@@ -166,92 +59,9 @@ namespace Avalonia.Input
             => new[] { GetCurrentPoint(relativeTo) };
     }
 
-    public partial class PointerDeltaEventArgs
-    {
-        public PointerDeltaEventArgs(
-            RoutedEvent routedEvent,
-            object? source,
-            IPointer pointer,
-            Visual? rootVisual,
-            Point rootVisualPosition,
-            ulong timestamp,
-            PointerPointProperties properties,
-            KeyModifiers modifiers,
-            Vector delta)
-            : base(routedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            Delta = delta;
-        }
-
-        protected internal PointerDeltaEventArgs() { }
-
-        public Vector Delta { get; }
-    }
-
-    public partial class PointerPressedEventArgs
-    {
-        public PointerPressedEventArgs(
-            object? source,
-            IPointer pointer,
-            Visual? rootVisual,
-            Point rootVisualPosition,
-            ulong timestamp,
-            PointerPointProperties properties,
-            KeyModifiers modifiers,
-            int clickCount = 1)
-            : this(source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers, clickCount, null) { }
-
-        public PointerPressedEventArgs(
-            object? source,
-            IPointer pointer,
-            Visual? rootVisual,
-            Point rootVisualPosition,
-            ulong timestamp,
-            PointerPointProperties properties,
-            KeyModifiers modifiers,
-            int clickCount,
-            object? platformInputEventCookie)
-            : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers, null, platformInputEventCookie)
-        {
-            ClickCount = clickCount;
-        }
-
-        protected internal PointerPressedEventArgs()
-            : base(InputElement.PointerPressedEvent, null, null!, null, default, 0, default, default) { }
-
-        public int ClickCount { get; }
-    }
-
-    public partial class PointerReleasedEventArgs
-    {
-        public PointerReleasedEventArgs(
-            object? source,
-            IPointer pointer,
-            Visual? rootVisual,
-            Point rootVisualPosition,
-            ulong timestamp,
-            PointerPointProperties properties,
-            KeyModifiers modifiers,
-            MouseButton initialPressMouseButton)
-            : base(InputElement.PointerReleasedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            InitialPressMouseButton = initialPressMouseButton;
-        }
-
-        protected internal PointerReleasedEventArgs()
-            : base(InputElement.PointerReleasedEvent, null, null!, null, default, 0, default, default) { }
-
-        public MouseButton InitialPressMouseButton { get; }
-    }
-
     public partial class ContextRequestedEventArgs
     {
         private readonly PointerEventArgs? _pointerEventArgs;
-
-        public ContextRequestedEventArgs()
-            : base(InputElement.ContextRequestedEvent)
-        {
-        }
 
         public ContextRequestedEventArgs(PointerEventArgs pointerEventArgs)
             : base(InputElement.ContextRequestedEvent)

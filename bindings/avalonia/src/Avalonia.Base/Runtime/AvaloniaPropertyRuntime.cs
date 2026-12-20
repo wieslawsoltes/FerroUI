@@ -101,15 +101,10 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty
     {
         private static int s_nextId;
-        private static int s_nextInheritedBit;
-        internal static readonly AvaloniaProperty?[] s_inheritedByBit = new AvaloniaProperty?[64];
-        private static volatile bool s_hasOverflowInherited;
-        internal static bool HasOverflowInherited => s_hasOverflowInherited;
 
         public static readonly object UnsetValue = UnsetValueType.Instance;
 
         internal int Id { get; private set; }
-        internal ulong InheritedBit { get; private set; }
         /// <summary>The properties a class of an application gives another default: FerroUI has the one of its own class.</summary>
         private protected static readonly ConcurrentDictionary<Type, ConcurrentBag<AvaloniaProperty>> s_defaults = new();
 
@@ -126,37 +121,42 @@ namespace Avalonia
         internal long FerroPropertyId { get; private set; }
         internal FerroPropKind FerroKind { get; private set; }
 
-        private static readonly List<AvaloniaProperty> s_inSlots = [];
-        /// <summary>The properties found in the memory of FerroUI so far.</summary>
-        internal static List<AvaloniaProperty> InSlots => s_inSlots;
-
         private protected FerroSlotProperty _slot;
-        private protected bool _isSlotKnown;
+        private static readonly List<AvaloniaProperty?> s_byNumber = [null];
 
-        /// <summary>The property in the memory of FerroUI; the kind 0 for one whose values .NET keeps.</summary>
+        /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one
+        /// of its own.</summary>
         internal ref readonly FerroSlotProperty Slot
         {
             [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             get
             {
-                if (!_isSlotKnown) FindSlot();
+                if (_slot.Address == 0) FindSlot();
                 return ref _slot;
             }
         }
 
+        /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
+        internal bool NeedsSync { get; private set; }
+
+        internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
+
         private void FindSlot()
         {
-            _isSlotKnown = true;
-            // What an element inherits, and what FerroUI writes without telling, is still kept here.
-            if (_inherits || _isDirect || IsClass || ReferenceEquals(this, Visual.IsVisibleProperty)) return;
-            FerroSlotProperty slot;
-            if (FerroPropertyId > 0) slot = FerroSlots.Property(_ownerType.Name, _name);
-            // One a class of an application registers is a property of FerroUI from now on.
-            else if (!OwnAssemblies.Contains(_ownerType)) slot = RegisterSlot();
-            else return;
-            if (slot.Kind == 0 || !IsSlotKind(slot.Kind)) return;
+            if (_isDirect) throw new InvalidOperationException($"{this} is a direct property: its object has the value.");
+            var slot = FerroPropertyId > 0 ? FerroSlots.Property(_ownerType.Name, _name) : default;
+            if (slot.Kind == 0 || !IsSlotKind(slot.Kind))
+            {
+                slot = RegisterSlot();
+                NeedsSync = FerroPropertyId > 0;
+            }
+            if (slot.Address == 0) throw new InvalidOperationException($"FerroUI has no place for the values of {this}.");
             _slot = slot;
-            s_inSlots.Add(this);
+            while (s_byNumber.Count <= Id) s_byNumber.Add(null);
+            s_byNumber[Id] = this;
+            FerroSlots.Name(slot.Address, Id);
+            SendCoercion(_ownerType);
+            foreach (var type in _metadataByType.Keys) SendCoercion(type);
             foreach (var type in s_defaults.Keys) SendDefault(type);
         }
 
@@ -164,15 +164,29 @@ namespace Avalonia
 
         /// <summary>Gives FerroUI the default a class of an application has for this property.</summary>
         internal virtual void SendDefault(Type type) { }
+        /// <summary>Has FerroUI ask this property what a value is coerced to, for a class that coerces.</summary>
+        private protected virtual void SendCoercion(Type type) { }
 
         /// <summary>Whether the values have the form in memory the kind stands for.</summary>
         private protected virtual bool IsSlotKind(uint kind) => false;
 
-        /// <summary>The value of an object in its slot, or the default one, as an object.</summary>
-        internal virtual object? ReadSlot(AvaloniaObject target, out bool isOwn) { isOwn = false; return null; }
-        internal virtual void WriteSlot(AvaloniaObject target, object? value, bool current) { }
-        /// <summary>Whether .NET coerces the values of an object: then it keeps what they were coerced from.</summary>
-        internal virtual bool IsCoercedFor(AvaloniaObject target) => false;
+        // What is called with a property whose type of values is not known.
+        internal abstract object? RouteGetValue(AvaloniaObject target);
+        internal virtual object? RouteGetBaseValue(AvaloniaObject target) => UnsetValue;
+        internal abstract IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority);
+        internal abstract void RouteSetCurrentValue(AvaloniaObject target, object? value);
+        internal abstract void RouteClearValue(AvaloniaObject target);
+        internal abstract IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority);
+        internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
+        internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
+
+        /// <summary>A value of any type as one this property takes.</summary>
+        private protected object? Taken(object? value)
+        {
+            if (IsValidValue(value)) return value;
+            if (AvaloniaObject.TryConvertForSetValue(value, _propertyType, out var converted)) return converted;
+            throw new ArgumentException($"Invalid value for Property '{Name}': '{value}' ({value?.GetType().FullName ?? "(null)"})");
+        }
 
         /// <summary>Whether a value can be an element of the tree.</summary>
         internal bool HoldsElement { get; private set; }
@@ -201,19 +215,6 @@ namespace Avalonia
             _propertyType = propertyType;
             _defaultMetadata = metadata;
             _inherits = inherits;
-            if (_inherits)
-            {
-                int bitIdx = Interlocked.Increment(ref s_nextInheritedBit) - 1;
-                if ((uint)bitIdx < 64u)
-                {
-                    InheritedBit = 1UL << bitIdx;
-                    Volatile.Write(ref s_inheritedByBit[bitIdx], this);
-                }
-                else
-                {
-                    s_hasOverflowInherited = true;
-                }
-            }
             _isAttached = isAttached;
             _isDirect = isDirect;
             _isReadOnly = isReadOnly;
@@ -361,7 +362,6 @@ namespace Avalonia
         internal virtual object? AllowedUntyped(AvaloniaObject owner, object? value) => value;
         /// <summary>The coerced value. One the property refuses is an error of who sets it (<paramref name="isSet"/>); else the default
         /// takes its place.</summary>
-        internal virtual object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value, bool isSet = false) => value;
         internal virtual AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
             => new AvaloniaObject.UntypedPropertyChangedEventArgs(sender, this, oldValue, newValue, priority);
         internal virtual void NotifyChanged(AvaloniaPropertyChangedEventArgs e) => _changed.OnNext(e);
@@ -599,6 +599,11 @@ namespace Avalonia
             return FerroSlots.Register(_name, FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
         }
 
+        private protected override void SendCoercion(Type type)
+        {
+            if (GetMetadata(type).CoerceValue is not null) FerroSlots.Coerces(_slot.Address, FerroClasses.Of(type), _slot.Kind, Id);
+        }
+
         /// <summary>The address of a value in the form FerroUI keeps it: an enumeration is a number in 64 bits.</summary>
         internal static unsafe void* ToSlot(TValue value, uint kind, ulong* room)
         {
@@ -619,9 +624,26 @@ namespace Avalonia
             FerroSlots.SetDefault(Slot.Address, known, Slot.Kind, ToSlot(GetDefaultValue(type), Slot.Kind, room));
         }
 
-        internal override object? ReadSlot(AvaloniaObject target, out bool isOwn) => target.ReadSlot(this, out isOwn);
-        internal override void WriteSlot(AvaloniaObject target, object? value, bool current) => target.WriteSlot(this, (TValue)value!, current);
-        internal override bool IsCoercedFor(AvaloniaObject target) => GetMetadata(target).CoerceValue is not null;
+        internal override object? RouteGetValue(AvaloniaObject target) => target.GetValue(this);
+        internal override object? RouteGetBaseValue(AvaloniaObject target) => target.GetBaseValueCore(this) is { HasValue: true } value ? value.Value : UnsetValue;
+        internal override IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority)
+        {
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return null;
+            if (!ReferenceEquals(value, UnsetValue)) return target.SetValue(this, (TValue)Taken(value)!, priority);
+            if (priority == BindingPriority.LocalValue) target.ClearValue(this);
+            return null;
+        }
+        internal override void RouteSetCurrentValue(AvaloniaObject target, object? value)
+        {
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
+            if (ReferenceEquals(value, UnsetValue)) target.ClearValue(this);
+            else target.SetCurrentValue(this, (TValue)Taken(value)!);
+        }
+        internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
+        internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source, priority);
+        internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
+            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0);
+        internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
 
         /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);
@@ -635,18 +657,7 @@ namespace Avalonia
         {
             var coerce = GetMetadata(instance).CoerceValue;
             if (coerce is null) return baseValue;
-            // The value counts as set while it is coerced.
-            var before = AvaloniaObject.Coercing;
-            AvaloniaObject.Coercing = (instance, this);
-            try { return coerce(instance, baseValue); }
-            finally { AvaloniaObject.Coercing = before; }
-        }
-        internal override object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value, bool isSet = false)
-        {
-            var typed = value is TValue tv ? tv : default!;
-            var coerced = CoerceValue(instance, typed);
-            if (isSet && _validate != null && !_validate(coerced)) throw new ArgumentException($"Invalid value '{coerced}' for property {Name}.");
-            return Allowed(instance, coerced);
+            return coerce(instance, baseValue);
         }
         public void OverrideDefaultValue<T>(TValue defaultValue) where T : AvaloniaObject => OverrideDefaultValue(typeof(T), defaultValue);
         public void OverrideDefaultValue(Type type, TValue defaultValue) => OverrideMetadata(type, new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue)));
@@ -657,7 +668,9 @@ namespace Avalonia
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
             SetMetadata(type, metadata);
-            if (metadata.HasDefaultValue && _isSlotKnown && _slot.Kind != 0 && !OwnAssemblies.Contains(type)) SendDefault(type);
+            if (_slot.Address == 0) return;
+            if (metadata.HasDefaultValue && !OwnAssemblies.Contains(type)) SendDefault(type);
+            SendCoercion(type);
         }
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
         {
@@ -701,6 +714,21 @@ namespace Avalonia
             metadata.Merge(baseMeta, this);
             SetMetadata(type, metadata);
         }
+        internal override object? RouteGetValue(AvaloniaObject target) => target.GetValue(this);
+        internal override IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority)
+        {
+            RouteSetCurrentValue(target, value);
+            return null;
+        }
+        internal override void RouteSetCurrentValue(AvaloniaObject target, object? value)
+        {
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
+            if (ReferenceEquals(value, UnsetValue)) target.ClearValue(this);
+            else target.SetValue(this, (TValue)Taken(value)!);
+        }
+        internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
+        internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source);
+
         internal abstract TValue InvokeGetter(AvaloniaObject instance);
         internal abstract void InvokeSetter(AvaloniaObject instance, TValue value);
         internal override object? GetDefaultValueUntyped(Type type) => GetUnsetValue(type);
@@ -881,6 +909,7 @@ namespace Avalonia
             _priority = priority;
         }
 
+        internal bool IsEffectiveValueChange { get; init; } = true;
         public AvaloniaObject Sender => _sender;
         public BindingPriority Priority => _priority;
         public AvaloniaProperty Property => GetProperty();

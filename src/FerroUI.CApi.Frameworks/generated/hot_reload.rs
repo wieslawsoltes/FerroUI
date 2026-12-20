@@ -373,7 +373,7 @@ pub unsafe extern "C" fn ferro_hot_reload_session_apply_pending(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_hot_reload::HotReloadSession, _>(this, |receiver| {
             let result = ::ferroui_hot_reload::HotReloadSession::apply_pending(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_hot_reload::ReloadOutcome>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_hot_reload::ReloadOutcome>(result));
             Ok(())
         })?;
         Ok(())
@@ -624,7 +624,7 @@ pub unsafe extern "C" fn ferro_resource_reload_target_discover_merged(container:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ResourceReloadTarget>))?;
         Ok(())
     })
 }
@@ -671,7 +671,7 @@ pub unsafe extern "C" fn ferro_style_reload_target_discover(container: FerroHand
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::StyleReloadTarget>))?;
         Ok(())
     })
 }
@@ -713,7 +713,7 @@ pub unsafe extern "C" fn ferro_document_contract_parse(source: *const c_char, so
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::DocumentContract>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_hot_reload::DocumentContract>(result));
         Ok(())
     })
 }

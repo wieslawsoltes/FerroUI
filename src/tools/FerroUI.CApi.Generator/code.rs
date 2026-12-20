@@ -5,7 +5,9 @@
 
 use proc_macro2::{LineColumn, TokenStream, TokenTree};
 use quote::ToTokens;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use syn::ext::IdentExt;
 use syn::{Attribute, Expr, Item, Lit, Meta, Visibility};
 
 /// A file of the code with the starts of its lines, so that a token's place gives its text.
@@ -243,7 +245,7 @@ impl CrateCode {
             doc: String::new(),
         });
         let mut kept = Vec::new();
-        for item in items {
+        for item in items.into_iter().flat_map(read_flags) {
             let Item::Mod(declared) = item else {
                 if let Some(item) = prune(item) {
                     kept.push(item);
@@ -613,6 +615,87 @@ pub fn features_of(cfgs: &[String]) -> Vec<String> {
     features.sort();
     features.dedup();
     features
+}
+
+/// The attribute of an enumeration that stands for a set of flags: `#[ferro_flags(i32)]`.
+const FLAGS: &str = "ferro_flags";
+
+/// The type of the bits of an enumeration that stands for a set of flags ([`read_flags`]).
+pub fn flags_bits(declared: &syn::ItemEnum) -> Option<String> {
+    declared
+        .attrs
+        .iter()
+        .find(|attribute| attribute.path().is_ident(FLAGS))
+        .and_then(|attribute| attribute.parse_args::<syn::Ident>().ok())
+        .map(|bits| bits.to_string())
+}
+
+/// The types a `bitflags!` declares, as enumerations of their flags: what they are at the C
+/// boundary, with a value that may be several flags at once. Any other item is kept.
+fn read_flags(item: Item) -> Vec<Item> {
+    struct Flags(Vec<syn::ItemEnum>);
+    impl syn::parse::Parse for Flags {
+        fn parse(input: syn::parse::ParseStream) -> syn::Result<Self> {
+            let mut found = Vec::new();
+            while !input.is_empty() {
+                let attrs = input.call(syn::Attribute::parse_outer)?;
+                let vis: Visibility = input.parse()?;
+                input.parse::<syn::Token![struct]>()?;
+                let name: syn::Ident = input.parse()?;
+                input.parse::<syn::Token![:]>()?;
+                let bits: syn::Ident = input.parse()?;
+                let body;
+                syn::braced!(body in input);
+                let mut values: HashMap<String, i64> = HashMap::new();
+                let mut variants: Vec<syn::Variant> = Vec::new();
+                while !body.is_empty() {
+                    let docs = body.call(syn::Attribute::parse_outer)?;
+                    body.parse::<syn::Token![const]>()?;
+                    let flag = body.call(syn::Ident::parse_any)?;
+                    body.parse::<syn::Token![=]>()?;
+                    let value: syn::Expr = body.parse()?;
+                    body.parse::<syn::Token![;]>()?;
+                    let Some(value) = flags_value(&value, &values) else {
+                        continue;
+                    };
+                    values.insert(flag.to_string(), value);
+                    let literal = proc_macro2::Literal::i64_unsuffixed(value);
+                    variants.push(syn::parse_quote!(#(#docs)* #flag = #literal));
+                }
+                if matches!(bits.to_string().as_str(), "i32" | "u32" | "i16" | "u16" | "i8" | "u8") {
+                    let marker = syn::Ident::new(FLAGS, name.span());
+                    found.push(syn::parse_quote!(#(#attrs)* #[#marker(#bits)] #vis enum #name { #(#variants),* }));
+                }
+            }
+            Ok(Flags(found))
+        }
+    }
+    match &item {
+        Item::Macro(invocation)
+            if invocation.mac.path.segments.last().is_some_and(|last| last.ident == "bitflags") =>
+        {
+            match invocation.mac.parse_body::<Flags>() {
+                Ok(Flags(found)) if !found.is_empty() => found.into_iter().map(Item::Enum).collect(),
+                _ => vec![item],
+            }
+        }
+        _ => vec![item],
+    }
+}
+
+/// The value of a flag: a number, a shift, or the bits of flags before it.
+fn flags_value(value: &syn::Expr, known: &HashMap<String, i64>) -> Option<i64> {
+    match value {
+        syn::Expr::Paren(inner) => flags_value(&inner.expr, known),
+        syn::Expr::Binary(both) if matches!(both.op, syn::BinOp::BitOr(_)) => {
+            Some(flags_value(&both.left, known)? | flags_value(&both.right, known)?)
+        }
+        syn::Expr::MethodCall(call) if call.method == "bits" => match &*call.receiver {
+            syn::Expr::Path(path) => known.get(&path.path.segments.last()?.ident.to_string()).copied(),
+            _ => None,
+        },
+        other => crate::items::integer_of(&plain_text(&quote::ToTokens::to_token_stream(other))),
+    }
 }
 
 #[cfg(test)]

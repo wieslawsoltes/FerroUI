@@ -26,6 +26,14 @@ typedef struct FerroOpenglCompositionGlTextureInfo {
     FerroBasePixelSize size;
 } FerroOpenglCompositionGlTextureInfo;
 
+/* `ferroui_opengl::GlVersion` as a C struct. */
+typedef struct FerroOpenglGlVersion {
+    int32_t type_;
+    int32_t major;
+    int32_t minor;
+    bool is_compatibility_profile;
+} FerroOpenglGlVersion;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1330,6 +1338,10 @@ FerroStatus ferro_i_gl_context_schedule_frame_completion(FerroHandle this, Ferro
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_context_version(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_opengl::IGlContext::version`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_context_version_by_value(FerroHandle this, FerroOpenglGlVersion* out);
+
 // Calls `ferroui_opengl::IGlContext::gl_interface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_context_gl_interface(FerroHandle this, FerroHandle* out);
@@ -1389,6 +1401,10 @@ FerroStatus ferro_i_gl_context_external_objects_feature_import_image(FerroHandle
 // Calls `ferroui_opengl::IGlContextExternalObjectsFeature::import_semaphore`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_context_external_objects_feature_import_semaphore(FerroHandle this, FerroHandle handle, FerroHandle* out);
+
+// Calls `ferroui_opengl::IGlContextExternalObjectsFeature::get_synchronization_capabilities`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_context_external_objects_feature_get_synchronization_capabilities(FerroHandle this, const char* image_handle_type, int64_t image_handle_type_length, int32_t* out);
 
 // Calls `ferroui_opengl::IGlExternalSemaphore::wait_semaphore`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1485,6 +1501,10 @@ FerroStatus ferro_composition_gl_texture_info_new(int32_t texture_id, int32_t ta
 // Calls `ferroui_opengl::controls::OpenGlControlBase::gl_version`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_open_gl_control_base_gl_version(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_opengl::controls::OpenGlControlBase::gl_version`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_open_gl_control_base_gl_version_by_value(FerroHandle object, FerroOpenglGlVersion* out, bool* present);
 
 // Calls `ferroui_opengl::controls::OpenGlControlBase::request_next_frame_rendering`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1738,6 +1758,10 @@ FerroStatus ferro_gl_basic_info_interface_get_string_indexed(FerroHandle this, i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_context_info_version(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_opengl::GlContextInfo::version`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_context_info_version_by_value(FerroHandle this, FerroOpenglGlVersion* out);
+
 // Calls `ferroui_opengl::GlInterface::version`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_interface_version(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -1830,25 +1854,49 @@ FerroStatus ferro_gl_interface_gen_vertex_array(FerroHandle this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_version_new(int32_t type_, int32_t major, int32_t minor, FerroHandle* out);
 
+// Calls `ferroui_opengl::GlVersion::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_new_by_value(int32_t type_, int32_t major, int32_t minor, FerroOpenglGlVersion* out);
+
 // Calls `ferroui_opengl::GlVersion::with_compatibility_profile`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_version_with_compatibility_profile(int32_t type_, int32_t major, int32_t minor, bool is_compatibility_profile, FerroHandle* out);
+
+// Calls `ferroui_opengl::GlVersion::with_compatibility_profile`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_with_compatibility_profile_by_value(int32_t type_, int32_t major, int32_t minor, bool is_compatibility_profile, FerroOpenglGlVersion* out);
 
 // Calls `ferroui_opengl::GlVersion::type_`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_version_type(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_opengl::GlVersion::type_`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_type_by_value(const FerroOpenglGlVersion* this, int32_t* out);
+
 // Calls `ferroui_opengl::GlVersion::major`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_version_major(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_opengl::GlVersion::major`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_major_by_value(const FerroOpenglGlVersion* this, int32_t* out);
 
 // Calls `ferroui_opengl::GlVersion::minor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_version_minor(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_opengl::GlVersion::minor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_minor_by_value(const FerroOpenglGlVersion* this, int32_t* out);
+
 // Calls `ferroui_opengl::GlVersion::is_compatibility_profile`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gl_version_is_compatibility_profile(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::GlVersion::is_compatibility_profile`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_is_compatibility_profile_by_value(const FerroOpenglGlVersion* this, bool* out);
 
 // Calls `ferroui_opengl::OpenGlError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1917,6 +1965,22 @@ FerroStatus ferro_shared_frame_texture_texture(FerroHandle this, uint32_t* out);
 // Calls `ferroui_opengl::SharedFrameTexture::handle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shared_frame_texture_handle(FerroHandle frame, FerroHandle* out);
+
+// Calls `ferroui_opengl::GlVersion::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_opengl::GlVersion::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_value_equals_by_value(const FerroOpenglGlVersion* this, const FerroOpenglGlVersion* other, bool* out);
+
+// Calls `ferroui_opengl::GlVersion::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_opengl::GlVersion::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gl_version_value_hash_by_value(const FerroOpenglGlVersion* this, int32_t* out);
 
 #ifdef __cplusplus
 }

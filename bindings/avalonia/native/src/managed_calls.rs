@@ -88,6 +88,12 @@ pub struct ManagedCallbacks {
     /// old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory
     /// (`slots.rs`), else NULL.
     pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue, old: *const c_void),
+    /// A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the
+    /// property, the flags say whether it is the effective value (1) and whether there is the value before
+    /// (2), which values begins with; the new one is 32 bytes after it.
+    pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
+    /// What .NET coerces a value of a property to: whether it replaced the value.
+    pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
     /// The selection of an items control changed: pairs of a first and a last index.
     pub selection_changed: unsafe extern "C" fn(*mut c_void, ranges: *const i32, count: i32, selected_index: i32, anchor: i32),
     /// A pseudo class of an element whose classes are watched.
@@ -156,6 +162,10 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn attached(_: *mut c_void, _: FerroHandle, _: bool) {}
         unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue, _: *const c_void) {}
+        unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
+        unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
+            false
+        }
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
@@ -188,6 +198,8 @@ impl ManagedCallbacks {
             popup_event,
             attached,
             property_changed,
+            value_changed,
+            coerce,
             selection_changed,
             class_changed,
             made,

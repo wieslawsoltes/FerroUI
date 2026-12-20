@@ -910,3 +910,13 @@
 909	method ferroui_edit_core::snippets::SnippetError::to_string
 910	method ferroui_edit_core::TextViewPosition::to_string
 911	method ferroui_edit_core::utils::TextEncoding::to_string
+912	method ferroui_edit_core::document::LiveDocumentLine::value_equals
+913	method ferroui_edit_core::document::LiveDocumentLine::value_hash
+914	method ferroui_edit_core::highlighting::HighlightingState::value_equals
+915	method ferroui_edit_core::highlighting::HighlightingState::value_hash
+916	constructor ferroui_edit_core::highlighting::HighlightingState::value_default
+917	method ferroui_edit_core::TextViewPosition::value_equals
+918	method ferroui_edit_core::TextViewPosition::value_hash
+919	constructor ferroui_edit_core::TextViewPosition::value_default
+920	constructor ferroui_edit_core::editing::Selection::from_segments
+921	constructor ferroui_edit_core::editing::Selection::from_rectangle_segments

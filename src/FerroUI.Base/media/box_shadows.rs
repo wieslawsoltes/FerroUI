@@ -3,7 +3,7 @@ use crate::media::BoxShadow;
 use crate::utilities::FormatError;
 use crate::Rect;
 use std::fmt;
-use std::rc::Rc;
+use std::sync::Arc;
 use std::str::FromStr;
 
 const SEPARATOR: char = ',';
@@ -14,7 +14,7 @@ const CLOSING_PARENTHESIS: char = ')';
 #[derive(Clone, Debug, Default)]
 pub struct BoxShadows {
     first: BoxShadow,
-    list: Option<Rc<[BoxShadow]>>,
+    list: Option<Arc<[BoxShadow]>>,
     count: usize,
 }
 
@@ -27,7 +27,7 @@ impl BoxShadows {
 
     /// Creates a collection containing `first` followed by `rest`.
     pub fn with_rest(first: BoxShadow, rest: &[BoxShadow]) -> Self {
-        Self { first, list: Some(Rc::from(rest)), count: 1 + rest.len() }
+        Self { first, list: Some(Arc::from(rest)), count: 1 + rest.len() }
     }
 
     /// The number of shadows in the collection.

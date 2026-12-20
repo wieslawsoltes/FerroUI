@@ -92,11 +92,6 @@ namespace Avalonia.Animation.Easings
 
 namespace Avalonia.Media
 {
-    public abstract partial class Transform
-    {
-        public static Transform Parse(string s) => new MatrixTransform(Matrix.Parse(s));
-    }
-
     public partial class Effect
     {
         /// <summary>`blur(radius)` or `drop-shadow(x y [radius] [color])`.</summary>

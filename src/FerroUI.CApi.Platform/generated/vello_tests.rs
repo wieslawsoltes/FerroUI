@@ -23,12 +23,17 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vello_reduce_by_area_view(std::ptr::null(), 0, 0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_reduce_by_area_view");
     assert!(unsafe { ferro_vello_get_hash_code(0, false, std::ptr::null_mut()) } < 0, "ferro_vello_get_hash_code");
     assert!(unsafe { ferro_vello_is_supported(0, std::ptr::null_mut()) } < 0, "ferro_vello_is_supported");
+    assert!(unsafe { ferro_vello_is_supported_by_value(zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_is_supported_by_value");
     assert!(unsafe { ferro_vello_try_bytes_per_pixel(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vello_try_bytes_per_pixel");
+    assert!(unsafe { ferro_vello_try_bytes_per_pixel_by_value(zeroed(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vello_try_bytes_per_pixel_by_value");
     assert!(unsafe { ferro_vello_bytes_per_pixel(0, std::ptr::null_mut()) } < 0, "ferro_vello_bytes_per_pixel");
+    assert!(unsafe { ferro_vello_bytes_per_pixel_by_value(zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_bytes_per_pixel_by_value");
     assert!(unsafe { ferro_vello_scene_size(zeroed(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vello_scene_size");
     assert!(unsafe { ferro_vello_to_premul_rgba(std::ptr::null(), 0, 0, zeroed(), 0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_to_premul_rgba");
     assert!(unsafe { ferro_vello_to_premul_rgba_view(std::ptr::null(), 0, 0, zeroed(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_to_premul_rgba_view");
+    assert!(unsafe { ferro_vello_to_premul_rgba_by_value(std::ptr::null(), 0, 0, zeroed(), zeroed(), 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_to_premul_rgba_by_value");
     assert!(unsafe { ferro_vello_from_premul_rgba(std::ptr::null(), 0, 0, zeroed(), 0, 0, std::ptr::null_mut(), 0) } < 0, "ferro_vello_from_premul_rgba");
+    assert!(unsafe { ferro_vello_from_premul_rgba_by_value(std::ptr::null(), 0, 0, zeroed(), zeroed(), 0, std::ptr::null_mut(), 0) } < 0, "ferro_vello_from_premul_rgba_by_value");
     assert!(unsafe { ferro_vello_script_tag(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_script_tag");
     assert!(unsafe { ferro_vello_script_tag_view(0, std::ptr::null_mut()) } < 0, "ferro_vello_script_tag_view");
     assert!(unsafe { ferro_vello_enabled(std::ptr::null_mut()) } < 0, "ferro_vello_enabled");
@@ -76,15 +81,15 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_drawing_context_impl_rendering_mode(0, std::ptr::null_mut()) } < 0, "ferro_drawing_context_impl_rendering_mode");
     assert!(unsafe { ferro_vello_drawing_context_impl_render_options(0, std::ptr::null_mut()) } < 0, "ferro_vello_drawing_context_impl_render_options");
     assert!(ferro_vello_drawing_context_impl_set_render_options(0, 0) < 0, "ferro_vello_drawing_context_impl_set_render_options");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(unsafe { ferro_vello_drawing_context_impl_text_options(0, std::ptr::null_mut()) } < 0, "ferro_vello_drawing_context_impl_text_options");
     assert!(ferro_vello_drawing_context_impl_set_text_options(0, zeroed()) < 0, "ferro_vello_drawing_context_impl_set_text_options");
     assert!(unsafe { ferro_vello_ellipse_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_ellipse_geometry_impl_new");
     assert!(unsafe { ferro_vello_font_manager_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_font_manager_impl_new");
     assert!(unsafe { ferro_font_manager_impl_try_match_family_style(0, std::ptr::null(), 1, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_try_match_family_style");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(unsafe { ferro_font_manager_impl_legacy_make_typeface(0, false, std::ptr::null(), 0, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_legacy_make_typeface");
     assert!(unsafe { ferro_vello_framebuffer_render_target_new(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_new");
     assert!(unsafe { ferro_vello_framebuffer_render_target_from_render_target(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_from_render_target");
@@ -130,7 +135,10 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_vello_font_face_normalized_coord_bits(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_normalized_coord_bits");
     assert!(unsafe { ferro_vello_font_face_normalized_coord_bits_view(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_normalized_coord_bits_view");
     assert!(unsafe { ferro_vello_font_face_units_per_em(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_units_per_em");
+    assert!(unsafe { ferro_vello_font_face_font_simulations(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_font_simulations");
+    assert!(unsafe { ferro_vello_typeface_from_bytes(std::ptr::null(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_typeface_from_bytes");
     assert!(unsafe { ferro_vello_typeface_face(0, std::ptr::null_mut()) } < 0, "ferro_vello_typeface_face");
     assert!(unsafe { ferro_vello_writeable_bitmap_impl_new(zeroed(), zeroed(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_writeable_bitmap_impl_new");
+    assert!(unsafe { ferro_vello_writeable_bitmap_impl_new_by_value(zeroed(), zeroed(), zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_writeable_bitmap_impl_new_by_value");
 }
 
