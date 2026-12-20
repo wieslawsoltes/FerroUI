@@ -133,7 +133,12 @@ public static unsafe partial class FerroElementBridge
     internal static void ChangeChildren(ulong parent, ulong child, bool isAdded)
     {
         Enter();
-        try { FerroNative.Check(isAdded ? FerroNative.Api->AddChild(parent, child) : FerroNative.Api->RemoveChild(parent, child)); }
+        try
+        {
+            if (isAdded) FerroNative.Check(FerroNative.Api->AddChild(parent, child));
+            // One that FerroUI let go already is no error.
+            else _ = FerroNative.Api->RemoveChild(parent, child);
+        }
         finally { Leave(); }
     }
 
