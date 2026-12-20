@@ -233,7 +233,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -899287299476857910;
+inline constexpr std::int64_t api_fingerprint = -7130281976017107715;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
@@ -1482,6 +1482,8 @@ enum class Key : std::int64_t {
     MediaSubtitle = 100025,
     MediaTvGuide = 100026,
     MediaPreviousChannel = 100027,
+    GamepadLeftShoulder = 200000,
+    GamepadRightShoulder = 200001,
 };
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1635,6 +1637,14 @@ enum class NavigationViewPaneDisplayMode : std::int64_t {
 enum class NavigationViewSelectionFollowsFocus : std::int64_t {
     Disabled = 0,
     Enabled = 1,
+};
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+enum class NavigationViewShoulderNavigationEnabled : std::int64_t {
+    WhenSelectionFollowsFocus = 0,
+    Always = 1,
+    Never = 2,
 };
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -9898,9 +9908,12 @@ public:
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder
-/// navigation and the selectors of templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 template <class Self>
 class NavigationViewApi : public ContentControlApi<Self> {
 public:
@@ -9962,6 +9975,11 @@ public:
     /// shown. `true` by default.
     bool is_settings_visible() const { return detail::get_bool(this->handle(), 488); }
     Self& is_settings_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
+    /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+    /// the panes keep clear of the title bar of a window extended into its decorations
+    /// (`TemplateSettings.TopPadding`). `true` by default.
+    bool is_title_bar_auto_padding_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_title_bar_auto_padding_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
     Object menu_item_container_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 607, &result)); return Object(detail::Adopt{}, result); }
@@ -10009,6 +10027,11 @@ public:
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
     std::string settings_item() const { return detail::get_string(this->handle(), 856); }
     Object settings_item_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 856, &result)); return Object(detail::Adopt{}, result); }
+    /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+    /// shoulder buttons of a gamepad move the selection in the top pane.
+    /// `WhenSelectionFollowsFocus` by default.
+    NavigationViewShoulderNavigationEnabled shoulder_navigation_enabled() const { return static_cast<NavigationViewShoulderNavigationEnabled>(detail::get_i64(this->handle(), 1161)); }
+    Self& shoulder_navigation_enabled(NavigationViewShoulderNavigationEnabled value_) { detail::check(ferro_set_i64(this->handle(), 1161, static_cast<std::int64_t>(value_))); return this->self(); }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 941, &result)); return Object(detail::Adopt{}, result); }
