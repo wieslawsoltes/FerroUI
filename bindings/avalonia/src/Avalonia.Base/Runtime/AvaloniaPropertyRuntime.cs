@@ -63,27 +63,6 @@ namespace Avalonia
         }
     }
 
-    internal enum FerroFastSyncKind : byte
-    {
-        Generic = 0,
-        Brush = 1,
-        Thickness = 2,
-        CornerRadius = 3,
-        BoxShadow = 4,
-        RenderTransform = 5,
-        TextTrimming = 6,
-        GridRow = 7,
-        GridColumn = 8,
-        GridRowSpan = 9,
-        GridColumnSpan = 10,
-        CanvasLeft = 11,
-        CanvasTop = 12,
-        ImageSource = 13,
-        ScrollOffset = 14,
-        PathData = 15,
-        StrokeLineCap = 16,
-    }
-
     /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
     internal static class OwnAssemblies
     {
@@ -190,8 +169,6 @@ namespace Avalonia
 
         /// <summary>Whether a value can be an element of the tree.</summary>
         internal bool HoldsElement { get; private set; }
-        internal FerroFastSyncKind FastSyncKind { get; private set; }
-        internal int FastSlot { get; private set; }
 
         /// <summary>Whether it says if an element has a style class (<c>Classes.name</c> of markup).</summary>
         internal bool IsClass { get; private set; }
@@ -219,9 +196,6 @@ namespace Avalonia
             _isDirect = isDirect;
             _isReadOnly = isReadOnly;
 
-            // Precompute fast native sync route once per static property registration (zero per-SetValue string checks)
-            if (OwnAssemblies.Contains(ownerType)) (FastSyncKind, FastSlot) = ResolveFastSync(ownerType.Name, name, propertyType);
-
             // The property of FerroUI behind it, if any. One an application or a library registers has none: that a
             // property of FerroUI has the same name means nothing.
             if (OwnAssemblies.Contains(ownerType)
@@ -248,36 +222,6 @@ namespace Avalonia
 
         /// <summary>The metadata of a class with another default.</summary>
         private protected virtual AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue) => null;
-
-        private static (FerroFastSyncKind Kind, int Slot) ResolveFastSync(string ownerName, string name, Type propType)
-        {
-            return name switch
-            {
-                "Background" => (FerroFastSyncKind.Brush, FerroNative.BrushBackground),
-                "Foreground" => (FerroFastSyncKind.Brush, FerroNative.BrushForeground),
-                "BorderBrush" => (FerroFastSyncKind.Brush, FerroNative.BrushBorder),
-                "Stroke" => (FerroFastSyncKind.Brush, FerroNative.BrushStroke),
-                "Fill" => (FerroFastSyncKind.Brush, FerroNative.BrushFill),
-                "Margin" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessMargin),
-                "Padding" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessPadding),
-                "BorderThickness" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessBorder),
-                "CornerRadius" => (FerroFastSyncKind.CornerRadius, 0),
-                "BoxShadow" => (FerroFastSyncKind.BoxShadow, 0),
-                "RenderTransform" => (FerroFastSyncKind.RenderTransform, 0),
-                "TextTrimming" => (FerroFastSyncKind.TextTrimming, 0),
-                "Row" when ownerName == "Grid" => (FerroFastSyncKind.GridRow, 0),
-                "Column" when ownerName == "Grid" => (FerroFastSyncKind.GridColumn, 0),
-                "RowSpan" when ownerName == "Grid" => (FerroFastSyncKind.GridRowSpan, 0),
-                "ColumnSpan" when ownerName == "Grid" => (FerroFastSyncKind.GridColumnSpan, 0),
-                "Left" when ownerName == "Canvas" => (FerroFastSyncKind.CanvasLeft, 0),
-                "Top" when ownerName == "Canvas" => (FerroFastSyncKind.CanvasTop, 0),
-                "Source" when ownerName == "Image" => (FerroFastSyncKind.ImageSource, 0),
-                "Offset" when ownerName == "ScrollViewer" => (FerroFastSyncKind.ScrollOffset, 0),
-                "Data" when ownerName == "Path" => (FerroFastSyncKind.PathData, 0),
-                "StrokeLineCap" => (FerroFastSyncKind.StrokeLineCap, 0),
-                _ => (FerroFastSyncKind.Generic, 0),
-            };
-        }
 
         public string Name => _name;
         public Type OwnerType => _ownerType;
@@ -404,7 +348,7 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>
-        internal void KeepManaged() => (FerroPropertyId, FastSyncKind) = (0, FerroFastSyncKind.Generic);
+        internal void KeepManaged() => FerroPropertyId = 0;
 
         /// <summary>Gives FerroUI a value that changed without being replaced.</summary>
         internal void SyncTo(AvaloniaObject target, object? value) => target.SyncPropertyToFerro(this, null, value);

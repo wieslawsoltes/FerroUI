@@ -3837,8 +3837,12 @@ namespace Avalonia.Controls
         South = unchecked((int)6),
         SouthEast = unchecked((int)7),
     }
-    public partial class WindowIcon
+    public unsafe partial class WindowIcon : global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal WindowIcon(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
     }
     public enum WindowStartupLocation : int
     {

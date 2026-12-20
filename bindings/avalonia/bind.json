@@ -29,6 +29,8 @@
   "owned": [
     "Avalonia.Media.BoxShadows",
     "Avalonia.Media.FontVariationSettings",
+    "Avalonia.Input.Cursor",
+    "Avalonia.Controls.WindowIcon",
     "Avalonia.Media.UnicodeRange",
     "Avalonia.Media.Transformation.TransformOperations",
     "Avalonia.Media.Transformation.TransformOperations+Builder",
@@ -51,8 +53,16 @@
   "measured": {
     "Avalonia.Media.TextFormatting.TextLine": "Avalonia.Media.TextFormatting.TextLineMetrics"
   },
-  "parts": {},
-  "tells": [],
+  "parts": {
+    "Avalonia.Media.GradientBrush": "GradientStops",
+    "Avalonia.Media.DashStyle": "Dashes",
+    "Avalonia.Media.TransformGroup": "Children",
+    "Avalonia.Media.DrawingGroup": "Children",
+    "Avalonia.Media.GeometryGroup": "Children",
+    "Avalonia.Media.PathGeometry": "Figures",
+    "Avalonia.Media.PathFigure": "Segments",
+    "Avalonia.Media.PolylineGeometry": "Points"
+  },
   "asked": [
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",

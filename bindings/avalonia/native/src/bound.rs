@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 787] = [
+static TABLE: [Bound; 797] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -82,6 +82,10 @@ static TABLE: [Bound; 787] = [
     Bound(ferroui_capi_base::ferro_cropped_bitmap_size as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_current_formatting as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_get_culture_info as *const ()),
+    Bound(ferroui_capi_base::ferro_cursor_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_cursor_new as *const ()),
+    Bound(ferroui_capi_base::ferro_cursor_parse as *const ()),
+    Bound(ferroui_capi_base::ferro_cursor_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_bring_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_extent as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_page_scroll_size as *const ()),
@@ -99,7 +103,9 @@ static TABLE: [Bound; 787] = [
     Bound(ferroui_capi_base::ferro_dispatcher_run_jobs as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_supports_run_loops as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_ui_thread as *const ()),
+    Bound(ferroui_capi_base::ferro_drawing_image_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_size as *const ()),
+    Bound(ferroui_capi_base::ferro_effect_invalidated as *const ()),
     Bound(ferroui_capi_controls::ferro_embeddable_control_root_prepare as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_count as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_get as *const ()),
@@ -192,11 +198,13 @@ static TABLE: [Bound; 787] = [
     Bound(ferroui_capi_base::ferro_formatted_text_width as *const ()),
     Bound(ferroui_capi_base::ferro_formatted_text_width_including_trailing_whitespace as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_changed as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_contour_length as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_fill_contains as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_fill_intersection_result as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_render_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_widened_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_invalidate_geometry as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_baseline_origin as *const ()),
@@ -685,6 +693,7 @@ static TABLE: [Bound; 787] = [
     Bound(ferroui_capi_controls::ferro_toggle_split_button_toggle as *const ()),
     Bound(ferroui_capi_controls::ferro_toggle_switch_off_content_presenter as *const ()),
     Bound(ferroui_capi_controls::ferro_toggle_switch_on_content_presenter as *const ()),
+    Bound(ferroui_capi_base::ferro_transform_changed as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_bake_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_identity_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_is_identity_by_value as *const ()),
@@ -705,6 +714,7 @@ static TABLE: [Bound; 787] = [
     Bound(ferroui_capi_base::ferro_transform_operations_operations_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_parse as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_value as *const ()),
+    Bound(ferroui_capi_base::ferro_transform_raise_changed as *const ()),
     Bound(ferroui_capi_base::ferro_transform_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_contains as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_to_string as *const ()),
@@ -801,7 +811,7 @@ static TABLE: [Bound; 787] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 7351925282235145434 {
+    if fingerprint == 2447795276635124049 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

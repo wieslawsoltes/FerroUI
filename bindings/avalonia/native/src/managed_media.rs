@@ -118,29 +118,6 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
     })
 }
 
-/// Gives the dashes of a dash style or a shape; a negative count is none.
-///
-/// # Safety
-/// `dashes` has `count` lengths.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_dashes(owner: FerroHandle, dashes: *const f64, count: i64) -> FerroStatus {
-    let Some(owner) = object_of(owner) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: as the caller says.
-    let dashes = (count >= 0).then(|| MediaCollection::from_items(unsafe { slice(dashes, count) }.iter().copied()));
-    guarded(FERRO_INVALID_VALUE, || {
-        if let Some(style) = owner.cast::<DashStyle>() {
-            style.set_dashes(dashes);
-        } else if let Some(shape) = owner.cast::<Shape>() {
-            shape.set_stroke_dash_array(dashes);
-        } else {
-            return FERRO_TYPE_MISMATCH;
-        }
-        FERRO_OK
-    })
-}
-
 // ---- bitmaps ------------------------------------------------------------------------------------
 
 /// What .NET keeps of a bitmap.
@@ -407,34 +384,6 @@ pub extern "C" fn ferro_avalonia_drawing_end(token: i64) -> FerroStatus {
     guarded(FERRO_INVALID_VALUE, || end_drawing(token))
 }
 
-/// Gives a property of the type of a window icon (of a window, a tray icon) a bitmap, `0` none.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_set_icon(owner: FerroHandle, property: i64, bitmap: FerroHandle) -> FerroStatus {
-    let Some(owner) = object_of(owner) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(property) = property_of(&owner, property) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        let icon: Option<Rc<WindowIcon>> = bitmap_of(bitmap).map(|bitmap| WindowIcon::from_bitmap(&bitmap));
-        owner.set_value_untyped(property, &icon, BindingPriority::LocalValue);
-        FERRO_OK
-    })
-}
-
-/// Gives an element a cursor with the picture of a bitmap, whose point `x, y` points.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_set_cursor(element: FerroHandle, bitmap: FerroHandle, x: i32, y: i32) -> FerroStatus {
-    let (Some(element), Some(bitmap)) = (object_of(element).and_then(|object| object.cast::<InputElement>()), bitmap_of(bitmap)) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        element.set_cursor(Some(Cursor::from_bitmap(&bitmap, PixelPoint::new(x, y))));
-        FERRO_OK
-    })
-}
-
 ferroui_base::ferro_thread_local! {
     /// The curves that were asked for, by their names.
     static EASINGS: RefCell<HashMap<String, Easing>> = RefCell::new(HashMap::new());
@@ -478,7 +427,19 @@ fn easing_of(name: &str) -> Option<Easing> {
     })
 }
 
-/// A transition between pages from one line of [`ferro_avalonia_set_transition`].
+/// The transition between pages of a text: one on each line, several run together, none is no transition.
+pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
+    let mut transitions: Vec<_> = text.lines().filter_map(transition_of).collect();
+    if transitions.len() < 2 {
+        return transitions.pop();
+    }
+    let all = CompositePageTransition::new();
+    all.set_page_transitions(transitions);
+    Some(Rc::new(all))
+}
+
+/// A transition from a line: the kind (`fade`, `slide`), the milliseconds, `1` for a vertical one, and the curves that come in
+/// and go out, with spaces between.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut values = line.split(' ');
     let kind = values.next()?;
@@ -501,35 +462,6 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
         }
         _ => None,
     }
-}
-
-/// Gives a property its transition between pages: one on each line of `text` (UTF-8), several run together, none clear it. A
-/// line is the kind (`fade`, `slide`), the milliseconds, `1` for a vertical one, and the curves that come in and go out, with
-/// spaces between.
-///
-/// # Safety
-/// `text` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_transition(owner: FerroHandle, property: i64, text: *const u8, length: i64) -> FerroStatus {
-    let Some(owner) = object_of(owner) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: the caller's.
-    let (Some(property), Ok(text)) = (property_of(&owner, property), std::str::from_utf8(unsafe { slice(text, length) })) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        let mut transitions: Vec<_> = text.lines().filter_map(transition_of).collect();
-        let transition: Option<Rc<dyn IPageTransition>> = if transitions.len() > 1 {
-            let all = CompositePageTransition::new();
-            all.set_page_transitions(transitions);
-            Some(Rc::new(all))
-        } else {
-            transitions.pop()
-        };
-        owner.set_value_untyped(property, &transition, BindingPriority::LocalValue);
-        FERRO_OK
-    })
 }
 
 // ---- geometries ---------------------------------------------------------------------------------
@@ -1156,40 +1088,5 @@ pub extern "C" fn ferro_avalonia_window_drag(window: FerroHandle, edge: i32) -> 
             None => window.begin_move_drag(pressed),
         });
         if dragged.is_some() { FERRO_OK } else { FERRO_INVALID_ARGUMENT }
-    })
-}
-
-// ---- values of properties -----------------------------------------------------------------------
-
-/// The value a property takes of an opaque handle .NET owns: shadows, the families of a font, or the operations of a
-/// transform. `None` for the handle of an object, which is its own value, and for one nothing has as a property.
-pub(crate) fn property_value(handle: FerroHandle) -> Option<BoxedValue> {
-    if !opaque::is_opaque(handle) {
-        return None;
-    }
-    if let Ok(shadows) = opaque::clone_value::<BoxShadows>(handle) {
-        return Some(Rc::new(shadows));
-    }
-    if let Ok(family) = opaque::clone_value::<FontFamily>(handle) {
-        return Some(Rc::new(family));
-    }
-    let operations = opaque::get_rc_value::<TransformOperations>(handle).ok()?;
-    Some(Rc::new(operations as Rc<dyn ITransform>))
-}
-
-/// [`ferro_set_handle`] that takes the opaque handle of a value too.
-pub(crate) fn set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
-    let Some(made) = property_value(value) else {
-        return ferro_set_handle(object, property, value);
-    };
-    let Some(owner) = object_of(object) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(property) = property_of(&owner, property) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        owner.set_value_untyped(property, &made, BindingPriority::LocalValue);
-        FERRO_OK
     })
 }

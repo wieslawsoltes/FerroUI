@@ -249,20 +249,10 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, void*, long, int> RequestAnimationFrame;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> RenderScaling;
     public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int> AddFontBytes;
-    public delegate* unmanaged[Cdecl]<ulong, int, uint, byte, int> SetSolidBrush;
-    public delegate* unmanaged[Cdecl]<ulong, int, double, double, double, double, int> SetThickness;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> SetCornerRadius;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, byte, int> SetBoxShadow;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, double, int> SetTransform;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void> ReleaseTransformCache;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> GridSetCell;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, int> CanvasSetPos;
     public delegate* unmanaged[Cdecl]<ulong, int, ulong, int> PanelInsertChild;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int> PanelMoveChild;
     public delegate* unmanaged[Cdecl]<ulong, int> PanelClear;
-    public delegate* unmanaged[Cdecl]<ulong, int, int> SetTextTrimming;
     public delegate* unmanaged[Cdecl]<ulong, ulong*, int, int> TextBlockSetInlines;
-    public delegate* unmanaged[Cdecl]<ulong, double, double, int> ScrollSetOffset;
     public delegate* unmanaged[Cdecl]<ulong, int> ScrollToEnd;
     public delegate* unmanaged[Cdecl]<ulong, void*, long, int> ScrollOnChanged;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Invalidate;
@@ -346,16 +336,6 @@ public static unsafe partial class FerroNative
     public const string LibraryName = "ferroui_avalonia";
     public const int FerroOk = 0;
     public const int FerroBufferTooSmall = -14;
-
-    public const int BrushBackground = 0;
-    public const int BrushForeground = 1;
-    public const int BrushBorder = 2;
-    public const int BrushStroke = 3;
-    public const int BrushFill = 4;
-
-    public const int ThicknessMargin = 0;
-    public const int ThicknessPadding = 1;
-    public const int ThicknessBorder = 2;
 
     private static readonly Lock s_loadLock = new();
     private static nint _apiPtr;
@@ -613,7 +593,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 7;
+    private const uint ApiTableVersion = 8;
 
     public static bool TryEnsureLoaded()
     {
@@ -823,29 +803,48 @@ public static unsafe partial class FerroNative
     public static ulong Create(long typeId) => Api->Create(typeId);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetF64(ulong handle, long propertyId, double value) => Api->SetF64(handle, propertyId, value);
+    public static void SetF64(ulong handle, long propertyId, double value)
+    {
+        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetF64(handle, propertyId, value);
+        else Api->SetF64(handle, propertyId, value);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetI64(ulong handle, long propertyId, long value) => Api->SetI64(handle, propertyId, value);
+    public static void SetI64(ulong handle, long propertyId, long value)
+    {
+        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetI64(handle, propertyId, value);
+        else Api->SetI64(handle, propertyId, value);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetBool(ulong handle, long propertyId, bool value) => Api->SetBool(handle, propertyId, value ? (byte)1 : (byte)0);
+    public static void SetBool(ulong handle, long propertyId, bool value)
+    {
+        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetBool(handle, propertyId, value);
+        else Api->SetBool(handle, propertyId, value ? (byte)1 : (byte)0);
+    }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetHandle(ulong handle, long propertyId, ulong valueHandle) => Api->SetHandle(handle, propertyId, valueHandle);
+    /// <summary>Sets a property to the object of a handle, or to the value of the handle <paramref name="owner"/> owns.</summary>
+    public static void SetHandle(ulong handle, long propertyId, ulong valueHandle, object? owner = null)
+    {
+        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetHandle(handle, propertyId, valueHandle, owner);
+        else Api->SetHandle(handle, propertyId, valueHandle);
+        GC.KeepAlive(owner);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetStr16(ulong handle, long propertyId, string? value)
     {
         var s = value ?? string.Empty;
-        fixed (char* ptr = s)
-        {
-            Api->SetStr16(handle, propertyId, ptr, s.Length);
-        }
+        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetStr16(handle, propertyId, s);
+        else fixed (char* ptr = s) Api->SetStr16(handle, propertyId, ptr, s.Length);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Clear(ulong handle, long propertyId) => Api->Clear(handle, propertyId);
+    public static void Clear(ulong handle, long propertyId)
+    {
+        if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueClear(handle, propertyId);
+        else Api->Clear(handle, propertyId);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void AddChild(ulong parent, ulong child) => Api->AddChild(parent, child);
@@ -953,94 +952,6 @@ public static unsafe partial class FerroNative
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetSolidBrush(ulong handle, int propSlot, uint argb, bool isNull = false)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueSetSolidBrush(handle, propSlot, argb, isNull);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->SetSolidBrush(handle, propSlot, argb, isNull ? (byte)1 : (byte)0);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetThickness(ulong handle, int propSlot, double l, double t, double r, double b)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueSetThickness(handle, propSlot, l, t, r, b);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->SetThickness(handle, propSlot, l, t, r, b);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetCornerRadius(ulong handle, double tl, double tr, double br, double bl)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueSetCornerRadius(handle, tl, tr, br, bl);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->SetCornerRadius(handle, tl, tr, br, bl);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetBoxShadow(ulong handle, double ox, double oy, double blur, double spread, uint argb, bool isInset)
-    {
-        if (handle != 0 && IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->SetBoxShadow(handle, ox, oy, blur, spread, argb, isInset ? (byte)1 : (byte)0);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetTransform(ulong handle, double tx, double ty, double angleDeg, double sx, double sy)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueSetTransform(handle, tx, ty, angleDeg, sx, sy);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->SetTransform(handle, tx, ty, angleDeg, sx, sy);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void GridSetCell(ulong child, int row, int col, int rowSpan = -1, int colSpan = -1)
-    {
-        if (child == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueGridSetCell(child, row, col, rowSpan, colSpan);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->GridSetCell(child, row, col, rowSpan, colSpan);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void CanvasSetPos(ulong child, double left, double top)
-    {
-        if (child == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueCanvasSetPos(child, left, top);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->CanvasSetPos(child, left, top);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PanelInsertChild(ulong parent, int index, ulong child)
     {
         if (parent == 0 || child == 0 || !IsAvailable) return;
@@ -1079,16 +990,6 @@ public static unsafe partial class FerroNative
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetTextTrimming(ulong handle, int mode)
-    {
-        if (handle != 0 && IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->SetTextTrimming(handle, mode);
-        }
-    }
-
     public static void TextBlockSetInlines(ulong tbHandle, ReadOnlySpan<ulong> runHandles)
     {
         if (tbHandle == 0 || !IsAvailable) return;
@@ -1101,19 +1002,6 @@ public static unsafe partial class FerroNative
         fixed (ulong* ptr = runHandles)
         {
             Api->TextBlockSetInlines(tbHandle, ptr, runHandles.Length);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ScrollSetOffset(ulong scroller, double x, double y)
-    {
-        if (scroller == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueueSetScrollOffset(scroller, x, y);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->ScrollSetOffset(scroller, x, y);
         }
     }
 

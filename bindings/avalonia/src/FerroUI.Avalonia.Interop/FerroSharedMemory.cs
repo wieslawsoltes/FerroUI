@@ -203,16 +203,10 @@ public sealed unsafe class FerroSharedRing
     public const ushort OpStyleClassAdd = 9;
     public const ushort OpStyleClassRemove = 10;
     public const ushort OpPseudoClassSet = 11;
-    public const ushort OpSetSolidBrush = 12;
-    public const ushort OpSetTransform = 13;
     public const ushort OpPanelInsertChild = 14;
     public const ushort OpPanelMoveChild = 15;
     public const ushort OpPanelClear = 16;
-    public const ushort OpCanvasSetPos = 17;
-    public const ushort OpGridSetCell = 18;
-    public const ushort OpSetScrollOffset = 19;
     public const ushort OpDrawRect = 20;
-    public const ushort OpDrawRoundedRect = 21;
     public const ushort OpDrawEllipse = 22;
     public const ushort OpDrawLine = 23;
     public const ushort OpDrawText = 24;
@@ -224,8 +218,6 @@ public sealed unsafe class FerroSharedRing
     public const ushort OpInvalidateVisual = 30;
     public const ushort OpInvalidateMeasure = 31;
     public const ushort OpInvalidateArrange = 32;
-    public const ushort OpSetThickness = 33;
-    public const ushort OpSetCornerRadius = 34;
 
     private static readonly Lock s_initLock = new();
     private static FerroSharedRing? _instance;
@@ -235,6 +227,8 @@ public sealed unsafe class FerroSharedRing
     private uint _cap;
     private uint _pos;
     private int _batchDepth;
+    /// <summary>The owners of the handles that wait.</summary>
+    private System.Collections.Generic.List<object>? _owners;
 
     private FerroSharedRing(FerroAvaloniaRingNative* ring)
     {
@@ -362,7 +356,7 @@ public sealed unsafe class FerroSharedRing
     public void EnqueueSetF64(ulong handle, long propertyId, double value)
     {
         var p = Reserve(32);
-        if (p == null) { FerroNative.SetF64(handle, propertyId, value); return; }
+        if (p == null) { FerroNative.Api->SetF64(handle, propertyId, value); return; }
         WriteHeader(p, OpSetF64, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
@@ -373,7 +367,7 @@ public sealed unsafe class FerroSharedRing
     public void EnqueueSetI64(ulong handle, long propertyId, long value)
     {
         var p = Reserve(32);
-        if (p == null) { FerroNative.SetI64(handle, propertyId, value); return; }
+        if (p == null) { FerroNative.Api->SetI64(handle, propertyId, value); return; }
         WriteHeader(p, OpSetI64, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
@@ -384,7 +378,7 @@ public sealed unsafe class FerroSharedRing
     public void EnqueueSetBool(ulong handle, long propertyId, bool value)
     {
         var p = Reserve(32);
-        if (p == null) { FerroNative.SetBool(handle, propertyId, value); return; }
+        if (p == null) { FerroNative.Api->SetBool(handle, propertyId, value ? (byte)1 : (byte)0); return; }
         WriteHeader(p, OpSetBool, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
@@ -392,10 +386,11 @@ public sealed unsafe class FerroSharedRing
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueSetHandle(ulong handle, long propertyId, ulong valueHandle)
+    public void EnqueueSetHandle(ulong handle, long propertyId, ulong valueHandle, object? owner = null)
     {
+        if (owner != null) (_owners ??= []).Add(owner);
         var p = Reserve(32);
-        if (p == null) { FerroNative.SetHandle(handle, propertyId, valueHandle); return; }
+        if (p == null) { FerroNative.Api->SetHandle(handle, propertyId, valueHandle); return; }
         WriteHeader(p, OpSetHandle, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
@@ -412,7 +407,7 @@ public sealed unsafe class FerroSharedRing
         var p = Reserve(size);
         if (p == null)
         {
-            FerroNative.SetStr16(handle, propertyId, s);
+            fixed (char* units16 = s) FerroNative.Api->SetStr16(handle, propertyId, units16, s.Length);
             return;
         }
         WriteHeader(p, OpSetStr16, 0, size);
@@ -449,64 +444,13 @@ public sealed unsafe class FerroSharedRing
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueSetSolidBrush(ulong handle, int propSlot, uint argb, bool isNull = false)
-    {
-        var p = Reserve(24);
-        if (p == null) { FerroNative.Api->SetSolidBrush(handle, propSlot, argb, isNull ? (byte)1 : (byte)0); return; }
-        WriteHeader(p, OpSetSolidBrush, isNull ? (ushort)1 : (ushort)0, 24u);
-        Unsafe.WriteUnaligned(p + 8, handle);
-        Unsafe.WriteUnaligned(p + 16, propSlot);
-        Unsafe.WriteUnaligned(p + 20, argb);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueClear(ulong handle, long propertyId)
     {
         var p = Reserve(24);
-        if (p == null) { FerroNative.Clear(handle, propertyId); return; }
+        if (p == null) { FerroNative.Api->Clear(handle, propertyId); return; }
         WriteHeader(p, OpClear, 0, 24u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueSetThickness(ulong handle, int propSlot, double l, double t, double r, double b)
-    {
-        var p = Reserve(48);
-        if (p == null) { FerroNative.Api->SetThickness(handle, propSlot, l, t, r, b); return; }
-        WriteHeader(p, OpSetThickness, (ushort)propSlot, 48u);
-        Unsafe.WriteUnaligned(p + 8, handle);
-        Unsafe.WriteUnaligned(p + 16, l);
-        Unsafe.WriteUnaligned(p + 24, t);
-        Unsafe.WriteUnaligned(p + 32, r);
-        Unsafe.WriteUnaligned(p + 40, b);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueSetCornerRadius(ulong handle, double tl, double tr, double br, double bl)
-    {
-        var p = Reserve(48);
-        if (p == null) { FerroNative.Api->SetCornerRadius(handle, tl, tr, br, bl); return; }
-        WriteHeader(p, OpSetCornerRadius, 0, 48u);
-        Unsafe.WriteUnaligned(p + 8, handle);
-        Unsafe.WriteUnaligned(p + 16, tl);
-        Unsafe.WriteUnaligned(p + 24, tr);
-        Unsafe.WriteUnaligned(p + 32, br);
-        Unsafe.WriteUnaligned(p + 40, bl);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueSetTransform(ulong handle, double tx, double ty, double angleDeg, double sx, double sy)
-    {
-        var p = Reserve(56);
-        if (p == null) { FerroNative.Api->SetTransform(handle, tx, ty, angleDeg, sx, sy); return; }
-        WriteHeader(p, OpSetTransform, 0, 56u);
-        Unsafe.WriteUnaligned(p + 8, handle);
-        Unsafe.WriteUnaligned(p + 16, tx);
-        Unsafe.WriteUnaligned(p + 24, ty);
-        Unsafe.WriteUnaligned(p + 32, angleDeg);
-        Unsafe.WriteUnaligned(p + 40, sx);
-        Unsafe.WriteUnaligned(p + 48, sy);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -538,41 +482,6 @@ public sealed unsafe class FerroSharedRing
         if (p == null) { FerroNative.Api->PanelClear(parent); return; }
         WriteHeader(p, OpPanelClear, 0, 16u);
         Unsafe.WriteUnaligned(p + 8, parent);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueCanvasSetPos(ulong child, double left, double top)
-    {
-        var p = Reserve(32);
-        if (p == null) { FerroNative.Api->CanvasSetPos(child, left, top); return; }
-        WriteHeader(p, OpCanvasSetPos, 0, 32u);
-        Unsafe.WriteUnaligned(p + 8, child);
-        Unsafe.WriteUnaligned(p + 16, left);
-        Unsafe.WriteUnaligned(p + 24, top);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueGridSetCell(ulong child, int row, int col, int rowSpan, int colSpan)
-    {
-        var p = Reserve(32);
-        if (p == null) { FerroNative.Api->GridSetCell(child, row, col, rowSpan, colSpan); return; }
-        WriteHeader(p, OpGridSetCell, 0, 32u);
-        Unsafe.WriteUnaligned(p + 8, child);
-        Unsafe.WriteUnaligned(p + 16, row);
-        Unsafe.WriteUnaligned(p + 20, col);
-        Unsafe.WriteUnaligned(p + 24, rowSpan);
-        Unsafe.WriteUnaligned(p + 28, colSpan);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueSetScrollOffset(ulong scroller, double x, double y)
-    {
-        var p = Reserve(32);
-        if (p == null) { FerroNative.Api->ScrollSetOffset(scroller, x, y); return; }
-        WriteHeader(p, OpSetScrollOffset, 0, 32u);
-        Unsafe.WriteUnaligned(p + 8, scroller);
-        Unsafe.WriteUnaligned(p + 16, x);
-        Unsafe.WriteUnaligned(p + 24, y);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -627,24 +536,6 @@ public sealed unsafe class FerroSharedRing
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueDrawRoundedRect(long ctx, double x, double y, double w, double h, double rx, double ry, uint fillArgb, uint strokeArgb, double thickness)
-    {
-        var p = Reserve(80);
-        if (p == null) { FerroNative.DrawRect(ctx, x, y, w, h, rx, ry, fillArgb, strokeArgb, thickness); return; }
-        WriteHeader(p, OpDrawRoundedRect, 0, 80u);
-        Unsafe.WriteUnaligned(p + 8, ctx);
-        Unsafe.WriteUnaligned(p + 16, x);
-        Unsafe.WriteUnaligned(p + 24, y);
-        Unsafe.WriteUnaligned(p + 32, w);
-        Unsafe.WriteUnaligned(p + 40, h);
-        Unsafe.WriteUnaligned(p + 48, rx);
-        Unsafe.WriteUnaligned(p + 56, ry);
-        Unsafe.WriteUnaligned(p + 64, fillArgb);
-        Unsafe.WriteUnaligned(p + 68, strokeArgb);
-        Unsafe.WriteUnaligned(p + 72, thickness);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueInvalidate(ulong handle, ushort op)
     {
         var p = Reserve(16);
@@ -660,7 +551,11 @@ public sealed unsafe class FerroSharedRing
         uint bytes = _pos;
         _pos = 0;
         Volatile.Write(ref *_ring->WritePos, bytes);
-        return FerroNative.Api->RingFlush();
+        // What .NET writes while FerroUI reads is of the next batch.
+        (var owners, _owners) = (_owners, null);
+        long applied = FerroNative.Api->RingFlush();
+        GC.KeepAlive(owners);
+        return applied;
     }
 }
 

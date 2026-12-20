@@ -275,15 +275,25 @@ public unsafe struct FerroBuffer
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]
+    public static partial ulong CursorOf(ulong bitmap, int x, int y);
+
+    /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
+    public static partial ulong IconOf(ulong bitmap);
+
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
+    /// numbers each. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
+    public static partial int SetNumbers(ulong @object, long property, double* numbers, long count);
+
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
     /// figures of a path.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_parts")]
     public static partial int SetParts(ulong owner, long index, long removed, ulong* parts, long count);
-
-    /// <summary>Gives the dashes of a dash style or a shape; a negative count is none.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_dashes")]
-    public static partial int SetDashes(ulong owner, double* dashes, long count);
 
     /// <summary>Decodes an image, to a width or a height when one is given. The handle, or
     /// <c>0</c>.</summary>
@@ -338,28 +348,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drawing_end")]
     public static partial int DrawingEnd(long token);
 
-    /// <summary>Gives a property of the type of a window icon (of a window, a tray icon) a bitmap, <c>0</c>
-    /// none.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_icon")]
-    public static partial int SetIcon(ulong owner, long property, ulong bitmap);
-
-    /// <summary>Gives an element a cursor with the picture of a bitmap, whose point <c>x, y</c>
-    /// points.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_cursor")]
-    public static partial int SetCursor(ulong element, ulong bitmap, int x, int y);
-
     /// <summary>The value of a curve at a progress from <c>0</c> to <c>1</c>: one by its name, by the four
     /// numbers of a spline or by those of a spring (<c>spring:mass,stiffness,damping,velocity</c>). The
     /// progress itself for a curve that is not known.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_ease")]
     public static partial double Ease(byte* name, long length, double progress);
-
-    /// <summary>Gives a property its transition between pages: one on each line of <c>text</c> (UTF-8),
-    /// several run together, none clear it. A line is the kind (<c>fade</c>, <c>slide</c>), the
-    /// milliseconds, <c>1</c> for a vertical one, and the curves that come in and go out, with spaces
-    /// between.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_transition")]
-    public static partial int SetTransition(ulong owner, long property, byte* text, long length);
 
     /// <summary>Gives a geometry of a stream the figures of <c>path</c>, the text of markup
     /// (UTF-8).</summary>

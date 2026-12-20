@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -14,9 +15,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Media
 {
-    /// <summary>The icon of a window, which is a bitmap.</summary>
-    internal interface INativeIcon { Bitmap Bitmap { get; } }
-
     /// <summary>What FerroUI draws with: the object it has for a brush, a pen, an image or an effect of .NET.</summary>
     internal static class NativeMedia
     {
@@ -29,8 +27,7 @@ namespace Avalonia.Media
             null => 0,
             AvaloniaObject known => known.Counterpart,
             Bitmap bitmap => bitmap.FerroHandle,
-            BoxShadows shadows => shadows.FerroHandle,
-            Transformation.TransformOperations operations => operations.FerroHandle,
+            IFerroOwned owned => owned.FerroHandle,
             IBrush or IPen or IDashStyle or IEffect or ITransform => TwinOf(value)?.FerroHandle ?? 0,
             _ => 0,
         };
@@ -102,51 +99,51 @@ namespace Avalonia.Media
         }
     }
 
-    /// <summary>The collection an object of the media is made of: the stops of a gradient, the parts of a group, the dashes
-    /// of a line. FerroUI has the same one, and gets every change of it.</summary>
-    internal sealed class MediaParts
+    /// <summary>A collection that is the value of a property: the stops of a gradient, the parts of a group, dashes or points. FerroUI has the
+    /// same one, and gets every change of it.</summary>
+    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
     {
-        private static readonly ConditionalWeakTable<AvaloniaObject, MediaParts> s_all = new();
-        private IEnumerable? _parts;
-        private NotifyCollectionChangedEventHandler? _handler;
+        private static readonly ConditionalWeakTable<AvaloniaObject, List<MediaParts>> s_all = new();
+        private readonly WeakReference<AvaloniaObject> _owner = new(owner);
 
-        /// <summary>Gives an object its collection, or another one.</summary>
-        internal static void Set(AvaloniaObject owner, IEnumerable? parts)
+        /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
+        internal static bool Give<T>(AvaloniaObject owner, AvaloniaProperty property, T old, T value)
         {
-            var known = s_all.GetOrCreateValue(owner);
-            if (known._parts is INotifyCollectionChanged old) old.CollectionChanged -= known._handler;
-            known._parts = parts;
-            if (parts is INotifyCollectionChanged changing)
-            {
-                var weak = new WeakReference<AvaloniaObject>(owner);
-                known._handler = (_, e) => { if (weak.TryGetTarget(out var owner)) Changed(owner, parts, e); };
-                changing.CollectionChanged += known._handler;
-            }
-            Send(owner, 0, -1, parts);
+            if (typeof(T).IsValueType) return false;
+            var (before, parts) = (old as INotifyCollectionChanged, value as IEnumerable);
+            bool areNumbers = parts is IEnumerable<double> or IEnumerable<Point>;
+            if (!areNumbers && (owner is StyledElement || (parts ?? before as object) is not INotifyCollectionChanged)) return false;
+            var all = s_all.GetOrCreateValue(owner);
+            if (all.Find(known => known.Property == property) is not { } own) all.Add(own = new(owner, property));
+            if (before != null) before.CollectionChanged -= own.OnChanged;
+            if (parts is INotifyCollectionChanged changing) changing.CollectionChanged += own.OnChanged;
+            if (old is GeometryCollection { Parent: { } parent } left && parent == owner) left.Parent = null;
+            if (parts is GeometryCollection geometries) geometries.Parent = owner as GeometryGroup;
+            own.Send(owner, 0, -1, parts);
+            return true;
         }
 
-        private static void Changed(AvaloniaObject owner, IEnumerable parts, NotifyCollectionChangedEventArgs e)
+        private AvaloniaProperty Property { get; } = property;
+
+        private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            bool whole = parts is IEnumerable<double> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move;
-            if (whole) Send(owner, 0, -1, parts);
+            if (!_owner.TryGetTarget(out var owner)) return;
+            if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!);
             else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems);
-            owner.OnPartsChanged();
         }
 
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
-        private static unsafe void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts)
+        private unsafe void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts)
         {
-            var handle = owner.FerroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
             FerroSharedRing.FlushIfPending();
-            if (owner is DashStyle || parts is IEnumerable<double>)
+            if (parts is IEnumerable<double> or IEnumerable<Point>)
             {
-                var dashes = (parts as IEnumerable<double>)?.ToArray();
-                fixed (double* first = dashes) FerroImports.SetDashes(handle, first, dashes?.Length ?? -1);
+                var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
+                fixed (double* first = numbers) FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, first, numbers.Length);
                 return;
             }
-            var handles = parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? Array.Empty<ulong>();
-            fixed (ulong* first = handles) FerroImports.SetParts(handle, index, removed, first, handles.Length);
+            var handles = parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? [];
+            fixed (ulong* first = handles) FerroImports.SetParts(owner.FerroHandle, index, removed, first, handles.Length);
         }
     }
 
@@ -162,15 +159,7 @@ namespace Avalonia.Media
 
     public abstract partial class GradientBrush
     {
-        protected internal GradientBrush() => GradientStops = new GradientStops();
-
         IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == GradientStopsProperty) MediaParts.Set(this, GradientStops);
-        }
     }
 
     public sealed partial class LinearGradientBrush { public override IImmutableBrush ToImmutable() => new ImmutableLinearGradientBrush(this); }
@@ -185,12 +174,6 @@ namespace Avalonia.Media
         public static IDashStyle Dot { get; } = new ImmutableDashStyle(new double[] { 0, 2 }, 0);
         public static IDashStyle DashDot { get; } = new ImmutableDashStyle(new double[] { 2, 2, 0, 2 }, 1);
         public static IDashStyle DashDotDot { get; } = new ImmutableDashStyle(new double[] { 2, 2, 0, 2, 0, 2 }, 1);
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == DashesProperty) MediaParts.Set(this, Dashes);
-        }
     }
 
     public partial class Pen
@@ -222,106 +205,7 @@ namespace Avalonia.Media
         internal static ImmutableDashStyle? ToImmutable(IDashStyle? style) => style as ImmutableDashStyle ?? (style as DashStyle)?.ToImmutable();
     }
 
-    // ---- transforms: FerroUI has the same objects, so their changes are its own
-
-    [global::FerroUI.Avalonia.Interop.FerroHears]
-    public abstract partial class Transform
-    {
-        public event EventHandler? Changed;
-        protected void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            RaiseChanged();
-        }
-    }
-
-    public sealed partial class TranslateTransform
-    {
-        public TranslateTransform() { }
-    }
-
-    public sealed partial class RotateTransform
-    {
-        public RotateTransform() { }
-    }
-
-    public sealed partial class ScaleTransform
-    {
-        public ScaleTransform() { }
-    }
-
-    public sealed partial class MatrixTransform
-    {
-        public MatrixTransform() { }
-    }
-
-    public sealed partial class TransformGroup
-    {
-        private readonly List<Transform> _known = new();
-
-        public TransformGroup() => Children = new Transforms();
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            if (change.Property == ChildrenProperty)
-            {
-                MediaParts.Set(this, Children);
-                Watch();
-            }
-            base.OnOwnPropertyChanged(change);
-        }
-
-        internal override void OnPartsChanged()
-        {
-            Watch();
-            RaiseChanged();
-        }
-
-        private void Watch()
-        {
-            foreach (var child in _known) child.Changed -= OnChildChanged;
-            _known.Clear();
-            if (Children != null) _known.AddRange(Children);
-            foreach (var child in _known) child.Changed += OnChildChanged;
-        }
-
-        private void OnChildChanged(object? sender, EventArgs e) => RaiseChanged();
-
-        public override Matrix Value
-        {
-            get
-            {
-                var value = Matrix.Identity;
-                foreach (var child in _known) value *= child.Value;
-                return value;
-            }
-        }
-    }
-
     // ---- drawings
-
-    public partial class DrawingGroup
-    {
-        private DrawingCollection _children = new();
-
-        public DrawingGroup() => MediaParts.Set(this, _children);
-
-        [global::Avalonia.Metadata.Content]
-        public DrawingCollection Children
-        {
-            get => _children;
-            set
-            {
-                var old = _children;
-                if (!SetAndRaise(ChildrenProperty, ref _children, value)) return;
-                MediaParts.Set(this, value);
-            }
-        }
-
-        public DrawingContext Open() => new FerroDrawingContext(FerroImports.GroupDraw(FerroHandle), isOwn: true);
-    }
 
     public abstract unsafe partial class Drawing
     {
@@ -336,39 +220,22 @@ namespace Avalonia.Media
     public partial class GeometryDrawing { public override Rect GetBounds() => NativeBounds(); }
     public partial class ImageDrawing { public override Rect GetBounds() => NativeBounds(); }
     public partial class GlyphRunDrawing { public override Rect GetBounds() => NativeBounds(); }
-    public partial class DrawingGroup { public override Rect GetBounds() => NativeBounds(); }
+    public partial class DrawingGroup
+    {
+        public override Rect GetBounds() => NativeBounds();
+        public DrawingContext Open() => new FerroDrawingContext(FerroImports.GroupDraw(FerroHandle), isOwn: true);
+    }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class DrawingImage
     {
-        public event EventHandler? Invalidated;
-        protected void RaiseInvalidated(EventArgs e) => Invalidated?.Invoke(this, e);
         void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            RaiseInvalidated(EventArgs.Empty);
-        }
     }
 
     // ---- geometries
 
-    [global::FerroUI.Avalonia.Interop.FerroHears]
     public abstract unsafe partial class Geometry
     {
-        public event EventHandler? Changed;
-
-        protected void InvalidateGeometry() => Changed?.Invoke(this, EventArgs.Empty);
         protected static void AffectsGeometry(params AvaloniaProperty[] properties) { }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            InvalidateGeometry();
-        }
-
-        internal override void OnPartsChanged() => InvalidateGeometry();
 
         private Rect BoundsWith(FerroStroke* stroke)
         {
@@ -406,19 +273,10 @@ namespace Avalonia.Media
 
     public partial class StreamGeometry
     {
-        [ThreadStatic] private static ulong s_made;
-
         public StreamGeometry() { }
 
         /// <summary>The geometry of FerroUI behind a handle, which it takes over.</summary>
-        internal static StreamGeometry Of(ulong handle)
-        {
-            s_made = handle;
-            try { return new StreamGeometry(); }
-            finally { s_made = 0; }
-        }
-
-        protected override ulong CreateNativeFerroHandle() => s_made != 0 ? System.Threading.Interlocked.Exchange(ref s_made, 0) : base.CreateNativeFerroHandle();
+        internal static StreamGeometry Of(ulong handle) => Existing(handle, static () => new StreamGeometry())!;
 
         public StreamGeometryContext Open() => new(this);
 
@@ -428,8 +286,6 @@ namespace Avalonia.Media
             clone.Transform = Transform;
             return clone;
         }
-
-        internal void OnClosed() => InvalidateGeometry();
     }
 
     /// <summary>Takes the figures of a geometry as numbers and gives them to FerroUI at the end.</summary>
@@ -537,149 +393,26 @@ namespace Avalonia.Media
             _values = null;
             fixed (double* first = values) FerroImports.GeometrySetFigures(_owner!.FerroHandle, first, _count);
             if (values.Length <= 4096) s_kept = values;
-            _owner!.OnClosed();
         }
-    }
-
-    public partial class RectangleGeometry
-    {
-        public RectangleGeometry() { }
-        public RectangleGeometry(Rect rect) => Rect = rect;
-        public RectangleGeometry(Rect rect, double radiusX, double radiusY) => (Rect, RadiusX, RadiusY) = (rect, radiusX, radiusY);
-    }
-
-    public partial class EllipseGeometry
-    {
-        public EllipseGeometry() { }
-    }
-
-    public partial class LineGeometry
-    {
-        public LineGeometry() { }
     }
 
     public partial class GeometryGroup
     {
-        private GeometryCollection _children = null!;
-
-        public GeometryGroup() => Children = new GeometryCollection();
-
-        [global::Avalonia.Metadata.Content]
-        public GeometryCollection Children
-        {
-            get => _children;
-            set
-            {
-                var old = _children;
-                if (ReferenceEquals(old, value)) return;
-                _children = value;
-                OnChildrenChanged(old, value);
-                RaisePropertyChanged(ChildrenProperty, old!, value!);
-            }
-        }
-
-        protected void OnChildrenChanged(GeometryCollection? oldChildren, GeometryCollection? newChildren)
-        {
-            if (oldChildren != null && ReferenceEquals(oldChildren.Parent, this)) oldChildren.Parent = null!;
-            if (newChildren != null) newChildren.Parent = this;
-            MediaParts.Set(this, newChildren);
-        }
-
         public override Geometry Clone()
         {
             var clone = new GeometryGroup { FillRule = FillRule, Transform = Transform };
-            foreach (var child in _children ?? new()) clone.Children.Add(child.Clone());
+            foreach (var child in Children ?? new()) clone.Children.Add(child.Clone());
             return clone;
         }
     }
 
     public partial class PolylineGeometry
     {
-        public static readonly StyledProperty<bool> IsFilledProperty = AvaloniaProperty.Register<PolylineGeometry, bool>(nameof(IsFilled));
-        public static readonly DirectProperty<PolylineGeometry, IList<Point>> PointsProperty =
-            AvaloniaProperty.RegisterDirect<PolylineGeometry, IList<Point>>(nameof(Points), o => o.Points, (o, v) => o.Points = v);
-
-        private IList<Point> _points = null!;
-
-        public PolylineGeometry() => Points = new Points();
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
-            => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
-
         public FillRule FillRule { get; }
-
-        [global::Avalonia.Metadata.Content]
-        public IList<Point> Points
-        {
-            get => _points;
-            set
-            {
-                var old = _points;
-                if (ReferenceEquals(old, value)) return;
-                if (old is INotifyCollectionChanged before) before.CollectionChanged -= OnPointsChanged;
-                _points = value ?? new Points();
-                if (_points is INotifyCollectionChanged now) now.CollectionChanged += OnPointsChanged;
-                Send();
-                RaisePropertyChanged(PointsProperty, old!, _points);
-            }
-        }
-
-        private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            Send();
-            InvalidateGeometry();
-        }
-
-        private void Send() => SyncPropertyToFerro(PointsProperty, null, _points);
+        public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
+        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule) => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
 
         public override Geometry Clone() => new PolylineGeometry((IEnumerable<Point>)Points, IsFilled, FillRule) { Transform = Transform };
-    }
-
-    [global::FerroUI.Avalonia.Interop.FerroHears]
-    public sealed partial class PathFigure
-    {
-        private PathSegments? _segments;
-
-        public PathFigure() => Segments = new PathSegments();
-
-        [global::Avalonia.Metadata.Content]
-        public PathSegments? Segments
-        {
-            get => _segments;
-            set
-            {
-                var old = _segments;
-                if (ReferenceEquals(old, value)) return;
-                _segments = value;
-                MediaParts.Set(this, value);
-                _watch?.Dispose();
-                _watch = value?.ForEachItem(segment => { segment.Figure = this; Geometry?.OnPartChanged(); }, segment => { segment.Figure = null; Geometry?.OnPartChanged(); }, static () => { });
-                RaisePropertyChanged(SegmentsProperty, old!, value!);
-            }
-        }
-
-        private IDisposable? _watch;
-
-        /// <summary>The geometry that has the figure, which is another one when a part of it changes.</summary>
-        internal PathGeometry? Geometry { get; set; }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            Geometry?.OnPartChanged();
-        }
-    }
-
-    [global::FerroUI.Avalonia.Interop.FerroHears]
-    public abstract partial class PathSegment
-    {
-        internal PathFigure? Figure { get; set; }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            Figure?.Geometry?.OnPartChanged();
-        }
     }
 
     public sealed partial class LineSegment { public override string ToString() => FormattableString.Invariant($"L {Point}"); }
@@ -693,30 +426,6 @@ namespace Avalonia.Media
 
     public partial class PathGeometry
     {
-        private PathFigures? _figures;
-
-        public PathGeometry() => Figures = new PathFigures();
-
-        [global::Avalonia.Metadata.Content]
-        public PathFigures? Figures
-        {
-            get => _figures;
-            set
-            {
-                var old = _figures;
-                if (ReferenceEquals(old, value)) return;
-                _figures = value;
-                MediaParts.Set(this, value);
-                _watch?.Dispose();
-                _watch = value?.ForEachItem(figure => { figure.Geometry = this; OnPartChanged(); }, figure => { figure.Geometry = null; OnPartChanged(); }, static () => { });
-                RaisePropertyChanged(FiguresProperty, old!, value!);
-            }
-        }
-
-        private IDisposable? _watch;
-
-        internal void OnPartChanged() => InvalidateGeometry();
-
         public static new PathGeometry Parse(string pathData)
         {
             var geometry = new PathGeometry();
@@ -729,7 +438,7 @@ namespace Avalonia.Media
         public override Geometry Clone()
         {
             var clone = new PathGeometry { FillRule = FillRule, Transform = Transform };
-            foreach (var figure in _figures ?? new PathFigures())
+            foreach (var figure in Figures ?? new PathFigures())
             {
                 var copy = new PathFigure { StartPoint = figure.StartPoint, IsClosed = figure.IsClosed, IsFilled = figure.IsFilled };
                 foreach (var segment in figure.Segments ?? new PathSegments()) copy.Segments!.Add(Copy(segment));
@@ -747,14 +456,5 @@ namespace Avalonia.Media
             PolyLineSegment lines => new PolyLineSegment(new Points(lines.Points ?? (IEnumerable<Point>)Array.Empty<Point>())) { IsStroked = lines.IsStroked },
             _ => segment,
         };
-    }
-}
-
-namespace Avalonia
-{
-    public partial class AvaloniaObject
-    {
-        /// <summary>The collection the object is made of has other parts.</summary>
-        internal virtual void OnPartsChanged() { }
     }
 }
