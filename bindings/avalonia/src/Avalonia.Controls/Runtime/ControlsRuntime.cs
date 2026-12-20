@@ -1508,7 +1508,7 @@ namespace Avalonia.Controls.Primitives
             for (int i = 0; i < logical.Count; i++)
                 if (logical[i] is StyledElement child) ClearTemplatedParentRecursive(child, owner);
             if (element is not Visual { HasVisualChildren: true } visual) return;
-            var visuals = visual.VisualChildren;
+            var visuals = visual.KnownVisuals;
             for (int i = 0; i < visuals.Count; i++) ClearTemplatedParentRecursive(visuals[i], owner);
         }
 
@@ -1538,7 +1538,7 @@ namespace Avalonia.Controls.Primitives
             for (int i = 0; i < logical.Count; i++)
                 if (logical[i] is StyledElement child) AssignTemplatedParentRecursive(child, owner);
             if (element is not Visual { HasVisualChildren: true } visual) return;
-            var visuals = visual.VisualChildren;
+            var visuals = visual.KnownVisuals;
             for (int i = 0; i < visuals.Count; i++) AssignTemplatedParentRecursive(visuals[i], owner);
         }
 
@@ -1554,7 +1554,7 @@ namespace Avalonia.Controls.Primitives
             }
             if (element is Visual { HasVisualChildren: true } v)
             {
-                var vc = v.VisualChildren;
+                var vc = v.KnownVisuals;
                 for (int i = 0; i < vc.Count; i++)
                     StyleTemplateSubtreeRecursive(vc[i]);
             }

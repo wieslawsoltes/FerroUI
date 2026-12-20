@@ -52,7 +52,7 @@ namespace Avalonia
             fixed (ulong* first = handles) if (count > 0) FerroImports.VisualChildren(FerroHandle, first, count);
             var shown = Array.ConvertAll(handles, static handle => FerroObjects.Take<Visual>(handle));
             using var adoption = new AdoptionScope();
-            var known = VisualChildren;
+            var known = KnownVisuals;
             foreach (var gone in known.Where(child => child._isOfFerro && !shown.Contains(child)).ToArray()) known.Remove(gone);
             for (int i = 0; i < count; i++)
             {

@@ -602,7 +602,7 @@ namespace Avalonia
         private static void VisitTemplateDescendants(Visual root, StyledElement owner, Action<StyledElement> action)
         {
             if (!root.HasVisualChildren) return;
-            var children = root.VisualChildren;
+            var children = root.KnownVisuals;
             for (int i = 0; i < children.Count; i++)
             {
                 var c = children[i];
@@ -667,7 +667,7 @@ namespace Avalonia
             if (this is Visual v && v.HasVisualChildren)
             {
                 visited ??= new HashSet<StyledElement>();
-                var vc = v.VisualChildren;
+                var vc = v.KnownVisuals;
                 for (int i = 0; i < vc.Count; i++)
                 {
                     if (vc[i] is StyledElement child && visited.Add(child))
@@ -717,7 +717,7 @@ namespace Avalonia
                 if (this is Visual v && v.HasVisualChildren)
                 {
                     visited ??= new HashSet<StyledElement>();
-                    var vc = v.VisualChildren;
+                    var vc = v.KnownVisuals;
                     for (int i = 0; i < vc.Count; i++)
                     {
                         if (vc[i] is StyledElement child && visited.Add(child))
@@ -764,7 +764,7 @@ namespace Avalonia
             }
             if (this is Visual v && v.HasVisualChildren)
             {
-                var vc = v.VisualChildren;
+                var vc = v.KnownVisuals;
                 // The logical children among them have heard of it. Asking each for its parent takes no search.
                 for (int i = 0; i < vc.Count; i++)
                     if (!ReferenceEquals(vc[i].Parent, this)) ((ILogical)vc[i]).NotifyResourcesChanged(e);
@@ -943,8 +943,8 @@ namespace Avalonia
             if (_extra != null) _extra.PopupHost = null;
             using (new AdoptionScope())
             {
-                host.VisualChildren.Remove(this);
-                if (host._visualParent is { } above && host.VisualChildren.Count == 0) above.VisualChildren.Remove(host);
+                host.KnownVisuals.Remove(this);
+                if (host._visualParent is { } above && host.KnownVisuals.Count == 0) above.KnownVisuals.Remove(host);
             }
         }
 
@@ -1136,9 +1136,12 @@ namespace Avalonia
             get
             {
                 if (!_isAsked && !IsAdopting) AskForVisuals();
-                return _visualChildren ??= CreateVisualChildren();
+                return KnownVisuals;
             }
         }
+
+        /// <summary>Those .NET knows already.</summary>
+        internal IAvaloniaList<Visual> KnownVisuals => _visualChildren ??= CreateVisualChildren();
         internal bool HasVisualChildren => _visualChildren != null && _visualChildren.Count > 0;
         protected internal Visual? VisualParent => _visualParent;
         protected internal Visual? VisualRoot => _visualRoot;
@@ -1354,7 +1357,7 @@ namespace Avalonia
         internal void AttachVisualChild(Visual child)
         {
             using var adoption = new AdoptionScope();
-            var list = VisualChildren;
+            var list = KnownVisuals;
             if (!ReferenceEquals(child._visualParent, this))
                 list.Add(child);
             if (!ReferenceEquals(child.Parent, this) && child.Parent == null)
