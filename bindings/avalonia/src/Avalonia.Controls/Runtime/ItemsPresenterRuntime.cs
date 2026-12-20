@@ -40,11 +40,18 @@ namespace Avalonia.Controls.Presenters
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == ItemsPanelProperty && FerroHandle is not 0 and var h && FerroNative.IsAvailable)
+            if (change.Property == TemplatedParentProperty)
+            {
+                if (change.OldValue is ItemsControl before && ReferenceEquals(before.Presenter, this)) before.Presenter = null;
+                if (change.NewValue is ItemsControl now) now.Presenter = this;
+            }
+            else if (change.Property == ItemsPanelProperty && FerroHandle is not 0 and var h && FerroNative.IsAvailable)
             {
                 FerroElementBridge.SetPartTemplate(h, 1, ItemsPanel);
             }
         }
+
+        public Panel? Panel => (TemplatedParent as ItemsControl)?.ItemsPanelRoot;
 
         public sealed override void ApplyTemplate()
         {

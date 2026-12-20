@@ -92,6 +92,8 @@ namespace Avalonia.Controls
         internal PixelPoint EffectivePosition =>
             (this is not PopupRoot && TopLevel.SupportsWindowPositioningProvider?.Invoke() == false) ? PixelPoint.Origin : PositionInternal;
 
+        public new Screens Screens => base.Screens;
+
         internal void RaisePositionChanged(PixelPoint pos)
             => PositionChanged?.Invoke(this, new PixelPointEventArgs(pos));
 

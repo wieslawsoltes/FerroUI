@@ -20,6 +20,9 @@ namespace Avalonia.Controls.Primitives
 {
     public abstract partial class RangeBase
     {
+        /// <summary>FerroUI keeps the range of a class an application defines as that of the simplest of its own.</summary>
+        protected override long FerroTypeId => FerroUI.Avalonia.Interop.FerroIds.Types.ProgressBar;
+
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);

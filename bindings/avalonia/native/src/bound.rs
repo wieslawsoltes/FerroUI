@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 424] = [
+static TABLE: [Bound; 420] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_border_clip_to_bounds_radius as *const ()),
     Bound(ferroui_capi_base::ferro_box_shadow_parse as *const ()),
@@ -84,11 +84,8 @@ static TABLE: [Bound; 424] = [
     Bound(ferroui_capi_controls::ferro_items_control_get_realized_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_index_from_container as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_items_control_from_item_container as *const ()),
-    Bound(ferroui_capi_controls::ferro_items_control_items_panel_root as *const ()),
-    Bound(ferroui_capi_controls::ferro_items_control_presenter as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_refresh_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_scroll_into_view as *const ()),
-    Bound(ferroui_capi_controls::ferro_items_presenter_panel as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_select_all as *const ()),
     Bound(ferroui_capi_controls::ferro_list_box_unselect_all as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains as *const ()),
@@ -368,7 +365,6 @@ static TABLE: [Bound; 424] = [
     Bound(ferroui_capi_controls::ferro_toggle_split_button_toggle as *const ()),
     Bound(ferroui_capi_controls::ferro_toggle_switch_off_content_presenter as *const ()),
     Bound(ferroui_capi_controls::ferro_toggle_switch_on_content_presenter as *const ()),
-    Bound(ferroui_capi_controls::ferro_top_level_get_top_level as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_contains as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_tray_icon_dispose as *const ()),
@@ -438,7 +434,7 @@ static TABLE: [Bound; 424] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 3002137350635105950 {
+    if fingerprint == 3889038277896310164 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

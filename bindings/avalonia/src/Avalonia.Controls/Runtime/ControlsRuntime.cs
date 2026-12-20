@@ -18,6 +18,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
@@ -904,6 +905,10 @@ namespace Avalonia.Controls
             }
         }
 
+        /// <summary>The presenter and the panel where .NET has them. Those of a template of FerroUI are its own.</summary>
+        public ItemsPresenter? Presenter { get; internal set; }
+        public Panel? ItemsPanelRoot => FerroNative.IsAvailable ? FerroElementBridge.PanelOf(FerroHandle) as Panel : null;
+
         public Generators.ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
 
         protected override void OnNativeHandleCreated(ulong handle)
@@ -1336,6 +1341,8 @@ namespace Avalonia.Controls
                 FerroNative.RequestAnimationFrame(h, action);
             }
         }
+
+        public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
 
         protected virtual void OnOpened(EventArgs e) => Opened?.Invoke(this, e);
         protected virtual void OnClosed(EventArgs e) => Closed?.Invoke(this, e);

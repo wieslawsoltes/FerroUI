@@ -1,13 +1,30 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
     /// <summary>The objects of .NET for those FerroUI gives back.</summary>
-    internal static class FerroObjects
+    internal static unsafe class FerroObjects
     {
-        /// <summary>The object of a handle, whose reference it takes over. An element FerroUI made itself gets one of the class asked for.</summary>
-        public static T? Take<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>(ulong handle) where T : AvaloniaObject
-            => AvaloniaObject.Existing(handle, static () => (T)Activator.CreateInstance(typeof(T), nonPublic: true)!);
+        private static Dictionary<long, Func<AvaloniaObject>>? s_classes;
+
+        /// <summary>Adds what makes the objects of an assembly, by the numbers of their classes (<c>FerroClasses.g.cs</c>).</summary>
+        internal static event Action<Dictionary<long, Func<AvaloniaObject>>>? Filling;
+
+        /// <summary>The object of a handle, whose reference it takes over. One FerroUI made itself gets an object of its class, or null
+        /// where .NET has none.</summary>
+        public static T? Take<T>(ulong handle) where T : AvaloniaObject
+        {
+            if (handle == 0) return null;
+            if (s_classes is null) Filling?.Invoke(s_classes = []);
+            if (FerroElementBridge.ElementOf(handle) is not T && !s_classes.ContainsKey(FerroNative.Api->TypeOf(handle)))
+            {
+                FerroElementBridge.Release(handle);
+                return null;
+            }
+            return AvaloniaObject.Existing(handle, () => (T)s_classes[FerroNative.Api->TypeOf(handle)]());
+        }
     }
 }
