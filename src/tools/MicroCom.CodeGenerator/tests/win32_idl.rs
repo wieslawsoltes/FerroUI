@@ -64,6 +64,16 @@ fn winrt_idl_generates() {
     assert!(rs.contains("const IID: Guid = Guid::from_u128(0x808aef30266051b09c11f75dd42006b4);"));
     assert!(rs.contains("pub trait TypedEventHandlerUISettingsObjectImpl: IUnknownImpl"));
     assert!(rs.contains("pub trait TypedEventHandlerUISettingsAutoHideScrollBarsChangedImpl: IUnknownImpl"));
+    // The share UI (#1848): the window's manager is asked for through a raw identifier, and the
+    // identifiers of the parameterized interfaces are those of their WinRT signatures.
+    assert!(rs.contains(
+        "pub unsafe fn get_for_window(&self, app_window: isize, riid: *const Guid) -> Result<Option<ComPtr<IDataTransferManager>>, HResult>"
+    ));
+    assert!(rs.contains("pub fn show_share_ui_for_window(&self, app_window: isize) -> Result<(), HResult>"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0xec6f9cc846d05e0eb4d27d7773ae37a0);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0x5e52f8ceaced5a4295b4f674dd84885e);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0xbb8b841865d1544bb0836d172f568c73);"));
+    assert!(rs.contains("pub trait IIteratorIStorageItemImpl: IInspectableImpl"));
 }
 
 /// The provider interfaces of UI Automation, written from the C# declarations of the reference.

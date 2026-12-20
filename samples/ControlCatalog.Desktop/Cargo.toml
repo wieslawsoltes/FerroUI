@@ -48,7 +48,7 @@ ferroui-media-windows = {workspace=true,features=["controls"]}
 ferroui-media-video-windows.workspace=true
 ferroui-media-camera-windows.workspace=true
 ferroui-media-opengl.workspace=true
-ferroui-win32 = { workspace = true, default-features = false }
+ferroui-win32 = { workspace = true, default-features = false, features = ["share"] }
 ferroui-direct2d = { workspace = true, optional = true, features = ["media-controls"] }
 
 # The options of a smoke run on macOS (`FERROUI_SMOKE_RENDERING`).

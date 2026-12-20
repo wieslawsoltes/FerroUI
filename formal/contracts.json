@@ -60873,6 +60873,12 @@
       "file": "src/FerroUI.Desktop/Cargo.toml",
       "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive",
       "pattern": "share = \\[[^\\]]*\"ferroui-native/share\""
+    },
+    {
+      "id": "src.ferro_ui_win32.win32_share_content",
+      "file": "src/Windows/FerroUI.Win32/win32_share.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Share.win32_share_title_never_empty",
+      "pattern": "pub\\(crate\\) struct ShareContent"
     }
   ]
 }
