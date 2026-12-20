@@ -88,6 +88,36 @@ pub unsafe extern "C" fn ferro_app_builder_desktop_extensions_use_platform_jump_
     })
 }
 
+/// Calls `ferroui_desktop::AppBuilderDesktopExtensions::with_accessibility_settings` (generated; see `include/ferroui_desktop.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_desktop_extensions_with_accessibility_settings(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_desktop::AppBuilderDesktopExtensions, _>(this, |receiver| {
+            let result = ::ferroui_desktop::AppBuilderDesktopExtensions::with_accessibility_settings(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_desktop::AppBuilderDesktopExtensions::with_text_scaling` (generated; see `include/ferroui_desktop.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_desktop_extensions_with_text_scaling(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_desktop::AppBuilderDesktopExtensions, _>(this, |receiver| {
+            let result = ::ferroui_desktop::AppBuilderDesktopExtensions::with_text_scaling(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_desktop::register_platform_app_notifications` (generated; see `include/ferroui_desktop.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_desktop_register_platform_app_notifications() -> FerroStatus {

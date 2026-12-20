@@ -4241,6 +4241,42 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::BackGestureEdge` with the value `value`.
+    pub fn back_gesture_edge_from(value: i32) -> Outcome<::ferroui_base::platform::BackGestureEdge> {
+        match value {
+            0 => Ok(::ferroui_base::platform::BackGestureEdge::Left),
+            1 => Ok(::ferroui_base::platform::BackGestureEdge::Right),
+            2 => Ok(::ferroui_base::platform::BackGestureEdge::None),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::BackGestureEdge`.
+    pub fn back_gesture_edge_to(value: ::ferroui_base::platform::BackGestureEdge) -> i32 {
+        match value {
+            ::ferroui_base::platform::BackGestureEdge::Left => 0,
+            ::ferroui_base::platform::BackGestureEdge::Right => 1,
+            ::ferroui_base::platform::BackGestureEdge::None => 2,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::BackGestureTransition` with the value `value`.
+    pub fn back_gesture_transition_from(value: i32) -> Outcome<::ferroui_base::platform::BackGestureTransition> {
+        match value {
+            0 => Ok(::ferroui_base::platform::BackGestureTransition::Slide),
+            1 => Ok(::ferroui_base::platform::BackGestureTransition::ScaleAndSlide),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::BackGestureTransition`.
+    pub fn back_gesture_transition_to(value: ::ferroui_base::platform::BackGestureTransition) -> i32 {
+        match value {
+            ::ferroui_base::platform::BackGestureTransition::Slide => 0,
+            ::ferroui_base::platform::BackGestureTransition::ScaleAndSlide => 1,
+        }
+    }
+
     /// The member of `ferroui_base::platform::ColorContrastPreference` with the value `value`.
     pub fn color_contrast_preference_from(value: i32) -> Outcome<::ferroui_base::platform::ColorContrastPreference> {
         match value {
@@ -4295,6 +4331,25 @@ pub mod enums {
             ::ferroui_base::platform::MemoryTrimLevel::Idle => 0,
             ::ferroui_base::platform::MemoryTrimLevel::Background => 1,
             ::ferroui_base::platform::MemoryTrimLevel::Critical => 2,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::PlatformContrast` with the value `value`.
+    pub fn platform_contrast_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformContrast> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformContrast::Normal),
+            1 => Ok(::ferroui_base::platform::PlatformContrast::More),
+            2 => Ok(::ferroui_base::platform::PlatformContrast::ForcedColors),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformContrast`.
+    pub fn platform_contrast_to(value: ::ferroui_base::platform::PlatformContrast) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformContrast::Normal => 0,
+            ::ferroui_base::platform::PlatformContrast::More => 1,
+            ::ferroui_base::platform::PlatformContrast::ForcedColors => 2,
         }
     }
 
@@ -8596,6 +8651,28 @@ impl FerroBaseLtrbRect {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::LtrbRect) -> Self {
         Self { left: value.left, top: value.top, right: value.right, bottom: value.bottom }
+    }
+}
+
+/// `ferroui_base::platform::PlatformAccessibilityValues` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBasePlatformAccessibilityValues {
+    pub text_scale_factor: f64,
+    pub bold_text_enabled: bool,
+    pub contrast: i32,
+    pub auto_hide_scroll_bars: bool,
+}
+
+impl FerroBasePlatformAccessibilityValues {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::PlatformAccessibilityValues> {
+        Ok(::ferroui_base::platform::PlatformAccessibilityValues { text_scale_factor: self.text_scale_factor, bold_text_enabled: self.bold_text_enabled, contrast: crate::enums::platform_contrast_from(self.contrast)?, auto_hide_scroll_bars: self.auto_hide_scroll_bars })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::PlatformAccessibilityValues) -> Self {
+        Self { text_scale_factor: value.text_scale_factor, bold_text_enabled: value.bold_text_enabled, contrast: crate::enums::platform_contrast_to(value.contrast), auto_hide_scroll_bars: value.auto_hide_scroll_bars }
     }
 }
 
@@ -19582,6 +19659,62 @@ pub unsafe extern "C" fn ferro_i_surface_orientation_orientation(this: FerroHand
     })
 }
 
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled(this: FerroHandle, enabled: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled(receiver, enabled);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_navigation_manager_impl_back_gesture_transition(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition(receiver);
+            out.set(crate::enums::back_gesture_transition_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_navigation_manager_impl_needs_can_go_back(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_system_navigation_manager_impl_set_can_go_back(this: FerroHandle, can_go_back: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back(receiver, can_go_back);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IGeometryContext::arc_to` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_geometry_context_arc_to(this: FerroHandle, point: crate::FerroBasePoint, size: crate::FerroBaseSize, rotation_angle: f64, is_large_arc: bool, sweep_direction: i32, is_stroked: bool) -> FerroStatus {
@@ -20314,6 +20447,48 @@ pub unsafe extern "C" fn ferro_i_platform_settings_energy_saver_changed(this: Fe
             out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_accessibility_settings_get_accessibility_values(this: FerroHandle, out: *mut crate::FerroBasePlatformAccessibilityValues) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformAccessibilitySettings, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values(receiver);
+            out.set(crate::FerroBasePlatformAccessibilityValues::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformAccessibilitySettings::text_scale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_accessibility_settings_text_scale(this: FerroHandle, font_size: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformAccessibilitySettings, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformAccessibilitySettings::text_scale(receiver, font_size);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::scaled_font_size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_scaled_font_size(font_size: f64, text_scale_factor: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::scaled_font_size(font_size, text_scale_factor);
+        out.set(result);
         Ok(())
     })
 }
@@ -80793,6 +80968,59 @@ pub extern "C" fn ferro_retained_framebuffer_dispose(this: FerroHandle) -> Ferro
     })
 }
 
+/// Calls `ferroui_base::platform::BackGestureEventArgs::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_back_gesture_event_args_new(progress: f64, position: crate::FerroBasePoint, edge: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::BackGestureEventArgs::new(progress, position.into_rust()?, crate::enums::back_gesture_edge_from(edge)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::BackGestureEventArgs>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::progress` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_progress(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::progress(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_position(out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::position(receiver);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::edge` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_edge(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::edge(receiver);
+            out.set(crate::enums::back_gesture_edge_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::PathGeometryContext::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_path_geometry_context_new(path_geometry: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -80874,6 +81102,17 @@ pub extern "C" fn ferro_default_platform_settings_on_energy_saver_changed(this: 
             ::ferroui_base::platform::DefaultPlatformSettings::on_energy_saver_changed(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PlatformAccessibilityValues::DEFAULT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_accessibility_values_default(out: *mut crate::FerroBasePlatformAccessibilityValues) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PlatformAccessibilityValues::DEFAULT;
+        out.set(crate::FerroBasePlatformAccessibilityValues::from_rust(&result));
         Ok(())
     })
 }
@@ -131335,6 +131574,17 @@ pub unsafe extern "C" fn ferro_type_info_full_reflection(out: *mut bool) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::TypeInfo::FULL_REFLECTION;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::TypeInfo::LOOKUP_BY_NAME` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_type_info_lookup_by_name(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::TypeInfo::LOOKUP_BY_NAME;
         out.set(result);
         Ok(())
     })

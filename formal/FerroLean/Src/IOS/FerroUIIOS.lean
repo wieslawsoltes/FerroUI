@@ -5,6 +5,7 @@ import FerroLean.Src.IOS.FerroUIIOS.EaglFiles
 import FerroLean.Src.IOS.FerroUIIOS.Haptics
 import FerroLean.Src.IOS.FerroUIIOS.Metal
 import FerroLean.Src.IOS.FerroUIIOS.MetalFiles
+import FerroLean.Src.IOS.FerroUIIOS.PlatformSettings
 import FerroLean.Src.IOS.FerroUIIOS.PointerInteraction
 import FerroLean.Src.IOS.FerroUIIOS.Root
 import FerroLean.Src.IOS.FerroUIIOS.RootFiles
