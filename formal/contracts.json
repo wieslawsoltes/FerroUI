@@ -60052,7 +60052,7 @@
     {
       "id": "pickers.capi.property_name",
       "file": "src/FerroUI.CApi/api_ids.rs",
-      "pattern": "\\\"ScrollViewer\\.ScrollPhysics\\\",\\s*\\\"PlatformPicker\\.UseSystemPicker\\\",",
+      "pattern": "\\\"PlatformPicker\\.UseSystemPicker\\\",",
       "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
       "description": "The property ID of PlatformPicker.UseSystemPicker in the C ABI."
     },
