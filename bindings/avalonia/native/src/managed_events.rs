@@ -607,8 +607,9 @@ pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 52;
 pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 53;
 pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 54;
 pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 55;
-pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 56;
-pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 57;
+pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 56;
+pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 57;
+pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 58;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -741,6 +742,9 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     }
     if let Some(this) = object.downcast_ref::<DateTimePickerPanel>() {
         this.selection_changed(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<ScrollBar>() {
+        this.scroll({ let tell = crate::managed_input::signal_with(object, MEMBER_SCROLL_BAR_SCROLL); move |e| tell(e.scroll_event_type() as i32) }).detach();
     }
     if let Some(this) = object.downcast_ref::<PickerPresenterBase>() {
         this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED)).detach();

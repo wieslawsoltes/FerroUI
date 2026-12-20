@@ -244,8 +244,15 @@ def rust_members(table: dict) -> list:
             "pub(crate) fn connect_signals(object: &Ref<FerroObject>) {"]
     for name in dict.fromkeys(m["class"] for m in table["members"] if m.get("signal")):
         out += [f"    if let Some(this) = object.downcast_ref::<{name}>() {{"]
-        out += [f"        this.{m['slot']}(crate::managed_input::signal(object, MEMBER_{upper(name)}_{m['slot'].upper()})).detach();"
-                for m in table["members"] if m["class"] == name and m.get("signal")] + ["    }"]
+        for m in table["members"]:
+            if m["class"] != name or not m.get("signal"):
+                continue
+            number = f"MEMBER_{upper(name)}_{m['slot'].upper()}"
+            # One with a number: that is above the number of the member.
+            handler = (f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |e| tell({m['value']}) }}" if "value" in m
+                       else f"crate::managed_input::signal(object, {number})")
+            out.append(f"        this.{m['slot']}({handler}).detach();")
+        out.append("    }")
     return out + ["}", ""]
 
 
@@ -322,9 +329,9 @@ def csharp_members(table: dict) -> str:
         hooks = ([f"({overridden} ? FerroHooks.Members : 0)"] if members else []) + (["FerroHooks.Signals"] if signals else [])
         out += ["", "        private protected override FerroHooks OverriddenMembers() =>",
                 f"            base.OverriddenMembers() | {' | '.join(hooks)};"]
-        out += ["", "        internal override void InvokeElementMember(int member)", "        {", "            switch (member)", "            {"]
+        out += ["", "        internal override void InvokeElementMember(int member)", "        {", "            int value = member >> 16;", "            switch (member & 0xFFFF)", "            {"]
         out += [f"                case {i}: {member}(); break;" for i, member in members]
-        out += [f"                case {i}: {f'{m["name"]}?.Invoke(this, System.EventArgs.Empty)' if m['signal'] is True else m['signal'] + '()'}; break;" for i, m in signals]
+        out += [f"                case {i}: {f'{m["name"]}?.Invoke(this, {m.get("args", "System.EventArgs.Empty")})' if m['signal'] is True else m['signal'] + '()'}; break;" for i, m in signals]
         out += ["                default: base.InvokeElementMember(member); break;", "            }", "        }", "    }", "}", ""]
     return "\n".join(out)
 

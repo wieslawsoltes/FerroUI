@@ -103,6 +103,7 @@
     {"class": "WindowBase", "slot": "deactivated", "name": "Deactivated", "signal": true},
     {"class": "TextPresenter", "slot": "caret_bounds_changed", "name": "CaretBoundsChanged", "signal": true},
     {"class": "DateTimePickerPanel", "slot": "selection_changed", "name": "SelectionChanged", "signal": true},
+    {"class": "ScrollBar", "slot": "scroll", "name": "Scroll", "signal": true, "value": "e.scroll_event_type() as i32", "args": "new ScrollEventArgs((ScrollEventType)value, Value)"},
     {"class": "PickerPresenterBase", "slot": "confirmed", "name": "Confirmed", "signal": "OnConfirmed"},
     {"class": "PickerPresenterBase", "slot": "dismissed", "name": "Dismissed", "signal": "OnDismiss"}
   ],
