@@ -61431,7 +61431,7 @@
     {
       "id": "pickers.ios.feature_default",
       "file": "src/iOS/FerroUI.iOS/Cargo.toml",
-      "pattern": "^default = \\[\\\"skia\\\", \\\"alerts\\\", \\\"system-pickers\\\"\\]",
+      "pattern": "^default = \\[[^\\]]*\"system-pickers\"",
       "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.session_reports_once",
       "description": "The pickers of UIKit are on by default."
     },
@@ -61510,7 +61510,7 @@
     {
       "id": "pickers.android.feature_default",
       "file": "src/Android/FerroUI.Android/Cargo.toml",
-      "pattern": "^default = \\[\\\"skia\\\", \\\"alerts\\\", \\\"system-pickers\\\"\\]",
+      "pattern": "^default = \\[[^\\]]*\"system-pickers\"",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.android_kinds",
       "description": "The pickers of Android are on by default."
     },
