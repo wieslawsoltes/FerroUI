@@ -551,6 +551,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
     public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
 
+    /// <summary>Where the selected items of a control are after the change
+    /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
+    /// for one that is gone. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_items_keep")]
+    public static partial void ItemsKeep(int* places, int count);
+
     /// <summary>Takes <c>removed</c> elements at <c>index</c> out of a list of a control, and puts
     /// <c>count</c> others there. The lists by number: 0 the commands of a command bar, 1 its secondary
     /// commands. UI thread only.</summary>

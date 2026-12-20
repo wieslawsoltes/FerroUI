@@ -30,6 +30,12 @@ namespace Avalonia.Controls
         /// <summary>A container its items control uses again for another item: it stays in the panel.</summary>
         internal bool IsRecycledContainer;
 
+        /// <summary>An item that is its own container: its items control gives it nothing to show.</summary>
+        internal bool IsOwnContainer;
+
+        /// <summary>The theme its items control gave it.</summary>
+        internal Styling.ControlTheme? GivenTheme;
+
         public bool IsLoaded => _isLoaded;
 
         protected override void OnNativeHandleCreated(ulong handle)
@@ -729,6 +735,7 @@ namespace Avalonia.Controls
             else if (change.Property == ItemsPanelProperty) FerroElementBridge.SetPartTemplate(h, 1, ItemsPanel);
             else if (change.Property == ItemTemplateProperty || change.Property == ItemContainerThemeProperty || change.Property == DisplayMemberBindingProperty)
             {
+                if (ItemTemplate != null && DisplayMemberBinding != null) throw new InvalidOperationException("Cannot set both DisplayMemberBinding and ItemTemplate.");
                 _displayTemplate = null;
                 FerroElementBridge.SetItemsTemplated(h, EffectiveItemTemplate != null);
                 RefreshContainers();
@@ -741,13 +748,25 @@ namespace Avalonia.Controls
             if (_shownView != null) _shownView.CollectionChanged -= OnItemsViewChanged;
             _shownView = ItemsView;
             _shownView.CollectionChanged += OnItemsViewChanged;
-            if (_shownView.Count > 0) ParentItems(null, _shownView);
-            ResetItems(handle);
+            if (_shownView.Count > 0 && ItemsSource is null) ParentItems(null, _shownView);
+            TellChange(null, isAll: true, () => ResetItems(handle));
             (ItemsPanelRoot as VirtualizingPanel)?.RefreshItems(_shownView, new(NotifyCollectionChangedAction.Reset));
             RaisePropertyChanged(ItemCountProperty, -1, _shownView.Count);
         }
 
-        private protected virtual void ResetItems(ulong handle) => FerroElementBridge.ItemsReset(handle, ItemsView.Count);
+        private bool _hasList;
+
+        /// <summary>Whether FerroUI has items to select from: else it keeps what it is told to select until there are.</summary>
+        private protected bool HasItems => ItemsSource != null || ItemsView.Count > 0;
+
+        private protected virtual void ResetItems(ulong handle)
+        {
+            if (HasItems || _hasList) FerroElementBridge.ItemsReset(handle, HasItems ? ItemsView.Count : -1);
+            _hasList = HasItems;
+        }
+
+        /// <summary>Tells FerroUI a change of the items; those that leave with it have names for it meanwhile.</summary>
+        private protected virtual void TellChange(IList? leaving, bool isAll, Action tell) => LeavingItems.Tell(leaving, tell);
 
         /// <summary>An item that is a control is a logical child whether it is shown or not.</summary>
         private void ParentItems(IEnumerable? removed, IEnumerable? added)
@@ -764,9 +783,10 @@ namespace Avalonia.Controls
         {
             var h = FerroHandle;
             if (h == 0 || !FerroNative.IsAvailable) return;
-            if (e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
+            if (e.Action != NotifyCollectionChangedAction.Move && ItemsSource is null) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
             var change = FerroItemsChange.Of(e, ItemsView.Count);
-            LeavingItems.Tell(e.OldItems, () => FerroElementBridge.ItemsChanged(h, change));
+            _hasList = true;
+            TellChange(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset, () => FerroElementBridge.ItemsChanged(h, change));
             if (ItemsPanelRoot is VirtualizingPanel virtualizing) virtualizing.RefreshItems(ItemsView, e);
             else if (change.What == 3) ItemsPanelRoot?.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
@@ -882,7 +902,7 @@ namespace Avalonia.Controls
         {
             var item = ItemAt(index);
             var container = NeedsContainerOverride(item, index, out var key) ? CreateContainerForItemOverride(item, index, key) : (Control)item!;
-            container.IsRecycledContainer = recycleKey != 0;
+            (container.IsRecycledContainer, container.IsOwnContainer) = (recycleKey != 0, ReferenceEquals(container, item));
             // The .NET tree holds the container, so that it lives as long as FerroUI may use it again.
             if (container.Parent == null) AdoptLogicalChild(container);
             return container.EnsureElement();
@@ -895,8 +915,13 @@ namespace Avalonia.Controls
             if (container.Parent == null) AdoptLogicalChild(container);
             if (container.IsRecycledContainer) container.AdoptVisibility(true);
             PreparingContainer?.Invoke(this, new ContainerPreparedEventArgs(container, index));
-            if (ItemContainerTheme is { } theme && !container.IsSet(ThemeProperty)) container.Theme = theme;
-            if (!ReferenceEquals(container, item)) container.DataContext = item;
+            if (!container.IsSet(ThemeProperty) || container.GivenTheme != null && container.GivenTheme == container.Theme)
+            {
+                container.GivenTheme = ItemContainerTheme is { } theme && theme.TargetType?.IsAssignableFrom(container.StyleKey) == true ? theme : null;
+                if (container.GivenTheme != null) container.SetCurrentValue(ThemeProperty, container.GivenTheme);
+                else container.ClearValue(ThemeProperty);
+            }
+            if (item is not Control) container.DataContext = item;
             PrepareContainerForItemOverride(container, item, index);
         }
 
@@ -923,7 +948,7 @@ namespace Avalonia.Controls
         internal override void ElementClearContainer(Visual? element)
         {
             if (element is not Control container) return;
-            ClearContainerForItemOverride(container);
+            if (!container.IsOwnContainer) ClearContainerForItemOverride(container);
             ContainerClearing?.Invoke(this, new ContainerClearingEventArgs(container));
             if (ItemsPanelRoot is not { } panel) return;
             if (panel is VirtualizingPanel && container.IsRecycledContainer)

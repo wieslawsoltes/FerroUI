@@ -566,7 +566,8 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Tells an items control, or a box that completes what is typed, how the items of .NET
     /// changed. <c>change</c> is 0 (added at <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at
-    /// <c>index</c>), 3 (moved from <c>index</c> to <c>target</c>) or 4 (all new). UI thread only.</summary>
+    /// <c>index</c>), 3 (moved from <c>index</c> to <c>target</c>) 4 (all new) or 5 (another list; with a
+    /// count of -1 there are no items to select from). UI thread only.</summary>
     public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
     {
         Enter();

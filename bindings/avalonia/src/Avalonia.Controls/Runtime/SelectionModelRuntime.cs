@@ -391,7 +391,7 @@ namespace Avalonia.Controls.Primitives
                 else if (item.Is) FerroImports.SelectItem(FerroHandle, ItemsView.IndexOf(item.Value));
                 FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false));
                 // Without items what is wanted waits for them.
-                if (ItemsSource != null || ItemsView.Count > 0 || !(item.Is || value.Is)) Follow(ShowSelectedItem);
+                if (HasItems || !(item.Is || value.Is)) Follow(ShowSelectedItem);
             }
             base.EndInit();
         }
@@ -401,6 +401,7 @@ namespace Avalonia.Controls.Primitives
             var (selected, deselected) = (new object?[added], new object?[removed]);
             for (int i = 0; i < added; i++) selected[i] = LeavingItems.At(ItemsView, indexes[i]);
             for (int i = 0; i < removed; i++) deselected[i] = LeavingItems.At(ItemsView, indexes[added + i]);
+            Remember(indexes[..added], selected, removed > 0);
             Follow(() =>
             {
                 ShowSelectedItem();
@@ -409,6 +410,38 @@ namespace Avalonia.Controls.Primitives
                 foreach (var item in selected) list.Add(item);
             });
             RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, deselected, selected) { Source = this });
+        }
+
+        /// <summary>The selected items by their indexes, for the time after a reset, when nothing else has them.</summary>
+        private readonly List<object?> _remembered = new();
+        private int _last = -1;
+
+        private void Remember(ReadOnlySpan<int> indexes, object?[] selected, bool isLess)
+        {
+            bool isBehind = !isLess && (indexes.Length == 0 || indexes[0] > _last);
+            for (int i = 1; isBehind && i < indexes.Length; i++) isBehind = indexes[i] > indexes[i - 1];
+            if (isBehind) _remembered.AddRange(selected);
+            else
+            {
+                _remembered.Clear();
+                _remembered.AddRange(Selection.SelectedItems);
+            }
+            _last = _remembered.Count == 0 ? -1 : isBehind ? indexes.Length > 0 ? indexes[^1] : _last : Selection.SelectedIndexes[^1];
+        }
+
+        private protected override unsafe void TellChange(IList? leaving, bool isAll, Action tell)
+        {
+            // Their indexes are others now.
+            if (_remembered.Count > 0) _last = int.MaxValue;
+            if (!isAll || _remembered.Count == 0)
+            {
+                base.TellChange(leaving, isAll, tell);
+                return;
+            }
+            var before = _remembered.ToArray();
+            var places = Array.ConvertAll(before, ItemsView.IndexOf);
+            fixed (int* first = places) FerroImports.ItemsKeep(first, places.Length);
+            base.TellChange(before, isAll, tell);
         }
 
         private void ShowSelectedItem()
@@ -422,7 +455,7 @@ namespace Avalonia.Controls.Primitives
         {
             base.ResetItems(handle);
             // What was wanted before there were items.
-            if (_updates == 0 && (ItemsView.Count > 0 || ItemsSource != null) && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            if (_updates == 0 && HasItems && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
         }
 
         private void Select(object? item, object? value)
@@ -448,8 +481,8 @@ namespace Avalonia.Controls.Primitives
                 return;
             }
             if (change.Property == SelectedIndexProperty) Follow(ShowSelectedItem);
-            else if (change.Property == SelectedItemProperty && ItemsView.Count > 0) Follow(() => Select(change.NewValue, null));
-            else if (change.Property == SelectedValueProperty && ItemsView.Count > 0) Follow(() => Select(null, change.NewValue));
+            else if (change.Property == SelectedItemProperty && HasItems) Follow(() => Select(change.NewValue, null));
+            else if (change.Property == SelectedValueProperty && HasItems) Follow(() => Select(null, change.NewValue));
             else if (change.Property == SelectedValueBindingProperty) Follow(ShowSelectedItem);
         }
 

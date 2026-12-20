@@ -30,7 +30,7 @@ use ferroui_capi::{
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
 use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
@@ -1360,6 +1360,7 @@ ferroui_base::ferro_thread_local! {
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
+    static KEPT: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
     static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
 }
@@ -1416,7 +1417,8 @@ pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
 }
 
 /// Tells an items control, or a box that completes what is typed, how the items of .NET changed. `change` is 0 (added at `index`), 1 (removed
-/// from `index`), 2 (replaced at `index`), 3 (moved from `index` to `target`) or 4 (all new). UI thread
+/// from `index`), 2 (replaced at `index`), 3 (moved from `index` to `target`) 4 (all new) or 5 (another list; with a count of -1
+/// there are no items to select from). UI thread
 /// only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_changed(
@@ -1430,16 +1432,20 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return FERRO_TYPE_MISMATCH;
     };
     let key = owner_of(&object);
-    if change != 4 && items_of(key).is_some() {
-        return apply_change(key, change, index, count, target);
+    let kept = KEPT.with(RefCell::take);
+    let selected = if change >= 4 && items_of(key).is_some() { selected_items(&object) } else { Vec::new() };
+    if change != 5 && items_of(key).is_some() {
+        return change_list(key, (change, index, count, target), object.is::<SelectingItemsControl>().then_some((selected, kept)));
     }
-    let Ok(count) = usize::try_from(count) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
     status_of(|| {
-        let items = Rc::new(FerroList::from_items(new_items(key, count)));
-        change_items(key, Some(items.clone()), items_of(key), || {
-            let source = Some(ItemsSource::from(items));
+        // Without a count there are no items to select from yet.
+        let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(same_items(new_items(key, count), &selected, &kept))));
+        while_leaving(key, selected, || {
+            ITEMS.with(|all| match &items {
+                Some(items) => drop(all.borrow_mut().insert(key, items.clone())),
+                None => drop(all.borrow_mut().remove(&key)),
+            });
+            let source = items.map(ItemsSource::from);
             if let Some(control) = object.downcast_ref::<ItemsControl>() {
                 control.set_items_source(source);
             } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
@@ -1449,8 +1455,44 @@ pub extern "C" fn ferro_avalonia_items_changed(
     })
 }
 
+/// The selected items of a control, by their indexes: those .NET keeps for the time after all items are others.
+fn selected_items(object: &FerroObject) -> Vec<ManagedItem> {
+    let Some(control) = object.downcast_ref::<SelectingItemsControl>() else { return Vec::new() };
+    control.selection().selected_items().iter().filter_map(|item| item?.downcast_ref::<ManagedItem>().cloned()).collect()
+}
+
+/// New items, of which some are the ones that were selected: `places` has for each of those its place now, or -1.
+fn same_items(mut items: Vec<ManagedItem>, selected: &[ManagedItem], places: &[i32]) -> Vec<ManagedItem> {
+    for (item, place) in selected.iter().zip(places) {
+        if let Some(now) = usize::try_from(*place).ok().and_then(|place| items.get_mut(place)) {
+            *now = item.clone();
+        }
+    }
+    items
+}
+
+/// Where the selected items of a control are after the change [`ferro_avalonia_items_changed`] tells next, by which all items are
+/// others: a place for each, -1 for one that is gone. UI thread only.
+///
+/// # Safety
+/// `places` has `count` numbers.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_items_keep(places: *const i32, count: i32) {
+    let places = match usize::try_from(count) {
+        // SAFETY: the caller's.
+        Ok(count) if count > 0 && !places.is_null() => unsafe { std::slice::from_raw_parts(places, count) }.to_vec(),
+        _ => Vec::new(),
+    };
+    KEPT.with(|kept| kept.replace(places));
+}
+
 /// Changes the items of a control or a selection model as [`ferro_avalonia_items_changed`] says it.
 pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, target: i32) -> FerroStatus {
+    change_list(owner, (change, index, count, target), None)
+}
+
+/// `kept` has the items that are selected in a control, and their places after the change.
+fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32), kept: Option<(Vec<ManagedItem>, Vec<i32>)>) -> FerroStatus {
     let (Ok(at), Ok(count)) = (usize::try_from(index.max(0)), usize::try_from(count)) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -1461,6 +1503,7 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
         let held = items.count();
         let leaving = match change {
             1 | 2 if at < held => items.snapshot()[at..held.min(at + count)].to_vec(),
+            4 if kept.is_some() => kept.as_ref().map(|kept| kept.0.clone()).unwrap_or_default(),
             4 => items.snapshot().to_vec(),
             _ => Vec::new(),
         };
@@ -1475,7 +1518,10 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
-            4 => drop(items.replace_all(new_items(owner, count))),
+            4 => {
+                let (selected, places) = kept.unwrap_or_default();
+                drop(items.replace_all(same_items(new_items(owner, count), &selected, &places)));
+            }
             _ => {}
         });
     })

@@ -223,7 +223,7 @@ namespace Avalonia.UnitTests
         }
     }
 
-    public class TestRoot : Decorator, IFocusScope, ILayoutRoot, IStyleHost, ILogicalRoot
+    public class TestRoot : Decorator, IFocusScope, ILayoutRoot, IStyleHost, ILogicalRoot, IInputRoot
     {
         private FocusManager? _focusManager;
 

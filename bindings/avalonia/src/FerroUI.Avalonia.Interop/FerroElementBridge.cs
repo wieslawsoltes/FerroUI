@@ -373,7 +373,8 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* text = utf8) FerroNative.Api->ScopeRegister(scope, text, utf8.Length, element);
     }
 
-    public static void ItemsReset(ulong handle, int count) => ItemsChanged(handle, 4, 0, count, 0);
+    /// <summary>The items are those of another list, or with a count of -1 there are none to select from yet.</summary>
+    public static void ItemsReset(ulong handle, int count) => ItemsChanged(handle, 5, 0, count, 0);
 
     public static void ItemsChanged(ulong handle, FerroItemsChange change) => ItemsChanged(handle, change.What, change.Index, change.Count, change.Target);
 
