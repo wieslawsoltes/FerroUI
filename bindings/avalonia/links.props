@@ -165,6 +165,7 @@
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRun.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunBounds.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunProperties.cs" />
+    <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />
     <Linked Include="Avalonia.Base/Media/TextLeadingPrefixTrimming.cs" />
     <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />
     <Linked Include="Avalonia.Base/Media/TextPathSegmentTrimming.cs" />

@@ -28,24 +28,6 @@ namespace Avalonia.Input
     }
 }
 
-namespace Avalonia.Media.TextFormatting.Unicode
-{
-    public ref partial struct CodepointEnumerator
-    {
-        private ReadOnlySpan<char> _text;
-        public CodepointEnumerator(ReadOnlySpan<char> text) => _text = text;
-
-        public bool MoveNext(out Codepoint codepoint)
-        {
-            codepoint = default;
-            if (_text.IsEmpty) return false;
-            codepoint = Codepoint.ReadAt(_text, 0, out int count);
-            _text = _text[count..];
-            return true;
-        }
-    }
-}
-
 namespace Avalonia.Input.GestureRecognizers
 {
     /// <summary>The recognizers are those of FerroUI, with those a control has itself.</summary>

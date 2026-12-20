@@ -5957,9 +5957,6 @@ namespace Avalonia.Media.TextFormatting.Unicode
         public static implicit operator uint(global::Avalonia.Media.TextFormatting.Unicode.Codepoint codepoint) => (uint)codepoint._value;
         public static bool operator !=(global::Avalonia.Media.TextFormatting.Unicode.Codepoint left, global::Avalonia.Media.TextFormatting.Unicode.Codepoint right) => !left.Equals(right);
     }
-    public ref partial struct CodepointEnumerator
-    {
-    }
     public enum EastAsianWidthClass : int
     {
         Ambiguous = unchecked((int)0),
