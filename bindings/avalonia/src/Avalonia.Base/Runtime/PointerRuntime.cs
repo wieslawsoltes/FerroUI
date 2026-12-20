@@ -7,48 +7,6 @@ using Avalonia.Interactivity;
 
 namespace Avalonia.Input
 {
-    public partial class Pointer
-    {
-        private static int s_nextFreePointerId = 1000;
-        private IInputElement? _captured;
-
-        public Pointer(int id, PointerType type, bool isPrimary)
-        {
-            Id = id;
-            Type = type;
-            IsPrimary = isPrimary;
-        }
-
-        protected internal Pointer() { }
-
-        public IInputElement? Captured => _captured;
-        public int Id { get; }
-        public bool IsGestureRecognitionSkipped { get; set; }
-        public bool IsPrimary { get; }
-        public PointerType Type { get; }
-
-        public static int GetNextFreeId() => Interlocked.Increment(ref s_nextFreePointerId);
-
-        public void Capture(IInputElement? control)
-        {
-            if (ReferenceEquals(_captured, control)) return;
-            var old = _captured;
-            _captured = control;
-            PlatformCapture(control);
-            if (old is Interactive oldInteractive && control != null)
-            {
-                oldInteractive.RaiseEvent(new PointerCaptureLostEventArgs(oldInteractive, this));
-            }
-        }
-
-        protected virtual void PlatformCapture(IInputElement? element) { }
-
-        public void Dispose()
-        {
-            _captured = null;
-        }
-    }
-
     public partial class PointerCaptureLostEventArgs
     {
         public PointerCaptureLostEventArgs(object source, IPointer pointer)
@@ -65,9 +23,9 @@ namespace Avalonia.Input
 
     public partial struct PointerPointProperties
     {
-        public static PointerPointProperties None => default;
+        public static PointerPointProperties None => new();
 
-        public PointerPointProperties() { }
+        public PointerPointProperties() : this(default, default) { }
 
         public PointerPointProperties(RawInputModifiers modifiers, PointerUpdateKind kind)
             : this(modifiers, kind, 0f, 0.5f, 0f, 0f, default) { }
@@ -201,23 +159,11 @@ namespace Avalonia.Input
         public PointerPointProperties Properties { get; }
         public ulong Timestamp { get; }
 
-        public Point GetPosition(Visual? relativeTo)
-        {
-            if (_rootVisual is null) return _rootVisualPosition;
-            if (relativeTo is null || ReferenceEquals(relativeTo, _rootVisual)) return _rootVisualPosition;
-            return _rootVisual.TranslatePoint(_rootVisualPosition, relativeTo) ?? _rootVisualPosition;
-        }
-
         public PointerPoint GetCurrentPoint(Visual? relativeTo)
             => new(Pointer, GetPosition(relativeTo), Properties);
 
         public IReadOnlyList<PointerPoint> GetIntermediatePoints(Visual? relativeTo)
             => new[] { GetCurrentPoint(relativeTo) };
-
-        public void PreventGestureRecognition()
-        {
-            if (Pointer is Pointer p) p.IsGestureRecognitionSkipped = true;
-        }
     }
 
     public partial class PointerDeltaEventArgs

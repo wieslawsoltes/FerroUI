@@ -81,14 +81,14 @@ namespace Avalonia.Vulkan
     public partial class VulkanDeviceCreationOptions
     {
         public VulkanDeviceCreationOptions() { }
-        public global::System.Collections.Generic.IList<string> DeviceExtensions { get; set; }
+        public global::System.Collections.Generic.IList<string> DeviceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
         public bool PreferDiscreteGpu { get; set; }
         public bool RequireComputeBit { get; set; }
-        public bool RequireSwapchainExtension { get; set; }
+        public bool RequireSwapchainExtension { get; set; } = true;
     }
     public partial class VulkanException : global::System.Exception
     {
-        public VulkanException(string message) { }
+        public VulkanException(string message) : base(message) { }
         public VulkanException(string funcName, int res) { }
         public static void ThrowOnError(string funcName, int res) { }
     }
@@ -106,21 +106,21 @@ namespace Avalonia.Vulkan
         public uint Tiling { get; set; }
         public uint UsageFlags { get; set; }
         public ulong ViewHandle { get; set; }
-        public override bool Equals(object obj) { return default!; }
-        public bool Equals(global::Avalonia.Vulkan.VulkanImageInfo other) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public override string ToString() { return default!; }
-        public static bool operator ==(global::Avalonia.Vulkan.VulkanImageInfo left, global::Avalonia.Vulkan.VulkanImageInfo right) { return default!; }
-        public static bool operator !=(global::Avalonia.Vulkan.VulkanImageInfo left, global::Avalonia.Vulkan.VulkanImageInfo right) { return default!; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Vulkan.VulkanImageInfo known && Equals(known);
+        public bool Equals(global::Avalonia.Vulkan.VulkanImageInfo other) => global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(Format, other.Format) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.PixelSize>.Default.Equals(PixelSize, other.PixelSize) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(Handle, other.Handle) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(Layout, other.Layout) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(Tiling, other.Tiling) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(UsageFlags, other.UsageFlags) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(LevelCount, other.LevelCount) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(SampleCount, other.SampleCount) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(MemoryHandle, other.MemoryHandle) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(ViewHandle, other.ViewHandle) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(MemorySize, other.MemorySize) && global::System.Collections.Generic.EqualityComparer<bool>.Default.Equals(IsProtected, other.IsProtected);
+        public override int GetHashCode() => global::System.HashCode.Combine(Format, PixelSize, Handle, Layout, Tiling, UsageFlags, LevelCount, global::System.HashCode.Combine(SampleCount, MemoryHandle, ViewHandle, MemorySize, IsProtected));
+        public override string ToString() => $"VulkanImageInfo {{ Format = {Format}, PixelSize = {PixelSize}, Handle = {Handle}, Layout = {Layout}, Tiling = {Tiling}, UsageFlags = {UsageFlags}, LevelCount = {LevelCount}, SampleCount = {SampleCount}, MemoryHandle = {MemoryHandle}, ViewHandle = {ViewHandle}, MemorySize = {MemorySize}, IsProtected = {IsProtected} }}";
+        public static bool operator ==(global::Avalonia.Vulkan.VulkanImageInfo left, global::Avalonia.Vulkan.VulkanImageInfo right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Vulkan.VulkanImageInfo left, global::Avalonia.Vulkan.VulkanImageInfo right) => !left.Equals(right);
     }
     public partial class VulkanInstanceCreationOptions
     {
         public VulkanInstanceCreationOptions() { }
         public string ApplicationName { get; set; }
         public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate CustomGetProcAddressDelegate { get; set; }
-        public global::System.Collections.Generic.IList<string> EnabledLayers { get; set; }
-        public global::System.Collections.Generic.IList<string> InstanceExtensions { get; set; }
-        public bool RequireSurfaceExtension { get; set; }
+        public global::System.Collections.Generic.IList<string> EnabledLayers { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
+        public global::System.Collections.Generic.IList<string> InstanceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
+        public bool RequireSurfaceExtension { get; set; } = true;
         public bool UseDebug { get; set; }
         public global::System.Version VulkanVersion { get; set; }
     }
@@ -128,8 +128,8 @@ namespace Avalonia.Vulkan
     {
         public VulkanOptions() { }
         public global::Avalonia.Vulkan.IVulkanDevice CustomSharedDevice { get; set; }
-        public global::Avalonia.Vulkan.VulkanDeviceCreationOptions VulkanDeviceCreationOptions { get; set; }
-        public global::Avalonia.Vulkan.VulkanInstanceCreationOptions VulkanInstanceCreationOptions { get; set; }
+        public global::Avalonia.Vulkan.VulkanDeviceCreationOptions VulkanDeviceCreationOptions { get; set; } = new();
+        public global::Avalonia.Vulkan.VulkanInstanceCreationOptions VulkanInstanceCreationOptions { get; set; } = new();
     }
     public partial class VulkanPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
     {
@@ -151,8 +151,8 @@ namespace Avalonia.Vulkan
         public VulkanPlatformSpecificOptions() { }
         public global::System.Func<global::Avalonia.Vulkan.IVulkanInstance, ulong> DeviceCheckSurfaceFactory { get; set; }
         public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate GetProcAddressDelegate { get; set; }
-        public global::System.Collections.Generic.Dictionary<global::System.Type, object> PlatformFeatures { get; set; }
-        public global::System.Collections.Generic.IList<string> RequiredInstanceExtensions { get; set; }
+        public global::System.Collections.Generic.Dictionary<global::System.Type, object> PlatformFeatures { get; set; } = new();
+        public global::System.Collections.Generic.IList<string> RequiredInstanceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
     }
 }
 

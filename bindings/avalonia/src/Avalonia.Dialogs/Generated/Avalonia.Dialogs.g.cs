@@ -9,9 +9,9 @@ namespace Avalonia.Dialogs
     public partial class AboutAvaloniaDialog : global::Avalonia.Controls.Window
     {
         public AboutAvaloniaDialog() { }
-        public static string Copyright { get; }
+        public static string Copyright { get; } = "© 2026 The Avalonia Project";
         public static bool IsDevelopmentBuild { get; }
-        public static string Version { get; }
+        public static string Version { get; } = "v12.2";
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_QuickLinks", typeof(global::Avalonia.Controls.Control), IsRequired = true)]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Files", typeof(global::Avalonia.Controls.ListBox), IsRequired = true)]
@@ -23,7 +23,7 @@ namespace Avalonia.Dialogs
     }
     public partial class ManagedFileChooserOverwritePrompt : global::Avalonia.Controls.Primitives.TemplatedControl
     {
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Dialogs.ManagedFileChooserOverwritePrompt, string> FileNameProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Dialogs.ManagedFileChooserOverwritePrompt, string>("FileName", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Dialogs.ManagedFileChooserOverwritePrompt, string> FileNameProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Dialogs.ManagedFileChooserOverwritePrompt, string>("FileName", static _ => "", null);
         public ManagedFileChooserOverwritePrompt() { }
         public string FileName { get => GetValue(FileNameProperty); set => SetValue(FileNameProperty, value); }
         public void Cancel() { }
@@ -40,13 +40,13 @@ namespace Avalonia.Dialogs
         public bool AllowDirectorySelection { get; set; }
         public global::System.Func<global::Avalonia.Controls.ContentControl> ContentRootFactory { get; set; }
         public global::Avalonia.Controls.Platform.IMountedVolumeInfoProvider CustomVolumeInfoProvider { get; set; }
-        protected virtual global::System.Type EqualityContract { get => default!; }
-        public override bool Equals(object obj) { return base.Equals(obj); }
-        public virtual bool Equals(global::Avalonia.Dialogs.ManagedFileDialogOptions other) { return default!; }
-        public override int GetHashCode() { return base.GetHashCode(); }
-        public override string ToString() { return base.ToString(); }
-        public static bool operator ==(global::Avalonia.Dialogs.ManagedFileDialogOptions left, global::Avalonia.Dialogs.ManagedFileDialogOptions right) { return default!; }
-        public static bool operator !=(global::Avalonia.Dialogs.ManagedFileDialogOptions left, global::Avalonia.Dialogs.ManagedFileDialogOptions right) { return default!; }
+        protected virtual global::System.Type EqualityContract { get => typeof(global::Avalonia.Dialogs.ManagedFileDialogOptions); }
+        public override bool Equals(object obj) => obj is global::Avalonia.Dialogs.ManagedFileDialogOptions known && Equals(known);
+        public virtual bool Equals(global::Avalonia.Dialogs.ManagedFileDialogOptions other) => other is not null && global::System.Collections.Generic.EqualityComparer<bool>.Default.Equals(AllowDirectorySelection, other.AllowDirectorySelection) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Controls.Platform.IMountedVolumeInfoProvider>.Default.Equals(CustomVolumeInfoProvider, other.CustomVolumeInfoProvider) && global::System.Collections.Generic.EqualityComparer<global::System.Func<global::Avalonia.Controls.ContentControl>>.Default.Equals(ContentRootFactory, other.ContentRootFactory);
+        public override int GetHashCode() => global::System.HashCode.Combine(AllowDirectorySelection, CustomVolumeInfoProvider, ContentRootFactory);
+        public override string ToString() => $"ManagedFileDialogOptions {{ AllowDirectorySelection = {AllowDirectorySelection}, CustomVolumeInfoProvider = {CustomVolumeInfoProvider}, ContentRootFactory = {ContentRootFactory} }}";
+        public static bool operator ==(global::Avalonia.Dialogs.ManagedFileDialogOptions left, global::Avalonia.Dialogs.ManagedFileDialogOptions right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Dialogs.ManagedFileDialogOptions left, global::Avalonia.Dialogs.ManagedFileDialogOptions right) => !object.Equals(left, right);
     }
 }
 
@@ -76,7 +76,7 @@ namespace Avalonia.Dialogs.Internal
         public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter) { }
         public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter, int index) { }
         protected internal ManagedFileChooserFilterViewModel() { }
-        public string Name { get => default!; }
+        public string Name { get; }
         public bool Match(string filename) { return default!; }
         public override string ToString() { return base.ToString(); }
     }
@@ -91,7 +91,7 @@ namespace Avalonia.Dialogs.Internal
         public ManagedFileChooserItemViewModel() { }
         public ManagedFileChooserItemViewModel(global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem item) { }
         public string DisplayName { get; set; }
-        public string IconKey { get => default!; }
+        public string IconKey { get => "Icon_File"; }
         public global::Avalonia.Dialogs.Internal.ManagedFileChooserItemType ItemType { get; set; }
         public global::System.DateTime Modified { get; set; }
         public string Path { get; set; }
@@ -113,21 +113,24 @@ namespace Avalonia.Dialogs.Internal
         public ManagedFileChooserViewModel(global::Avalonia.Platform.Storage.FolderPickerOpenOptions folderPickerOpen, global::Avalonia.Dialogs.ManagedFileDialogOptions options) { }
         protected internal ManagedFileChooserViewModel() { }
         public string FileName { get; set; }
-        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserFilterViewModel> Filters { get => default!; }
-        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel> Items { get => default!; }
+        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserFilterViewModel> Filters { get; }
+        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel> Items { get; }
         public string Location { get; set; }
-        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel> QuickLinks { get => default!; }
+        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel> QuickLinks { get; }
         public int QuickLinksSelectedIndex { get; set; }
         public global::Avalonia.Dialogs.Internal.ManagedFileChooserFilterViewModel SelectedFilter { get; set; }
-        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel> SelectedItems { get => default!; }
+        public global::Avalonia.Collections.AvaloniaList<global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel> SelectedItems { get; }
         public bool SelectingFolder { get => default!; }
-        public global::Avalonia.Controls.SelectionMode SelectionMode { get => default!; }
-        public bool ShowFilters { get => default!; }
+        public global::Avalonia.Controls.SelectionMode SelectionMode { get; }
+        public bool ShowFilters { get; }
         public bool ShowHiddenFiles { get; set; }
-        public string Title { get => default!; }
+        public string Title { get; }
         public event global::System.Action CancelRequested;
         public event global::System.Action<string[]> CompleteRequested;
         public event global::System.Action<string> OverwritePrompt;
+        [global::Avalonia.Metadata.DependsOnAttribute("FileName")]
+        [global::Avalonia.Metadata.DependsOnAttribute("Location")]
+        [global::Avalonia.Metadata.DependsOnAttribute("SelectedItems")]
         public bool CanOk(object _) { return default!; }
         public void Cancel() { }
         public void EnterPressed() { }

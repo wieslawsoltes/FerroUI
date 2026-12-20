@@ -127,6 +127,8 @@ public sealed class FerroXamlSourceGenerator : IIncrementalGenerator
             var existingFields = new HashSet<string>(StringComparer.Ordinal);
             if (existingSymbol is not null)
             {
+                // A class that is not partial loads its markup itself.
+                if (!IsPartial(existingSymbol, spc.CancellationToken)) return;
                 supportsNameScope = ImplementsNameScopeHost(existingSymbol);
                 foreach (var member in existingSymbol.GetMembers())
                 {
@@ -184,6 +186,14 @@ public sealed class FerroXamlSourceGenerator : IIncrementalGenerator
             var hint = $"{Regex.Replace(xClass, @"[^A-Za-z0-9_.]", "_")}_{hash}.xaml.g.cs";
             spc.AddSource(hint, SourceText.From(sb.ToString(), Encoding.UTF8));
         });
+    }
+
+    private static bool IsPartial(INamedTypeSymbol type, System.Threading.CancellationToken ct)
+    {
+        foreach (var reference in type.DeclaringSyntaxReferences)
+            if (reference.GetSyntax(ct) is Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax declaration && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+                return false;
+        return true;
     }
 
     private static ParsedXamlModel? ParseFile(AdditionalText file, System.Threading.CancellationToken ct)

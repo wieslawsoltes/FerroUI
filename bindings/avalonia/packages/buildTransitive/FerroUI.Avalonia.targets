@@ -1,8 +1,15 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)FerroUI.Avalonia.Deploy.targets" Condition="Exists('$(MSBuildThisFileDirectory)FerroUI.Avalonia.Deploy.targets')" />
 
+  <!-- The build tasks of the upstream package, where a library brings them, compile the markup and write the code
+       behind it: a class has one of each. -->
+  <PropertyGroup Condition="'$(AvaloniaBuildTasksLocation)' != '' and '$(EnableAvaloniaXamlCompilation)' == 'true'">
+    <FerroUICompilesXamlUpstream>true</FerroUICompilesXamlUpstream>
+    <FerroUIGenerateXamlCodeBehind>false</FerroUIGenerateXamlCodeBehind>
+  </PropertyGroup>
+
   <!-- Automatically register .axaml and .xaml files for both avares:// runtime loading and Roslyn source generation -->
-  <ItemGroup Condition="'$(FerroUIAvaloniaEnabled)' == 'true'">
+  <ItemGroup Condition="'$(FerroUIAvaloniaEnabled)' == 'true' and '$(FerroUICompilesXamlUpstream)' != 'true'">
     <_FerroDiscoveredXaml Include="**\*.axaml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);bin\**;obj\**;@(AvaloniaXaml)" />
     <_FerroDiscoveredXaml Include="@(AvaloniaXaml)" />
     <EmbeddedResource Include="@(_FerroDiscoveredXaml)" Condition="'@(_FerroDiscoveredXaml)' != ''">
@@ -33,8 +40,12 @@
       <_FerroShimAssemblyList>;@(_FerroShimAssemblyNames->Distinct());</_FerroShimAssemblyList>
     </PropertyGroup>
     <ItemGroup>
+      <!-- A reference by name (`Avalonia.Controls.DataGrid`, with a hint path) is no file: the last part of its name
+           is no extension. -->
       <_UpstreamAvaloniaRefToRemove Include="@(Reference)"
-                                    Condition="!$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(Reference.Filename);'))" />
+                                    Condition="'%(Reference.Extension)' == '.dll' and !$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(Reference.Filename);'))" />
+      <_UpstreamAvaloniaRefToRemove Include="@(Reference)"
+                                    Condition="'%(Reference.Extension)' != '.dll' and $(_FerroShimAssemblyList.Contains(';%(Reference.Identity);'))" />
       <Reference Remove="@(_UpstreamAvaloniaRefToRemove)" />
 
       <_UpstreamAvaloniaCopyLocalToRemove Include="@(ReferenceCopyLocalPaths)"
@@ -56,10 +67,19 @@
       <_UpstreamAvaloniaResolvedBuildToRemove Include="@(_ResolvedCopyLocalBuildAssets)"
                                               Condition="!$([System.String]::Copy('%(_ResolvedCopyLocalBuildAssets.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(_ResolvedCopyLocalBuildAssets.Filename);'))" />
       <_ResolvedCopyLocalBuildAssets Remove="@(_UpstreamAvaloniaResolvedBuildToRemove)" />
+    </ItemGroup>
+  </Target>
 
-      <_UpstreamAvaloniaAnalyzersToRemove Include="@(Analyzer)"
-                                          Condition="$([System.String]::Copy('%(Analyzer.NuGetPackageId)').StartsWith('Avalonia'))" />
-      <Analyzer Remove="@(_UpstreamAvaloniaAnalyzersToRemove)" />
+  <!-- One generator writes the code behind the markup: that of what compiles it. The analyzers of packages are
+       known after their references. -->
+  <Target Name="FerroUISelectXamlGenerator" BeforeTargets="CoreCompile;GenerateMSBuildEditorConfigFile"
+          Condition="'$(FerroUIReplaceUpstreamAvalonia)' == 'true'">
+    <ItemGroup>
+      <_FerroXamlGeneratorToRemove Include="@(Analyzer)"
+                                   Condition="'$(FerroUICompilesXamlUpstream)' == 'true' and '%(Filename)' == 'FerroUI.Avalonia.Generators'" />
+      <_FerroXamlGeneratorToRemove Include="@(Analyzer)"
+                                   Condition="'$(FerroUICompilesXamlUpstream)' != 'true' and $([System.String]::Copy('%(Analyzer.NuGetPackageId)').StartsWith('Avalonia'))" />
+      <Analyzer Remove="@(_FerroXamlGeneratorToRemove)" />
     </ItemGroup>
   </Target>
 </Project>

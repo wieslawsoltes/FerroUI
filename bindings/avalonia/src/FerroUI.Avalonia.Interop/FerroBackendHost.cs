@@ -87,7 +87,8 @@ public static unsafe class FerroBackendHost
 {
     public static FerroWindowingBackend ConfiguredWindowing { get; set; } = FerroWindowingBackend.Auto;
     public static FerroRenderingBackend ConfiguredRenderer { get; set; } = FerroRenderingBackend.Auto;
-    public static FerroThemeKind ConfiguredTheme { get; set; } = FerroThemeKind.Fluent;
+    /// <summary>The theme of FerroUI: the one an application adds to its styles. One with a theme of its own has none.</summary>
+    public static FerroThemeKind ConfiguredTheme { get; set; } = FerroThemeKind.None;
 
     public static FerroCapabilities Capabilities =>
         FerroNative.IsAvailable ? (FerroCapabilities)FerroNative.Api->Capabilities() : FerroCapabilities.None;
@@ -119,6 +120,7 @@ public static unsafe class FerroBackendHost
         if (!FerroNative.IsAvailable) return;
         if (System.Threading.Volatile.Read(ref s_initialized) != 0 && !FerroNative.IsUiThread)
             return;
+        FerroCulture.Send();
         FerroNative.Check(FerroNative.Api->InitBackend(
             (int)ConfiguredWindowing,
             (int)ConfiguredRenderer,

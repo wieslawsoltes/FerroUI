@@ -50,6 +50,14 @@ namespace Avalonia.Markup.Xaml
 
         public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)
         {
+            ArgumentNullException.ThrowIfNull(uri);
+            if (AssetLoader.GetAssembly(uri, baseUri)?.GetType("CompiledAvaloniaXaml.!XamlLoader") is { } compiled)
+            {
+                var address = (uri.IsAbsoluteUri || baseUri == null ? uri : new Uri(baseUri, uri)).ToString();
+                var built = compiled.GetMethod("TryLoad", new[] { typeof(IServiceProvider), typeof(string) })?.Invoke(null, new object?[] { sp, address });
+                if (built != null) return built;
+            }
+            if (!AssetLoader.Exists(uri, baseUri)) throw new XamlLoadException($"No precompiled XAML found for {uri} (baseUri: {baseUri}), make sure to specify x:Class and include your XAML file as AvaloniaResource");
             using var stream = AssetLoader.Open(uri, baseUri);
             using var reader = new StreamReader(stream);
             var xaml = reader.ReadToEnd();
@@ -1333,15 +1341,15 @@ namespace Avalonia.Markup.Xaml
             Func<string, Type?> resolver = name => ResolveTypeName(name, ctxEl, ctx.LocalAsm);
             if (bb is ReflectionBinding rb)
             {
-                rb.AnchorTarget ??= ctx.Anchor;
-                rb.AnchorNameScope ??= ctx.Scope;
+                rb.DefaultAnchor ??= new WeakReference(ctx.Anchor);
+                rb.NameScope ??= new(ctx.Scope);
                 rb.XamlTypeResolver ??= resolver;
                 if (ctx.CompileBindings) rb.IsCompiledMode = true;
             }
             else if (bb is CompiledBinding cb)
             {
-                cb.AnchorTarget ??= ctx.Anchor;
-                cb.AnchorNameScope ??= ctx.Scope;
+                cb.DefaultAnchor ??= new WeakReference(ctx.Anchor);
+                cb.NameScope ??= new(ctx.Scope);
                 cb.XamlTypeResolver ??= resolver;
             }
         }
@@ -2486,74 +2494,120 @@ namespace Avalonia.Markup.Xaml
 
 namespace Avalonia.Markup.Xaml.Styling
 {
+    /// <summary>The styles of another file, loaded when something asks for them.</summary>
     public partial class StyleInclude
     {
         private readonly Uri? _baseUri;
-        internal IStyle? LoadedStyle { get; set; }
+        private IStyle[]? _loaded;
+        private bool _isLoading;
+        private IResourceHost? _owner;
 
-        public StyleInclude(Uri? baseUri) { _baseUri = baseUri; }
-        public StyleInclude(IServiceProvider? serviceProvider)
-        {
-            _baseUri = (serviceProvider?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri;
-        }
+        public StyleInclude(Uri? baseUri) => _baseUri = baseUri;
+        public StyleInclude(IServiceProvider? serviceProvider) : this((serviceProvider?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri) { }
 
+        internal IStyle? LoadedStyle { get => _loaded?[0]; set => _loaded = value != null ? [value] : null; }
         public Uri? Source { get; set; }
+        public IStyle Loaded => Styles[0];
+        IReadOnlyList<IStyle> IStyle.Children => Styles;
 
-        public IStyle Loaded
+        private IStyle[] Styles
         {
             get
             {
-                if (LoadedStyle == null && Source != null)
-                {
-                    try
-                    {
-                        if (AvaloniaXamlLoader.Load(Source, _baseUri) is IStyle st)
-                            LoadedStyle = st;
-                    }
-                    catch { }
-                }
-                return LoadedStyle ?? new Style();
+                if (_loaded != null) return _loaded;
+                if (_isLoading) throw new InvalidOperationException($"The style {Source} includes itself.");
+                _isLoading = true;
+                try { _loaded = [(IStyle)AvaloniaXamlLoader.Load(Source ?? throw new InvalidOperationException("StyleInclude.Source must be set."), _baseUri)]; }
+                finally { _isLoading = false; }
+                return _loaded;
             }
+        }
+
+        private IResourceProvider? Provider => _isLoading ? null : Loaded as IResourceProvider;
+
+        public IResourceHost? Owner => _owner;
+        public event EventHandler? OwnerChanged;
+        bool IResourceNode.HasResources => Provider?.HasResources == true;
+        void IResourceProvider.AddOwner(IResourceHost owner)
+        {
+            _owner = owner;
+            Provider?.AddOwner(owner);
+            OwnerChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        void IResourceProvider.RemoveOwner(IResourceHost owner)
+        {
+            if (!ReferenceEquals(_owner, owner)) return;
+            _owner = null;
+            Provider?.RemoveOwner(owner);
+            OwnerChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
+        {
+            value = null;
+            return Provider?.TryGetResource(key, theme, out value) == true;
         }
     }
 
+    /// <summary>The resources of another file, loaded when something asks for them.</summary>
     public partial class ResourceInclude
     {
         private readonly Uri? _baseUri;
+        private bool _isLoading;
+        private IResourceHost? _owner;
+
+        public ResourceInclude(Uri? baseUri) => _baseUri = baseUri;
+        public ResourceInclude(IServiceProvider? serviceProvider) : this((serviceProvider?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri) { }
+
         internal IResourceDictionary? LoadedDictionary { get; set; }
-
-        public ResourceInclude(Uri? baseUri) { _baseUri = baseUri; }
-        public ResourceInclude(IServiceProvider? serviceProvider)
-        {
-            _baseUri = (serviceProvider?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri;
-        }
-
         public Uri? Source { get; set; }
 
         public IResourceDictionary Loaded
         {
             get
             {
-                if (LoadedDictionary == null && Source != null)
-                {
-                    try
-                    {
-                        if (AvaloniaXamlLoader.Load(Source, _baseUri) is IResourceDictionary rd)
-                            LoadedDictionary = rd;
-                    }
-                    catch { }
-                }
-                return LoadedDictionary ?? new ResourceDictionary();
+                if (LoadedDictionary != null) return LoadedDictionary;
+                if (_isLoading) throw new InvalidOperationException($"The dictionary {Source} includes itself.");
+                _isLoading = true;
+                try { return LoadedDictionary = (IResourceDictionary)AvaloniaXamlLoader.Load(Source ?? throw new InvalidOperationException("ResourceInclude.Source must be set."), _baseUri); }
+                finally { _isLoading = false; }
             }
+        }
+
+        private IResourceProvider? Provider => _isLoading ? null : Loaded;
+
+        public IResourceHost? Owner => _owner;
+        public event EventHandler? OwnerChanged;
+        bool IResourceNode.HasResources => Provider?.HasResources == true;
+        ThemeVariant? IThemeVariantProvider.Key { get; set; }
+
+        void IResourceProvider.AddOwner(IResourceHost owner)
+        {
+            _owner = owner;
+            Provider?.AddOwner(owner);
+            OwnerChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        void IResourceProvider.RemoveOwner(IResourceHost owner)
+        {
+            if (!ReferenceEquals(_owner, owner)) return;
+            _owner = null;
+            Provider?.RemoveOwner(owner);
+            OwnerChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
-            var dict = Loaded;
-            if (dict != null) return dict.TryGetResource(key, theme, out value);
             value = null;
-            return false;
+            return Provider?.TryGetResource(key, theme, out value) == true;
         }
+    }
+
+    public partial class MergeResourceInclude
+    {
+        public MergeResourceInclude(Uri? baseUri) : base(baseUri) { }
+        public MergeResourceInclude(IServiceProvider? serviceProvider) : base(serviceProvider) { }
     }
 }
 

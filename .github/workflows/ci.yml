@@ -253,6 +253,7 @@ jobs:
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
           python3 scripts/generate_avalonia_ids.py --check
+          python3 scripts/generate_avalonia_bridge.py --check
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |

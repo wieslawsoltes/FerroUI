@@ -429,15 +429,6 @@ namespace Avalonia.Controls
             }
         }
 
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            recycleKey = null;
-            return item is not TreeViewItem;
-        }
-
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-            => new TreeViewItem();
-
         protected internal override void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             if (container is TreeViewItem tvi && !ReferenceEquals(tvi, item))
@@ -459,8 +450,6 @@ namespace Avalonia.Controls
             return null;
         }
 
-        protected override void OnGotFocus(FocusChangedEventArgs e) => base.OnGotFocus(e);
-        protected override void OnKeyDown(KeyEventArgs e) => base.OnKeyDown(e);
         protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => true;
         protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => e_is_select_key(eventArgs);
         private static bool e_is_select_key(KeyEventArgs e) => e.Key == Key.Space || e.Key == Key.Enter;
@@ -543,9 +532,9 @@ namespace Avalonia.Controls
             return null;
         }
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
+            base.OnOwnPropertyChanged(change);
             if (change.Property == IsExpandedProperty)
             {
                 bool expanded = change.GetNewValue<bool>();
@@ -554,7 +543,6 @@ namespace Avalonia.Controls
             else if (change.Property == IsSelectedProperty)
             {
                 bool selected = change.GetNewValue<bool>();
-                PseudoClasses.Set(":selected", selected);
                 FindOwningTreeView()?.NotifyTreeItemIsSelectedChanged(this, selected);
             }
         }
@@ -575,15 +563,6 @@ namespace Avalonia.Controls
             Level = level;
         }
 
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            recycleKey = null;
-            return item is not TreeViewItem;
-        }
-
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-            => new TreeViewItem();
-
         protected internal override void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             if (container is TreeViewItem tvi && !ReferenceEquals(tvi, item))
@@ -594,10 +573,6 @@ namespace Avalonia.Controls
         protected internal override void ContainerForItemPreparedOverride(Control container, object? item, int index)
             => base.ContainerForItemPreparedOverride(container, item, index);
 
-        protected virtual void OnHeaderDoubleTapped(TappedEventArgs e) { }
-        protected override void OnKeyDown(KeyEventArgs e) => base.OnKeyDown(e);
-        protected override void OnPointerPressed(PointerPressedEventArgs e) => base.OnPointerPressed(e);
-        protected override void OnPointerReleased(PointerReleasedEventArgs e) => base.OnPointerReleased(e);
 
         protected virtual void OnRequestBringIntoView(RequestBringIntoViewEventArgs e)
         {

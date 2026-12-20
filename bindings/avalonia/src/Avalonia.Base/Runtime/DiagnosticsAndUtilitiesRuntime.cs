@@ -485,23 +485,74 @@ namespace Avalonia.Utilities
 
     public static partial class WeakEventHandlerManager
     {
-        private static readonly ConditionalWeakTable<object, Dictionary<string, List<WeakHandlerEntry>>> s_table = new();
+        /// <summary>The events of a target that someone listens to, with those who do.</summary>
+        private static readonly ConditionalWeakTable<object, Dictionary<(string, Type), Listeners>> s_listeners = new();
 
-        private sealed class WeakHandlerEntry
+        private abstract class Listeners;
+
+        /// <summary>The one handler of an event: it calls the listeners that are alive, and leaves the event without any.</summary>
+        private sealed class Listeners<TEventArgs> : Listeners where TEventArgs : EventArgs
         {
-            public readonly WeakReference? TargetRef;
-            public readonly MethodInfo Method;
-            public readonly Delegate ProxyDelegate;
-            public readonly EventInfo EventInfo;
-            public readonly bool IsStatic;
+            private readonly List<(WeakReference? Target, MethodInfo Method, Action<object?, object?, TEventArgs> Call)> _all = new();
+            private static readonly Dictionary<MethodInfo, Action<object?, object?, TEventArgs>> s_calls = new();
+            private readonly WeakReference _source;
+            private readonly EventInfo _event;
+            private readonly Delegate _handler;
 
-            public WeakHandlerEntry(object? target, MethodInfo method, Delegate proxyDelegate, EventInfo eventInfo)
+            internal Listeners(object source, EventInfo @event)
             {
-                IsStatic = target is null;
-                TargetRef = target is null ? null : new WeakReference(target);
-                Method = method;
-                ProxyDelegate = proxyDelegate;
-                EventInfo = eventInfo;
+                (_source, _event) = (new WeakReference(source), @event);
+                _handler = Delegate.CreateDelegate(@event.EventHandlerType!, this, ((Action<object?, TEventArgs>)Raise).Method);
+                @event.AddMethod!.Invoke(source, new object?[] { _handler });
+            }
+
+            internal bool IsEmpty => _all.Count == 0;
+
+            internal void Add(EventHandler<TEventArgs> listener)
+            {
+                if (!s_calls.TryGetValue(listener.Method, out var call)) s_calls[listener.Method] = call = CallOf(listener.Method);
+                _all.Add((listener.Target is { } target ? new WeakReference(target) : null, listener.Method, call));
+            }
+
+            internal void Remove(EventHandler<TEventArgs> listener)
+            {
+                _all.RemoveAll(one => ReferenceEquals(one.Target?.Target, listener.Target) && one.Method == listener.Method);
+                LeaveWhenEmpty();
+            }
+
+            private void Raise(object? sender, TEventArgs e)
+            {
+                bool gone = false;
+                foreach (var (target, _, call) in _all.ToArray())
+                    if (target is null) call(null, sender, e);
+                    else if (target.Target is { } alive) call(alive, sender, e);
+                    else gone = true;
+                if (!gone) return;
+                _all.RemoveAll(one => one.Target is { IsAlive: false });
+                LeaveWhenEmpty();
+            }
+
+            private void LeaveWhenEmpty()
+            {
+                if (_all.Count == 0 && _source.Target is { } source) _event.RemoveMethod!.Invoke(source, new object?[] { _handler });
+            }
+
+            /// <summary>A call of a method of any class without its reflection.</summary>
+            private static Action<object?, object?, TEventArgs> CallOf(MethodInfo method)
+            {
+                if (method.IsStatic)
+                {
+                    var call = method.CreateDelegate<Action<object?, TEventArgs>>();
+                    return (_, sender, e) => call(sender, e);
+                }
+                return (Action<object?, object?, TEventArgs>)typeof(Listeners<TEventArgs>).GetMethod(nameof(CallOn), BindingFlags.NonPublic | BindingFlags.Static)!
+                    .MakeGenericMethod(method.DeclaringType!.IsValueType ? typeof(object) : method.DeclaringType).Invoke(null, new object?[] { method })!;
+            }
+
+            private static Action<object?, object?, TEventArgs> CallOn<T>(MethodInfo method) where T : class
+            {
+                var call = method.CreateDelegate<Action<T, object?, TEventArgs>>();
+                return (target, sender, e) => call((T)target!, sender, e);
             }
         }
 
@@ -509,67 +560,19 @@ namespace Avalonia.Utilities
             where TEventArgs : EventArgs
             where TSubscriber : class
         {
-            if (target is null || subscriber is null) return;
-            var ev = target.GetType().GetEvent(eventName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (ev is null) return;
-
-            var subTarget = subscriber.Target;
-            var isStatic = subTarget is null;
-            var method = subscriber.Method;
-            var weakTarget = isStatic ? null : new WeakReference(subTarget);
-            var weakSource = new WeakReference(target);
-
-            Delegate proxy;
-            if (ev.EventHandlerType == typeof(EventHandler<TEventArgs>))
+            ArgumentNullException.ThrowIfNull(target);
+            // The event of the type that is asked for: an interface has it where a class implements it out of sight.
+            var known = s_listeners.GetOrCreateValue(target);
+            lock (known)
             {
-                EventHandler<TEventArgs> handler = null!;
-                handler = (s, e) => InvokeOrCleanup(weakSource, weakTarget, isStatic, method, ev, handler, s, e);
-                proxy = handler;
-            }
-            else if (ev.EventHandlerType == typeof(EventHandler))
-            {
-                EventHandler handler = null!;
-                handler = (s, e) => InvokeOrCleanup(weakSource, weakTarget, isStatic, method, ev, handler, s, (TEventArgs)e);
-                proxy = handler;
-            }
-            else
-            {
-                Action<object?, TEventArgs> invoker = (s, e) =>
+                if (!known.TryGetValue((eventName, typeof(TEventArgs)), out var listeners) || ((Listeners<TEventArgs>)listeners).IsEmpty)
                 {
-                    if (isStatic) method.Invoke(null, new object?[] { s, e });
-                    else if (weakTarget?.Target is { } live) method.Invoke(live, new object?[] { s, e });
-                };
-                proxy = Delegate.CreateDelegate(ev.EventHandlerType!, invoker.Target, invoker.Method);
-            }
-
-            ev.AddEventHandler(target, proxy);
-            lock (s_table)
-            {
-                var map = s_table.GetOrCreateValue(target);
-                if (!map.TryGetValue(eventName, out var list))
-                {
-                    list = new List<WeakHandlerEntry>();
-                    map[eventName] = list;
+                    var found = typeof(TTarget).GetRuntimeEvents().FirstOrDefault(e => e.Name == eventName)
+                        ?? target.GetType().GetRuntimeEvents().FirstOrDefault(e => e.Name == eventName)
+                        ?? throw new ArgumentException($"The event {eventName} was not found on {target.GetType()}.");
+                    known[(eventName, typeof(TEventArgs))] = listeners = new Listeners<TEventArgs>(target, found);
                 }
-                list.Add(new WeakHandlerEntry(subTarget, method, proxy, ev));
-            }
-        }
-
-        private static void InvokeOrCleanup<TEventArgs>(WeakReference weakSource, WeakReference? weakTarget, bool isStatic, MethodInfo method, EventInfo ev, Delegate proxy, object? sender, TEventArgs e)
-        {
-            if (isStatic)
-            {
-                method.Invoke(null, new object?[] { sender, e });
-                return;
-            }
-            var live = weakTarget?.Target;
-            if (live != null)
-            {
-                method.Invoke(live, new object?[] { sender, e });
-            }
-            else if (weakSource.Target is { } src)
-            {
-                ev.RemoveEventHandler(src, proxy);
+                ((Listeners<TEventArgs>)listeners).Add(subscriber);
             }
         }
 
@@ -577,23 +580,9 @@ namespace Avalonia.Utilities
             where TEventArgs : EventArgs
             where TSubscriber : class
         {
-            if (target is null || subscriber is null) return;
-            lock (s_table)
-            {
-                if (!s_table.TryGetValue(target, out var map) || !map.TryGetValue(eventName, out var list))
-                    return;
-                for (int i = list.Count - 1; i >= 0; i--)
-                {
-                    var entry = list[i];
-                    var live = entry.TargetRef?.Target;
-                    if ((!entry.IsStatic && live is null) ||
-                        (ReferenceEquals(live, subscriber.Target) && entry.Method == subscriber.Method))
-                    {
-                        entry.EventInfo.RemoveEventHandler(target, entry.ProxyDelegate);
-                        list.RemoveAt(i);
-                    }
-                }
-            }
+            if (!s_listeners.TryGetValue(target, out var known)) return;
+            lock (known)
+                if (known.TryGetValue((eventName, typeof(TEventArgs)), out var listeners)) ((Listeners<TEventArgs>)listeners).Remove(subscriber);
         }
     }
 }

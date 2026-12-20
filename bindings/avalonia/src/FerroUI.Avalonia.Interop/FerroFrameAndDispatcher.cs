@@ -376,7 +376,7 @@ public readonly struct FerroEventSubscription : IDisposable
 public static unsafe class FerroHandleRegistry
 {
     private static readonly ConcurrentDictionary<ulong, WeakReference<object>> s_live = new();
-    private static readonly ConcurrentQueue<ulong> s_pendingRelease = new();
+    private static readonly ConcurrentQueue<(ulong Handle, IntPtr Peer)> s_pendingRelease = new();
     private static int s_drainPosted;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -393,28 +393,18 @@ public static unsafe class FerroHandleRegistry
         return handle != 0 && s_live.TryGetValue(handle, out var wr) && wr.TryGetTarget(out managed);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ScheduleRelease(ulong handle)
+    public static void ScheduleRelease(ulong handle) => ScheduleRelease(handle, 0);
+
+    /// <summary>Releases a handle on the UI thread. <paramref name="peer"/> is the <see cref="GCHandle"/> FerroUI knows the
+    /// .NET object by: it is freed once FerroUI has forgotten it.</summary>
+    public static void ScheduleRelease(ulong handle, IntPtr peer)
     {
         if (handle == 0) return;
         s_live.TryRemove(handle, out _);
         FerroNative.RemoveScrollCallbackForHandle(handle);
-        if (FerroNative.IsUiThread)
-        {
-            // Flush any ring records that still reference this handle before releasing it!
-            FerroSharedRing.FlushIfPending();
-            var api = FerroNative.Api;
-            api->ReleaseTransformCache(handle);
-            api->Release(handle);
-        }
-        else
-        {
-            s_pendingRelease.Enqueue(handle);
-            if (FerroNative.IsAvailable && Interlocked.Exchange(ref s_drainPosted, 1) == 0)
-            {
-                FerroNative.PostToUiThread(DrainFromPost);
-            }
-        }
+        s_pendingRelease.Enqueue((handle, peer));
+        if (FerroNative.IsUiThread) DrainPendingReleases();
+        else if (FerroNative.IsAvailable && Interlocked.Exchange(ref s_drainPosted, 1) == 0) FerroNative.PostToUiThread(DrainFromPost);
     }
 
     private static void DrainFromPost()
@@ -433,29 +423,21 @@ public static unsafe class FerroHandleRegistry
     {
         if (s_pendingRelease.IsEmpty || !FerroNative.IsUiThread)
             return 0;
+        // Records in the ring may still name these handles.
         FerroSharedRing.FlushIfPending();
         int count = 0;
-        var api = FerroNative.Api;
-        if (FerroNative.HasV4)
+        ulong* handles = stackalloc ulong[64];
+        IntPtr* peers = stackalloc IntPtr[64];
+        while (true)
         {
-            ulong* batch = stackalloc ulong[64];
-            while (true)
-            {
-                int n = 0;
-                while (n < 64 && s_pendingRelease.TryDequeue(out var h))
-                    batch[n++] = h;
-                if (n == 0) break;
-                api->BatchRelease(batch, n);
-                count += n;
-            }
-            return count;
+            int n = 0;
+            while (n < 64 && s_pendingRelease.TryDequeue(out var entry))
+                (handles[n], peers[n++]) = entry;
+            if (n == 0) return count;
+            FerroNative.Api->BatchRelease(handles, n);
+            for (int i = 0; i < n; i++)
+                if (peers[i] != 0) GCHandle.FromIntPtr(peers[i]).Free();
+            count += n;
         }
-        while (s_pendingRelease.TryDequeue(out var h))
-        {
-            api->ReleaseTransformCache(h);
-            api->Release(h);
-            count++;
-        }
-        return count;
     }
 }

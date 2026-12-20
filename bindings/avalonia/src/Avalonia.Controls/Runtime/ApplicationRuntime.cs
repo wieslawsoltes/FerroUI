@@ -61,8 +61,17 @@ namespace Avalonia
 
         bool IStyleHost.IsStylesInitialized => _styles != null;
         IStyleHost? IStyleHost.StylingParent => null;
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) => _globalStylesAdded?.Invoke(styles);
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) => _globalStylesRemoved?.Invoke(styles);
+        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles)
+        {
+            _globalStylesAdded?.Invoke(styles);
+            TopLevel.ForEachRoot(root => ((IStyleHost)root).StylesAdded(styles));
+        }
+
+        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles)
+        {
+            _globalStylesRemoved?.Invoke(styles);
+            TopLevel.ForEachRoot(root => ((IStyleHost)root).StylesRemoved(styles));
+        }
         void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => ResourcesChanged?.Invoke(this, e);
         bool IResourceNode.HasResources => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
 
@@ -72,20 +81,28 @@ namespace Avalonia
             set
             {
                 SetValue(RequestedThemeVariantProperty, value);
-                if (value != null && FerroNative.IsAvailable)
-                {
-                    FerroBackendHost.SetThemeVariant(value == ThemeVariant.Dark);
-                }
+                if (value != null && FerroNative.IsAvailable) FerroBackendHost.SetThemeVariant(IsDark(value));
                 ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
+                TopLevel.OnApplicationThemeVariantChanged();
             }
         }
 
-        public ThemeVariant ActualThemeVariant => RequestedThemeVariant ?? ThemeVariant.Light;
+        /// <summary>Whether a variant is the dark one or comes from it.</summary>
+        private static bool IsDark(ThemeVariant? variant)
+        {
+            for (; variant != null; variant = variant.InheritVariant)
+                if (variant == ThemeVariant.Dark) return true;
+            return false;
+        }
+
+        public ThemeVariant ActualThemeVariant => RequestedThemeVariant is { } requested && requested != ThemeVariant.Default ? requested : ThemeVariant.Light;
         public event EventHandler? ActualThemeVariantChanged;
 
         public virtual void Initialize() { }
         public virtual void OnFrameworkInitializationCompleted() { }
         public virtual void RegisterServices() { }
+
+        public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
 
         public static readonly StyledProperty<object> DataContextProperty =
             StyledElement.DataContextProperty.AddOwner<Application>();
@@ -207,6 +224,10 @@ namespace Avalonia
 
             // Initialize FerroUI native backend with configured windowing/renderer/theme
             FerroBackendHost.Initialize();
+            // What follows an await goes on in this thread.
+            Avalonia.Threading.AvaloniaSynchronizationContext.InstallIfNeeded();
+            FerroNative.PostFailed ??= static e => Threading.Dispatcher.UIThread.Post(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e), Threading.DispatcherPriority.Send);
+            Threading.Dispatcher.UIThread.PlaceAll();
 
             foreach (var cb in _afterPlatform) cb(this);
 
@@ -237,6 +258,7 @@ namespace Avalonia
             Action<IClassicDesktopStyleApplicationLifetime>? lifetimeBuilder = null)
         {
             var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args };
+            lifetime.HearWindows();
             lifetimeBuilder?.Invoke(lifetime);
             builder.SetupWithLifetime(lifetime);
             return builder;
@@ -248,6 +270,7 @@ namespace Avalonia
             Action<IClassicDesktopStyleApplicationLifetime>? lifetimeBuilder = null)
         {
             var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args };
+            lifetime.HearWindows();
             lifetimeBuilder?.Invoke(lifetime);
             builder.SetupWithLifetime(lifetime);
             return lifetime.Start(args);
@@ -361,61 +384,89 @@ namespace Avalonia.Controls.ApplicationLifetimes
 {
     public partial class ClassicDesktopStyleApplicationLifetime
     {
-        private readonly List<Window> _windows = new();
-        private Window? _mainWindow;
+        private readonly Avalonia.Collections.AvaloniaList<Window> _windows = new();
+        private System.Threading.CancellationTokenSource? _running;
+        private IDisposable? _opens, _closes;
+        private int _exitCode;
+        private bool _isShuttingDown;
 
         public string[]? Args { get; set; }
         public ShutdownMode ShutdownMode { get; set; }
         public IReadOnlyList<Window> Windows => _windows;
-        public Window? MainWindow
-        {
-            get => _mainWindow;
-            set
-            {
-                _mainWindow = value;
-                if (value != null && !_windows.Contains(value))
-                    _windows.Add(value);
-            }
-        }
+        public Window? MainWindow { get; set; }
 
-        private int _exitCode;
+        /// <summary>The windows that are open, from before the application makes its first one.</summary>
+        internal void HearWindows()
+        {
+            _opens ??= Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => { if (!_windows.Contains(window)) _windows.Add(window); });
+            _closes ??= Window.WindowClosedEvent.AddClassHandler<Window>((window, _) =>
+            {
+                _windows.Remove(window);
+                if (_isShuttingDown) return;
+                if (ShutdownMode == ShutdownMode.OnLastWindowClose ? _windows.Count == 0 : ShutdownMode == ShutdownMode.OnMainWindowClose && ReferenceEquals(window, MainWindow)) TryShutdown();
+            });
+        }
 
         public int Start() => Start(Args ?? Array.Empty<string>());
 
         public int Start(string[] args)
         {
             Args = args;
+            HearWindows();
             Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
-            if (_mainWindow != null)
-            {
-                if (FerroNative.IsAvailable && FerroBackendHost.ActiveWindowing != FerroWindowingBackend.Headless)
-                {
-                    _mainWindow.PrepareForDisplay(showWindowNow: false);
-                    FerroBackendHost.RunDesktopLoop(_mainWindow.FerroHandle);
-                }
-                else
-                {
-                    _mainWindow.Show();
-                }
-            }
-            return _exitCode;
+            var running = _running = new System.Threading.CancellationTokenSource();
+            MainWindow?.Show();
+            Threading.Dispatcher.UIThread.MainLoop(running.Token);
+            return Environment.ExitCode = _exitCode;
         }
 
-        public void Shutdown(int exitCode = 0) => TryShutdown(exitCode);
+        public void Shutdown(int exitCode = 0) => Shutdown(new ShutdownRequestedEventArgs(), isForced: true, exitCode);
+        public bool TryShutdown(int exitCode = 0) => Shutdown(new ShutdownRequestedEventArgs(), isForced: false, exitCode);
 
-        public bool TryShutdown(int exitCode = 0)
+        private bool Shutdown(ShutdownRequestedEventArgs request, bool isForced, int exitCode)
         {
-            var req = new ShutdownRequestedEventArgs();
-            ShutdownRequested?.Invoke(this, req);
-            if (req.Cancel) return false;
+            if (!isForced)
+            {
+                ShutdownRequested?.Invoke(this, request);
+                if (request.Cancel) return false;
+                if (_isShuttingDown) throw new InvalidOperationException("The application is already shutting down.");
+            }
             _exitCode = exitCode;
-            if (FerroNative.IsAvailable)
-                FerroBackendHost.StopDesktopLoop();
-            Exit?.Invoke(this, new ControlledApplicationLifetimeExitEventArgs(exitCode));
+            _isShuttingDown = true;
+            bool isCanceled = false;
+            try
+            {
+                // A window over another one closes with it.
+                foreach (var window in new List<Window>(_windows))
+                    if (window.Owner is null) window.Close(WindowCloseReason.ApplicationShutdown, isForced || ShutdownMode == ShutdownMode.OnMainWindowClose && window != MainWindow);
+                if (!isForced && _windows.Count > 0)
+                {
+                    isCanceled = request.Cancel = true;
+                    return false;
+                }
+                var exit = new ControlledApplicationLifetimeExitEventArgs(exitCode);
+                Exit?.Invoke(this, exit);
+                _exitCode = exit.ApplicationExitCode;
+            }
+            finally
+            {
+                _isShuttingDown = false;
+                if (!isCanceled)
+                {
+                    _running?.Cancel();
+                    _running = null;
+                    Threading.Dispatcher.UIThread.InvokeShutdown();
+                }
+            }
             return true;
         }
 
-        public void Dispose() { }
+        public void Dispose()
+        {
+            _opens?.Dispose();
+            _closes?.Dispose();
+            _opens = _closes = null;
+        }
     }
 
     public partial class SingleViewApplicationLifetime

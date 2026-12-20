@@ -1,0 +1,171 @@
+//! Controls of .NET that scroll themselves (`ILogicalScrollable`), as the scroll viewers of FerroUI see them.
+
+use crate::managed::{self, Addresses, HOOK_SCROLL};
+use ferroui_base::input::{IScrollable, NavigationDirection};
+use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::{FerroObject, Rect, Ref, Size, Vector};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK};
+use ferroui_controls::primitives::{register_logical_scrollable_cast, ILogicalScrollable};
+use ferroui_controls::Control;
+use std::cell::{Cell, RefCell};
+use std::ffi::c_void;
+use std::rc::{Rc, Weak};
+
+/// What is asked of the .NET object: the numbers of `FerroScrollMember` there.
+const EXTENT: i32 = 0;
+const VIEWPORT: i32 = 1;
+const OFFSET: i32 = 2;
+const SET_OFFSET: i32 = 3;
+const CAN_SCROLL: i32 = 4;
+const SET_CAN_HORIZONTALLY: i32 = 5;
+const SET_CAN_VERTICALLY: i32 = 6;
+const IS_ENABLED: i32 = 7;
+const SCROLL_SIZE: i32 = 8;
+const PAGE_SCROLL_SIZE: i32 = 9;
+const BRING_INTO_VIEW: i32 = 10;
+const CONTROL_IN_DIRECTION: i32 = 11;
+const RAISE_INVALIDATED: i32 = 12;
+/// FerroUI listens to `ScrollInvalidated` from now on: .NET calls [`ferro_avalonia_scroll_invalidated`].
+const LISTEN: i32 = 13;
+
+type Handlers = RefCell<Vec<(u64, Rc<dyn Fn()>)>>;
+
+/// The .NET half of a control that scrolls itself.
+struct ManagedScrollable {
+    data: *mut c_void,
+    handlers: Rc<Handlers>,
+    next: Cell<u64>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static SCROLLABLES: RefCell<Addresses<&'static ManagedScrollable>> = RefCell::new(Addresses::default());
+}
+
+impl ManagedScrollable {
+    fn call(&self, member: i32, values: &mut [f64; 4], element: FerroHandle) -> i64 {
+        // SAFETY: .NET gave the function and the data for this object; the values live through the call.
+        managed::callbacks().map_or(0, |calls| unsafe { (calls.scroll)(self.data, member, values.as_mut_ptr(), element) })
+    }
+
+    fn pair(&self, member: i32) -> (f64, f64) {
+        let mut values = [0.0; 4];
+        self.call(member, &mut values, 0);
+        (values[0], values[1])
+    }
+
+    fn size(&self, member: i32) -> Size {
+        let (width, height) = self.pair(member);
+        Size::new(width, height)
+    }
+}
+
+impl IScrollable for ManagedScrollable {
+    fn extent(&self) -> Size {
+        self.size(EXTENT)
+    }
+    fn offset(&self) -> Vector {
+        let (x, y) = self.pair(OFFSET);
+        Vector::new(x, y)
+    }
+    fn set_offset(&self, value: Vector) {
+        self.call(SET_OFFSET, &mut [value.x, value.y, 0.0, 0.0], 0);
+    }
+    fn viewport(&self) -> Size {
+        self.size(VIEWPORT)
+    }
+    fn can_horizontally_scroll(&self) -> bool {
+        self.call(CAN_SCROLL, &mut [0.0; 4], 0) & 1 != 0
+    }
+    fn can_vertically_scroll(&self) -> bool {
+        self.call(CAN_SCROLL, &mut [0.0; 4], 0) & 2 != 0
+    }
+}
+
+impl ILogicalScrollable for ManagedScrollable {
+    fn set_can_horizontally_scroll(&self, value: bool) {
+        self.call(SET_CAN_HORIZONTALLY, &mut [f64::from(u8::from(value)), 0.0, 0.0, 0.0], 0);
+    }
+    fn set_can_vertically_scroll(&self, value: bool) {
+        self.call(SET_CAN_VERTICALLY, &mut [f64::from(u8::from(value)), 0.0, 0.0, 0.0], 0);
+    }
+    fn is_logical_scroll_enabled(&self) -> bool {
+        self.call(IS_ENABLED, &mut [0.0; 4], 0) != 0
+    }
+    fn scroll_size(&self) -> Size {
+        self.size(SCROLL_SIZE)
+    }
+    fn page_scroll_size(&self) -> Size {
+        self.size(PAGE_SCROLL_SIZE)
+    }
+    fn scroll_invalidated(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        let id = self.next.replace(self.next.get() + 1);
+        if id == 0 {
+            self.call(LISTEN, &mut [0.0; 4], 0);
+        }
+        self.handlers.borrow_mut().push((id, handler));
+        let handlers: Weak<Handlers> = Rc::downgrade(&self.handlers);
+        Disposable::create(move || {
+            let removed = handlers.upgrade().and_then(|handlers| {
+                let mut handlers = handlers.borrow_mut();
+                let index = handlers.iter().position(|(known, _)| *known == id)?;
+                Some(handlers.remove(index))
+            });
+            drop(removed);
+        })
+    }
+    fn bring_into_view(&self, target: &Ref<Control>, target_rect: Rect) -> bool {
+        let mut rect = [target_rect.x, target_rect.y, target_rect.width, target_rect.height];
+        managed::with_element(target, |handle| self.call(BRING_INTO_VIEW, &mut rect, handle) != 0).unwrap_or(false)
+    }
+    fn get_control_in_direction(&self, direction: NavigationDirection, from: Option<&Ref<Control>>) -> Option<Ref<Control>> {
+        let mut values = [f64::from(direction as i32), 0.0, 0.0, 0.0];
+        let found = match from {
+            Some(from) => managed::with_element(from, |handle| self.call(CONTROL_IN_DIRECTION, &mut values, handle))?,
+            None => self.call(CONTROL_IN_DIRECTION, &mut values, 0),
+        };
+        object_of(found as FerroHandle)?.cast::<Control>()
+    }
+    fn raise_scroll_invalidated(&self) {
+        self.call(RAISE_INVALIDATED, &mut [0.0; 4], 0);
+    }
+}
+
+fn managed_scrollable(object: &FerroObject) -> Option<&dyn ILogicalScrollable> {
+    let address = managed::address_of(object);
+    SCROLLABLES.with(|all| all.borrow().get(&address).copied()).map(|found| found as &dyn ILogicalScrollable)
+}
+
+/// The .NET object of `object` implements `ILogicalScrollable`.
+pub(crate) fn attach(object: &FerroObject, data: *mut c_void, hooks: u32) {
+    if hooks & HOOK_SCROLL == 0 {
+        return;
+    }
+    register_logical_scrollable_cast(Control::TYPE, managed_scrollable);
+    SCROLLABLES.with(|all| {
+        all.borrow_mut().entry(managed::address_of(object)).or_insert_with(|| {
+            // Kept for the life of the process: a scroll viewer may hold the reference it was given while the
+            // object is released. An application has a few of these controls, not one for each row.
+            Box::leak(Box::new(ManagedScrollable { data, handlers: Rc::default(), next: Cell::new(0) }))
+        });
+    });
+}
+
+pub(crate) fn forget(address: usize) {
+    let found = SCROLLABLES.with(|all| all.borrow_mut().remove(&address));
+    let handlers = found.map(|scrollable| std::mem::take(&mut *scrollable.handlers.borrow_mut()));
+    drop(handlers);
+}
+
+/// The .NET object of an element raised its `ScrollInvalidated`. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_scroll_invalidated(handle: FerroHandle) -> FerroStatus {
+    let Some(object) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let address = managed::address_of(&object);
+    let Some(scrollable) = SCROLLABLES.with(|all| all.borrow().get(&address).copied()) else {
+        return FERRO_OK;
+    };
+    let handlers: Vec<_> = scrollable.handlers.borrow().iter().map(|(_, handler)| handler.clone()).collect();
+    ferroui_capi::call(|| handlers.iter().for_each(|handler| handler()))
+}

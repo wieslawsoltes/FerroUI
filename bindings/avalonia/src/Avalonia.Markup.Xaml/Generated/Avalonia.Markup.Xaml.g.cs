@@ -71,8 +71,6 @@ namespace Avalonia.Markup.Xaml.Converters
     public partial class BitmapTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public BitmapTypeConverter() { }
-        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Type sourceType) { return base.CanConvertFrom(context, sourceType); }
-        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Globalization.CultureInfo culture, object value) { return base.ConvertFrom(context, culture, value); }
     }
     public partial class ColorToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -83,8 +81,6 @@ namespace Avalonia.Markup.Xaml.Converters
     public partial class IconTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public IconTypeConverter() { }
-        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Type sourceType) { return base.CanConvertFrom(context, sourceType); }
-        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Globalization.CultureInfo culture, object value) { return base.ConvertFrom(context, culture, value); }
     }
     public partial class PointsListTypeConverter : global::System.ComponentModel.TypeConverter
     {
@@ -152,9 +148,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {
     public static partial class PropertyInfoAccessorFactory
     {
-        public static global::Avalonia.Data.Core.Plugins.IPropertyAccessor CreateAvaloniaPropertyAccessor(global::System.WeakReference<object> target, global::Avalonia.Data.Core.IPropertyInfo property) { return default!; }
-        public static global::Avalonia.Data.Core.Plugins.IPropertyAccessor CreateIndexerPropertyAccessor(global::System.WeakReference<object> target, global::Avalonia.Data.Core.IPropertyInfo property, int argument) { return default!; }
-        public static global::Avalonia.Data.Core.Plugins.IPropertyAccessor CreateInpcPropertyAccessor(global::System.WeakReference<object> target, global::Avalonia.Data.Core.IPropertyInfo property) { return default!; }
     }
 }
 
@@ -162,28 +155,12 @@ namespace Avalonia.Markup.Xaml.Styling
 {
     public partial class MergeResourceInclude : global::Avalonia.Markup.Xaml.Styling.ResourceInclude
     {
-        public MergeResourceInclude(global::System.Uri baseUri) : base((global::System.Uri)default!) { }
-        public MergeResourceInclude(global::System.IServiceProvider serviceProvider) : base((global::System.Uri)default!) { }
-        protected internal MergeResourceInclude() : base((global::System.Uri)default!) { }
     }
     public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
     {
-        public global::Avalonia.Controls.IResourceHost Owner { get => default!; }
-        public event global::System.EventHandler OwnerChanged;
-        void global::Avalonia.Controls.IResourceProvider.AddOwner(global::Avalonia.Controls.IResourceHost owner) { }
-        void global::Avalonia.Controls.IResourceProvider.RemoveOwner(global::Avalonia.Controls.IResourceHost owner) { }
-        bool global::Avalonia.Controls.IResourceNode.HasResources { get => default!; }
-        global::Avalonia.Styling.ThemeVariant global::Avalonia.Controls.IThemeVariantProvider.Key { get => default!; set { } }
     }
     public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
     {
-        public global::Avalonia.Controls.IResourceHost Owner { get => default!; }
-        public event global::System.EventHandler OwnerChanged;
-        public bool TryGetResource(object key, global::Avalonia.Styling.ThemeVariant theme, out object value) { value = default!; return default!; }
-        global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> global::Avalonia.Styling.IStyle.Children { get => default!; }
-        bool global::Avalonia.Controls.IResourceNode.HasResources { get => default!; }
-        void global::Avalonia.Controls.IResourceProvider.AddOwner(global::Avalonia.Controls.IResourceHost owner) { }
-        void global::Avalonia.Controls.IResourceProvider.RemoveOwner(global::Avalonia.Controls.IResourceHost owner) { }
     }
 }
 
@@ -199,6 +176,7 @@ namespace Avalonia.Markup.Xaml.Templates
     {
         public FocusAdornerTemplate() { }
     }
+    [global::Avalonia.Metadata.ControlTemplateScopeAttribute()]
     public partial class ItemsPanelTemplate : global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Panel>, global::Avalonia.Styling.ITemplate
     {
     }
@@ -211,12 +189,15 @@ namespace Avalonia.Markup.Xaml.Templates
     public partial class TreeDataTemplate : global::Avalonia.Controls.Templates.ITreeDataTemplate, global::Avalonia.Controls.Templates.IDataTemplate, global::Avalonia.Controls.Templates.ITemplate<object, global::Avalonia.Controls.Control>, global::Avalonia.Controls.Templates.ITypedDataTemplate
     {
     }
+    [global::Avalonia.Metadata.ControlTemplateScopeAttribute()]
     public partial class WindowDrawnDecorationsTemplate : global::Avalonia.Controls.Chrome.IWindowDrawnDecorationsTemplate, global::Avalonia.Styling.ITemplate
     {
         public WindowDrawnDecorationsTemplate() { }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        [global::Avalonia.Metadata.TemplateContentAttribute(TemplateResultType = typeof(global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent))]
         public object Content { get; set; }
         public global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent> Build() { return default!; }
-        object global::Avalonia.Styling.ITemplate.Build() { return default!; }
+        object global::Avalonia.Styling.ITemplate.Build() => Build();
     }
 }
 
@@ -225,8 +206,8 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     public partial class AvaloniaXamlIlXmlNamespaceInfo
     {
         public AvaloniaXamlIlXmlNamespaceInfo() { }
-        public string ClrAssemblyName { get; set; }
-        public string ClrNamespace { get; set; }
+        public string ClrAssemblyName { get; set; } = "";
+        public string ClrNamespace { get; set; } = "";
     }
     public partial interface IAvaloniaXamlIlControlTemplateProvider
     {
@@ -246,16 +227,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     }
     public static partial class XamlIlRuntimeHelpers
     {
-        public static void ApplyNonMatchingMarkupExtensionV1(object target, object property, global::System.IServiceProvider prov, object value) { }
-        public static global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider AsEagerParentStackProvider(this global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider provider) { return default!; }
-        public static global::System.IServiceProvider CreateInnerServiceProviderV1(global::System.IServiceProvider compiled) { return default!; }
-        public static global::System.IServiceProvider CreateRootServiceProviderV2() { return default!; }
-        public static global::System.IServiceProvider CreateRootServiceProviderV3(global::System.IServiceProvider parentServiceProvider) { return default!; }
-        public static global::System.Func<global::System.IServiceProvider, object> DeferredTransformationFactoryV1(global::System.Func<global::System.IServiceProvider, object> builder, global::System.IServiceProvider provider) { return default!; }
-        public static global::System.Func<global::System.IServiceProvider, object> DeferredTransformationFactoryV2<T>(global::System.Func<global::System.IServiceProvider, object> builder, global::System.IServiceProvider provider) { return default!; }
-        public static global::Avalonia.Controls.IDeferredContent DeferredTransformationFactoryV3<T>(nint builder, global::System.IServiceProvider provider) { return default!; }
-        public static global::Avalonia.Data.Core.IPropertyInfo GetPropertyInfoFromPointers<THelper, TValue>(ref global::Avalonia.Data.Core.IPropertyInfo field, string name, nint getter, nint setter) where THelper : class { return default!; }
-        public static global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue> GetTypedPropertyInfoFromPointers<THelper, TSource, TValue>(ref global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue> field, string name, nint getter, nint setter) where THelper : class where TSource : class { return default!; }
     }
 }
 

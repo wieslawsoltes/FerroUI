@@ -57,6 +57,8 @@ internal static class Program
         string? skiaDll = null;
         bool checkOnly = false;
         bool cratesOnly = false;
+        bool factsOnly = false;
+        string? attributesOf = null;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -67,6 +69,9 @@ internal static class Program
                 case "--skia": skiaDll = args[++i]; break;
                 case "--check": checkOnly = true; break;
                 case "--crates-only": cratesOnly = true; break;
+                case "--facts": factsOnly = true; break;
+                case "--check-attributes": attributesOf = args[++i]; break;
+                case "--check-references": return ReferenceCheck.Run(args[++i], upstreamDir);
                 default:
                     Console.Error.WriteLine($"Unknown argument: {args[i]}");
                     return 2;
@@ -74,6 +79,29 @@ internal static class Program
         }
 
         repoRoot ??= Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", ".."));
+
+        var factsPath = Path.Combine(repoRoot, "bindings", "avalonia", "model", "avalonia-properties.json");
+        if (factsOnly)
+        {
+            var read = PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies);
+            File.WriteAllText(factsPath, read.ToJson());
+            Console.WriteLine($"{read.Properties.Count} properties, {read.Overrides.Sum(o => o.Value.Count)} overridden defaults, {read.Unknown.Count} not known: {factsPath}");
+            return 0;
+        }
+        if (attributesOf != null)
+        {
+            var (official, ours) = (CollectAssemblies(Path.GetFullPath(upstreamDir!)), CollectAssemblies(Path.GetFullPath(attributesOf)));
+            var framework = Directory.GetFiles(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "*.dll");
+            using var first = new MetadataLoadContext(new PathAssemblyResolver(framework.Concat(official.Values).Distinct(StringComparer.OrdinalIgnoreCase)), "System.Private.CoreLib");
+            using var second = new MetadataLoadContext(new PathAssemblyResolver(framework.Concat(ours.Values).Distinct(StringComparer.OrdinalIgnoreCase)), "System.Private.CoreLib");
+            int missing = 0;
+            foreach (var name in TargetAssemblies)
+                if (official.TryGetValue(name, out var one) && ours.TryGetValue(name, out var other))
+                    missing += AttributeCheck.Run(first.LoadFromAssemblyPath(one), second.LoadFromAssemblyPath(other));
+            Console.WriteLine($"{missing} attributes are missing.");
+            return missing == 0 ? 0 : 1;
+        }
+        var facts = PropertyFacts.Load(factsPath);
 
         if (cratesOnly)
         {
@@ -170,7 +198,7 @@ internal static class Program
 
             var asm = mlc.LoadFromAssemblyPath(dllPath);
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel);
+            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts);
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = emitter.EmitAssemblyTypes(asm);
@@ -178,6 +206,8 @@ internal static class Program
             var genDir = Path.Combine(projDir, "Generated");
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
+            if (emitter.EmitDefaultOverrides() is { } overrides)
+                WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
 
             totalAssemblies++;
             totalTypes += emitter.EmittedTypes;
@@ -214,7 +244,7 @@ internal static class Program
         var ferroModel = FerroApiModel.Load(modelPath);
 
         var asm = mlc.LoadFromAssemblyPath(skiaDll);
-        var emitter = new ShimEmitter("SkiaSharp", ferroModel, kernel);
+        var emitter = new ShimEmitter("SkiaSharp", ferroModel, kernel, new PropertyFacts());
         var typesCode = emitter.EmitAssemblyTypes(asm);
 
         var attrSb = new System.Text.StringBuilder();

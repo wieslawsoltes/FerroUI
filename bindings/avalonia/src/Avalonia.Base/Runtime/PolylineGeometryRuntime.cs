@@ -5,123 +5,7 @@ using System.Collections.Specialized;
 
 namespace Avalonia.Media
 {
-    public partial class PolylineGeometry
-    {
-        public static readonly StyledProperty<bool> IsFilledProperty =
-            AvaloniaProperty.Register<PolylineGeometry, bool>(nameof(IsFilled));
 
-        public static readonly DirectProperty<PolylineGeometry, IList<Point>> PointsProperty =
-            AvaloniaProperty.RegisterDirect<PolylineGeometry, IList<Point>>(
-                nameof(Points),
-                o => o.Points,
-                (o, v) => o.Points = v);
-
-        private IList<Point> _points = new Points();
-        private FillRule _fillRule = FillRule.EvenOdd;
-
-        public PolylineGeometry()
-        {
-            AttachPointsCollection(_points);
-        }
-
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled)
-            : this(points, isFilled, FillRule.EvenOdd)
-        {
-        }
-
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
-        {
-            _fillRule = fillRule;
-            IsFilled = isFilled;
-            _points = points != null ? new Points(points) : new Points();
-            AttachPointsCollection(_points);
-        }
-
-        public FillRule FillRule => _fillRule;
-
-        public bool IsFilled
-        {
-            get => GetValue(IsFilledProperty);
-            set => SetValue(IsFilledProperty, value);
-        }
-
-        public IList<Point> Points
-        {
-            get => _points;
-            set
-            {
-                if (ReferenceEquals(_points, value)) return;
-                DetachPointsCollection(_points);
-                var old = _points;
-                _points = value ?? new Points();
-                AttachPointsCollection(_points);
-                RaisePropertyChanged(PointsProperty, old, _points);
-                InvalidateGeometry();
-            }
-        }
-
-        internal override Rect GetLocalBounds()
-        {
-            if (_points == null || _points.Count == 0)
-                return default;
-            double minX = double.PositiveInfinity, minY = double.PositiveInfinity;
-            double maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
-            for (int i = 0; i < _points.Count; i++)
-            {
-                var p = _points[i];
-                if (p.X < minX) minX = p.X;
-                if (p.Y < minY) minY = p.Y;
-                if (p.X > maxX) maxX = p.X;
-                if (p.Y > maxY) maxY = p.Y;
-            }
-            return new Rect(minX, minY, Math.Max(0, maxX - minX), Math.Max(0, maxY - minY));
-        }
-
-        private void AttachPointsCollection(IList<Point>? list)
-        {
-            if (list is INotifyCollectionChanged ncc)
-                ncc.CollectionChanged += OnPointsCollectionChanged;
-        }
-
-        private void DetachPointsCollection(IList<Point>? list)
-        {
-            if (list is INotifyCollectionChanged ncc)
-                ncc.CollectionChanged -= OnPointsCollectionChanged;
-        }
-
-        private void OnPointsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            InvalidateGeometry();
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == IsFilledProperty)
-                InvalidateGeometry();
-        }
-
-        public override Geometry Clone()
-            => new PolylineGeometry(Points ?? Array.Empty<Point>(), IsFilled, FillRule) { Transform = Transform };
-    }
-
-    public sealed partial class SkewTransform
-    {
-        public SkewTransform(double angleX, double angleY)
-        {
-            AngleX = angleX;
-            AngleY = angleY;
-        }
-
-        public override Matrix Value => Matrix.CreateSkew(Matrix.ToRadians(AngleX), Matrix.ToRadians(AngleY));
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == AngleXProperty || change.Property == AngleYProperty)
-                RaiseChanged();
-        }
-    }
 }
 
 namespace Avalonia.Animation
@@ -132,6 +16,34 @@ namespace Avalonia.Animation
         {
             Duration = duration;
             Orientation = orientation;
+        }
+    }
+
+    internal static class PageTransitions
+    {
+        /// <summary>Gives a property of FerroUI the transition it has of the same kind. One an application makes itself runs in .NET only.</summary>
+        internal static unsafe void Send(ulong handle, long property, IPageTransition transition)
+        {
+            var text = new System.Text.StringBuilder();
+            Describe(transition, text);
+            var bytes = System.Text.Encoding.UTF8.GetBytes(text.ToString());
+            fixed (byte* first = bytes) FerroUI.Avalonia.Interop.FerroImports.SetTransition(handle, property, first, bytes.Length);
+        }
+
+        private static void Describe(IPageTransition transition, System.Text.StringBuilder text)
+        {
+            switch (transition)
+            {
+                case CompositePageTransition all:
+                    foreach (var one in all.PageTransitions) Describe(one, text);
+                    break;
+                case PageSlide slide:
+                    text.Append(FormattableString.Invariant($"slide {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName}\n"));
+                    break;
+                case CrossFade fade:
+                    text.Append(FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName}\n"));
+                    break;
+            }
         }
     }
 }

@@ -48,6 +48,5 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/TestLogSink.cs" Link="Upstream/TestLogSink.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/MockScreen.cs" Link="Upstream/MockScreen.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/Fonts/BigEndianBuffer.cs" Link="Upstream/Fonts/BigEndianBuffer.cs" />
-    <Compile Include="../../../../../third_party/Avalonia/src/Avalonia.Base/Utilities/MathUtilities.cs" Link="Upstream/MathUtilities.cs" />
   </ItemGroup>
 </Project>

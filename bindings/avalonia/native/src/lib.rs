@@ -15,11 +15,29 @@
 pub mod api_table;
 pub mod backend;
 pub mod custom_draw;
+pub mod managed;
+pub mod managed_calls;
+pub mod managed_events;
+mod managed_culture;
+mod managed_grid;
+mod managed_made;
+pub mod managed_input;
+mod managed_lists;
+pub mod managed_media;
+mod managed_platform;
+mod managed_text;
+mod managed_transfer;
+pub mod managed_popups;
+pub mod managed_reports;
+pub mod managed_selection;
+pub mod managed_scroll;
 pub mod ring;
+mod table_sizes;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
 pub use backend::*;
 pub use custom_draw::*;
+pub use managed::*;
 pub use ring::*;
 
 #[cfg(feature = "skia")]
@@ -99,6 +117,9 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
         let h = unsafe { handles.add(i).read() };
         if h != 0 {
             ferro_avalonia_release_transform_cache(h);
+            if let Some(object) = ferroui_capi::object_of(h) {
+                managed::forget(&object);
+            }
             if ferro_release(h) == FERRO_OK {
                 ok += 1;
             }
@@ -134,7 +155,61 @@ mod tests {
     use super::*;
     use std::ffi::CString;
 
+    /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
+    fn on_the_ui_thread() {
+        api_table_and_shared_ring_execute_batch();
+        released_elements_are_freed();
+    }
+
+    /// A bitmap saved as PNG is read again with its size and its pixels.
+    fn bitmaps_are_encoded_and_decoded(bitmap: ferroui_capi::FerroHandle) {
+        use managed_media::*;
+        unsafe extern "C" fn write(state: *mut std::ffi::c_void, bytes: *const u8, length: i64) {
+            // SAFETY: the state is the vector below.
+            unsafe { (*state.cast::<Vec<u8>>()).extend_from_slice(std::slice::from_raw_parts(bytes, length as usize)) };
+        }
+        let mut png = Vec::<u8>::new();
+        let mut info = FerroBitmapInfo { width: 0, height: 0, dpi_x: 0.0, dpi_y: 0.0, format: 0, alpha: 0 };
+        let mut pixels = [0u8; 64];
+        // SAFETY: the pointers live through the calls.
+        unsafe {
+            assert_eq!(ferro_avalonia_bitmap_save(bitmap, -1, write, (&raw mut png).cast()), ferroui_capi::FERRO_OK);
+            assert_eq!(png[1..4], *b"PNG");
+            let read = ferro_avalonia_bitmap_decode(png.as_ptr(), png.len() as i64, 0, 0, 0, false);
+            assert_eq!(ferro_avalonia_bitmap_info(read, &mut info), ferroui_capi::FERRO_OK);
+            assert_eq!((info.width, info.height), (4, 4));
+            assert_eq!(ferro_avalonia_bitmap_copy(read, 0, 0, 4, 4, pixels.as_mut_ptr(), 64, 16), ferroui_capi::FERRO_OK);
+        }
+        assert_eq!(pixels, [255; 64]);
+    }
+
+    /// A parent and its child are freed when .NET has released both, in either order.
+    fn released_elements_are_freed() {
+        let t = unsafe { &*ferro_avalonia_api_table() };
+        assert_eq!((t.init)(), ferroui_capi::FERRO_OK);
+        let create = |name: &str| {
+            let name = CString::new(name).unwrap();
+            unsafe { (t.create_by_name)(name.as_ptr(), -1) }
+        };
+        let child_property = unsafe { (t.property_id)(c"Child".as_ptr(), -1) };
+        for parent_first in [false, true] {
+            for (parent, way) in [("Border", 0), ("StackPanel", 1), ("StackPanel", 2)] {
+                let (parent, child) = (create(parent), create("Border"));
+                match way {
+                    0 => assert_eq!((t.set_handle)(parent, child_property, child), ferroui_capi::FERRO_OK),
+                    1 => assert_eq!((t.panel_insert_child)(parent, -1, child), ferroui_capi::FERRO_OK),
+                    _ => assert_eq!((t.visual_insert)(parent, child, -1), ferroui_capi::FERRO_OK),
+                }
+                let weak = [parent, child].map(|handle| ferroui_capi::object_of(handle).unwrap().downgrade());
+                let order = if parent_first { [parent, child] } else { [child, parent] };
+                assert_eq!(unsafe { (t.batch_release)(order.as_ptr(), 2) }, 2);
+                let alive: Vec<bool> = weak.iter().map(|weak| weak.upgrade().is_some()).collect();
+                assert_eq!(alive, [false, false], "way {way}, parent first: {parent_first}");
+            }
+        }
+    }
+
     fn api_table_and_shared_ring_execute_batch() {
         let table = ferro_avalonia_api_table();
         assert!(!table.is_null());
@@ -233,19 +308,18 @@ mod tests {
         assert_eq!((t.panel_move_child)(panel, 0, 1), ferroui_capi::FERRO_OK);
         assert_eq!((t.panel_clear)(panel), ferroui_capi::FERRO_OK);
 
-        // Before backend init, bitmap_create_rgba must return 0 cleanly (never panic across FFI)
+        // Without a renderer there is no bitmap; nothing unwinds.
         let pixels = [255u8; 4 * 4 * 4];
-        let pre_bmp = unsafe { (t.bitmap_create_rgba)(4, 4, 16, pixels.as_ptr(), pixels.len() as i64, true) };
-        assert_eq!(pre_bmp, 0);
-
-        // After headless Skia backend init, bitmap_create_rgba uploads RGBA pixels cleanly
+        let create = || unsafe { managed_media::ferro_avalonia_bitmap_create(2, 1, pixels.as_ptr(), 4, 4, 96.0, 96.0, 16, false) };
+        assert_eq!(create(), 0);
         assert_eq!(
             (t.init_backend)(FERRO_WINDOWING_HEADLESS, FERRO_RENDERER_SKIA, FERRO_THEME_FLUENT, 0),
             ferroui_capi::FERRO_OK
         );
-        let bmp_id = unsafe { (t.bitmap_create_rgba)(4, 4, 16, pixels.as_ptr(), pixels.len() as i64, true) };
-        assert_ne!(bmp_id, 0);
-        (t.bitmap_release)(bmp_id);
+        let bitmap = create();
+        assert_ne!(bitmap, 0);
+        bitmaps_are_encoded_and_decoded(bitmap);
+        assert_eq!(unsafe { (t.batch_release)(&bitmap, 1) }, 1);
 
         // v4: batch_release frees multiple handles + cleans transform cache in 1 call
         let to_free = [b2, b1, panel];
@@ -295,11 +369,7 @@ mod tests {
             CUSTOM_DISPOSE_HITS.fetch_add(1, Ordering::Relaxed);
         }
 
-        unsafe extern "C" fn control_render(
-            _data: *mut std::ffi::c_void,
-            _obj: FerroHandle,
-            ctx: i64,
-        ) -> ferroui_capi::FerroStatus {
+        unsafe extern "C" fn control_render(_data: *mut std::ffi::c_void, ctx: i64) {
             ferro_avalonia_ctx_draw_custom(
                 ctx,
                 0.0,
@@ -310,14 +380,18 @@ mod tests {
                 Some(custom_op_render),
                 None,
                 Some(custom_op_dispose),
-            )
+            );
         }
 
         let win_name = CString::new("Window").unwrap();
         let win = unsafe { (t.create_by_name)(win_name.as_ptr(), -1) };
         assert_ne!(win, 0);
 
-        let ctrl = unsafe { (t.custom_create)(1, std::ptr::null_mut(), None, None, None, Some(control_render)) };
+        let calls = ManagedCallbacks { render: control_render, ..ManagedCallbacks::none() };
+        assert_eq!(unsafe { (t.managed_callbacks)(&calls) }, ferroui_capi::FERRO_OK);
+        let control_name = CString::new("Control").unwrap();
+        let ctrl = unsafe { (t.create_by_name)(control_name.as_ptr(), -1) };
+        assert_eq!((t.managed_attach)(ctrl, std::ptr::dangling_mut(), HOOK_RENDER), ferroui_capi::FERRO_OK);
         assert_ne!(ctrl, 0);
         assert_eq!((t.add_child)(win, ctrl), ferroui_capi::FERRO_OK);
         assert_eq!((t.window_layout)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);

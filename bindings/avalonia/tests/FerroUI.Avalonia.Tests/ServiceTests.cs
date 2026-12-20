@@ -1,0 +1,533 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Converters;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Notifications;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Selection;
+using Avalonia.Data;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Input.Raw;
+using Avalonia.Layout;
+using Avalonia.Controls.Templates;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace FerroUI.Avalonia.Tests;
+
+internal static partial class Program
+{
+    /// <summary>What a task gives, with the work of the dispatcher it waits for.</summary>
+    private static T Wait<T>(Task<T> task)
+    {
+        for (int i = 0; i < 200 && !task.IsCompleted; i++) Dispatcher.UIThread.RunJobs();
+        Assert(task.IsCompleted, "The task has not ended");
+        return task.GetAwaiter().GetResult();
+    }
+
+    private static void Wait(Task task) => Wait(task.ContinueWith(ended => { ended.GetAwaiter().GetResult(); return true; }, TaskContinuationOptions.ExecuteSynchronously));
+
+    private static void TestPlatformServices()
+    {
+        var target = new Border { Width = 100, Height = 100, Background = Brushes.Red };
+        var window = new Window { Width = 200, Height = 100, Content = target };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        // The clipboard: text, bytes of the application, files, and what only this process has.
+        var clipboard = window.Clipboard!;
+        Wait(clipboard.SetTextAsync("grüße"));
+        Assert(Wait(clipboard.TryGetTextAsync()) == "grüße", "The text is on the clipboard");
+        var own = DataFormat.CreateBytesApplicationFormat("ferroui-tests.bytes");
+        var named = DataFormat.CreateStringApplicationFormat("ferroui-tests.text");
+        var inProcess = DataFormat.CreateInProcessFormat<Border>("ferroui-tests.object");
+        var path = Path.Combine(Path.GetTempPath(), $"ferroui-{Guid.NewGuid():N}.txt");
+        File.WriteAllText(path, "content");
+        var data = new DataTransfer();
+        var item = new DataTransferItem();
+        item.Set(own, [1, 2, 3]);
+        item.Set(named, "name");
+        item.Set(inProcess, target);
+        data.Add(item);
+        data.Add(DataTransferItem.CreateFile(Wait(window.StorageProvider.TryGetFileFromPathAsync(path))!));
+        Wait(clipboard.SetDataAsync(data));
+        var read = Wait(clipboard.TryGetDataAsync())!;
+        Assert(read.Contains(own) && read.Contains(named) && read.Contains(DataFormat.File) && !read.Contains(inProcess), $"The formats: {string.Join(", ", read.Formats)}");
+        Assert(Wait(read.TryGetValueAsync(own))!.SequenceEqual(new byte[] { 1, 2, 3 }), "The bytes of the application");
+        Assert(Wait(read.TryGetValueAsync(named)) == "name", "The text of the application");
+        Assert(Wait(read.TryGetFileAsync())!.TryGetLocalPath() == path, "The file");
+        Assert(ReferenceEquals(Wait(clipboard.TryGetInProcessDataAsync()), data), "The data of this process");
+        Wait(clipboard.ClearAsync());
+        Assert(Wait(clipboard.TryGetTextAsync()) is null && Wait(clipboard.TryGetInProcessDataAsync()) is null, "The clipboard is empty");
+
+        // Storage items.
+        var file = Wait(window.StorageProvider.TryGetFileFromPathAsync(path))!;
+        using (var stream = new StreamReader(Wait(file.OpenReadAsync()))) Assert(stream.ReadToEnd() == "content", "The content of the file");
+        Assert(file.Name == Path.GetFileName(path) && Wait(file.GetBasicPropertiesAsync()).Size == 7, "The properties of the file");
+        Assert(Wait(window.StorageProvider.OpenFileBookmarkAsync(Wait(file.SaveBookmarkAsync())!))!.TryGetLocalPath() == path, "The bookmark of the file");
+        Wait(file.DeleteAsync());
+        Assert(!File.Exists(path) && Wait(window.StorageProvider.TryGetFileFromPathAsync(path)) is null, "The file is gone");
+        Assert(Wait(window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { FileTypeFilter = [new("Text") { Patterns = ["*.txt"] }] })).Count == 0, "Nothing is picked");
+
+        // A drag: the target sees the data and its position, and says what a drop does.
+        var log = new List<string>();
+        DragDrop.SetAllowDrop(target, true);
+        DragDrop.AddDragEnterHandler(target, (_, e) => log.Add($"enter {e.GetPosition(target)}"));
+        DragDrop.AddDragOverHandler(target, (_, e) => { log.Add($"over {e.DragEffects} {e.DataTransfer.TryGetText()}"); e.DragEffects = DragDropEffects.Link; });
+        target.AddHandler(DragDrop.DropEvent, (_, e) => log.Add($"drop {e.KeyModifiers} {ReferenceEquals(e.DataTransfer.TryGetValue(inProcess), target)}"));
+        var dragged = new DataTransfer();
+        var carried = new DataTransferItem();
+        carried.SetText("dragged");
+        carried.Set(inProcess, target);
+        dragged.Add(carried);
+        window.DragDrop(new Point(100, 50), RawDragEventType.DragEnter, dragged, DragDropEffects.Copy | DragDropEffects.Link);
+        window.DragDrop(new Point(100, 50), RawDragEventType.DragOver, dragged, DragDropEffects.Copy | DragDropEffects.Link);
+        window.DragDrop(new Point(100, 50), RawDragEventType.Drop, dragged, DragDropEffects.Copy | DragDropEffects.Link, RawInputModifiers.Control);
+        Assert(string.Join("; ", log) == "enter 50, 50; over Copy, Link dragged; drop Control True", $"The events of a drag: {string.Join("; ", log)}");
+        window.Close();
+    }
+
+    private static void TestLayers()
+    {
+        var target = new Border { Width = 100, Height = 40, Background = Brushes.Red };
+        var inner = new MenuItem { Header = "Inner" };
+        var menu = new MenuItem { Header = "Outer", Items = { inner } };
+        var button = new Button { Content = "Open", Flyout = new MenuFlyout { Items = { menu } } };
+        var window = new Window { Width = 300, Height = 200, Content = new StackPanel { Children = { target, button } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        // The content of a flyout over the window is below the window.
+        button.Flyout.ShowAt(button);
+        Dispatcher.UIThread.RunJobs();
+        Assert(window.GetVisualDescendants().Contains(menu), "The items of a menu are below the window");
+        Assert(menu.GetVisualAncestors().OfType<OverlayPopupHost>().Any() && TopLevel.GetTopLevel(menu) == window, "The host of the popup is between them");
+        menu.IsSubMenuOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert(window.GetVisualDescendants().Contains(inner), "And so are those of the menu in it");
+        button.Flyout.Hide();
+        Dispatcher.UIThread.RunJobs();
+        Assert(!menu.IsAttachedToVisualTree() && !window.GetVisualDescendants().OfType<OverlayPopupHost>().Any(), "Nothing is left of them");
+
+        // What an application puts over the content.
+        var layer = OverlayLayer.GetOverlayLayer(target)!;
+        var over = new Border { Width = 20, Height = 20, Background = Brushes.Lime };
+        Canvas.SetLeft(over, 100);
+        Canvas.SetTop(over, 50);
+        layer.Children.Add(over);
+        Dispatcher.UIThread.RunJobs();
+        Assert(ReferenceEquals(OverlayLayer.GetOverlayLayer(window), layer) && layer.AvailableSize.Width == 300, $"There is one layer, as large as the window: {layer.AvailableSize}");
+        Assert(over.IsAttachedToVisualTree() && over.TranslatePoint(default, window) == new Point(100, 50), $"The element is at its place: {over.TranslatePoint(default, window)}");
+        Assert(PixelAt(window, 110, 60) == Colors.Lime, $"And is drawn: {PixelAt(window, 110, 60)}");
+        layer.Children.Remove(over);
+        Dispatcher.UIThread.RunJobs();
+        Assert(!over.IsAttachedToVisualTree() && PixelAt(window, 110, 60) != Colors.Lime, "And gone");
+
+        // An adorner follows the element it adorns.
+        var adorner = new Border { BorderBrush = Brushes.Blue, BorderThickness = new Thickness(4) };
+        var adorners = AdornerLayer.GetAdornerLayer(target)!;
+        AdornerLayer.SetAdornedElement(adorner, target);
+        adorners.Children.Add(adorner);
+        Dispatcher.UIThread.RunJobs();
+        var corner = target.TranslatePoint(default, window)!.Value;
+        Assert(adorner.Bounds.Size == target.Bounds.Size && PixelAt(window, (int)corner.X + 1, (int)corner.Y + 1) == Colors.Blue, $"The adorner is over its element: {adorner.Bounds}");
+        window.Close();
+    }
+
+    private static void TestSpans()
+    {
+        // The inlines of a span are children of it, have its data, and make the text wider.
+        var run = new global::Avalonia.Controls.Documents.Run();
+        run.Bind(global::Avalonia.Controls.Documents.Run.TextProperty, new Binding("Name"));
+        var bold = new Bold { Inlines = { run } };
+        var block = new TextBlock { DataContext = new { Name = "bound" }, Inlines = { "a ", bold } };
+        var window = new Window { Width = 400, Height = 60, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { block } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(run.Text == "bound" && ReferenceEquals(run.Parent, bold) && ReferenceEquals(bold.Parent, block), $"The run has the data of the block: {run.Text}, {run.Parent}, {bold.Parent}");
+        Assert(block.Inlines!.Text == "a bound", $"The text of the inlines: {block.Inlines.Text}");
+        double narrow = block.Bounds.Width;
+        bold.Inlines.Add(" and more");
+        Dispatcher.UIThread.RunJobs();
+        Assert(narrow > 20 && block.Bounds.Width > narrow + 20, $"The text grows with the span: {narrow}, {block.Bounds.Width}");
+        bold.Inlines.Clear();
+        Dispatcher.UIThread.RunJobs();
+        Assert(block.Bounds.Width < narrow && run.Parent is null, $"And shrinks: {block.Bounds.Width}");
+        window.Close();
+
+        // Columns that share their size.
+        Grid Row(double width) => new() { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) { SharedSizeGroup = "last" } }, Children = { new TextBlock { Text = "x", Background = Brushes.Red }, new Border { Width = width, Height = 10, [Grid.ColumnProperty] = 1 } } };
+        Grid first = Row(30), second = Row(80);
+        var list = new StackPanel { Children = { first, second } };
+        Grid.SetIsSharedSizeScope(list, true);
+        window = new Window { Width = 300, Height = 60, Content = list };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(first.ColumnDefinitions[1].ActualWidth == 80 && first.Children[0].Bounds == new Rect(0, 0, 220, first.Bounds.Height), $"The columns have one width: {first.ColumnDefinitions[1].ActualWidth}, {first.Children[0].Bounds}");
+        window.Close();
+
+        // Limits and changed sizes reach the grid, and what a splitter does comes back.
+        var splitter = new GridSplitter { Background = Brushes.Blue, ResizeDirection = GridResizeDirection.Columns, [Grid.ColumnProperty] = 1 };
+        var grid = new Grid { ColumnDefinitions = { new(new GridLength(50)) { MinWidth = 80 }, new(new GridLength(10)), new(GridLength.Star) }, Children = { splitter } };
+        window = new Window { Width = 300, Height = 60, Content = grid };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(grid.ColumnDefinitions[0].ActualWidth == 80 && grid.ColumnDefinitions[2].ActualWidth == 210, $"The limit counts: {grid.ColumnDefinitions[0].ActualWidth}, {grid.ColumnDefinitions[2].ActualWidth}");
+        grid.ColumnDefinitions[0].Width = new GridLength(100);
+        Dispatcher.UIThread.RunJobs();
+        Assert(grid.ColumnDefinitions[0].ActualWidth == 100 && splitter.Bounds.X == 100, $"A new size counts: {splitter.Bounds}");
+        window.MouseMove(new Point(105, 30));
+        window.MouseDown(new Point(105, 30), MouseButton.Left);
+        window.MouseMove(new Point(135, 30), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(135, 30), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert(grid.ColumnDefinitions[0].Width == new GridLength(130) && splitter.Bounds.X == 130, $"The splitter changes the column: {grid.ColumnDefinitions[0].Width}, {splitter.Bounds}");
+        window.Close();
+    }
+
+    private static void TestThreading()
+    {
+        Assert(SynchronizationContext.Current is AvaloniaSynchronizationContext, $"The thread has the context of the dispatcher: {SynchronizationContext.Current}");
+        int thread = Environment.CurrentManagedThreadId, after = 0;
+        async Task<int> Work() { await Task.Delay(5); after = Environment.CurrentManagedThreadId; return 7; }
+        var work = Work();
+        for (int i = 0; i < 400 && !work.IsCompleted; i++) { Thread.Sleep(1); Dispatcher.UIThread.RunJobs(); }
+        Assert(work.IsCompleted && work.Result == 7 && after == thread, $"An await goes on in the same thread: {thread}, {after}");
+
+        var order = new List<string>();
+        async Task Yields() { order.Add("a"); await Dispatcher.Yield(DispatcherPriority.Background); order.Add("c"); }
+        _ = Yields();
+        Dispatcher.UIThread.Post(() => order.Add("b"), DispatcherPriority.Normal);
+        Dispatcher.UIThread.RunJobs();
+        Assert(string.Join("", order) == "abc", $"A yield lets the others go first: {string.Join("", order)}");
+        Assert(Dispatcher.UIThread.Invoke(() => 3, DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromSeconds(1)) == 3, "A call with a limit");
+
+        Exception? seen = null;
+        DispatcherUnhandledExceptionEventHandler handler = (_, e) => { seen = e.Exception; e.Handled = true; };
+        Dispatcher.UIThread.UnhandledException += handler;
+        Dispatcher.UIThread.Post(() => throw new InvalidOperationException("job"));
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.UnhandledException -= handler;
+        Assert(seen?.Message == "job", "The application hears of an exception and handles it");
+
+        using (var stop = new CancellationTokenSource())
+        {
+            bool ran = false;
+            Dispatcher.UIThread.Post(() => { ran = true; stop.Cancel(); });
+            Dispatcher.UIThread.MainLoop(stop.Token);
+            Assert(ran, "The loop runs until it is cancelled");
+        }
+    }
+
+    private static void TestNotifications()
+    {
+        var window = new Window { Width = 400, Height = 300, Content = new Border { Background = Brushes.White } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var manager = new WindowNotificationManager(window) { MaxItems = 2 };
+        Dispatcher.UIThread.RunJobs();
+        int closed = 0;
+        var first = new Notification("Title", "Message", NotificationType.Success, TimeSpan.Zero, onClose: () => closed++);
+        manager.Show(first);
+        Dispatcher.UIThread.RunJobs();
+        var cards = window.GetVisualDescendants().OfType<NotificationCard>().ToList();
+        Assert(cards.Count == 1 && cards[0].NotificationType == NotificationType.Success && cards[0].Bounds.Width > 20, $"The card is in the window: {cards.Count}, {cards.FirstOrDefault()?.Bounds}, {manager.Parent}, {manager.Bounds}, {manager.Template}, {Application.Current?.Styles.Count}, {string.Join(" ", manager.GetVisualDescendants())}");
+        manager.Close(first);
+        for (int i = 0; i < 800 && closed == 0; i++) { Thread.Sleep(5); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+        Assert(closed == 1, $"It is closed: {closed}, closing {cards[0].IsClosing}, closed {cards[0].IsClosed}, opacity {cards[0].Opacity}");
+        window.Close();
+
+        var model = new SelectionModel<string> { SingleSelect = false, Source = new[] { "a", "b", "c" } };
+        int changes = 0;
+        model.SelectionChanged += (_, _) => changes++;
+        using (model.BatchUpdate()) { model.Select(0); model.Select(2); }
+        Assert(changes == 1 && model.SelectedIndexes.SequenceEqual([0, 2]), $"A batch is one change: {changes}");
+    }
+
+    private static void TestEventsOfControls()
+    {
+        var log = new List<string>();
+        var box = new TextBox();
+        box.TextChanging += (_, e) => log.Add("changing " + box.Text);
+        box.TextChanged += (_, e) => log.Add("changed " + box.Text + (ReferenceEquals(e.Source, box) ? "" : " of another"));
+        var expander = new Expander { Header = "Header", Content = "Content" };
+        bool stop = true;
+        expander.Expanding += (_, e) => { log.Add("expanding"); e.Cancel = stop; };
+        expander.Expanded += (_, _) => log.Add("expanded");
+        expander.Collapsing += (_, _) => log.Add("collapsing");
+        var split = new SplitView { Pane = "Pane", Content = "Content" };
+        split.PaneOpening += (_, _) => log.Add("opening");
+        split.PaneOpened += (_, _) => log.Add("opened");
+        split.PaneClosing += (_, e) => { log.Add("closing"); e.Cancel = stop; };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { Children = { box, expander, split } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        void Expect(string what, Action action, params string[] expected)
+        {
+            log.Clear();
+            action();
+            Dispatcher.UIThread.RunJobs();
+            // The template of the theme writes the state back, and each write announces it again.
+            Assert(log.Distinct().SequenceEqual(expected), $"{what}: {string.Join(", ", log)}");
+        }
+        Expect("A text that is set", () => box.Text = "a", "changing a", "changed a");
+        Expect("A text that is typed", () => { box.Focus(); box.CaretIndex = 1; window.KeyTextInput("b"); }, "changing ab", "changed ab");
+        stop = false;
+        Expect("An expander that opens", () => expander.IsExpanded = true, "expanding", "expanded");
+        Expect("And closes", () => expander.IsExpanded = false, "collapsing");
+        stop = true;
+        Expect("An expander that may not open", () => expander.IsExpanded = true, "expanding");
+        Assert(!expander.IsExpanded, "It stays closed");
+        stop = true;
+        Expect("A pane that opens", () => split.IsPaneOpen = true, "opening", "opened");
+        Expect("A pane that may not close", () => split.IsPaneOpen = false, "closing");
+        Assert(split.IsPaneOpen, "It stays open");
+        var number = new NumericUpDown { FormatString = "F0", Increment = 0.5m };
+        ((StackPanel)window.Content!).Children.Add(number);
+        number.ValueChanged += (_, e) => log.Add($"{e.OldValue} to {e.NewValue}");
+        Dispatcher.UIThread.RunJobs();
+        Expect("A number", () => number.Value = 10.11m, " to 10.11".Replace("10.11", 10.11m.ToString()));
+        Assert(number.Text == "10", $"The text of a number: {number.Text}");
+        number.FormatString = "F2";
+        Assert(number.Text == 10.11m.ToString("F2"), $"And with another format: {number.Text}");
+        var pips = new PipsPager { NumberOfPages = 5 };
+        ((StackPanel)window.Content!).Children.Add(pips);
+        pips.SelectedIndexChanged += (_, e) => log.Add($"page {e.OldIndex} to {e.NewIndex}");
+        Dispatcher.UIThread.RunJobs();
+        Expect("A page", () => pips.SelectedPageIndex = 2, "page 0 to 2");
+        window.Close();
+    }
+
+    private static void TestRefusedValues()
+    {
+        var border = new Border();
+        foreach (var value in new[] { -1, double.NaN })
+        {
+            try { border.MinWidth = value; }
+            catch (ArgumentException) { continue; }
+            throw new Exception($"MinWidth takes {value}");
+        }
+        border.Width = double.NaN;
+        border[!Layoutable.MinHeightProperty] = border[!Layoutable.HeightProperty];
+        Assert(border.MinHeight == 0, $"A binding gives the default instead: {border.MinHeight}");
+        border.Height = 20;
+        Assert(border.MinHeight == 20, $"And then the value: {border.MinHeight}");
+        var styled = new Border { Styles = { new Style(static x => x.Is<Border>()) { Setters = { new Setter(Layoutable.MinWidthProperty, new Binding("Width") { RelativeSource = new RelativeSource(RelativeSourceMode.Self) }) } } } };
+        var window = new Window { Content = styled };
+        window.Show();
+        Assert(styled.MinWidth == 0, $"As one of a style does: {styled.MinWidth}");
+        window.Close();
+    }
+
+    private static void TestCarousels()
+    {
+        foreach (IPageTransition? transition in new IPageTransition?[]
+        {
+            null, new PageSlide(TimeSpan.FromMilliseconds(1)), new CrossFade(TimeSpan.FromMilliseconds(1)),
+            new CompositePageTransition { PageTransitions = { new PageSlide(TimeSpan.FromMilliseconds(1), PageSlide.SlideAxis.Vertical), new CrossFade(TimeSpan.FromMilliseconds(1)) } },
+        })
+        {
+            var pages = new[] { Colors.Red, Colors.Green, Colors.Blue }.Select(static color => new Border { Background = new SolidColorBrush(color) }).ToArray();
+            var carousel = new Carousel { PageTransition = transition, Width = 100, Height = 100 };
+            foreach (var page in pages) carousel.Items.Add(page);
+            var window = new Window { Width = 100, Height = 100, Content = carousel };
+            window.Show();
+            foreach (int index in new[] { 0, 1, 2, 1, 0, 2, 0 })
+            {
+                carousel.SelectedIndex = index;
+                for (int tick = 0; tick < 4; tick++)
+                {
+                    // Timers of the dispatcher, which move an animation on, need a loop.
+                    using (var loop = new CancellationTokenSource(20)) Dispatcher.UIThread.MainLoop(loop.Token);
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                }
+                Dispatcher.UIThread.RunJobs();
+                var color = PixelAt(window, 50, 50);
+                Assert(color == ((SolidColorBrush)pages[index].Background!).Color, $"{transition?.GetType().Name}: page {index} shows {color}");
+            }
+            window.Close();
+        }
+        var alone = new Window { Content = "Text" };
+        alone.Show();
+        Assert(alone.Presenter is { Child: null }, "A window has its presenter");
+        alone.Close();
+    }
+
+    private static void TestBuiltPartsLive()
+    {
+        // FerroUI asks a template for the frame of the focus and alone has it in its tree.
+        var built = new List<WeakReference>();
+        var button = new Button { Content = "First" };
+        button.FocusAdorner = new FuncTemplate<Control>(() =>
+        {
+            var frame = new Border { BorderBrush = Brushes.Red, BorderThickness = new Thickness(2) };
+            built.Add(new WeakReference(frame));
+            return frame;
+        });
+        var other = new Button { Content = "Second" };
+        var window = new Window { Width = 200, Height = 100, Content = new StackPanel { Children = { button, other } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        button.Focus(NavigationMethod.Tab);
+        Dispatcher.UIThread.RunJobs();
+        Assert(built.Count == 1, $"The frame is built: {built.Count}");
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert(built[0].IsAlive, "The frame lives while it is shown");
+        window.Close();
+    }
+
+    /// <summary>Nothing about a panel may take more than its share when it has more children: four times as many take about four
+    /// times as long. A search in a list for each child takes sixteen times as long; the limit is in between.</summary>
+    private static void TestManyChildren()
+    {
+        const int Few = 4000, Factor = 4;
+        Dictionary<string, double> Measure(int count)
+        {
+            var times = new Dictionary<string, double>();
+            void Time(string what, Action action)
+            {
+                long from = System.Diagnostics.Stopwatch.GetTimestamp();
+                action();
+                double took = System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+                times[what] = Math.Min(took, times.GetValueOrDefault(what, double.MaxValue));
+            }
+            for (int round = 0; round < 3; round++)
+            {
+                var canvas = new Canvas();
+                var window = new Window { Width = 400, Height = 300, Resources = { ["Some"] = "thing" } };
+                window.Show();
+                Time("adding children", () =>
+                {
+                    for (int i = 0; i < count; i++) canvas.Children.Add(new Border { Width = 2, Height = 2, [Canvas.LeftProperty] = i % 400, [Canvas.TopProperty] = i / 400 });
+                });
+                Time("showing the panel", () => window.Content = canvas);
+                Time("laying it out", () => { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); });
+                Time("a resource", () => window.Resources["Other"] = "thing");
+                Time("a data context", () => window.DataContext = new object());
+                Time("an inherited value", () => window.FontSize = 20 + round);
+                Time("a class", () => canvas.Classes.Add("some"));
+                Time("walking the tree", () => Assert(canvas.GetVisualDescendants().Count() == count, "All are in the tree"));
+                Time("taking the panel away", () => window.Content = null);
+                Time("removing half from the end", () => { for (int i = count - 1; i >= count / 2; i--) canvas.Children.RemoveAt(i); });
+                Time("clearing it", () => canvas.Children.Clear());
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+            return times;
+        }
+        var few = Measure(Few);
+        var many = Measure(Few * Factor);
+        var bad = many.Where(entry => entry.Value > 5 && entry.Value > few[entry.Key] * Factor * 3).Select(entry => $"{entry.Key} {few[entry.Key]:F1} to {entry.Value:F1} ms").ToArray();
+        Assert(bad.Length == 0, $"{Factor} times the children take more than {Factor * 3} times as long: {string.Join("; ", bad)}");
+    }
+
+    private static void TestOneQueue()
+    {
+        var ui = Dispatcher.UIThread;
+        var ran = new List<string>();
+        ui.Post(() => ran.Add("background"), DispatcherPriority.Background);
+        ui.Post(() => { ran.Add("normal"); ui.Post(() => ran.Add("sent"), DispatcherPriority.Send); });
+        ui.Post(() => ran.Add("input"), DispatcherPriority.Input);
+        ui.Post(() => ran.Add("normal too"));
+        ui.RunJobs(DispatcherPriority.Input);
+        Assert(ran.SequenceEqual(["normal", "sent", "normal too", "input"]), $"Down to a priority: {string.Join(", ", ran)}");
+        ui.RunJobs();
+        Assert(ran[^1] == "background" && ran.Count == 5, $"And the rest: {string.Join(", ", ran)}");
+
+        ran.Clear();
+        ui.Post(() => throw new InvalidOperationException("of a job"));
+        ui.Post(() => ran.Add("after it"));
+        bool isThrown = false;
+        try { ui.RunJobs(); }
+        catch (InvalidOperationException e) when (e.Message == "of a job") { isThrown = true; }
+        Assert(isThrown && ran.Count == 0, "What a job throws reaches who runs the jobs, before the next job");
+        ui.RunJobs();
+        Assert(ran.Count == 1, "The next job still runs");
+
+        // A loop inside a job: the timers of both sides run in it.
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMilliseconds(5));
+            ui.PushFrame(frame);
+            ran.Add("loop over");
+        });
+        ui.RunJobs();
+        Assert(ran[^1] == "loop over", "A loop inside a job ends");
+
+        foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
+        {
+            // What still waits when the application ends belongs to this round.
+            var seen = new List<string>();
+            var (main, other) = (new Window { Title = "main" }, new Window { Title = "other" });
+            using var life = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = mode, MainWindow = main };
+            life.Exit += (_, e) => seen.Add($"exit {e.ApplicationExitCode}");
+            main.Opened += async (_, _) =>
+            {
+                other.Show();
+                await Task.Delay(1);
+                seen.Add($"open {life.Windows.Count}");
+                main.Close();
+                await Task.Delay(1);
+                seen.Add($"open {life.Windows.Count}");
+                if (mode == ShutdownMode.OnLastWindowClose) other.Close();
+                else if (mode == ShutdownMode.OnExplicitShutdown) life.Shutdown(7);
+            };
+            int code = life.Start([]);
+            string expected = mode switch
+            {
+                ShutdownMode.OnLastWindowClose => "open 2, open 1, exit 0",
+                ShutdownMode.OnMainWindowClose => "open 2, exit 0",
+                _ => "open 2, open 1, exit 7",
+            };
+            Assert(string.Join(", ", seen).Equals(expected) && code == (mode == ShutdownMode.OnExplicitShutdown ? 7 : 0), $"{mode}: {string.Join(", ", seen)}, code {code}");
+            ui.RunJobs();
+        }
+        Environment.ExitCode = 0;
+    }
+
+    private static Color PixelAt(Window window, int x, int y)
+    {
+        using var frame = window.CaptureRenderedFrame()!;
+        using var locked = frame.Lock();
+        unsafe
+        {
+            var pixel = (byte*)locked.Address + y * locked.RowBytes + x * 4;
+            return locked.Format == PixelFormats.Rgba8888 ? Color.FromArgb(pixel[3], pixel[0], pixel[1], pixel[2]) : Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
+        }
+    }
+
+    private static void TestConverters()
+    {
+        var culture = CultureInfo.InvariantCulture;
+        object? Scrolls(double offset, string end) => new MenuScrollingVisibilityConverter().Convert([ScrollBarVisibility.Auto, offset, 200.0, 100.0], typeof(bool), end, culture);
+        Assert(Scrolls(0, "0") is false && Scrolls(0, "100") is true && Scrolls(100, "100") is false, "The arrows of a menu");
+        var gesture = new KeyGesture(Key.X, KeyModifiers.Control);
+        Assert(new PlatformKeyGestureConverter().Convert(gesture, typeof(string), null, culture) as string == gesture.ToString("p", null), "The text of a gesture");
+        Assert(new CornerRadiusFilterConverter { Filter = Corners.TopLeft | Corners.TopRight, Scale = 2 }.Convert(new CornerRadius(3), typeof(CornerRadius), null, culture) is CornerRadius { TopLeft: 6, BottomLeft: 0 }, "Filtered corners");
+        Assert(new StringFormatConverter().Convert(["{0}-{1}", 1, 2], typeof(string), null, culture) as string == "1-2", "A format");
+        Assert(new EnumToBoolConverter().Convert(Dock.Left, typeof(bool), Dock.Left, culture) is true, "A value of an enumeration");
+        Assert(new MarginMultiplierConverter { Left = true, Indent = 16 }.Convert(2, typeof(Thickness), null, culture) is Thickness { Left: 32, Top: 0 }, "The indent of a level");
+    }
+}

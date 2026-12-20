@@ -11,6 +11,7 @@ using Avalonia.Controls.Selection;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
@@ -71,10 +72,8 @@ namespace Avalonia.Controls
             }
         }
 
-        private void OnInnerCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            CollectionChanged?.Invoke(this, e);
-        }
+        private void OnInnerCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => CollectionChanged?.Invoke(this, e);
+        private protected void RaiseReset() => CollectionChanged?.Invoke(this, new(NotifyCollectionChangedAction.Reset));
 
         public int Count => _source.Count;
         public object? this[int index] => _source[index];
@@ -192,33 +191,6 @@ namespace Avalonia.Controls
             base.OnKeyDown(e);
         }
 
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            recycleKey = DefaultRecycleKey;
-            return item is not ListBoxItem;
-        }
-
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-            => new ListBoxItem();
-    }
-
-    public partial class ListBoxItem
-    {
-        static ListBoxItem()
-        {
-            FocusableProperty.OverrideDefaultValue<ListBoxItem>(true);
-            Avalonia.Controls.Mixins.SelectableMixin.Attach<ListBoxItem>(IsSelectedProperty);
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == IsSelectedProperty)
-            {
-                bool sel = change.NewValue is bool b && b;
-                PseudoClasses.Set(":selected", sel);
-            }
-        }
     }
 }
 
@@ -276,7 +248,12 @@ namespace Avalonia.Controls.Selection
             => _selectedItems.Select(x => (object?)x).ToList();
     }
 
-    public abstract partial class SelectionNodeBase<T>
+    internal interface ISourceOfSelection
+    {
+        bool IsSourceChanging { get; }
+    }
+
+    public abstract partial class SelectionNodeBase<T> : ISourceOfSelection
     {
         private IEnumerable? _source;
         private ItemsSourceView<T>? _itemsView;
@@ -314,11 +291,20 @@ namespace Avalonia.Controls.Selection
                 _itemsView.CollectionChanged += OnSourceCollectionChangedHandler;
         }
 
+        /// <summary>The model follows a change of its source: FerroUI, which follows it too, is not told.</summary>
+        bool ISourceOfSelection.IsSourceChanging => _isSourceChanging;
+        private bool _isSourceChanging;
+
         private void OnSourceCollectionChangedHandler(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            OnSourceCollectionChangeStarted();
-            OnSourceCollectionChanged(e);
-            OnSourceCollectionChangeFinished();
+            _isSourceChanging = true;
+            try
+            {
+                OnSourceCollectionChangeStarted();
+                OnSourceCollectionChanged(e);
+                OnSourceCollectionChangeFinished();
+            }
+            finally { _isSourceChanging = false; }
         }
 
         protected int CommitSelect(int begin, int end)
@@ -360,12 +346,6 @@ namespace Avalonia.Controls.Selection
                 _owner = null;
                 o?.EndBatchUpdate();
             }
-            public bool Equals(BatchUpdateOperation other) => ReferenceEquals(_owner, other._owner);
-            public override bool Equals(object? obj) => obj is BatchUpdateOperation other && Equals(other);
-            public override int GetHashCode() => _owner?.GetHashCode() ?? 0;
-            public override string ToString() => nameof(BatchUpdateOperation);
-            public static bool operator ==(BatchUpdateOperation left, BatchUpdateOperation right) => left.Equals(right);
-            public static bool operator !=(BatchUpdateOperation left, BatchUpdateOperation right) => !left.Equals(right);
         }
 
         private bool _singleSelect = true;
@@ -1097,27 +1077,15 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TabStrip
     {
-        static TabStrip()
-        {
-            SelectionModeProperty.OverrideDefaultValue<TabStrip>(SelectionMode.AlwaysSelected);
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            recycleKey = DefaultRecycleKey;
-            return item is not TabStripItem && item is not TabItem;
-        }
-
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-            => new TabStripItem();
     }
 
     public partial class SelectingItemsControl
     {
         private ISelectionModel? _selection;
         private bool _syncingSelection;
-        private IList? _selectedItemsProxy;
-        private INotifyCollectionChanged? _subscribedSource;
+        private IList? _selectedItems;
+        /// <summary>The list follows the selection or the selection the list: what is heard of the other one is the answer to it.</summary>
+        private bool _isFollowing;
         private bool _hasPendingSelectedValue;
         private object? _pendingSelectedValue;
 
@@ -1125,41 +1093,84 @@ namespace Avalonia.Controls.Primitives
         {
             SelectedItemProperty.OverrideMetadata<SelectingItemsControl>(
                 new DirectPropertyMetadata<object>(enableDataValidation: true));
-            AutoScrollToSelectedItemProperty.OverrideDefaultValue<SelectingItemsControl>(true);
-            IsSelectedChangedEvent.AddClassHandler<SelectingItemsControl>((x, e) => x.OnContainerIsSelectedChanged(e));
+            // FerroUI knows an item by its index only.
+            SelectedItemProperty.KeepManaged();
+            SelectedValueProperty.KeepManaged();
+            // The selection goes over as a whole.
+            SelectedIndexProperty.KeepManaged();
         }
 
         public SelectingItemsControl()
         {
             InitSelectionModel(new SelectionModel<object?>());
-            HookSourceCollection();
         }
 
-        private void OnContainerIsSelectedChanged(RoutedEventArgs e)
+        private bool _isAdopting;
+        private bool _isResetting;
+        private (int[] Ranges, int SelectedIndex, int Anchor)? _reported;
+
+        /// <summary>Other items have no selection in FerroUI: they get the one of the model, or the one FerroUI makes
+        /// where there is always a selection.</summary>
+        private protected override void ResetItems(ulong handle)
         {
-            if (_syncingSelection || e.Source is not Control container)
-                return;
-            int idx = IndexFromContainer(container);
-            if (idx < 0)
-                return;
-            bool isSelected = GetIsSelected(container);
-            if (isSelected)
-            {
-                if (!Selection.IsSelected(idx))
-                    Selection.Select(idx);
-            }
-            else
-            {
-                if (Selection.IsSelected(idx))
-                    Selection.Deselect(idx);
-            }
+            _isResetting = true;
+            _reported = null;
+            try { base.ResetItems(handle); }
+            finally { _isResetting = false; }
+            if (_selection is { Count: > 0 }) SendSelection();
+            else if (_reported is { } reported) AdoptSelection(reported.Ranges, reported.SelectedIndex, reported.Anchor);
         }
 
-        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        internal override void ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor)
         {
-            base.OnApplyTemplate(e);
-            if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
-                Selection.Select(0);
+            if (_isResetting) _reported = (ranges.ToArray(), selectedIndex, anchor);
+            else AdoptSelection(ranges, selectedIndex, anchor);
+        }
+
+        /// <summary>The selection of a model as pairs of a first and a last index.</summary>
+        private static List<int> RangesOf(ISelectionModel selection)
+        {
+            var ranges = new List<int>(2);
+            foreach (var index in selection.SelectedIndexes)
+            {
+                if (ranges.Count > 0 && ranges[^1] + 1 == index) ranges[^1] = index;
+                else { ranges.Add(index); ranges.Add(index); }
+            }
+            return ranges;
+        }
+
+        private void AdoptSelection(ReadOnlySpan<int> ranges, int selectedIndex, int anchor)
+        {
+            var selection = Selection;
+            var before = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(RangesOf(selection));
+            if (before.SequenceEqual(ranges) && selection.SelectedIndex == selectedIndex) return;
+            bool adopting = _isAdopting;
+            _isAdopting = true;
+            try
+            {
+                using var batch = new SelectionBatch(selection);
+                selection.Clear();
+                if (selectedIndex >= 0) selection.Select(selectedIndex);
+                for (int i = 0; i + 1 < ranges.Length; i += 2) selection.SelectRange(ranges[i], ranges[i + 1]);
+                selection.AnchorIndex = anchor;
+            }
+            finally { _isAdopting = adopting; }
+        }
+
+        private readonly struct SelectionBatch : IDisposable
+        {
+            private readonly ISelectionModel _selection;
+            public SelectionBatch(ISelectionModel selection) { _selection = selection; selection.BeginBatchUpdate(); }
+            public void Dispose() => _selection.EndBatchUpdate();
+        }
+
+        private void SendSelection()
+        {
+            var handle = FerroHandle;
+            if (_isAdopting || _isResetting || handle == 0 || !FerroNative.IsAvailable || _selection is not { } selection) return;
+            if (selection is ISourceOfSelection { IsSourceChanging: true }) return;
+            var ranges = RangesOf(selection);
+            FerroElementBridge.SetSelection(handle, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ranges), selection.SelectedIndex, selection.AnchorIndex);
         }
 
         protected bool AlwaysSelected => SelectionMode.HasFlag(SelectionMode.AlwaysSelected);
@@ -1200,25 +1211,7 @@ namespace Avalonia.Controls.Primitives
             _selection.PropertyChanged += OnSelectionModelPropertyChanged;
             _selection.IndexesChanged += OnSelectionModelIndexesChanged;
             SyncPropertiesFromSelection();
-        }
-
-        private void HookSourceCollection()
-        {
-            var src = EffectiveSource() as INotifyCollectionChanged;
-            if (ReferenceEquals(_subscribedSource, src)) return;
-            if (_subscribedSource != null)
-                _subscribedSource.CollectionChanged -= OnEffectiveSourceCollectionChanged;
-            _subscribedSource = src;
-            if (_subscribedSource != null)
-                _subscribedSource.CollectionChanged += OnEffectiveSourceCollectionChanged;
-        }
-
-        private void OnEffectiveSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
-            {
-                Selection.Select(0);
-            }
+            SendSelection();
         }
 
         private void OnSelectionModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1228,6 +1221,7 @@ namespace Avalonia.Controls.Primitives
                 e.PropertyName == nameof(ISelectionModel.SelectedItem) ||
                 string.IsNullOrEmpty(e.PropertyName))
             {
+                if (e.PropertyName == nameof(ISelectionModel.SelectedIndex)) SendSelection();
                 SyncPropertiesFromSelection(syncSelectedItemsList: false);
             }
         }
@@ -1241,50 +1235,82 @@ namespace Avalonia.Controls.Primitives
         private IEnumerable? EffectiveSource()
             => ItemsSource ?? (IEnumerable?)Items;
 
+        /// <summary>The selected items, as a list that can be changed too.</summary>
         protected IList? SelectedItems
         {
-            get => _selectedItemsProxy ??= new AvaloniaList<object?>(Selection.SelectedItems);
+            get
+            {
+                if (_selectedItems is null) HaveSelectedItems(new AvaloniaList<object?>(Selection.SelectedItems));
+                return _selectedItems;
+            }
             set
             {
-                _selectedItemsProxy = value;
-                if (value != null && !_syncingSelection)
-                {
-                    _syncingSelection = true;
-                    try
-                    {
-                        using (Selection.BatchUpdate())
-                        {
-                            Selection.Clear();
-                            var view = ItemsSourceView.GetOrCreate(EffectiveSource());
-                            foreach (var item in value)
-                            {
-                                int idx = view.IndexOf(item);
-                                if (idx >= 0) Selection.Select(idx);
-                            }
-                        }
-                    }
-                    finally { _syncingSelection = false; }
-                    SyncPropertiesFromSelection();
-                }
+                var before = _selectedItems;
+                if (before != null && ReferenceEquals(before, value)) return;
+                HaveSelectedItems(value ?? new AvaloniaList<object?>());
+                Follow(SelectFromList);
+                SyncPropertiesFromSelection(syncSelectedItemsList: false);
+                RaisePropertyChanged(SelectedItemsProperty, before!, _selectedItems!);
             }
         }
+
+        private void HaveSelectedItems(IList list)
+        {
+            if (_selectedItems is INotifyCollectionChanged before) before.CollectionChanged -= OnSelectedItemsChanged;
+            _selectedItems = list;
+            if (list is INotifyCollectionChanged now) now.CollectionChanged += OnSelectedItemsChanged;
+        }
+
+        private void Follow(Action change)
+        {
+            if (_isFollowing) return;
+            _isFollowing = true;
+            try { change(); }
+            finally { _isFollowing = false; }
+        }
+
+        private void SelectFromList()
+        {
+            using (Selection.BatchUpdate())
+            {
+                Selection.Clear();
+                Select(_selectedItems!, isSelected: true);
+            }
+        }
+
+        private void Select(IList items, bool isSelected)
+        {
+            var source = ItemsSourceView.GetOrCreate(EffectiveSource());
+            foreach (var item in items)
+                if (source.IndexOf(item) is >= 0 and var index)
+                    if (isSelected) Selection.Select(index);
+                    else Selection.Deselect(index);
+        }
+
+        private void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Follow(() =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset) SelectFromList();
+            else if (e.Action != NotifyCollectionChangedAction.Move)
+                using (Selection.BatchUpdate())
+                {
+                    if (e.OldItems != null) Select(e.OldItems, isSelected: false);
+                    if (e.NewItems != null) Select(e.NewItems, isSelected: true);
+                }
+        });
 
         public static bool GetIsSelected(Control control) => control.GetValue(IsSelectedProperty);
         public static void SetIsSelected(Control control, bool value) => control.SetValue(IsSelectedProperty, value);
 
-        private void OnSelectionModelLostSelection(object? sender, EventArgs e)
-        {
-            if (AlwaysSelected && ItemCount > 0)
-                Selection.Select(0);
-        }
+        private void OnSelectionModelLostSelection(object? sender, EventArgs e) => SendSelection();
 
         private void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
         {
-            if (_selectedItemsProxy is AvaloniaList<object?> al)
+            SendSelection();
+            if (_selectedItems is { IsReadOnly: false, IsFixedSize: false } list) Follow(() =>
             {
-                foreach (var it in e.DeselectedItems) al.Remove(it);
-                foreach (var it in e.SelectedItems) al.Add(it);
-            }
+                foreach (var item in e.DeselectedItems) list.Remove(item);
+                foreach (var item in e.SelectedItems) list.Add(item);
+            });
             SyncPropertiesFromSelection(syncSelectedItemsList: false);
             var args = new SelectionChangedEventArgs(
                 SelectionChangedEvent,
@@ -1308,17 +1334,14 @@ namespace Avalonia.Controls.Primitives
                 SetCurrentValue(SelectedItemProperty, sm.SelectedItem!);
                 if (!_hasPendingSelectedValue)
                     SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(sm.SelectedItem)!);
-                if (syncSelectedItemsList && _selectedItemsProxy is AvaloniaList<object?> al)
+                if (syncSelectedItemsList && _selectedItems is { IsReadOnly: false, IsFixedSize: false } list && !list.Cast<object?>().SequenceEqual(sm.SelectedItems)) Follow(() =>
                 {
-                    al.Clear();
-                    foreach (var it in sm.SelectedItems) al.Add(it);
-                }
-                SyncContainerSelectionStatesInternal();
+                    list.Clear();
+                    foreach (var item in sm.SelectedItems) list.Add(item);
+                });
             }
             finally { _syncingSelection = false; }
         }
-
-        private void SyncContainerSelectionStates() => SyncContainerSelectionStatesInternal();
 
         private object? EvaluateSelectedValue(object? item)
         {
@@ -1348,14 +1371,18 @@ namespace Avalonia.Controls.Primitives
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
+            // The model first: FerroUI gets the items with their selection.
+            if (change.Property == ItemsSourceProperty && !_syncingSelection)
+            {
+                _isResetting = true;
+                try { Selection.Source = EffectiveSource(); }
+                finally { _isResetting = false; }
+            }
             base.OnPropertyChanged(change);
             if (_syncingSelection) return;
 
             if (change.Property == ItemsSourceProperty)
             {
-                Selection.Source = EffectiveSource();
-                HookSourceCollection();
-                Presenter?.NotifyOwnerItemsChanged();
                 if (_hasPendingSelectedValue)
                 {
                     var pendingVal = _pendingSelectedValue;
@@ -1375,17 +1402,11 @@ namespace Avalonia.Controls.Primitives
                         finally { _syncingSelection = false; }
                     }
                 }
-                else if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
-                {
-                    Selection.Select(0);
-                }
                 SyncPropertiesFromSelection();
             }
             else if (change.Property == SelectionModeProperty)
             {
                 Selection.SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple);
-                if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
-                    Selection.Select(0);
             }
             else if (change.Property == SelectedIndexProperty && change.NewValue is int idx)
             {

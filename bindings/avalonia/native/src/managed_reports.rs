@@ -1,0 +1,172 @@
+//! What FerroUI changes in a property of an element of .NET: text that is typed, a slider that is dragged,
+//! an item that is selected. .NET names the properties of a class once ([`ferro_avalonia_report`],
+//! `reports` in `bridge.json`) and is told each value it did not set itself: it compares the value with the
+//! one it has, which is the same where the change began there.
+
+use crate::managed::callbacks;
+use crate::managed_input::data_of;
+use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
+use ferroui_capi::{
+    ferro_get_value, ferro_release, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
+    FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_HANDLE, FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
+};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+/// A class whose objects report a property.
+#[derive(Clone, Copy)]
+struct Report {
+    /// The class of the objects, none for every class.
+    class: Option<&'static TypeInfo>,
+    /// The numbers of the property in FerroUI and in .NET.
+    id: i64,
+    number: i32,
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The reports of a property, by its address.
+    static REPORTS: RefCell<HashMap<usize, Vec<Report>>> = RefCell::new(HashMap::new());
+}
+
+/// Has FerroUI tell .NET the changes of the property `id` of the elements of the class of `element`, or of
+/// every class with `any_class`, under the number `number`. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_report(element: FerroHandle, id: i64, number: i32, any_class: bool) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(property) = property_of(&object, id) else {
+        return FERRO_NOT_FOUND;
+    };
+    let class = (!any_class).then(|| object.get_type());
+    let key = property as *const FerroProperty as usize;
+    let first = REPORTS.with(|reports| {
+        let mut reports = reports.borrow_mut();
+        let known = reports.entry(key).or_default();
+        let first = known.is_empty();
+        if !known.iter().any(|report| same_class(report.class, class)) {
+            known.push(Report { class, id, number });
+        }
+        first
+    });
+    if first {
+        property.changed().subscribe(move |e| changed(key, e)).detach();
+    }
+    FERRO_OK
+}
+
+/// Tells .NET the value of a property it just wrote: FerroUI may keep another one, and where that is the one
+/// it had, nothing changed. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_report_value(element: FerroHandle, id: i64, number: i32) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let mut value = FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } };
+    // SAFETY: `value` is one value.
+    let status = unsafe { read_value(element, id, &mut value) };
+    let data = data_of(&object);
+    if let (FERRO_OK, false, Some(calls)) = (status, data.is_null(), callbacks()) {
+        // SAFETY: .NET gave the function and the data; the text lives until the next read.
+        unsafe { (calls.property_changed)(data, number, &value) };
+        if value.kind == FERRO_VALUE_HANDLE {
+            // SAFETY: the kind names the member.
+            ferro_release(unsafe { value.data.handle });
+        }
+    }
+    status
+}
+
+/// Tells .NET the pseudo classes of an element, those it has and from now on each change. Once for an
+/// element. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(styled) = object.downcast_ref::<StyledElement>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    let classes = styled.classes();
+    for name in classes.snapshot().iter() {
+        tell_class(&object, name, true);
+    }
+    let weak = object.downgrade();
+    classes.add_collection_changed(Rc::new(move |e| {
+        let Some(object) = weak.upgrade() else {
+            return;
+        };
+        for name in e.old_items {
+            tell_class(&object, name, false);
+        }
+        for name in e.new_items {
+            tell_class(&object, name, true);
+        }
+    }));
+    FERRO_OK
+}
+
+fn tell_class(object: &FerroObject, name: &str, has: bool) {
+    if !name.starts_with(':') {
+        return;
+    }
+    let data = data_of(object);
+    if let Some(calls) = callbacks().filter(|_| !data.is_null()) {
+        // SAFETY: .NET gave the function and the data; the name lives through the call.
+        unsafe { (calls.class_changed)(data, name.as_ptr(), name.len() as i32, has) };
+    }
+}
+
+fn same_class(one: Option<&'static TypeInfo>, other: Option<&'static TypeInfo>) -> bool {
+    match (one, other) {
+        (Some(one), Some(other)) => std::ptr::eq(one, other),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// Reads a property in the kind of its value, or as text where it has none, as a decimal or a date.
+///
+/// # Safety
+/// `value` is writable.
+unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> FerroStatus {
+    // SAFETY: the caller's.
+    match unsafe { ferro_get_value(handle, id, FERRO_VALUE_NULL, value) } {
+        FERRO_NOT_SUPPORTED => unsafe { ferro_get_value(handle, id, FERRO_VALUE_TEXT, value) },
+        status => status,
+    }
+}
+
+fn changed(key: usize, e: &FerroPropertyChangedEventArgs<'_>) {
+    let sender: &FerroObject = e.sender();
+    if !e.is_effective_value_change() {
+        return;
+    }
+    let class = sender.get_type();
+    let report = REPORTS.with(|reports| {
+        let reports = reports.borrow();
+        let known = reports.get(&key)?;
+        known.iter().find(|report| report.class.is_none_or(|known| std::ptr::eq(known, class))).copied()
+    });
+    let (Some(report), Some(handle), Some(calls)) = (report, known_handle(sender), callbacks()) else {
+        return;
+    };
+    let data = data_of(sender);
+    if data.is_null() {
+        return;
+    }
+    // The value now, not the one of the event: a handler of the class may have set another one since, and was
+    // told first.
+    let mut value = FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } };
+    // SAFETY: `value` is one value.
+    if unsafe { read_value(handle, report.id, &mut value) } != FERRO_OK {
+        return;
+    }
+    // SAFETY: as above; the text lives until the next read.
+    unsafe { (calls.property_changed)(data, report.number, &value) };
+    if value.kind == FERRO_VALUE_HANDLE {
+        // SAFETY: the kind names the member.
+        ferro_release(unsafe { value.data.handle });
+    }
+}

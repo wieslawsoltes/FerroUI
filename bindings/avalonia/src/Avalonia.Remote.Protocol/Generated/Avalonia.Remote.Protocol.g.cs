@@ -11,12 +11,12 @@ namespace Avalonia.Remote.Protocol
     {
         public AvaloniaRemoteMessageGuidAttribute(string guid) { }
         protected internal AvaloniaRemoteMessageGuidAttribute() { }
-        public global::System.Guid Guid { get => default!; }
+        public global::System.Guid Guid { get; }
     }
     public partial class BsonTcpTransport : global::Avalonia.Remote.Protocol.TcpTransportBase
     {
         public BsonTcpTransport() : base((global::Avalonia.Remote.Protocol.IMessageTypeResolver)default!) { }
-        public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base((global::Avalonia.Remote.Protocol.IMessageTypeResolver)default!) { }
+        public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base(resolver) { }
         protected override global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action dispose) { return default!; }
     }
     public partial class DefaultMessageTypeResolver : global::Avalonia.Remote.Protocol.IMessageTypeResolver
@@ -551,7 +551,7 @@ namespace Avalonia.Remote.Protocol.Input
     public partial class TextInputEventMessage : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
     {
         public TextInputEventMessage() { }
-        public string Text { get; set; }
+        public string Text { get; set; } = "";
     }
 }
 

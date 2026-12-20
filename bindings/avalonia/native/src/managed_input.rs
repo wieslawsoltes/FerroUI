@@ -1,0 +1,928 @@
+//! The input of the elements of .NET: the events FerroUI routes are told to the .NET objects on their
+//! route, and the events .NET raises are routed by FerroUI. There is one route and one set of arguments;
+//! .NET sees them through an [`InputEvent`], made once for an event and the same on all of its route.
+//!
+//! An object is called for an event in two ways (`managed_events`, generated): where its class overrides
+//! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
+//! class for its handlers, where it says it has some ([`ferro_avalonia_input_interest`]).
+
+use crate::managed::{address_of, callbacks, interest_of, peer_data, set_interest, status_of};
+use crate::managed_calls::ManagedCallbacks;
+use crate::managed_events::{self as events, InputEvent};
+use crate::managed_transfer::data_of_drag;
+use ferroui_base::input::{
+    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, HoldingRoutedEventArgs, ICommand, IPointer,
+    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationDirection,
+    NavigationMethod, PhysicalKey, Pointer, PointerCaptureLostEventArgs, PointerEventArgs, PointerPointProperties,
+    PointerPressedEventArgs, PointerReleasedEventArgs, PointerType, PointerUpdateKind, PointerWheelEventArgs,
+    RawInputModifiers, TappedEventArgs, TextInputEventArgs, VectorEventArgs,
+};
+use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
+use ferroui_controls::primitives::Thumb;
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, SpinDirection, SpinEventArgs, Spinner, SplitButton};
+use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
+use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
+use std::cell::{Cell, RefCell};
+use std::ffi::c_void;
+use std::rc::{Rc, Weak};
+
+/// An event being routed that .NET knows.
+struct Active {
+    /// The address of its arguments, which live through the route.
+    address: usize,
+    args: *const dyn IRoutedEventArgs,
+    event: InputEvent,
+}
+
+/// An event whose arguments are those every event has, as a click.
+#[derive(Clone, Copy)]
+struct PlainEvent {
+    event: RoutedEvent,
+    /// A class of .NET has a handler for it.
+    in_class: bool,
+}
+
+/// The first number of a plain event.
+const PLAIN_EVENTS: i32 = 64;
+/// The bit of the interest of an element in plain events, whichever they are.
+const PLAIN_INTEREST: u32 = 1 << 31;
+
+ferroui_base::ferro_thread_local! {
+    /// The events being routed, the innermost last.
+    static ACTIVE: RefCell<Vec<Active>> = const { RefCell::new(Vec::new()) };
+    static SEQUENCE: Cell<i64> = const { Cell::new(0) };
+    /// The events a class handler of .NET is interested in, on any element.
+    static CLASS_INTEREST: Cell<u32> = const { Cell::new(0) };
+    /// The events whose end .NET is told, whoever handled them.
+    static FINISH_INTEREST: Cell<u32> = const { Cell::new(0) };
+    static LISTENING: Cell<u32> = const { Cell::new(0) };
+    /// The events without arguments of their own .NET listens to, by their numbers.
+    static PLAIN: RefCell<Vec<PlainEvent>> = const { RefCell::new(Vec::new()) };
+    static POINTERS: RefCell<Vec<(i32, Weak<dyn IPointer>)>> = const { RefCell::new(Vec::new()) };
+    /// The pointers .NET made.
+    static OWN_POINTERS: RefCell<Vec<Rc<dyn IPointer>>> = const { RefCell::new(Vec::new()) };
+}
+
+// ---- the objects --------------------------------------------------------------------------------
+
+/// The .NET object of an element, or of the nearest element around it that .NET made. Only .NET holds
+/// handles, so an element with a handle has an object; one FerroUI was not told of yet is found from the
+/// nearest element around it that it knows.
+pub(crate) fn data_of(object: &FerroObject) -> *mut c_void {
+    if let Some(data) = peer_data(object) {
+        return data;
+    }
+    let mut path: Vec<FerroHandle> = known_handle(object).into_iter().collect();
+    let mut current = parent_of(object);
+    let mut below: Option<usize> = None;
+    while let Some(element) = current {
+        let root: &FerroObject = (*element).upcast();
+        if let Some(data) = peer_data(root) {
+            let Some(calls) = callbacks().filter(|_| !path.is_empty()) else {
+                return data;
+            };
+            let Some(wanted) = path.first().copied() else {
+                return data;
+            };
+            path.reverse();
+            // SAFETY: .NET gave the function and the data; the path lives through the call.
+            unsafe { (calls.find_element)(data, path.as_ptr(), path.len() as i32) };
+            return object_of(wanted).and_then(|object| peer_data(&object)).unwrap_or(data);
+        }
+        path.extend(known_handle(root));
+        // The host of a window is its visual parent and its logical child.
+        current = parent_of(root).filter(|parent| below != Some(address_of((**parent).upcast())));
+        below = Some(address_of(root));
+    }
+    std::ptr::null_mut()
+}
+
+fn parent_of(object: &FerroObject) -> Option<Ref<StyledElement>> {
+    if let Some(parent) = object.downcast_ref::<Visual>().and_then(Visual::visual_parent) {
+        return Some(parent.upcast());
+    }
+    object.downcast_ref::<StyledElement>()?.parent()
+}
+
+fn data_of_element(element: Option<&Ref<InputElement>>) -> *mut c_void {
+    element.map_or(std::ptr::null_mut(), |element| data_of((**element).upcast()))
+}
+
+// ---- the arguments ------------------------------------------------------------------------------
+
+fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
+    let id = pointer.id();
+    POINTERS.with(|pointers| {
+        let mut pointers = pointers.borrow_mut();
+        if !pointers.iter().any(|(known, weak)| *known == id && weak.strong_count() != 0) {
+            pointers.retain(|(known, weak)| *known != id && weak.strong_count() != 0);
+            pointers.push((id, Rc::downgrade(pointer)));
+        }
+    });
+    id
+}
+
+fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
+    POINTERS.with(|pointers| pointers.borrow().iter().find(|(known, _)| *known == id).and_then(|(_, weak)| weak.upgrade()))
+}
+
+fn buttons_of(properties: &PointerPointProperties) -> i32 {
+    let mut buttons = RawInputModifiers::empty();
+    buttons.set(RawInputModifiers::LEFT_MOUSE_BUTTON, properties.is_left_button_pressed);
+    buttons.set(RawInputModifiers::RIGHT_MOUSE_BUTTON, properties.is_right_button_pressed);
+    buttons.set(RawInputModifiers::MIDDLE_MOUSE_BUTTON, properties.is_middle_button_pressed);
+    buttons.set(RawInputModifiers::X_BUTTON_1_MOUSE_BUTTON, properties.is_x_button_1_pressed);
+    buttons.set(RawInputModifiers::X_BUTTON_2_MOUSE_BUTTON, properties.is_x_button_2_pressed);
+    buttons.set(RawInputModifiers::PEN_INVERTED, properties.is_inverted);
+    buttons.set(RawInputModifiers::PEN_ERASER, properties.is_eraser);
+    buttons.set(RawInputModifiers::PEN_BARREL_BUTTON, properties.is_barrel_button_pressed);
+    buttons.bits()
+}
+
+fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
+    event.pointer = remember_pointer(pointer);
+    event.pointer_type = pointer.type_() as i32;
+    event.is_primary = i32::from(pointer.is_primary());
+}
+
+fn read_pointer_args(event: &mut InputEvent, args: &PointerEventArgs) {
+    read_pointer(event, args.pointer());
+    let position = args.get_position(None);
+    let properties = args.properties();
+    (event.x, event.y) = (position.x, position.y);
+    event.timestamp = args.timestamp();
+    event.buttons = buttons_of(&properties);
+    event.update_kind = properties.pointer_update_kind as i32;
+    event.modifiers = args.key_modifiers().bits();
+    event.pressure = f64::from(properties.pressure);
+    event.twist = f64::from(properties.twist);
+    event.tilt_x = f64::from(properties.x_tilt);
+    event.tilt_y = f64::from(properties.y_tilt);
+    let contact = properties.contact_rect;
+    event.contact = [contact.x, contact.y, contact.width, contact.height];
+}
+
+fn read_text(event: &mut InputEvent, text: Option<&String>) {
+    if let Some(text) = text {
+        event.text = text.as_ptr();
+        event.text_length = text.len() as i64;
+    }
+}
+
+/// What the arguments of an event carry.
+fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
+    // SAFETY: the event is numbers and pointers, for which zero is a value.
+    let mut event: InputEvent = unsafe { std::mem::zeroed() };
+    event.kind = kind;
+    event.sequence = sequence;
+    if let Some(source) = args.as_routed_event_args().source() {
+        event.source = data_of(&source);
+        if let Some(root) = source.downcast_ref::<Visual>().and_then(Visual::visual_root) {
+            event.root = peer_data((*root).upcast()).unwrap_or(std::ptr::null_mut());
+        }
+    }
+    if let Some(pointer) = args.downcast_ref::<PointerEventArgs>() {
+        read_pointer_args(&mut event, pointer);
+        if let Some(pressed) = args.downcast_ref::<PointerPressedEventArgs>() {
+            event.count = pressed.click_count();
+        } else if let Some(released) = args.downcast_ref::<PointerReleasedEventArgs>() {
+            event.button = released.initial_press_mouse_button() as i32;
+        } else if let Some(wheel) = args.downcast_ref::<PointerWheelEventArgs>() {
+            (event.delta_x, event.delta_y) = (wheel.delta().x, wheel.delta().y);
+        }
+    } else if let Some(key) = args.downcast_ref::<KeyEventArgs>() {
+        event.key = key.key as i32;
+        event.physical_key = key.physical_key as i32;
+        event.device = key.key_device_type as i32;
+        event.modifiers = key.key_modifiers.bits();
+        read_text(&mut event, key.key_symbol.as_ref());
+    } else if let Some(input) = args.downcast_ref::<TextInputEventArgs>() {
+        read_text(&mut event, input.text.as_ref());
+    } else if let Some(tapped) = args.downcast_ref::<TappedEventArgs>() {
+        read_pointer(&mut event, tapped.pointer());
+        let position = tapped.get_position(None);
+        (event.x, event.y) = (position.x, position.y);
+        event.modifiers = tapped.key_modifiers().bits();
+        event.timestamp = tapped.timestamp();
+    } else if let Some(focus) = args.downcast_ref::<FocusChangedEventArgs>() {
+        event.old_focus = data_of_element(focus.old_focused_element.as_ref());
+        event.new_focus = data_of_element(focus.new_focused_element.as_ref());
+        event.count = focus.navigation_method as i32;
+        event.modifiers = focus.key_modifiers.bits();
+    } else if let Some(focus) = args.downcast_ref::<FocusChangingEventArgs>() {
+        event.old_focus = data_of_element(focus.old_focused_element.as_ref());
+        event.new_focus = data_of_element(focus.new_focused_element().as_ref());
+        event.count = focus.navigation_method as i32;
+        event.modifiers = focus.key_modifiers.bits();
+    } else if let Some(lost) = args.downcast_ref::<PointerCaptureLostEventArgs>() {
+        read_pointer(&mut event, lost.pointer());
+    } else if let Some(holding) = args.downcast_ref::<HoldingRoutedEventArgs>() {
+        read_pointer_args(&mut event, holding.pointer_event_args());
+        (event.x, event.y) = (holding.position().x, holding.position().y);
+        event.count = holding.holding_state() as i32;
+    } else if let Some(vector) = args.downcast_ref::<VectorEventArgs>() {
+        (event.x, event.y) = (vector.vector.x, vector.vector.y);
+    } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
+        event.count = i32::from(spin.direction() == SpinDirection::Decrease);
+        event.button = i32::from(spin.using_mouse_wheel());
+    } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
+        // The position is one in the target, which is the source.
+        if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
+            let position = drag.get_position(&target);
+            (event.x, event.y) = (position.x, position.y);
+        }
+        event.modifiers = drag.key_modifiers().bits();
+        event.transfer = data_of_drag(drag);
+    } else if let Some(position) = args.downcast_ref::<ContextRequestedEventArgs>().and_then(|e| e.try_get_position(None)) {
+        event.has_position = 1;
+        (event.x, event.y) = (position.x, position.y);
+    }
+    event
+}
+
+fn address_of_args(args: &dyn IRoutedEventArgs) -> usize {
+    args as *const dyn IRoutedEventArgs as *const () as usize
+}
+
+/// The event `args` is, read when .NET is first told of it.
+fn active(args: &dyn IRoutedEventArgs, kind: i32) -> InputEvent {
+    let address = address_of_args(args);
+    let known = ACTIVE.with(|all| {
+        all.borrow().iter().rev().find(|active| active.address == address && active.event.kind == kind).map(|active| active.event)
+    });
+    known.unwrap_or_else(|| {
+        let sequence = SEQUENCE.with(|next| {
+            next.set(next.get() + 1);
+            next.get()
+        });
+        let event = read(args, kind, sequence);
+        activate(args, event);
+        event
+    })
+}
+
+fn activate(args: &dyn IRoutedEventArgs, event: InputEvent) {
+    // SAFETY: only the lifetime is changed: an event leaves the list when its route ends (`route_finished`,
+    // and `ferro_avalonia_input_raise` for one .NET raised), and its arguments outlive the route.
+    let args = unsafe { std::mem::transmute::<*const dyn IRoutedEventArgs, *const (dyn IRoutedEventArgs + 'static)>(args) };
+    ACTIVE.with(|all| all.borrow_mut().push(Active { address: address_of_args_raw(args), args, event }));
+}
+
+/// Runs `body` with the press of a pointer that is being handled, where one is.
+pub(crate) fn with_press<T>(body: impl FnOnce(&PointerPressedEventArgs) -> T) -> Option<T> {
+    let args = ACTIVE.with(|all| all.borrow().iter().rev().map(|active| active.args).find(|args| {
+        // SAFETY: the arguments of an event in the list live (`activate`).
+        unsafe { &**args }.downcast_ref::<PointerPressedEventArgs>().is_some()
+    }))?;
+    // SAFETY: as above.
+    unsafe { &*args }.downcast_ref::<PointerPressedEventArgs>().map(body)
+}
+
+fn address_of_args_raw(args: *const dyn IRoutedEventArgs) -> usize {
+    args as *const () as usize
+}
+
+// ---- the route ----------------------------------------------------------------------------------
+
+fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
+    let routed = args.as_routed_event_args();
+    let mut event = active(args, kind);
+    event.phase = phase;
+    event.route = routed.route().bits();
+    event.handled = i32::from(routed.handled());
+    let drag = args.downcast_ref::<DragEventArgs>();
+    if let Some(drag) = drag {
+        event.count = drag.drag_effects().bits();
+    }
+    // SAFETY: .NET gave the function and the data; the event lives through the call.
+    unsafe { (calls.input)(data, &mut event) };
+    if let Some(drag) = drag {
+        drag.set_drag_effects(DragDropEffects::from_bits_truncate(event.count));
+    }
+    if (event.handled & 1 != 0) != routed.handled() {
+        routed.set_handled(event.handled & 1 != 0);
+    }
+    if event.handled & 2 != 0 {
+        if let Some(focus) = args.downcast_ref::<FocusChangingEventArgs>() {
+            focus.try_cancel();
+        } else if let Some(event) = args.downcast_ref::<CancelRoutedEventArgs>() {
+            event.set_cancel(true);
+        } else if let Some(closing) = args.downcast_ref::<DrawerClosingEventArgs>() {
+            closing.set_cancel(true);
+        }
+    }
+}
+
+/// An element of the route of an event .NET listens to.
+pub(crate) fn route_step(target: &Interactive, args: &dyn IRoutedEventArgs, kind: i32) {
+    let object: &FerroObject = target.upcast();
+    let (bit, in_class) = if kind >= PLAIN_EVENTS {
+        let of_class = PLAIN.with(|plain| plain.borrow().get((kind - PLAIN_EVENTS) as usize).is_some_and(|event| event.in_class));
+        (PLAIN_INTEREST, of_class)
+    } else {
+        (1_u32 << kind, CLASS_INTEREST.with(Cell::get) & (1 << kind) != 0)
+    };
+    let data = if in_class {
+        // A class handler: the objects FerroUI was not told of yet count too.
+        if known_handle(object).is_none() {
+            return;
+        }
+        data_of(object)
+    } else if interest_of(object) & bit != 0 {
+        peer_data(object).unwrap_or(std::ptr::null_mut())
+    } else {
+        return;
+    };
+    if let Some(calls) = callbacks().filter(|_| !data.is_null()) {
+        call(data, &calls, args, kind, 0);
+    }
+}
+
+/// The end of the route of an event: .NET forgets its arguments, and runs what waits for the end.
+pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
+    let routed = args.as_routed_event_args();
+    let bubbles = routed.routed_event().is_some_and(|event| event.routing_strategies().contains(RoutingStrategies::BUBBLE));
+    if routed.route() == RoutingStrategies::TUNNEL && bubbles {
+        // The way up is still to come.
+        return;
+    }
+    let address = address_of_args(args);
+    let position =
+        ACTIVE.with(|all| all.borrow().iter().rposition(|active| active.address == address && active.event.kind == kind));
+    let wanted = kind < PLAIN_EVENTS && FINISH_INTEREST.with(Cell::get) & (1 << kind) != 0;
+    if position.is_none() && !wanted {
+        return;
+    }
+    if let Some(calls) = callbacks() {
+        let source = active(args, kind).source;
+        if !source.is_null() {
+            call(source, &calls, args, kind, 2);
+        }
+    }
+    ACTIVE.with(|all| {
+        let mut all = all.borrow_mut();
+        // What is above it ended without saying so: its handler threw.
+        let position = all.iter().rposition(|active| active.address == address && active.event.kind == kind);
+        if let Some(position) = position {
+            all.truncate(position);
+        }
+    });
+}
+
+/// Calls the member of the .NET class that overrides the one of the event. False: there is no object.
+pub(crate) fn overridden(this: &InputElement, args: &dyn IRoutedEventArgs, kind: i32) -> bool {
+    let (Some(data), Some(calls)) = (peer_data(this.upcast()), callbacks()) else {
+        return false;
+    };
+    call(data, &calls, args, kind, 1);
+    true
+}
+
+/// `base.On…(e)`: the member of the FerroUI class of the element, for the event being routed. Returns
+/// whether the event is handled after it, and before it what `handled` says. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_input_base(element: FerroHandle, kind: i32, sequence: i64, handled: bool) -> bool {
+    let args = ACTIVE.with(|all| {
+        all.borrow().iter().rev().find(|active| active.event.sequence == sequence && active.event.kind == kind).map(|active| active.args)
+    });
+    let (Some(args), Some(object)) = (args, object_of(element)) else {
+        return handled;
+    };
+    let Some(input) = object.downcast_ref::<InputElement>() else {
+        return handled;
+    };
+    // SAFETY: the event is in the list, so its route, which holds the arguments, is below this call.
+    let args = unsafe { &*args };
+    let routed = args.as_routed_event_args();
+    if routed.handled() != handled {
+        routed.set_handled(handled);
+    }
+    status_of(|| events::call_original(input, args, kind));
+    routed.handled()
+}
+
+/// Says which events have handlers on an element, as bits by their numbers; 0 for `element`: those with
+/// handlers of a class, and in `finish` those whose end .NET waits for. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_input_interest(element: FerroHandle, handlers: u32, finish: u32) -> FerroStatus {
+    if element == 0 {
+        CLASS_INTEREST.with(|interest| interest.set(handlers));
+        FINISH_INTEREST.with(|interest| interest.set(finish));
+    } else {
+        let Some(object) = object_of(element) else {
+            return FERRO_BAD_HANDLE;
+        };
+        set_interest(&object, handlers);
+    }
+    listen(handlers | finish);
+    FERRO_OK
+}
+
+/// Has FerroUI call .NET for events, once for each.
+fn listen(mask: u32) {
+    let new = LISTENING.with(|listening| {
+        let before = listening.get();
+        listening.set(before | mask);
+        mask & !before
+    });
+    for kind in (0..32).filter(|kind| new & (1 << kind) != 0) {
+        events::listen(kind);
+    }
+}
+
+/// Has FerroUI call .NET for an event without arguments of its own, the event `name` of the class `owner`;
+/// with `in_class`, on every element of .NET. `number` counts the events from 0 on. UI thread only.
+///
+/// # Safety
+/// `owner` and `name` have the UTF-8 bytes their lengths say.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_listen(
+    owner: *const u8,
+    owner_length: i64,
+    name: *const u8,
+    name_length: i64,
+    number: i32,
+    in_class: bool,
+) -> FerroStatus {
+    let index = number as usize;
+    let known = PLAIN.with(|plain| plain.borrow_mut().get_mut(index).map(|event| event.in_class |= in_class).is_some());
+    if known {
+        return FERRO_OK;
+    }
+    // SAFETY: the caller's.
+    let text = |data: *const u8, length: i64| unsafe { std::str::from_utf8(std::slice::from_raw_parts(data, length as usize)) };
+    let (Ok(owner), Ok(name)) = (text(owner, owner_length), text(name, name_length)) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    let Some(event) = events::plain_event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name)) else {
+        return FERRO_NOT_SUPPORTED;
+    };
+    let expected = PLAIN.with(|plain| {
+        let mut plain = plain.borrow_mut();
+        let expected = plain.len() == index;
+        if expected {
+            plain.push(PlainEvent { event, in_class });
+        }
+        expected
+    });
+    if !expected {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let kind = PLAIN_EVENTS + number;
+    let routes = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
+    event.add_class_handler_untyped(Interactive::TYPE, move |target, args| route_step(target, args, kind), routes, true).detach();
+    event.route_finished().subscribe(move |args| route_finished(args, kind)).detach();
+    FERRO_OK
+}
+
+// ---- members and commands -----------------------------------------------------------------------
+
+/// Calls the member of the .NET class that overrides one of `members`. False: there is no object.
+pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
+    let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else {
+        return false;
+    };
+    // SAFETY: .NET gave the function and the data.
+    unsafe { (calls.member)(data, member) };
+    true
+}
+
+/// `base.` of an override of one of `members`, or the member itself where nothing overrides it. UI thread
+/// only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_member(element: FerroHandle, member: i32) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let mut known = false;
+    let status = status_of(|| known = events::call_member(&object, member));
+    if status == FERRO_OK && !known { FERRO_NOT_SUPPORTED } else { status }
+}
+
+/// What is called when the state of a command changes, with the number it is forgotten by.
+type CommandListeners = Vec<(u64, Rc<dyn Fn()>)>;
+
+/// The command of an element whose command is one of .NET.
+struct ManagedCommand {
+    element: WeakRef<FerroObject>,
+    changed: RefCell<CommandListeners>,
+    next: Cell<u64>,
+}
+
+impl ManagedCommand {
+    fn ask(&self, execute: bool) -> bool {
+        let Some(element) = self.element.upgrade() else {
+            return false;
+        };
+        let data = data_of(&element);
+        // SAFETY: .NET gave the function and the data.
+        callbacks().filter(|_| !data.is_null()).is_some_and(|calls| unsafe { (calls.command)(data, execute) })
+    }
+}
+
+/// The command as FerroUI holds it: its handlers are found through it.
+#[derive(Clone)]
+struct SharedCommand(Rc<ManagedCommand>);
+
+impl ICommand for SharedCommand {
+    fn can_execute(&self, _parameter: Option<&BoxedValue>) -> bool {
+        self.0.ask(false)
+    }
+    fn execute(&self, _parameter: Option<&BoxedValue>) {
+        self.0.ask(true);
+    }
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        let id = self.0.next.get();
+        self.0.next.set(id + 1);
+        self.0.changed.borrow_mut().push((id, handler));
+        let command = Rc::downgrade(&self.0);
+        Subscription::new(Disposable::create(move || {
+            if let Some(command) = command.upgrade() {
+                let removed = {
+                    let mut handlers = command.changed.borrow_mut();
+                    handlers.iter().position(|(known, _)| *known == id).map(|position| handlers.remove(position))
+                };
+                drop(removed);
+            }
+        }))
+    }
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+/// Gives an element a command of .NET, or takes it away. With the command it has, the command says that
+/// whether it can run changed. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_command(element: FerroHandle, has_command: bool) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let current = command_of(&object);
+    let Some(current) = current else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    status_of(|| match (current, has_command) {
+        (Some(command), true) => {
+            let shared = command.as_any().and_then(|any| any.downcast_ref::<SharedCommand>()).cloned();
+            let handlers: Vec<Rc<dyn Fn()>> =
+                shared.map(|shared| shared.0.changed.borrow().iter().map(|(_, handler)| handler.clone()).collect()).unwrap_or_default();
+            for handler in handlers {
+                handler();
+            }
+        }
+        (None, true) => {
+            let command = ManagedCommand { element: object.downgrade(), changed: RefCell::new(Vec::new()), next: Cell::new(0) };
+            set_command(&object, Some(Rc::new(SharedCommand(Rc::new(command)))));
+        }
+        (_, false) => set_command(&object, None),
+    })
+}
+
+/// The command of an element that has one; the outer `None`: its class has no command.
+fn command_of(object: &FerroObject) -> Option<Option<Rc<dyn ICommand>>> {
+    if let Some(button) = object.downcast_ref::<Button>() {
+        return Some(button.command());
+    }
+    if let Some(item) = object.downcast_ref::<MenuItem>() {
+        return Some(item.command());
+    }
+    object.downcast_ref::<SplitButton>().map(SplitButton::command)
+}
+
+fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
+    if let Some(button) = object.downcast_ref::<Button>() {
+        button.set_command(command);
+    } else if let Some(item) = object.downcast_ref::<MenuItem>() {
+        item.set_command(command);
+    } else if let Some(button) = object.downcast_ref::<SplitButton>() {
+        button.set_command(command);
+    }
+}
+
+// ---- events .NET raises -------------------------------------------------------------------------
+
+fn pointer_type(value: i32) -> PointerType {
+    match value {
+        1 => PointerType::Touch,
+        2 => PointerType::Pen,
+        _ => PointerType::Mouse,
+    }
+}
+
+fn mouse_button(value: i32) -> MouseButton {
+    match value {
+        1 => MouseButton::Left,
+        2 => MouseButton::Right,
+        3 => MouseButton::Middle,
+        4 => MouseButton::XButton1,
+        5 => MouseButton::XButton2,
+        _ => MouseButton::None,
+    }
+}
+
+fn update_kind(value: i32) -> PointerUpdateKind {
+    use PointerUpdateKind::*;
+    const KINDS: [PointerUpdateKind; 11] = [
+        LeftButtonPressed, MiddleButtonPressed, RightButtonPressed, XButton1Pressed, XButton2Pressed, LeftButtonReleased,
+        MiddleButtonReleased, RightButtonReleased, XButton1Released, XButton2Released, Other,
+    ];
+    usize::try_from(value).ok().and_then(|value| KINDS.get(value).copied()).unwrap_or(Other)
+}
+
+fn navigation_method(value: i32) -> NavigationMethod {
+    match value {
+        1 => NavigationMethod::Tab,
+        2 => NavigationMethod::Directional,
+        3 => NavigationMethod::Pointer,
+        _ => NavigationMethod::Unspecified,
+    }
+}
+
+/// The pointer of an event .NET raises: the one with its number, or a new one.
+fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
+    pointer_with(event.pointer).unwrap_or_else(|| {
+        let pointer: Rc<dyn IPointer> = Pointer::new(event.pointer, pointer_type(event.pointer_type), event.is_primary != 0);
+        remember_pointer(&pointer);
+        OWN_POINTERS.with(|own| own.borrow_mut().push(pointer.clone()));
+        pointer
+    })
+}
+
+unsafe fn text_for(event: &InputEvent) -> Option<String> {
+    let length = usize::try_from(event.text_length).ok().filter(|_| !event.text.is_null())?;
+    // SAFETY: the caller's: `text` has `text_length` bytes.
+    Some(String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(event.text, length) }).into_owned())
+}
+
+/// The arguments of an event of .NET.
+unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<&Ref<Visual>>) -> Option<Box<dyn IRoutedEventArgs>> {
+    let source = || Some(element.clone().upcast::<FerroObject>());
+    let modifiers = KeyModifiers::from_bits_truncate(event.modifiers);
+    let visual: &Visual = (**element).upcast();
+    let visual_root = visual.visual_root();
+    // The position is one in the root .NET names, the arguments have one in the root of the tree.
+    let observer = visual_root.clone().or_else(|| root.cloned()).unwrap_or_else(|| element.clone().upcast());
+    let mut position = Point::new(event.x, event.y);
+    if let Some(root) = root.filter(|root| !root.ptr_eq(&observer)) {
+        position = root.translate_point(position, &observer).unwrap_or(position);
+    }
+    let properties = PointerPointProperties::with_pen_state_and_contact_rect(
+        RawInputModifiers::from_bits_truncate(event.buttons),
+        update_kind(event.update_kind),
+        event.twist as f32,
+        event.pressure as f32,
+        event.tilt_x as f32,
+        event.tilt_y as f32,
+        Rect::new(event.contact[0], event.contact[1], event.contact[2], event.contact[3]),
+    );
+    let pointer_args = |routed: Option<&RoutedEvent<PointerEventArgs>>| {
+        PointerEventArgs::new(routed, source(), pointer_for(event), Some(&*observer), position, event.timestamp, properties, modifiers)
+    };
+    let tapped = |routed: &RoutedEvent<TappedEventArgs>| -> Option<Box<dyn IRoutedEventArgs>> {
+        Some(Box::new(TappedEventArgs::new(Some(routed), &pointer_args(None))))
+    };
+    let key = |routed: &RoutedEvent<KeyEventArgs>| -> Option<Box<dyn IRoutedEventArgs>> {
+        let mut args = KeyEventArgs::new();
+        args.set_routed_event(Some(routed));
+        args.key = Key::from_value(event.key)?;
+        args.physical_key = PhysicalKey::from_value(event.physical_key).unwrap_or_default();
+        args.key_modifiers = modifiers;
+        args.key_device_type = match event.device {
+            1 => KeyDeviceType::Gamepad,
+            2 => KeyDeviceType::Remote,
+            _ => KeyDeviceType::Keyboard,
+        };
+        // SAFETY: the caller's.
+        args.key_symbol = unsafe { text_for(event) };
+        Some(Box::new(args))
+    };
+    match event.kind {
+        events::KEY_DOWN => key(InputElement::key_down_event()),
+        events::KEY_UP => key(InputElement::key_up_event()),
+        events::TEXT_INPUT => {
+            let mut args = TextInputEventArgs::new();
+            args.set_routed_event(Some(InputElement::text_input_event()));
+            // SAFETY: the caller's.
+            args.text = unsafe { text_for(event) };
+            Some(Box::new(args))
+        }
+        events::POINTER_ENTERED => Some(Box::new(pointer_args(Some(InputElement::pointer_entered_event())))),
+        events::POINTER_EXITED => Some(Box::new(pointer_args(Some(InputElement::pointer_exited_event())))),
+        events::POINTER_MOVED => Some(Box::new(pointer_args(Some(InputElement::pointer_moved_event())))),
+        events::POINTER_PRESSED => Some(Box::new(PointerPressedEventArgs::new(
+            source(), pointer_for(event), &observer, position, event.timestamp, properties, modifiers, event.count,
+        ))),
+        events::POINTER_RELEASED => Some(Box::new(PointerReleasedEventArgs::new(
+            source(), pointer_for(event), &observer, position, event.timestamp, properties, modifiers, mouse_button(event.button),
+        ))),
+        events::POINTER_WHEEL_CHANGED => Some(Box::new(PointerWheelEventArgs::new(
+            source(), pointer_for(event), &observer, position, event.timestamp, properties, modifiers,
+            Vector::new(event.delta_x, event.delta_y),
+        ))),
+        events::POINTER_CAPTURE_LOST => Some(Box::new(PointerCaptureLostEventArgs::new(source(), pointer_for(event)))),
+        events::TAPPED => tapped(InputElement::tapped_event()),
+        events::RIGHT_TAPPED => tapped(InputElement::right_tapped_event()),
+        events::DOUBLE_TAPPED => tapped(InputElement::double_tapped_event()),
+        events::CONTEXT_REQUESTED if event.has_position != 0 => {
+            Some(Box::new(ContextRequestedEventArgs::from_pointer_event_args(&pointer_args(None))))
+        }
+        events::CONTEXT_REQUESTED => Some(Box::new(ContextRequestedEventArgs::new())),
+        events::DRAG_STARTED | events::DRAG_DELTA | events::DRAG_COMPLETED => {
+            let mut args = VectorEventArgs::new();
+            args.set_routed_event(Some(match event.kind {
+                events::DRAG_STARTED => Thumb::drag_started_event(),
+                events::DRAG_DELTA => Thumb::drag_delta_event(),
+                _ => Thumb::drag_completed_event(),
+            }));
+            args.vector = Vector::new(event.x, event.y);
+            Some(Box::new(args))
+        }
+        events::SPIN => {
+            let direction = if event.count == 0 { SpinDirection::Increase } else { SpinDirection::Decrease };
+            Some(Box::new(SpinEventArgs::with_event_and_mouse_wheel(Some(Spinner::spin_event()), direction, event.button != 0)))
+        }
+        kind if kind >= PLAIN_EVENTS => {
+            let known = PLAIN.with(|plain| plain.borrow().get((kind - PLAIN_EVENTS) as usize).copied())?;
+            let args = RoutedEventArgs::new();
+            args.set_routed_event(Some(&known.event));
+            Some(Box::new(args))
+        }
+        events::CONTEXT_CANCELED => Some(Box::new(RoutedEventArgs::with_event(InputElement::context_canceled_event()))),
+        _ => None,
+    }
+}
+
+/// The press `event` of .NET on `element`.
+///
+/// # Safety
+/// The text of the event has the bytes its length says.
+pub(crate) unsafe fn press_of(element: FerroHandle, event: &InputEvent, root: FerroHandle) -> Option<Box<dyn IRoutedEventArgs>> {
+    let target = object_of(element)?.cast::<Interactive>()?;
+    let root = object_of(root).and_then(|object| object.cast::<Visual>());
+    // SAFETY: the caller's.
+    unsafe { args_for(&InputEvent { kind: events::POINTER_PRESSED, ..*event }, &target, root.as_ref()) }
+}
+
+/// Routes an event .NET raises on an element; its `sequence` is negative, and .NET finds its arguments by
+/// it. `root` is the element its position is in, 0 for the root of the tree. [`FERRO_NOT_SUPPORTED`]: only
+/// FerroUI raises the event. UI thread only.
+///
+/// # Safety
+/// `event` points to an event whose text lives through the call.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event: *mut InputEvent, root: FerroHandle) -> FerroStatus {
+    if event.is_null() {
+        return FERRO_NULL_POINTER;
+    }
+    // SAFETY: the caller's.
+    let event = unsafe { &mut *event };
+    if event.sequence >= 0 {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(target) = object.cast::<Interactive>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    let root = object_of(root).and_then(|object| object.cast::<Visual>());
+    // SAFETY: the caller's.
+    let Some(args) = (unsafe { args_for(event, &target, root.as_ref()) }) else {
+        return FERRO_NOT_SUPPORTED;
+    };
+    if event.handled != 0 {
+        args.as_routed_event_args().set_handled(true);
+    }
+    activate(&*args, InputEvent { source: data_of(&object), ..*event });
+    let status = status_of(|| target.raise_event(&*args));
+    event.handled = i32::from(args.as_routed_event_args().handled());
+    let address = address_of_args(&*args);
+    ACTIVE.with(|all| {
+        let mut all = all.borrow_mut();
+        if let Some(position) = all.iter().rposition(|active| active.address == address) {
+            all.truncate(position);
+        }
+    });
+    status
+}
+
+// ---- pointers and focus -------------------------------------------------------------------------
+
+/// Captures a pointer to an element; 0: releases it. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pointer_capture(pointer: i32, kind: i32, is_primary: bool, element: FerroHandle) -> FerroStatus {
+    // SAFETY: the event is numbers and pointers, for which zero is a value.
+    let mut event: InputEvent = unsafe { std::mem::zeroed() };
+    (event.pointer, event.pointer_type, event.is_primary) = (pointer, kind, i32::from(is_primary));
+    let pointer = pointer_for(&event);
+    let element = object_of(element).and_then(|object| object.cast::<InputElement>());
+    status_of(|| pointer.capture(element.as_ref()))
+}
+
+/// The .NET object a pointer is captured to, null for none. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pointer_captured(pointer: i32) -> *mut c_void {
+    data_of_element(pointer_with(pointer).and_then(|pointer| pointer.captured()).as_ref())
+}
+
+/// Has the gestures of the event being routed leave the pointer alone. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pointer_skip_gestures(sequence: i64) {
+    let args = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.event.sequence == sequence).map(|active| active.args));
+    // SAFETY: as in `ferro_avalonia_input_base`.
+    if let Some(pointer) = args.and_then(|args| unsafe { &*args }.downcast_ref::<PointerEventArgs>()) {
+        pointer.prevent_gesture_recognition();
+    }
+}
+
+/// Forgets a pointer .NET made. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pointer_release(pointer: i32) {
+    let own = OWN_POINTERS.with(|own| {
+        let mut own = own.borrow_mut();
+        let position = own.iter().position(|known| known.id() == pointer)?;
+        Some(own.swap_remove(position))
+    });
+    drop(own);
+}
+
+/// Focuses an element; 0: gives the focus back to the root. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifiers: i32) -> bool {
+    let modifiers = KeyModifiers::from_bits_truncate(modifiers);
+    let mut focused = false;
+    if element == 0 {
+        status_of(|| {
+            let manager = KeyboardDevice::instance().and_then(|keyboard| keyboard.focused_element());
+            if let Some(manager) = manager.and_then(|element| FocusManager::get_focus_manager(&element)) {
+                focused = manager.focus(None, navigation_method(method), modifiers);
+            }
+        });
+        return focused;
+    }
+    if let Some(element) = object_of(element).and_then(|object| object.cast::<InputElement>()) {
+        status_of(|| focused = element.focus_with(navigation_method(method), modifiers));
+    }
+    focused
+}
+
+/// An element the focus can be on, as its .NET object: 0, the one that has it; 1 and 2, the first and the
+/// last in `element`; 3 and more, the one the direction `what - 3` leads to from it. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_focus_find(element: FerroHandle, what: i32) -> *mut c_void {
+    let focused = || KeyboardDevice::instance().and_then(|keyboard| keyboard.focused_element());
+    let scope = object_of(element).and_then(|object| object.cast::<InputElement>());
+    let mut found = None;
+    status_of(|| {
+        found = match (what, scope) {
+            (0, _) => focused(),
+            (1, Some(scope)) => FocusManager::find_first_focusable_element_in(&scope),
+            (2, Some(scope)) => FocusManager::find_last_focusable_element_in(&scope),
+            (_, Some(scope)) => direction(what - 3)
+                .and_then(|direction| FocusManager::get_focus_manager(&scope)?.find_next_element(direction, None)),
+            _ => None,
+        };
+    });
+    data_of_element(found.as_ref())
+}
+
+fn direction(value: i32) -> Option<NavigationDirection> {
+    use NavigationDirection::*;
+    [Next, Previous, First, Last, Left, Right, Up, Down, PageUp, PageDown].get(usize::try_from(value).ok()?).copied()
+}
+
+/// The position `x`, `y` of the root of an element, in the element. UI thread only.
+///
+/// # Safety
+/// `out` points to two values.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_point_from_root(element: FerroHandle, x: f64, y: f64, out: *mut f64) -> FerroStatus {
+    let Some(visual) = object_of(element).and_then(|object| object.cast::<Visual>()) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let point = Point::new(x, y);
+    let result = visual.visual_root().and_then(|root| root.translate_point(point, &visual)).unwrap_or(point);
+    // SAFETY: the caller's.
+    unsafe {
+        *out = result.x;
+        *out.add(1) = result.y;
+    }
+    FERRO_OK
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_event_is_found_by_its_arguments_and_its_kind() {
+        let args = RoutedEventArgs::new();
+        let first = active(&args, events::KEY_DOWN);
+        assert_eq!(active(&args, events::KEY_DOWN).sequence, first.sequence);
+        assert_ne!(active(&args, events::TAPPED).sequence, first.sequence);
+        route_finished(&args, events::KEY_DOWN);
+        ACTIVE.with(|all| assert!(all.borrow().is_empty(), "what is above an event that ended is gone"));
+    }
+}

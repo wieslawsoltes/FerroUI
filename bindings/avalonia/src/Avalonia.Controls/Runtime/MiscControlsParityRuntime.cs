@@ -21,163 +21,10 @@ namespace Avalonia.Controls
             => _dataTemplates ??= new Avalonia.Controls.Templates.DataTemplates();
 
         bool Avalonia.Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
-
-        protected override void OnPointerReleased(PointerReleasedEventArgs e)
-        {
-            base.OnPointerReleased(e);
-            if (ReferenceEquals(e.Source, this) && !e.Handled && e.InitialPressMouseButton == MouseButton.Right)
-            {
-                var args = new ContextRequestedEventArgs(e);
-                RaiseEvent(args);
-                e.Handled = args.Handled;
-            }
-        }
-    }
-
-    public partial class RadioButton
-    {
-        private static readonly List<WeakReference<RadioButton>> s_grouped = new();
-
-        public RadioButton() { }
-
-        public string? GroupName
-        {
-            get => GetValue(GroupNameProperty);
-            set => SetValue(GroupNameProperty, value!);
-        }
-
-        protected override void Toggle()
-        {
-            if (IsChecked != true)
-                SetCurrentValue(IsCheckedProperty, true);
-        }
-
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            if (!string.IsNullOrEmpty(GroupName))
-                RegisterInGroup(this);
-            if (IsChecked == true)
-                UncheckGroupSiblings();
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            UnregisterFromGroup(this);
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == GroupNameProperty)
-            {
-                var oldName = change.GetOldValue<string?>();
-                var newName = change.GetNewValue<string?>();
-                if (!string.IsNullOrEmpty(oldName)) UnregisterFromGroup(this);
-                if (!string.IsNullOrEmpty(newName)) RegisterInGroup(this);
-                if (IsChecked == true) UncheckGroupSiblings();
-            }
-            else if (change.Property == IsCheckedProperty && change.GetNewValue<bool?>() == true)
-            {
-                UncheckGroupSiblings();
-            }
-            else if (change.Property == ParentProperty && change.NewValue != null && IsChecked == true)
-            {
-                UncheckGroupSiblings();
-            }
-        }
-
-        private void UncheckGroupSiblings()
-        {
-            var group = GroupName;
-            if (!string.IsNullOrEmpty(group))
-            {
-                lock (s_grouped)
-                {
-                    for (int i = s_grouped.Count - 1; i >= 0; i--)
-                    {
-                        if (!s_grouped[i].TryGetTarget(out var other))
-                        {
-                            s_grouped.RemoveAt(i);
-                            continue;
-                        }
-                        if (!ReferenceEquals(other, this)
-                            && string.Equals(other.GroupName, group, StringComparison.Ordinal)
-                            && other.IsChecked == true)
-                        {
-                            other.SetCurrentValue(IsCheckedProperty, false);
-                        }
-                    }
-                }
-                return;
-            }
-
-            // Empty/null GroupName: uncheck only sibling RadioButtons in the same parent that ALSO have null/empty GroupName.
-            if (Parent is Panel p)
-            {
-                for (int i = 0; i < p.Children.Count; i++)
-                {
-                    if (p.Children[i] is RadioButton rb
-                        && !ReferenceEquals(rb, this)
-                        && string.IsNullOrEmpty(rb.GroupName)
-                        && rb.IsChecked == true)
-                    {
-                        rb.SetCurrentValue(IsCheckedProperty, false);
-                    }
-                }
-            }
-            else if (Parent is ILogical parentLogical)
-            {
-                var lc = parentLogical.LogicalChildren;
-                for (int i = 0; i < lc.Count; i++)
-                {
-                    if (lc[i] is RadioButton rb
-                        && !ReferenceEquals(rb, this)
-                        && string.IsNullOrEmpty(rb.GroupName)
-                        && rb.IsChecked == true)
-                    {
-                        rb.SetCurrentValue(IsCheckedProperty, false);
-                    }
-                }
-            }
-        }
-
-        private static void RegisterInGroup(RadioButton rb)
-        {
-            lock (s_grouped)
-            {
-                for (int i = s_grouped.Count - 1; i >= 0; i--)
-                {
-                    if (!s_grouped[i].TryGetTarget(out var existing))
-                        s_grouped.RemoveAt(i);
-                    else if (ReferenceEquals(existing, rb))
-                        return;
-                }
-                s_grouped.Add(new WeakReference<RadioButton>(rb));
-            }
-        }
-
-        private static void UnregisterFromGroup(RadioButton rb)
-        {
-            lock (s_grouped)
-            {
-                for (int i = s_grouped.Count - 1; i >= 0; i--)
-                {
-                    if (!s_grouped[i].TryGetTarget(out var existing) || ReferenceEquals(existing, rb))
-                        s_grouped.RemoveAt(i);
-                }
-            }
-        }
     }
 
     public partial class ReversibleStackPanel
     {
-        static ReversibleStackPanel()
-        {
-            AffectsArrange<ReversibleStackPanel>(ReverseOrderProperty);
-        }
-
         public ReversibleStackPanel() { }
 
         public bool ReverseOrder
@@ -185,48 +32,11 @@ namespace Avalonia.Controls
             get => GetValue(ReverseOrderProperty);
             set => SetValue(ReverseOrderProperty, value);
         }
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            if (!ReverseOrder)
-                return base.ArrangeOverride(finalSize);
-
-            bool horiz = Orientation == Orientation.Horizontal;
-            double spacing = Spacing;
-            double offset = 0;
-            bool anyVisible = false;
-
-            for (int i = Children.Count - 1; i >= 0; i--)
-            {
-                var child = Children[i];
-                if (!child.IsVisible) continue;
-                if (anyVisible) offset += spacing;
-                anyVisible = true;
-                var d = child.DesiredSize;
-                if (horiz)
-                {
-                    child.Arrange(new Rect(offset, 0, d.Width, finalSize.Height));
-                    offset += d.Width;
-                }
-                else
-                {
-                    child.Arrange(new Rect(0, offset, finalSize.Width, d.Height));
-                    offset += d.Height;
-                }
-            }
-            return finalSize;
-        }
     }
 
     public partial class NativeMenuItem
     {
         private bool _canExecute = true;
-
-        static NativeMenuItem()
-        {
-            IsEnabledProperty.OverrideDefaultValue<NativeMenuItem>(true);
-            IsVisibleProperty.OverrideDefaultValue<NativeMenuItem>(true);
-        }
 
         public NativeMenuItem() { }
 
@@ -285,6 +95,7 @@ namespace Avalonia.Controls
             set => SetValue(IsVisibleProperty, value);
         }
 
+        [global::Avalonia.Metadata.Content]
         public NativeMenu? Menu
         {
             get => GetValue(MenuProperty);
@@ -366,100 +177,17 @@ namespace Avalonia.Controls
         }
     }
 
+    /// <summary>FerroUI makes room for the input pane.</summary>
     public partial class InputPaneAwareDecorator
     {
         private InputPaneAwareBehavior _behavior;
-        private IInputPane? _inputPane;
-        private Rect _occludedRect;
 
         public InputPaneAwareDecorator() { }
 
         public InputPaneAwareBehavior Behavior
         {
             get => _behavior;
-            set
-            {
-                if (_behavior == value) return;
-                var old = _behavior;
-                _behavior = value;
-                RaisePropertyChanged(BehaviorProperty, old, value);
-                InvalidateMeasure();
-                InvalidateArrange();
-            }
-        }
-
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            AttachInputPane();
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            DetachInputPane();
-        }
-
-        private void AttachInputPane()
-        {
-            DetachInputPane();
-            var top = TopLevel.GetTopLevel(this);
-            _inputPane = top?.InputPane;
-            if (_inputPane != null)
-            {
-                _inputPane.StateChanged += OnInputPaneStateChanged;
-                _occludedRect = _inputPane.State == InputPaneState.Open ? _inputPane.OccludedRect : default;
-            }
-        }
-
-        private void DetachInputPane()
-        {
-            if (_inputPane != null)
-            {
-                _inputPane.StateChanged -= OnInputPaneStateChanged;
-                _inputPane = null;
-            }
-            _occludedRect = default;
-        }
-
-        private void OnInputPaneStateChanged(object? sender, InputPaneStateEventArgs e)
-        {
-            _occludedRect = e.NewState == InputPaneState.Open ? e.EndRect : default;
-            InvalidateMeasure();
-            InvalidateArrange();
-        }
-
-        protected override Size MeasureOverride(Size availableSize)
-        {
-            if (Behavior == InputPaneAwareBehavior.Resize && _occludedRect.Height > 0)
-            {
-                var h = Math.Max(0, availableSize.Height - _occludedRect.Height);
-                var measured = base.MeasureOverride(new Size(availableSize.Width, h));
-                return new Size(measured.Width, Math.Min(measured.Height, h));
-            }
-            return base.MeasureOverride(availableSize);
-        }
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            if (Child == null) return finalSize;
-            if (Behavior == InputPaneAwareBehavior.Resize && _occludedRect.Height > 0)
-            {
-                var h = Math.Max(0, finalSize.Height - _occludedRect.Height);
-                Child.Arrange(new Rect(0, 0, finalSize.Width, h));
-                return finalSize;
-            }
-            if (Behavior == InputPaneAwareBehavior.Pan && _occludedRect.Height > 0)
-            {
-                Child.Arrange(new Rect(0, -_occludedRect.Height, finalSize.Width, finalSize.Height));
-                return finalSize;
-            }
-            return base.ArrangeOverride(finalSize);
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
+            set => SetAndRaise(BehaviorProperty, ref _behavior, value);
         }
     }
 }
@@ -628,15 +356,96 @@ namespace Avalonia.Platform
 
 namespace Avalonia.Controls.Primitives
 {
+    /// <summary>The items of a container that shows a part of a tree: its data template says which they are.</summary>
+    internal struct TreeItems
+    {
+        private IDisposable? _binding;
+        private ItemsControl? _waiting;
+
+        public void Prepare(Control container, ItemsControl parent, object? item, Avalonia.Controls.Templates.IDataTemplate? headerTemplate, AvaloniaProperty itemsSource)
+        {
+            _binding?.Dispose();
+            _binding = null;
+            _waiting = null;
+            if (item == null) return;
+            var template = headerTemplate ?? parent.ItemTemplate;
+            if (template == null)
+            {
+                if (((ILogical)container).IsAttachedToLogicalTree) template = Avalonia.Controls.Presenters.ContentPresenter.FindDataTemplate(container, item);
+                else _waiting = parent;
+            }
+            if (template is Avalonia.Controls.Templates.ITreeDataTemplate tree && tree.Match(item)) _binding = tree.BindChildren(container, itemsSource, item);
+        }
+
+        public void Attached(Control container, object? item, Avalonia.Controls.Templates.IDataTemplate? headerTemplate, AvaloniaProperty itemsSource)
+        {
+            if (_waiting is { } parent) Prepare(container, parent, item, headerTemplate, itemsSource);
+        }
+    }
+
+    public partial class HeaderedSelectingItemsControl
+    {
+        private Avalonia.Controls.ContentSlot? _headerSlot;
+        private TreeItems _treeItems;
+
+        private void BuildHeader()
+            => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroUI.Avalonia.Interop.FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == HeaderProperty)
+            {
+                if (change.OldValue is Control before) ReleaseLogicalChild(before);
+                if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
+            }
+            if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
+        }
+
+        private protected override void OnOwnAttachedToLogicalTree()
+        {
+            base.OnOwnAttachedToLogicalTree();
+            BuildHeader();
+            _treeItems.Attached(this, Header, HeaderTemplate, ItemsSourceProperty);
+        }
+
+        internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
+    }
+
+    public partial class HeaderedContentControl
+    {
+        private Avalonia.Controls.ContentSlot? _headerSlot;
+
+        private void BuildHeader()
+            => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroUI.Avalonia.Interop.FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == HeaderProperty)
+            {
+                if (change.OldValue is Control before) ReleaseLogicalChild(before);
+                if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
+            }
+            if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
+        }
+
+        private protected override void OnOwnAttachedToLogicalTree()
+        {
+            base.OnOwnAttachedToLogicalTree();
+            BuildHeader();
+        }
+    }
+
     public partial class HeaderedItemsControl
     {
         private Avalonia.Controls.Presenters.ContentPresenter? _headerPresenter;
 
         public Avalonia.Controls.Presenters.ContentPresenter? HeaderPresenter => _headerPresenter;
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
+            base.OnOwnPropertyChanged(change);
             if (change.Property == HeaderProperty)
             {
                 if (change.OldValue is ILogical oldLogical)
@@ -644,11 +453,27 @@ namespace Avalonia.Controls.Primitives
                 if (change.NewValue is ILogical newLogical && !LogicalChildren.Contains(newLogical))
                     LogicalChildren.Add(newLogical);
             }
+            if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
         }
 
-        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        private Avalonia.Controls.ContentSlot? _headerSlot;
+        private TreeItems _treeItems;
+
+        private void BuildHeader()
+            => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroUI.Avalonia.Interop.FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
+
+        private protected override void OnOwnAttachedToLogicalTree()
         {
-            base.OnApplyTemplate(e);
+            base.OnOwnAttachedToLogicalTree();
+            BuildHeader();
+            _treeItems.Attached(this, Header, HeaderTemplate, ItemsSourceProperty);
+        }
+
+        internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
+
+        private protected override void OnOwnTemplateApplied(TemplateAppliedEventArgs e)
+        {
+            base.OnOwnTemplateApplied(e);
             if (e.NameScope.Find<Avalonia.Controls.Presenters.ContentPresenter>("PART_HeaderPresenter") is { } hp)
                 RegisterContentPresenter(hp);
         }
@@ -658,30 +483,10 @@ namespace Avalonia.Controls.Primitives
             if (presenter == null) return false;
             if (presenter.Name == "PART_HeaderPresenter" || ReferenceEquals(presenter, _headerPresenter) || _headerPresenter == null)
             {
-                if (_headerPresenter != null)
-                    _headerPresenter.PropertyChanged -= OnHeaderPresenterPropertyChanged;
                 _headerPresenter = presenter;
-                _headerPresenter.PropertyChanged += OnHeaderPresenterPropertyChanged;
-                SyncHeaderPresenterChild(_headerPresenter.Child);
                 return true;
             }
             return false;
-        }
-
-        private void OnHeaderPresenterPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-        {
-            if (e.Property == Avalonia.Controls.Presenters.ContentPresenter.ChildProperty)
-            {
-                if (e.OldValue is ILogical oldChild && !ReferenceEquals(oldChild, Header))
-                    LogicalChildren.Remove(oldChild);
-                SyncHeaderPresenterChild(e.NewValue as Control);
-            }
-        }
-
-        private void SyncHeaderPresenterChild(Control? child)
-        {
-            if (child != null && !LogicalChildren.Contains(child))
-                LogicalChildren.Add(child);
         }
     }
 }

@@ -957,10 +957,19 @@ namespace Avalonia.Input
             return new(DataFormatKind.InProcess, identifier);
         }
 
+        private static readonly HashSet<string> s_applicationFormats = new(StringComparer.Ordinal);
+
+        /// <summary>Whether a format of an application with this name was made here.</summary>
+        internal static bool IsKnownApplicationFormat(string identifier)
+        {
+            lock (s_applicationFormats) return s_applicationFormats.Contains(identifier);
+        }
+
         private static DataFormat<T> CreateApplicationFormat<T>(string identifier) where T : class
         {
             if (!IsValidApplicationFormatIdentifier(identifier))
                 throw new ArgumentException("Invalid application identifier", nameof(identifier));
+            lock (s_applicationFormats) s_applicationFormats.Add(identifier);
             return new(DataFormatKind.Application, identifier);
         }
 

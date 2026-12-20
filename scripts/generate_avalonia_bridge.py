@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""The calls between FerroUI and the .NET objects of `FerroUI.Avalonia`, written on both sides from one
+table (`bindings/avalonia/bridge.json`): the struct of function pointers, its empty form for the tests and
+the hooks in Rust (`managed_calls.rs`); the same struct, the receivers and the interface of an element in
+C# (`FerroManagedCalls.g.cs`); and the events of the input: what they carry, the slots that call an
+override, the listeners that call the handlers (`managed_events.rs`, `InputEvents.g.cs`). What .NET calls of
+FerroUI is declared from the Rust source itself: the functions and structs of the files in `imports`
+(`FerroImports.g.cs`).
+
+The two sides agree on nothing but the order and the types of the pointers, which no compiler checks, so
+neither is written by hand. A receiver catches what the object throws: nothing unwinds through FerroUI.
+
+    python3 scripts/generate_avalonia_bridge.py            # writes the files
+    python3 scripts/generate_avalonia_bridge.py --check    # exit 1 if one is stale
+"""
+
+import argparse
+import json
+import re
+import sys
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TABLE = ROOT / "bindings/avalonia/bridge.json"
+RUST = ROOT / "bindings/avalonia/native/src/managed_calls.rs"
+CSHARP = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs"
+RUST_EVENTS = ROOT / "bindings/avalonia/native/src/managed_events.rs"
+# With the hand-written files: the generator of the API leaves out what it finds there.
+CSHARP_EVENTS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/InputEvents.g.cs"
+CSHARP_IMPORTS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroImports.g.cs"
+CSHARP_MEMBERS = ROOT / "bindings/avalonia/src/Avalonia.Controls/Runtime/ElementMembers.g.cs"
+
+# type: Rust, C# pointer, C# parameter of the interface, how a receiver passes it on
+TYPES = {
+    "f64": ("f64", "double", "double", "{0}"),
+    "i32": ("i32", "int", "int", "{0}"),
+    "i64": ("i64", "long", "long", "{0}"),
+    "bool": ("bool", "byte", "bool", "{0} != 0"),
+    "rect": ("*const f64", "FerroRect*", "in FerroRect", "in *{0}"),
+    "handle": ("FerroHandle", "ulong", "ulong", "{0}"),
+    "element": ("FerroHandle", "ulong", "IFerroElement?", "OfHandle({0})"),
+    "object": ("*mut c_void", "void*", "object?", "ObjectOf({0})"),
+    "out f64": ("*mut f64", "double*", "out double", "out *{0}"),
+    "out i64": ("*mut i64", "long*", "out long", "out *{0}"),
+    "out u8": ("*mut u8", "byte*", None, None),
+    "in_out f64": ("*mut f64", "double*", None, None),
+    "input": ("*mut InputEvent", "FerroInputEvent*", None, None),
+    "handles": ("*const FerroHandle", "ulong*", None, None),
+    "ints": ("*const i32", "int*", None, None),
+    "utf8": ("*const u8", "byte*", None, None),
+    "value": ("*const FerroValue", "FerroValue*", "in FerroValue", "in *{0}"),
+}
+# type of a field of the input event: Rust, C#
+FIELDS = {
+    "i32": ("i32", "int"), "i64": ("i64", "long"), "u64": ("u64", "ulong"), "f64": ("f64", "double"),
+    "f64*4": ("[f64; 4]", "FerroRect"), "data": ("*mut c_void", "nint"), "text": ("*const u8", "nint"),
+}
+# type: Rust, its empty value, C# pointer, C# of the interface, the answer of a receiver, its answer to an exception
+RETURNS = {
+    "void": (None, "", "void", "void", "{0}", None),
+    "status": ("FerroStatus", "FERRO_OK", "int", "void", "{0}", "-1"),
+    "bool": ("bool", "false", "byte", "bool", "{0} ? (byte)1 : (byte)0", "0"),
+    "i32": ("i32", "0", "int", "int", "{0}", "0"),
+    "i64": ("i64", "0", "long", "long", "{0}", "0"),
+    "handle": ("FerroHandle", "0", "ulong", "ulong", "{0}", "0"),
+}
+
+
+def pascal(name: str) -> str:
+    return "".join(part.capitalize() for part in name.split("_"))
+
+
+def camel(name: str) -> str:
+    text = pascal(name)
+    return text[0].lower() + text[1:]
+
+
+def wrap(text: str, prefix: str, width: int = 110) -> list:
+    lines, line = [], prefix
+    for word in text.split():
+        if len(line) + len(word) + 1 > width and line != prefix:
+            lines.append(line.rstrip())
+            line = prefix
+        line += word + " "
+    return [*lines, line.rstrip()]
+
+
+def upper(name: str) -> str:
+    return "".join("_" + c if c.isupper() and i else c for i, c in enumerate(name)).upper()
+
+
+class Call:
+    def __init__(self, entry: dict):
+        self.name = entry["name"]
+        self.doc = entry["doc"]
+        self.custom = entry.get("custom", False)
+        self.returns = entry.get("returns", "void")
+        self.args = [tuple(arg.split(" ", 1)) for arg in entry.get("args", [])]
+        unknown = [kind for _, kind in self.args if kind not in TYPES]
+        if unknown or self.returns not in RETURNS:
+            sys.exit(f"{TABLE.name}: {self.name} has a type that is not known: {unknown or self.returns}")
+        if not self.custom and any(TYPES[kind][2] is None for _, kind in self.args):
+            sys.exit(f"{TABLE.name}: {self.name} takes a buffer: its receiver is written by hand (custom)")
+
+    def rust_type(self) -> str:
+        args = ["*mut c_void", *(f"{name}: {TYPES[kind][0]}" for name, kind in self.args)]
+        result = RETURNS[self.returns][0]
+        return f"unsafe extern \"C\" fn({', '.join(args)})" + (f" -> {result}" if result else "")
+
+    def rust_empty(self) -> list:
+        args = ["_: *mut c_void", *(f"_: {TYPES[kind][0]}" for _, kind in self.args)]
+        result, value = RETURNS[self.returns][:2]
+        head = f"        unsafe extern \"C\" fn {self.name}({', '.join(args)})" + (f" -> {result}" if result else "")
+        return [head + " {", f"            {value}", "        }"] if value else [head + " {}"]
+
+    def pointer(self) -> str:
+        types = ["void*", *(TYPES[kind][1] for _, kind in self.args), RETURNS[self.returns][2]]
+        return f"delegate* unmanaged[Cdecl]<{', '.join(types)}>"
+
+    def member(self) -> str:
+        args = ", ".join(f"{TYPES[kind][2]} {camel(name)}" for name, kind in self.args)
+        return f"{RETURNS[self.returns][3]} Element{pascal(self.name)}({args})"
+
+    def without(self) -> str:
+        """What the member does where an object does not take part in it."""
+        outs = "".join(f"{camel(name)} = default; " for name, kind in self.args if kind.startswith("out "))
+        result = "" if RETURNS[self.returns][3] == "void" else "return default; "
+        return "{ " + outs + result + "}"
+
+    def receiver(self) -> list:
+        _, _, pointer, plain, answer, failed = RETURNS[self.returns]
+        args = ", ".join(["void* data", *(f"{TYPES[kind][1]} {camel(name)}" for name, kind in self.args)])
+        passed = ", ".join(TYPES[kind][3].format(camel(name)) for name, kind in self.args)
+        call = f"Element{pascal(self.name)}({passed})"
+        outs = [camel(name) for name, kind in self.args if kind.startswith("out ")]
+        body = []
+        if plain == "void" and not outs and self.returns == "void":
+            body.append(f"        try {{ Of(data)?.{call}; }}")
+        elif plain == "void":
+            body += ["        try", "        {", f"            Of(data)?.{call};", "            return 0;", "        }"]
+        elif outs:
+            body += ["        try", "        {"]
+            body += [f"            *{out} = 0;" for out in outs]
+            body += [f"            return Of(data) is {{ }} element && element.{call} ? (byte)1 : (byte)0;" if self.returns == "bool"
+                     else f"            return Of(data) is {{ }} element ? element.{call} : {failed};", "        }"]
+        elif self.returns == "bool":
+            body.append(f"        try {{ return Of(data)?.{call} == true ? (byte)1 : (byte)0; }}")
+        else:
+            body.append(f"        try {{ return Of(data)?.{call} ?? {failed}; }}")
+        body.append("        catch (Exception e) { Failed(e); }" if failed is None else f"        catch (Exception e) {{ Failed(e); return {failed}; }}")
+        return ["    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
+                f"    private static {pointer} On{pascal(self.name)}({args})", "    {", *body, "    }", ""]
+
+
+def rust(table: dict, calls: list) -> str:
+    out = ["//! The calls FerroUI makes into .NET. Generated by `scripts/generate_avalonia_bridge.py` from",
+           "//! `bindings/avalonia/bridge.json`: do not edit.", "",
+           "use crate::managed_events::InputEvent;", "use ferroui_capi::{FerroHandle, FerroStatus, FerroValue};",
+           "use std::ffi::c_void;", ""]
+    for bit, (name, doc) in enumerate(table["hooks"]):
+        out += [f"/// {doc}", f"pub const HOOK_{upper(name)}: u32 = 1 << {bit};"]
+    out += ["", "/// The functions of .NET. The first argument of each is the `GCHandle` of the object.", "#[repr(C)]",
+            "#[derive(Clone, Copy)]", "pub struct ManagedCallbacks {"]
+    for call in calls:
+        out += [*wrap(call.doc, "    /// "), f"    pub {call.name}: {call.rust_type()},"]
+    out += ["}", "", "#[cfg(test)]", "impl ManagedCallbacks {",
+            "    /// Callbacks that do nothing, for a test to set the ones it is about.", "    pub(crate) fn none() -> Self {"]
+    if any(call.returns == "status" for call in calls):
+        out.append("        use ferroui_capi::FERRO_OK;")
+    for call in calls:
+        out += call.rust_empty()
+    out += ["        Self {", *(f"            {call.name}," for call in calls), "        }", "    }", "}", ""]
+    return "\n".join(out)
+
+
+def csharp(table: dict, calls: list) -> str:
+    out = ["// <auto-generated>scripts/generate_avalonia_bridge.py, from bindings/avalonia/bridge.json</auto-generated>",
+           "#nullable enable", "using System;", "using System.Runtime.CompilerServices;", "using System.Runtime.InteropServices;", "",
+           "namespace FerroUI.Avalonia.Interop;", "",
+           "/// <summary>The members of an element .NET takes part in: the slots of its virtual table that call it.</summary>",
+           "[Flags]", "public enum FerroHooks : uint", "{", "    None = 0,"]
+    for bit, (name, doc) in enumerate(table["hooks"]):
+        out += [f"    /// <summary>{code(doc)}</summary>", f"    {name} = 1 << {bit},"]
+    out += ["}", "", "/// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>",
+            "public partial interface IFerroElement", "{"]
+    for call in calls:
+        if not call.custom:
+            out += [f"    /// <summary>{code(call.doc)}</summary>", f"    {call.member()} {call.without()}", ""]
+    out[-1] = "}"
+    out += ["", "/// <summary>The events of the input .NET takes part in.</summary>", "public enum FerroInput", "{"]
+    out += [f"    {pascal(event['name'])}," for event in table["events"]]
+    out += ["}", "", "/// <summary>What an event of the input carries.</summary>", "[StructLayout(LayoutKind.Sequential)]",
+            "public struct FerroInputEvent", "{"]
+    for name, kind, doc in table["input_event"]:
+        out += [f"    /// <summary>{code(doc)}</summary>", f"    public {FIELDS[kind][1]} {pascal(name)};"]
+    out += ["}", "", "[StructLayout(LayoutKind.Sequential)]", "internal unsafe struct FerroManagedCallbacks", "{"]
+    out += [f"    public {call.pointer()} {pascal(call.name)};" for call in calls]
+    out += ["}", "", "public static unsafe partial class FerroElementBridge", "{",
+            "    private static FerroManagedCallbacks Callbacks => new()", "    {"]
+    out += [f"        {pascal(call.name)} = &On{pascal(call.name)}," for call in calls]
+    out += ["    };", ""]
+    for call in calls:
+        if not call.custom:
+            out += call.receiver()
+    out[-1] = "}"
+    return "\n".join(out) + "\n"
+
+
+def classes_of(table: dict, called: bool = False) -> list:
+    """The classes with overridable members, a base before what derives from it; with `called`, all with members."""
+    return list(dict.fromkeys(member["class"] for member in table["members"] if called or not member.get("call")))
+
+
+def rust_members(table: dict) -> list:
+    out = [f"pub const MEMBER_{upper(m['class'])}_{m['slot'].upper()}: i32 = {i};" for i, m in enumerate(table["members"])] + [""]
+    for m in table["members"]:
+        if m.get("call"):
+            continue
+        out += [f"fn {m['slot']}_slot(this: &{m['class']}) {{", f"    if !overridden_member(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}) {{",
+                f"        (original(this).{m['slot']})(this);", "    }", "}", ""]
+    out += ["/// Replaces the members of a table a class of .NET overrides.", "///", "/// # Safety",
+            "/// `table` is a copy of the table of the most-derived class of `object`.",
+            "pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {"]
+    for name in classes_of(table):
+        out += [f"    if object.is::<{name}>() {{", "        // SAFETY: a table starts with the one of its base class.",
+                f"        let table = unsafe {{ &mut *(table as *mut <{name} as ObjectType>::VTable) }};"]
+        out += [f"        table.{m['slot']} = {m['slot']}_slot;" for m in table["members"] if m["class"] == name and not m.get("call")] + ["    }"]
+    out += ["}", "", "/// Runs a member of the FerroUI class of an element. False: it has no such member.",
+            "pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {", "    match member {"]
+    for m in table["members"]:
+        out += [f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().map(|this| {f"this.{m['slot']}()" if m.get("call") else f"(original(this).{m['slot']})(this)"}).is_some(),"]
+    out += ["        _ => false,", "    }", "}", ""]
+    return out
+
+
+def snake(name: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+
+def rust_events(table: dict) -> str:
+    events = table["events"]
+    members = [event for event in events if event.get("member", True)]
+    args = sorted({event["args"] for event in members})
+    owners = sorted({event["owner"] for event in events if "owner" in event} | set(classes_of(table, called=True)) | set(table["plain_events"]))
+    modules = sorted({table["classes"][name][0] for name in owners})
+    out = ["//! The events of the input .NET takes part in. Generated by `scripts/generate_avalonia_bridge.py` from",
+           "//! `bindings/avalonia/bridge.json`: do not edit.", "",
+           "use crate::managed::{original, InputTable};", "use crate::managed_input::{overridden, overridden_member, route_finished, route_step};",
+           f"use ferroui_base::input::{{{', '.join(args)}, InputElement}};",
+           "use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};",
+           "use ferroui_base::{FerroObject, ObjectType, Upcast};",
+           *(f"use {module}::{{{', '.join(name for name in owners if table['classes'][name][0] == module)}}};" for module in modules),
+           "use std::ffi::c_void;", "",
+           "/// What an event of the input carries.", "#[repr(C)]", "#[derive(Clone, Copy)]", "pub struct InputEvent {"]
+    for name, kind, doc in table["input_event"]:
+        out += [f"    /// {doc}", f"    pub {name}: {FIELDS[kind][0]},"]
+    out += ["}", ""]
+    out += [f"pub const {event['name'].upper()}: i32 = {i};" for i, event in enumerate(events)]
+    out += ["", "const ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);",
+            "", "/// Has the event `kind` call .NET on every element of a route that asks for it.", "pub(crate) fn listen(kind: i32) {", "    match kind {"]
+    for event in events:
+        name = event["name"]
+        out += [f"        {name.upper()} => {{", f"            let event = {event.get('owner', 'InputElement')}::{name}_event();",
+                f"            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, {name.upper()}), ROUTES, true).detach();",
+                f"            event.route_finished().subscribe(|args| route_finished(args, {name.upper()})).detach();", "        }"]
+    out += ["        _ => {}", "    }", "}", ""]
+    for event in members:
+        name, kind = event["name"], event["args"]
+        out += [f"fn {name}_slot(this: &InputElement, e: &{kind}) {{", f"    if !overridden(this, e, {name.upper()}) {{",
+                f"        (original(this).on_{name})(this, e);", "    }", "}", ""]
+    out += ["/// Replaces the members of the input in a table.", "pub(crate) fn patch(table: &mut InputTable) {"]
+    out += [f"    table.on_{event['name']} = {event['name']}_slot;" for event in members]
+    out += ["}", "", "/// Runs the member of the FerroUI class of an element for the event `kind`.",
+            "pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, kind: i32) {", "    let table = original(this);", "    match kind {"]
+    for event in members:
+        out += [f"        {event['name'].upper()} => {{", f"            if let Some(e) = args.downcast_ref::<{event['args']}>() {{",
+                f"                (table.on_{event['name']})(this, e);", "            }", "        }"]
+    out += ["        _ => {}", "    }", "}", ""]
+    out += ["/// An event FerroUI registers when somebody first asks for it, by its class and its name (`plain_events`).",
+            "pub(crate) fn plain_event(owner: &str, name: &str) -> Option<RoutedEvent> {", "    Some(match (owner, name) {"]
+    out += [f'        ("{owner}", "{name}") => {owner}::{snake(name)}_event().as_routed_event(),' for owner, names in table["plain_events"].items() for name in names]
+    out += ["        _ => return None,", "    })", "}", "", *rust_members(table)]
+    return "\n".join(out)
+
+
+def csharp_members(table: dict) -> str:
+    out = ["// <auto-generated>scripts/generate_avalonia_bridge.py, from bindings/avalonia/bridge.json</auto-generated>",
+           "#nullable enable", ""]
+    for name in classes_of(table, called=True):
+        members = [(i, m["name"]) for i, m in enumerate(table["members"]) if m["class"] == name and not m.get("call")]
+        called = [(i, m["name"]) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("call")]
+        out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
+        out += [f"        protected virtual void {member}() => CallElementMember({i});" for i, member in members]
+        out += [f"        public void {member}() => CallElementMember({i});" for i, member in called]
+        if not members:
+            out += ["    }", "}", ""]
+            continue
+        out += ["", "        internal override void InvokeElementMember(int member)", "        {", "            switch (member)", "            {"]
+        out += [f"                case {i}: {member}(); break;" for i, member in members]
+        out += ["                default: base.InvokeElementMember(member); break;", "            }", "        }", "    }", "}", ""]
+    return "\n".join(out)
+
+
+def csharp_events(table: dict) -> str:
+    events = table["events"]
+    members = [event for event in events if event.get("member", True)]
+    out = ["// <auto-generated>scripts/generate_avalonia_bridge.py, from bindings/avalonia/bridge.json</auto-generated>",
+           "#nullable enable", "using Avalonia.Interactivity;", "using FerroUI.Avalonia.Interop;", "",
+           "namespace Avalonia.Input", "{", "    public partial class InputElement", "    {",
+           "        /// <summary>The events of the input by their number in FerroUI.</summary>",
+           "        private static RoutedEvent[] InputEvents() =>", "        ["]
+    out += [f"            {pascal(event['name'])}Event," for event in events if "owner" not in event]
+    out += ["        ];", "", "        /// <summary>The members an event of the input calls, for the overrides of a class.</summary>",
+            "        private static readonly (string Name, System.Type Args)[] s_inputMembers =", "        ["]
+    out += [f"            (nameof(On{pascal(event['name'])}), typeof({event['args']}))," for event in members]
+    out += ["        ];", "", "        private static void AddOwnClassHandlers()", "        {"]
+    out += [f"            {pascal(event['name'])}Event.AddOwnClassHandler<InputElement>(static (x, e) => x.On{pascal(event['name'])}(e));" for event in members]
+    out += ["        }", "", "        /// <summary>Calls the member of an event, as an override of it expects.</summary>",
+            "        private void CallInputMember(FerroInput kind, RoutedEventArgs e)", "        {", "            switch (kind)", "            {"]
+    out += [f"                case FerroInput.{pascal(event['name'])}: On{pascal(event['name'])}(({event['args']})e); break;" for event in members]
+    out += ["            }", "        }", ""]
+    for event in members:
+        out += [f"        protected virtual void On{pascal(event['name'])}({event['args']} e) => CallElementMember(FerroInput.{pascal(event['name'])}, e);"]
+    out += ["    }", "}", "", "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
+            "    internal static class ReportedProperties", "    {", "        public static string[]? Of(string type) => type switch", "        {"]
+    for owner, names in table["reports"].items():
+        out.append(f"            \"{owner}\" => [{', '.join(chr(34) + name + chr(34) for name in names)}],")
+    out += ["            _ => null,", "        };", "    }", "", "    /// <summary>The members of a class FerroUI calls where an application overrides them.</summary>",
+            "    internal static class ElementMembers", "    {", "        public static string[]? Of(string type) => type switch", "        {"]
+    for owner in classes_of(table):
+        names = ", ".join(f'"{m["name"]}"' for m in table["members"] if m["class"] == owner and not m.get("call"))
+        out.append(f"            \"{owner}\" => [{names}],")
+    out += ["            _ => null,", "        };", "    }", "}", ""]
+    return "\n".join(out)
+
+
+def code(text: str) -> str:
+    """Text with `code` as the XML of a comment."""
+    parts = text.replace("&", "&amp;").replace("<", "&lt;").split("`")
+    return "".join(f"<c>{part}</c>" if i % 2 else part for i, part in enumerate(parts))
+
+
+# a type of a Rust function: C#
+IMPORTED = {
+    "f64": "double", "f32": "float", "i32": "int", "u32": "uint", "i64": "long", "u64": "ulong", "bool": "bool",
+    "FerroHandle": "ulong", "FerroStatus": "int", "c_void": "void", "u8": "byte", "u16": "char", "c_char": "byte",
+    "InputEvent": "FerroInputEvent",
+}
+
+
+CALLBACKS = {}
+
+
+def callbacks() -> dict:
+    """The callback types of the C ABI by their names."""
+    if not CALLBACKS:
+        source = (ROOT / "src/FerroUI.CApi/lib.rs").read_text(encoding="utf-8")
+        for name, rust in re.findall(r"pub type (\w+) = Option<(unsafe extern \"C\" fn\([^;]*)>;", source):
+            CALLBACKS[name] = re.sub(r"\w+: ", "", rust)
+    return CALLBACKS
+
+
+def imported(rust: str) -> str:
+    """The C# type of a type of a Rust function: an array behind a pointer is a pointer to its first item."""
+    rust = rust.strip()
+    rust = callbacks().get(rust, rust)
+    if rust.startswith("unsafe extern") or rust.startswith("extern"):
+        arguments, _, returned = rust[rust.index("(") + 1:].partition(")")
+        types = [imported(argument) for argument in arguments.split(",") if argument.strip()]
+        returned = imported(returned.strip()[2:]) if "->" in returned else "void"
+        return f"delegate* unmanaged[Cdecl]<{', '.join(types + [returned])}>"
+    pointer = re.match(r"\*(?:const|mut) (.*)", rust)
+    if pointer:
+        item = re.match(r"\[(\w+); \d+\]", pointer[1])
+        return imported(item[1] if item else pointer[1]) + "*"
+    return IMPORTED.get(rust, rust)
+
+
+def name_of(text: str) -> str:
+    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string") else text
+
+
+def documentation(text: str, prefix: str) -> list:
+    """The documentation above a Rust item as a summary."""
+    lines = [line.strip()[3:].strip() for line in text.splitlines()]
+    lines = lines[:lines.index("# Safety")] if "# Safety" in lines else lines
+    text = re.sub(r"\[?`([^`]*)`\]?", r"`\1`", " ".join(line for line in lines if line))
+    lines = wrap("<summary>" + code(text) + "</summary>", prefix + "/// ")
+    return lines
+
+
+def csharp_imports(table: dict) -> str:
+    functions, structs = [], []
+    item = r"((?:^ *///[^\n]*\n)+)(?:^ *#\[[^\n]*\n)*"
+    for path, names in table["imports"].items():
+        source = (ROOT / path).read_text(encoding="utf-8")
+        for found in re.finditer(item + r"pub struct (\w+) \{\n(.*?)^\}", source, re.M | re.S):
+            if "#[repr(C)]" not in found[0] or names and found[2] not in names:
+                continue
+            fields = re.findall(r"pub (\w+): ([^,\n]+),", found[3])
+            structs += documentation(found[1], "") + [f"public unsafe struct {found[2]}", "{"]
+            structs += [f"    public {imported(rust)} {pascal(field)};" for field, rust in fields] + ["}", ""]
+        for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n]+))? \{', source, re.M | re.S):
+            if names and found[2] not in names:
+                continue
+            arguments = []
+            for argument in re.findall(r"(\w+): ((?:unsafe extern[^)]*\)(?: -> \w+)?|[^,()]+))", found[4]):
+                kind = imported(argument[1])
+                arguments.append(("[MarshalAs(UnmanagedType.U1)] " if kind == "bool" else "") + f"{kind} {name_of(camel(argument[0]))}")
+            returned = imported(found[5] or "c_void")
+            functions += [""] + documentation(found[1], "    ")
+            functions.append(f'    [LibraryImport(FerroNative.LibraryName, EntryPoint = "{found[2]}")]')
+            if returned == "bool":
+                functions.append("    [return: MarshalAs(UnmanagedType.U1)]")
+            functions.append(f"    public static partial {returned} {pascal(found[3])}({', '.join(arguments)});")
+    return "\n".join([
+        "// <auto-generated/>",
+        "// Generated by scripts/generate_avalonia_bridge.py from the Rust source. Do not edit by hand.",
+        "#nullable enable",
+        "#pragma warning disable CS1591",
+        "using System.Runtime.InteropServices;",
+        "",
+        "namespace FerroUI.Avalonia.Interop;",
+        "",
+        *structs,
+        "/// <summary>What .NET calls of FerroUI beside the table of functions.</summary>",
+        "public static unsafe partial class FerroImports",
+        "{",
+        *functions[1:],
+        "}",
+        "",
+    ])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if a file is stale")
+    check = parser.parse_args().check
+    table = json.loads(TABLE.read_text())
+    calls = [Call(entry) for entry in table["calls"]]
+    stale = 0
+    for path, text in ((RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
+                       (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
+                       (CSHARP_MEMBERS, csharp_members(table)), (CSHARP_IMPORTS, csharp_imports(table))):
+        if path.exists() and path.read_text() == text:
+            continue
+        stale += 1
+        if check:
+            print(f"{path.relative_to(ROOT)} is stale: run python3 scripts/generate_avalonia_bridge.py", file=sys.stderr)
+        else:
+            path.write_text(text)
+            print(f"{path.relative_to(ROOT)} written")
+    return 1 if check and stale else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

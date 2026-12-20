@@ -33,12 +33,6 @@ namespace Avalonia.Headless
     }
     public static partial class HeadlessWindowExtensions
     {
-        public static void DragDrop(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Point point, global::Avalonia.Input.Raw.RawDragEventType type, global::Avalonia.Input.IDataTransfer data, global::Avalonia.Input.DragDropEffects effects, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0) { }
-        public static void KeyPress(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string keySymbol) { }
-        public static void KeyPressQwerty(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.PhysicalKey physicalKey, global::Avalonia.Input.RawInputModifiers modifiers) { }
-        public static void KeyRelease(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string keySymbol) { }
-        public static void KeyReleaseQwerty(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.PhysicalKey physicalKey, global::Avalonia.Input.RawInputModifiers modifiers) { }
-        public static void MouseWheel(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Point point, global::Avalonia.Vector delta, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0) { }
     }
     public partial interface IHeadlessTouchPointer : global::System.IDisposable
     {

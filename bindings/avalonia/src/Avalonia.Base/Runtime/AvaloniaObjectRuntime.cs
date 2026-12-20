@@ -4,6 +4,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Avalonia.Data;
@@ -46,13 +47,27 @@ namespace Avalonia
             InitializeNativeHandle();
         }
 
-        ~AvaloniaObject()
+        /// <summary>
+        /// Owns the element of FerroUI. It is an object of its own because a finalizer keeps everything its object
+        /// refers to for one more collection: on a control that is the whole tree around it.
+        /// </summary>
+        private sealed class NativeElement(ulong handle)
         {
-            var h = _ferroHandle;
-            _ferroHandle = 0;
-            if (h != 0)
-                FerroHandleRegistry.ScheduleRelease(h);
+            /// <summary>The weak handle FerroUI knows the .NET object by, freed after the element is released.</summary>
+            internal IntPtr Peer;
+
+            ~NativeElement() => FerroHandleRegistry.ScheduleRelease(handle, Peer);
         }
+
+        private NativeElement? _native;
+
+        private protected void SetNativePeer(IntPtr peer) => _native!.Peer = peer;
+
+        /// <summary>Somebody asks for the changes of the bounds: FerroUI tells them only then.</summary>
+        private protected virtual void OnBoundsRequested() { }
+
+        /// <summary>Somebody asks for the changes of a value FerroUI gives the element.</summary>
+        private protected virtual void OnReportRequested() { }
 
         /// <summary>Gets the underlying native FerroUI C ABI handle, lazily creating it if needed.</summary>
         public ulong FerroHandle
@@ -62,14 +77,6 @@ namespace Avalonia
             {
                 if (!_handleInitialized) InitializeNativeHandle();
                 return _ferroHandle;
-            }
-            internal set
-            {
-                bool wasZero = _ferroHandle == 0;
-                _ferroHandle = value;
-                _handleInitialized = true;
-                if (value != 0 && wasZero)
-                    GC.ReRegisterForFinalize(this);
             }
         }
 
@@ -109,16 +116,44 @@ namespace Avalonia
             return FerroNative.Create(typeId);
         }
 
+        [ThreadStatic] private static ulong s_existing;
+        /// <summary>FerroUI made the element, and gives it its look.</summary>
+        private protected bool _isOfFerro;
+
+        /// <summary>The object of something FerroUI has made itself: the one it has, or one <paramref name="make"/> makes. Takes <paramref name="handle"/> over.
+        /// With <paramref name="hasLook"/> FerroUI gives it its look too, else the styles of .NET do.</summary>
+        internal static T? Existing<T>(ulong handle, Func<T> make, bool hasLook = true) where T : AvaloniaObject
+        {
+            if (handle == 0) return null;
+            if (FerroElementBridge.ElementOf(handle) is T known)
+            {
+                FerroElementBridge.Release(handle);
+                return known;
+            }
+            s_existing = handle;
+            try
+            {
+                var made = make();
+                _ = made.FerroHandle;
+                made._isOfFerro = hasLook;
+                (made as Visual)?.EnsureElement();
+                return made;
+            }
+            finally { s_existing = 0; }
+        }
+
         private void InitializeNativeHandle()
         {
             if (_handleInitialized) return;
             _handleInitialized = true;
             try
             {
-                var h = CreateNativeFerroHandle();
+                var h = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
                 if (h != 0)
                 {
                     _ferroHandle = h;
+                    _native = new NativeElement(h);
+                    OnNativeObjectCreated(h);
                     OnNativeHandleCreated(h);
                     return;
                 }
@@ -126,11 +161,12 @@ namespace Avalonia
             catch
             {
             }
-            // No native handle: suppress finalization so transient Brushes/Transforms/Bindings stay off the GC finalizer queue!
-            GC.SuppressFinalize(this);
         }
 
         protected virtual void OnNativeHandleCreated(ulong handle) { }
+
+        /// <summary>As <see cref="OnNativeHandleCreated"/>, for what is no element of the tree.</summary>
+        private protected virtual void OnNativeObjectCreated(ulong handle) { }
 
         public Dispatcher Dispatcher => Dispatcher.UIThread;
 
@@ -176,6 +212,10 @@ namespace Avalonia
                 }
             }
         }
+
+        /// <summary>The objects that inherit values from this one.</summary>
+        internal int InheritanceChildCount => _inheritanceChildren?.Count ?? 0;
+        internal AvaloniaObject? InheritanceChildAt(int index) => _inheritanceChildren![index].TryGetTarget(out var child) ? child : null;
 
         protected internal AvaloniaObject? InheritanceParent
         {
@@ -388,7 +428,32 @@ namespace Avalonia
             }
         }
 
-        public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged;
+        private EventHandler<AvaloniaPropertyChangedEventArgs>? _propertyChanged;
+
+        public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
+        {
+            add
+            {
+                if (_propertyChanged == null) OnBoundsRequested();
+                _propertyChanged += value;
+            }
+            remove => _propertyChanged -= value;
+        }
+
+        /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
+        internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, bool bounds)
+        {
+            if (bounds) OnBoundsRequested();
+            _propertyChanged += handler;
+        }
+
+        internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property)
+        {
+            if (property.ReportedBy is not null) OnReportRequested();
+            AddPropertyListener(handler, bounds: property.Name == "Bounds");
+        }
+
+        internal void RemovePropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler) => _propertyChanged -= handler;
 
         event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
         {
@@ -440,8 +505,11 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) return false;
             if (property.IsDirect) return _directStore != null && _directStore.ContainsKey(property.Id);
-            return HasOwnValue(property.Id);
+            return HasOwnValue(property.Id) || Coercing is var (instance, coerced) && ReferenceEquals(instance, this) && ReferenceEquals(coerced, property);
         }
+
+        /// <summary>The object and the property whose value is being coerced.</summary>
+        [ThreadStatic] internal static (AvaloniaObject?, AvaloniaProperty?) Coercing;
 
         public bool IsAnimating(AvaloniaProperty property)
         {
@@ -633,6 +701,16 @@ namespace Avalonia
             return property.InvokeGetter(this);
         }
 
+        /// <summary>The value below the animations, or <see cref="AvaloniaProperty.UnsetValue"/>.</summary>
+        internal object? GetBaseValueBoxed(AvaloniaProperty property)
+        {
+            if (_localValues != null && _localValues.TryGetValue(property.Id, out var local) && !ReferenceEquals(local, AvaloniaProperty.UnsetValue)) return local;
+            if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots))
+                foreach (var slot in slots)
+                    if (slot.Key >= (int)BindingPriority.LocalValue && slot.Value.Count > 0 && !ReferenceEquals(slot.Value[^1].Value, AvaloniaProperty.UnsetValue)) return slot.Value[^1].Value;
+            return AvaloniaProperty.UnsetValue;
+        }
+
         public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
         {
             VerifyAccessIfStrict();
@@ -791,7 +869,7 @@ namespace Avalonia
                 return null;
             }
 
-            value = property.CoerceAndValidateUntyped(this, value);
+            value = property.CoerceAndValidateUntyped(this, value, isSet: true);
 
             bool hadLocal = priority == BindingPriority.LocalValue
                 && _localValues != null && _localValues.ContainsKey(property.Id);
@@ -873,6 +951,7 @@ namespace Avalonia
                 if (!EqualityComparer<T>.Default.Equals(oldValFast, coerced))
                 {
                     SyncPropertyToFerroTyped(property, oldValFast, coerced);
+                    if (typeof(T) == typeof(bool) && property.ReportedBy is not null && KeepsOld(property, oldValFast, coerced)) return null;
                     var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValFast), new BindingValue<T>(coerced), BindingPriority.LocalValue);
                     RaiseChanged(property, args);
                     if (property.Inherits)
@@ -907,6 +986,7 @@ namespace Avalonia
             if (!EqualityComparer<T>.Default.Equals(oldValue, effective))
             {
                 SyncPropertyToFerroTyped(property, oldValue, effective);
+                if (typeof(T) == typeof(bool) && property.ReportedBy is not null && KeepsOld(property, oldValue, effective)) return lease;
                 var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(effective), effPrio);
                 RaiseChanged(property, args);
                 if (property.Inherits)
@@ -954,7 +1034,7 @@ namespace Avalonia
                     throw new ArgumentException($"Invalid value for Property '{property.Name}': '{value}'");
             }
             var uncoerced = value;
-            var coerced = property.CoerceAndValidateUntyped(this, value);
+            var coerced = property.CoerceAndValidateUntyped(this, value, isSet: true);
             var oldValue = GetValueInternal(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
             _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
@@ -990,6 +1070,7 @@ namespace Avalonia
             if (!EqualityComparer<T>.Default.Equals(oldValue, coerced))
             {
                 SyncPropertyToFerroTyped(property, oldValue, coerced);
+                if (typeof(T) == typeof(bool) && property.ReportedBy is not null && KeepsOld(property, oldValue, coerced)) return;
                 var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(coerced), prio);
                 RaiseChanged(property, args);
                 if (property.Inherits)
@@ -1020,7 +1101,8 @@ namespace Avalonia
             var newValue = GetValueInternal(property);
             if (_ferroHandle != 0 && FerroNative.IsAvailable)
             {
-                if (property.FastSyncKind != FerroFastSyncKind.Generic)
+                // What a style or a template gives the property is its value again.
+                if (property.FastSyncKind != FerroFastSyncKind.Generic || TryGetEffectiveSlot(property.Id, out _, out _))
                     SyncPropertyToFerro(property, oldValue, newValue);
                 else if (property.FerroPropertyId > 0)
                 {
@@ -1093,8 +1175,9 @@ namespace Avalonia
                 if (property.Inherits)
                     PropagateInheritedPropertyChanged(property, oldValue, coerced);
             }
-            else if (!ReferenceEquals(oldValue, AvaloniaProperty.UnsetValue))
+            else if (hasOverride || hasSlot)
             {
+                // A value of its own, which FerroUI may have coerced with others. A default one stays free to be bound there.
                 SyncPropertyToFerro(property, null, oldValue);
             }
         }
@@ -1366,15 +1449,25 @@ namespace Avalonia
 
         private void RaiseChanged(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs args)
         {
+            // Those who hear of the change may write other properties.
+            bool isWritten = property.ReportedBy is not null && TakeWritten(property);
             OnPropertyChangedCore(args);
+            OnOwnPropertyChanged(args);
             OnPropertyChanged(args);
-            PropertyChanged?.Invoke(this, args);
-            _inpcHandler?.Invoke(this, new PropertyChangedEventArgs(property.Name));
             property.NotifyChanged(args);
+            _propertyChanged?.Invoke(this, args);
+            _inpcHandler?.Invoke(this, new PropertyChangedEventArgs(property.Name));
+            if (isWritten) property.ReadBack(this);
+            // An element the control did not take as its child is shown where FerroUI puts it.
+            if (property.HoldsElement && args.NewValue is Visual { VisualParent: null } element) element.WatchAttachment();
         }
 
         protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change) { }
         protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }
+
+        /// <summary>What a class of this package does with a change where the same class of Avalonia does not override
+        /// <see cref="OnPropertyChanged"/>: a subclass compiled against Avalonia calls past such an override.</summary>
+        private protected virtual void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }
         protected virtual void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error) { }
 
         /// <summary>
@@ -1409,7 +1502,7 @@ namespace Avalonia
         internal void SyncPropertyToFerroTyped<T>(AvaloniaProperty prop, T oldValue, T value)
         {
             var handle = _ferroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
+            if (handle == 0 || IsSyncSuspended || !FerroNative.IsAvailable || IsAdopted(prop)) return;
 
             // Fast path 0: precomputed v2 binary native setters (zero string formatting/parsing!)
             var fast = prop.FastSyncKind;
@@ -1447,12 +1540,12 @@ namespace Avalonia
                 if (typeof(T) == typeof(BoxShadows) && fast == FerroFastSyncKind.BoxShadow)
                 {
                     var bs = Unsafe.As<T, BoxShadows>(ref value);
-                    if (bs.Count > 0)
+                    if (bs.Count == 1)
                     {
                         var s0 = bs[0];
                         FerroNative.SetBoxShadow(handle, s0.OffsetX, s0.OffsetY, s0.Blur, s0.Spread, s0.Color.ToUInt32(), s0.IsInset);
+                        return;
                     }
-                    return;
                 }
                 SyncPropertyToFerro(prop, oldValue, value);
                 return;
@@ -1471,7 +1564,18 @@ namespace Avalonia
             }
 
             // Fast path 2: active shared-memory command ring batch (single field read when not batching)
-            var ring = FerroSharedRing.ActiveBatchRing;
+            if (prop.ReportedBy is not null && prop.IsReportedBy(this) && (typeof(T) == typeof(double) || typeof(T) == typeof(int)))
+            {
+                FerroSharedRing.FlushIfPending();
+                using (Writing(prop))
+                {
+                    if (typeof(T) == typeof(double)) FerroNative.SetF64(handle, prop.FerroPropertyId, Unsafe.As<T, double>(ref value));
+                    else FerroNative.SetI64(handle, prop.FerroPropertyId, Unsafe.As<T, int>(ref value));
+                }
+                return;
+            }
+
+            var ring = BatchFor(prop);
             bool useRing = ring != null;
 
             if (typeof(T) == typeof(double))
@@ -1513,66 +1617,40 @@ namespace Avalonia
             SyncPropertyToFerro(prop, oldValue, value);
         }
 
+        /// <summary>The batch a write waits in. One to a property FerroUI changes too goes at once, after what waits:
+        /// the answer is about the value .NET has then.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private FerroSharedRing? BatchFor(AvaloniaProperty prop)
+        {
+            var ring = FerroSharedRing.ActiveBatchRing;
+            if (ring is null || prop.ReportedBy is null || !prop.IsReportedBy(this)) return ring;
+            FerroSharedRing.FlushIfPending();
+            return null;
+        }
+
+        /// <summary>Gives FerroUI the default an application has for its class.</summary>
+        internal virtual void SendDefault(AvaloniaProperty property, object? value) => SyncPropertyToFerro(property, null, value);
+
+        /// <summary>FerroUI has a new value already, or gets it in another way.</summary>
+        private protected bool IsSyncSuspended;
+
         internal void SyncPropertyToFerro(AvaloniaProperty prop, object? oldValue, object? value)
         {
             var handle = _ferroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
+            if (handle == 0 || IsSyncSuspended || !FerroNative.IsAvailable || IsAdopted(prop)) return;
 
-            var ring = FerroSharedRing.ActiveBatchRing;
+            var ring = BatchFor(prop);
             bool useRing = ring != null;
 
             // v2 zero-parse binary setters (handles null clearing & rich Avalonia media/transform/layout types!)
             switch (prop.FastSyncKind)
             {
-                case FerroFastSyncKind.Brush:
+                case FerroFastSyncKind.Brush when this is StyledElement && value is null or IImmutableSolidColorBrush || ReferenceEquals(value, AvaloniaProperty.UnsetValue):
                 {
-                    if (oldValue is LinearGradientBrush oldLgb)
-                        oldLgb.DetachOwner(handle, prop.FastSlot);
-
-                    if (value is null || ReferenceEquals(value, AvaloniaProperty.UnsetValue))
-                    {
-                        if (useRing) ring.EnqueueSetSolidBrush(handle, prop.FastSlot, 0, isNull: true);
-                        else FerroNative.SetSolidBrush(handle, prop.FastSlot, 0, isNull: true);
-                        return;
-                    }
-                    if (value is ISolidColorBrush sb)
-                    {
-                        uint argb = sb.Color.ToUInt32();
-                        if (sb.Opacity < 1.0)
-                        {
-                            byte a = (byte)Math.Clamp(Math.Round(((argb >> 24) & 0xFF) * sb.Opacity), 0, 255);
-                            argb = ((uint)a << 24) | (argb & 0x00FFFFFFu);
-                        }
-                        if (useRing) ring.EnqueueSetSolidBrush(handle, prop.FastSlot, argb, isNull: false);
-                        else FerroNative.SetSolidBrush(handle, prop.FastSlot, argb, isNull: false);
-                        return;
-                    }
-                    if (value is LinearGradientBrush lgb)
-                    {
-                        lgb.AttachOwner(handle, prop.FastSlot);
-                        lgb.SyncToNativeHandle(handle, prop.FastSlot);
-                        return;
-                    }
-                    if (value is ILinearGradientBrush ilgb)
-                    {
-                        var stops = ilgb.GradientStops;
-                        int n = stops?.Count ?? 0;
-                        Span<double> offsets = n <= 16 ? stackalloc double[n] : new double[n];
-                        Span<uint> colors = n <= 16 ? stackalloc uint[n] : new uint[n];
-                        for (int i = 0; i < n; i++)
-                        {
-                            offsets[i] = stops![i].Offset;
-                            colors[i] = stops[i].Color.ToUInt32();
-                        }
-                        FerroNative.SetLinearGradient(
-                            handle, prop.FastSlot,
-                            ilgb.StartPoint.Point.X, ilgb.StartPoint.Point.Y, ilgb.StartPoint.Unit == RelativeUnit.Absolute,
-                            ilgb.EndPoint.Point.X, ilgb.EndPoint.Point.Y, ilgb.EndPoint.Unit == RelativeUnit.Absolute,
-                            (int)ilgb.SpreadMethod,
-                            offsets, colors);
-                        return;
-                    }
-                    break;
+                    var paint = Media.NativeMedia.Paint(value as IBrush);
+                    if (useRing) ring!.EnqueueSetSolidBrush(handle, prop.FastSlot, paint.Argb, isNull: paint.IsSet == 0);
+                    else FerroNative.SetSolidBrush(handle, prop.FastSlot, paint.Argb, isNull: paint.IsSet == 0);
+                    return;
                 }
                 case FerroFastSyncKind.Thickness when value is Thickness th:
                     FerroNative.SetThickness(handle, prop.FastSlot, th.Left, th.Top, th.Right, th.Bottom);
@@ -1580,15 +1658,12 @@ namespace Avalonia
                 case FerroFastSyncKind.CornerRadius when value is CornerRadius cr:
                     FerroNative.SetCornerRadius(handle, cr.TopLeft, cr.TopRight, cr.BottomRight, cr.BottomLeft);
                     return;
-                case FerroFastSyncKind.BoxShadow when value is BoxShadows bs:
+                case FerroFastSyncKind.BoxShadow when value is BoxShadows { Count: 1 } bs:
                     if (bs.Count > 0)
                     {
                         var s0 = bs[0];
                         FerroNative.SetBoxShadow(handle, s0.OffsetX, s0.OffsetY, s0.Blur, s0.Spread, s0.Color.ToUInt32(), s0.IsInset);
                     }
-                    return;
-                case FerroFastSyncKind.RenderTransform when this is Visual vis:
-                    vis.OnRenderTransformChanged(oldValue as Transform, value as Transform);
                     return;
                 case FerroFastSyncKind.TextTrimming:
                     FerroNative.SetTextTrimming(handle, (value as TextTrimming)?.FerroMode ?? 0);
@@ -1617,25 +1692,10 @@ namespace Avalonia
                     if (useRing) ring.EnqueueCanvasSetPos(handle, double.NaN, ty);
                     else FerroNative.CanvasSetPos(handle, double.NaN, ty);
                     return;
-                case FerroFastSyncKind.ImageSource:
-                {
-                    ulong bmpId = value is Media.Imaging.Bitmap bmp ? bmp.EnsureNativeBitmapId() : 0;
-                    FerroNative.ImageSetBitmap(handle, bmpId);
-                    return;
-                }
                 case FerroFastSyncKind.ScrollOffset when value is Vector off:
                     if (useRing) ring.EnqueueSetScrollOffset(handle, off.X, off.Y);
                     else FerroNative.ScrollSetOffset(handle, off.X, off.Y);
                     return;
-                case FerroFastSyncKind.PathData:
-                {
-                    string? svg = value is StreamGeometry sg ? sg.EnsurePathString() : (value as Geometry)?.PathData;
-                    if (!string.IsNullOrEmpty(svg))
-                    {
-                        FerroNative.PathSetData(handle, svg, GetPathStrokeLineCap());
-                    }
-                    return;
-                }
                 case FerroFastSyncKind.StrokeLineCap when value is PenLineCap plc:
                 {
                     if (prop.FerroPropertyId > 0)
@@ -1646,6 +1706,13 @@ namespace Avalonia
 
             if (prop.FerroPropertyId <= 0) return;
             var pid = prop.FerroPropertyId;
+            // Null is a value where the default is another one, as of a check box with three states.
+            if (value is null && Nullable.GetUnderlyingType(prop.PropertyType) is not null && prop.GetDefaultValueUntyped(GetType()) is not null)
+            {
+                if (useRing) ring!.EnqueueSetHandle(handle, pid, 0);
+                else FerroNative.SetHandle(handle, pid, 0);
+                return;
+            }
             if (value is null || ReferenceEquals(value, AvaloniaProperty.UnsetValue))
             {
                 if (useRing) ring!.EnqueueClear(handle, pid);
@@ -1685,8 +1752,29 @@ namespace Avalonia
                 case string s:
                     if (useRing) ring.EnqueueSetStr16(handle, pid, s); else FerroNative.SetStr16(handle, pid, s);
                     return;
-                case AvaloniaObject ao when ao.FerroHandle != 0:
-                    if (useRing) ring.EnqueueSetHandle(handle, pid, ao.FerroHandle); else FerroNative.SetHandle(handle, pid, ao.FerroHandle);
+                case Avalonia.Animation.IPageTransition transition:
+                    Avalonia.Animation.PageTransitions.Send(handle, pid, transition);
+                    return;
+                case char letter:
+                    FerroNative.SetStr16(handle, pid, letter == 0 ? "" : letter.ToString());
+                    return;
+                case AvaloniaObject or Media.Imaging.Bitmap or IBrush and not ISolidColorBrush or IPen or IDashStyle or IEffect when Media.NativeMedia.HandleOf(value) is not 0 and var known:
+                    if (useRing) ring!.EnqueueSetHandle(handle, pid, known); else FerroNative.SetHandle(handle, pid, known);
+                    return;
+                case Input.Cursor { Picture: null } cursor:
+                    FerroNative.SetStr16(handle, pid, cursor.ToString());
+                    return;
+                case Input.Cursor { Picture: { } picture } cursor:
+                    FerroImports.SetCursor(handle, picture.FerroHandle, cursor.HotSpot.X, cursor.HotSpot.Y);
+                    return;
+                case Styling.ThemeVariant { Key: string variant }:
+                    FerroNative.SetStr16(handle, pid, variant);
+                    return;
+                case Media.INativeIcon icon:
+                    FerroImports.SetIcon(handle, pid, icon.Bitmap.FerroHandle);
+                    return;
+                case IEnumerable<double> dashes when this is not Media.DashStyle:
+                    Media.MediaParts.Set(this, dashes);
                     return;
                 case ISolidColorBrush sb:
                 {
@@ -1716,19 +1804,30 @@ namespace Avalonia
                     if (useRing) ring.EnqueueSetStr16(handle, pid, ff.NativeName); else FerroNative.SetStr16(handle, pid, ff.NativeName);
                     return;
                 default:
-                    if (prop.FerroKind == FerroPropKind.String && value is IFormattable)
+                    // A number of a property is that of its name, whose first class may have values of another kind.
+                    if ((prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed || value is decimal or DateTime or DateTimeOffset or TimeSpan) && TextOf(value) is { } text)
                     {
-                        var text = value.ToString();
-                        if (text != null)
-                        {
-                            if (useRing) ring.EnqueueSetStr16(handle, pid, text); else FerroNative.SetStr16(handle, pid, text);
-                        }
+                        if (useRing) ring.EnqueueSetStr16(handle, pid, text); else FerroNative.SetStr16(handle, pid, text);
                     }
                     return;
             }
         }
 
-        internal virtual int GetPathStrokeLineCap() => -1;
+        /// <summary>The text FerroUI reads a value from, as markup has it; null for one only .NET knows.</summary>
+        internal static string? TextOf(object value)
+        {
+            if (value is ITransform transform) value = transform.Value;
+            return value switch
+            {
+                Matrix m => string.Create(CultureInfo.InvariantCulture, $"matrix({m.M11},{m.M12},{m.M21},{m.M22},{m.M31},{m.M32})"),
+                IEnumerable<Point> points => string.Join(" ", points.Select(static p => string.Create(CultureInfo.InvariantCulture, $"{p.X},{p.Y}"))),
+                // The same in every culture, as FerroUI reads it with its own.
+                DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
+                IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+                ValueType => value.ToString(),
+                _ => null,
+            };
+        }
 
         private bool IsDataValidationEnabled(AvaloniaProperty property)
             => property.GetMetadata(GetType()).EnableDataValidation == true;
@@ -1879,18 +1978,18 @@ namespace Avalonia
                     NotifyDataValidation(property, BindingValueType.UnsetValue, null);
                     return;
                 case BindingValueType.Value:
-                    SetValue(property, v.Value, priority);
+                    SetValue(property, property.Allowed(this, v.Value), priority);
                     NotifyDataValidation(property, BindingValueType.Value, null);
                     return;
                 case BindingValueType.BindingError:
                 case BindingValueType.BindingErrorWithFallback:
-                    if (v.HasValue) SetValue(property, v.Value, priority);
+                    if (v.HasValue) SetValue(property, property.Allowed(this, v.Value), priority);
                     else ClearPriority(property, priority);
                     NotifyDataValidation(property, BindingValueType.BindingError, v.Error);
                     return;
                 case BindingValueType.DataValidationError:
                 case BindingValueType.DataValidationErrorWithFallback:
-                    if (v.HasValue) SetValue(property, v.Value, priority);
+                    if (v.HasValue) SetValue(property, property.Allowed(this, v.Value), priority);
                     NotifyDataValidation(property, BindingValueType.DataValidationError, v.Error);
                     return;
             }
@@ -1923,38 +2022,47 @@ namespace Avalonia
             }
         }
 
+        /// <summary>Gives a property what a binding expression has: without a value the property has its default one, not what it
+        /// inherits or has by a lower priority.</summary>
+        internal void ApplyExpressionValue(AvaloniaProperty property, object? v, BindingPriority priority)
+            => ApplyUntypedBindingValue(property, v, priority, isExpression: true);
+
         internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? v, BindingPriority priority)
             => ApplyUntypedBindingValue(property, v, priority);
 
-        private void ApplyUntypedBindingValue(AvaloniaProperty property, object? v, BindingPriority priority)
+        private void ApplyUntypedBindingValue(AvaloniaProperty property, object? v, BindingPriority priority, bool isExpression = false)
         {
+            void Missing()
+            {
+                if (isExpression || property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
+                else ClearPriority(property, priority);
+            }
+
             if (ReferenceEquals(v, BindingOperations.DoNothing)) return;
             if (v is BindingNotification bn)
             {
                 if (bn.ErrorType == BindingErrorType.DataValidationError)
                 {
-                    if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var cv)) SetValue(property, cv, priority);
+                    if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var cv)) SetValue(property, property.AllowedUntyped(this, cv), priority);
                     NotifyDataValidation(property, BindingValueType.DataValidationError, bn.Error);
                     return;
                 }
                 if (bn.ErrorType == BindingErrorType.Error)
                 {
-                    if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var cv)) SetValue(property, cv, priority);
-                    else if (property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
-                    else ClearPriority(property, priority);
+                    if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var cv)) SetValue(property, property.AllowedUntyped(this, cv), priority);
+                    else Missing();
                     NotifyDataValidation(property, BindingValueType.BindingError, bn.Error);
                     return;
                 }
-                if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var okv)) SetValue(property, okv, priority);
-                else ClearPriority(property, priority);
+                if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var okv)) SetValue(property, property.AllowedUntyped(this, okv), priority);
+                else Missing();
                 NotifyDataValidation(property, BindingValueType.Value, null);
                 return;
             }
 
             if (ReferenceEquals(v, AvaloniaProperty.UnsetValue))
             {
-                if (property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
-                else ClearPriority(property, priority);
+                Missing();
                 NotifyDataValidation(property, BindingValueType.UnsetValue, null);
                 return;
             }
@@ -1963,8 +2071,7 @@ namespace Avalonia
             {
                 if (!TryConvertForBinding(v, property, out var converted))
                 {
-                    if (property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
-                    else ClearPriority(property, priority);
+                    Missing();
                     NotifyDataValidation(property, BindingValueType.BindingError,
                         new InvalidCastException($"Unable to convert '{v ?? "(null)"}' to '{property.PropertyType.Name}'."));
                     return;
@@ -1972,7 +2079,7 @@ namespace Avalonia
                 v = converted;
             }
 
-            SetValue(property, v, priority);
+            SetValue(property, property.AllowedUntyped(this, v), priority);
             NotifyDataValidation(property, BindingValueType.Value, null);
         }
 
@@ -2313,8 +2420,8 @@ namespace Avalonia
                 {
                     if (e.Property == prop) observer.OnNext(project(e.NewValue));
                 };
-                target.PropertyChanged += handler;
-                return new Unsub(() => target.PropertyChanged -= handler);
+                target.AddPropertyListener(handler, prop);
+                return new Unsub(() => target.RemovePropertyListener(handler));
             }
         }
 
@@ -2326,8 +2433,8 @@ namespace Avalonia
                 {
                     if (e.Property == prop) observer.OnNext(e);
                 };
-                target.PropertyChanged += handler;
-                return new Unsub(() => target.PropertyChanged -= handler);
+                target.AddPropertyListener(handler, prop);
+                return new Unsub(() => target.RemovePropertyListener(handler));
             }
         }
 

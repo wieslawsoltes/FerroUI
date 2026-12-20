@@ -250,24 +250,18 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> RenderScaling;
     public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int> AddFontBytes;
     public delegate* unmanaged[Cdecl]<ulong, int, uint, byte, int> SetSolidBrush;
-    public delegate* unmanaged[Cdecl]<ulong, int, double, double, byte, double, double, byte, int, double*, uint*, int, int> SetLinearGradient;
     public delegate* unmanaged[Cdecl]<ulong, int, double, double, double, double, int> SetThickness;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> SetCornerRadius;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, byte, int> SetBoxShadow;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, double, int> SetTransform;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void> ReleaseTransformCache;
-    public delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int> GridSetDefs;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> GridSetCell;
     public delegate* unmanaged[Cdecl]<ulong, double, double, int> CanvasSetPos;
     public delegate* unmanaged[Cdecl]<ulong, int, ulong, int> PanelInsertChild;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int> PanelMoveChild;
     public delegate* unmanaged[Cdecl]<ulong, int> PanelClear;
     public delegate* unmanaged[Cdecl]<ulong, int, int> SetTextTrimming;
-    public delegate* unmanaged[Cdecl]<int, int, int, byte*, long, byte, ulong> BitmapCreateRgba;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void> BitmapRelease;
-    public delegate* unmanaged[Cdecl]<ulong, ulong, int> ImageSetBitmap;
     public delegate* unmanaged[Cdecl]<ulong, ulong*, int, int> TextBlockSetInlines;
-    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int, int> PathSetData;
     public delegate* unmanaged[Cdecl]<ulong, double, double, int> ScrollSetOffset;
     public delegate* unmanaged[Cdecl]<ulong, int> ScrollToEnd;
     public delegate* unmanaged[Cdecl]<ulong, void*, long, int> ScrollOnChanged;
@@ -278,13 +272,8 @@ public unsafe struct FerroAvaloniaApiTableNative
 
     // v3: Unified Skia C ABI table & live Skia ICustomDrawOperation bridge
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> SkiaApiTable;
-    public delegate* unmanaged[Cdecl]<int, void*, void*, void*, void*, void*, ulong> CustomCreate;
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, void*, void*, void*, int> CtxDrawCustom;
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, uint, uint, double, int> CtxDrawRect;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, uint, uint, double, int> CtxDrawEllipse;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, uint, double, int> CtxDrawLine;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, uint, uint, double, int> CtxDrawPath;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, double, double, double, uint, int> CtxDrawText;
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, int> CtxPushClip;
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> CtxPushTransform;
     public delegate* unmanaged[Cdecl]<long, double, int> CtxPushOpacity;
@@ -294,8 +283,62 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong*, long, long> BatchRelease;
 
     // v5: gradient fills of the shapes a control draws itself, and the pending layout of a root
-    public delegate* unmanaged[Cdecl]<long, double*, byte, byte, int, double, double*, uint*, int, int> CtxFillLinearGradient;
     public delegate* unmanaged[Cdecl]<ulong, int> ElementUpdateLayout;
+
+    // v6: the .NET half of an element (FerroElementBridge)
+    internal delegate* unmanaged[Cdecl]<FerroManagedCallbacks*, int> ManagedCallbacks;
+    public delegate* unmanaged[Cdecl]<ulong, void*, uint, int> ManagedAttach;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> ManagedData;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseMeasure;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseArrange;
+    public delegate* unmanaged[Cdecl]<ulong, int> ApplyTemplate;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, FerroLayoutInfo*, int> LayoutInfo;
+    public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
+    public delegate* unmanaged[Cdecl]<ulong, ulong, int, int> VisualInsert;
+    public delegate* unmanaged[Cdecl]<ulong, ulong, int> VisualRemove;
+    public delegate* unmanaged[Cdecl]<ulong, ulong, int> LogicalSetParent;
+    public delegate* unmanaged[Cdecl]<void*, long> TemplateCreate;
+    public delegate* unmanaged[Cdecl]<long, void> TemplateRelease;
+    public delegate* unmanaged[Cdecl]<ulong, int, long, int> SetTemplate;
+    public delegate* unmanaged[Cdecl]<long, byte*, long, ulong, int> ScopeRegister;
+    public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> ItemsChanged;
+    public delegate* unmanaged[Cdecl]<ulong, int, ulong, int*, ulong> ItemsContainer;
+    public delegate* unmanaged[Cdecl]<ulong, int, int> ItemsScrollIntoView;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> ItemsPanel;
+    public delegate* unmanaged[Cdecl]<ulong, int> ContentUpdate;
+    public delegate* unmanaged[Cdecl]<ulong, byte, int> ItemsTemplated;
+    public delegate* unmanaged[Cdecl]<ulong, int> ScrollInvalidated;
+    public delegate* unmanaged[Cdecl]<ulong, double*, int> ShapeTransform;
+    public delegate* unmanaged[Cdecl]<ulong, int> WindowClose;
+    public delegate* unmanaged[Cdecl]<ulong, int> WindowHide;
+    public delegate* unmanaged[Cdecl]<ulong, double, int> WindowSetScaling;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double*, int> ScrollInfo;
+    // The input of the elements of .NET (managed_input.rs).
+    public delegate* unmanaged[Cdecl]<ulong, int, long, byte, byte> InputBase;
+    public delegate* unmanaged[Cdecl]<ulong, uint, uint, int> InputInterest;
+    public delegate* unmanaged[Cdecl]<ulong, FerroInputEvent*, ulong, int> InputRaise;
+    public delegate* unmanaged[Cdecl]<int, int, byte, ulong, int> PointerCapture;
+    public delegate* unmanaged[Cdecl]<int, void*> PointerCaptured;
+    public delegate* unmanaged[Cdecl]<long, void> PointerSkipGestures;
+    public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
+    public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
+    public delegate* unmanaged[Cdecl]<ulong, int, void*> FocusFind;
+    public delegate* unmanaged[Cdecl]<ulong, int*, int, int, int, int> SelectionSet;
+    public delegate* unmanaged[Cdecl]<ulong, int, int, int> SelectionUpdate;
+    public delegate* unmanaged[Cdecl]<ulong, int, byte, byte, byte> SelectionMove;
+    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int, byte, int> Listen;
+    public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
+    public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
+    public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
+    public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
+    public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
+    public delegate* unmanaged[Cdecl]<ulong, int> FlyoutHide;
+    public delegate* unmanaged[Cdecl]<ulong, int> WatchAttachment;
+    public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
+    public delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> HeadlessTouch;
+    public delegate* unmanaged[Cdecl]<ulong, byte, int, int, uint, byte*, long, int> HeadlessKey;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> PointFromRoot;
 }
 
 /// <summary>
@@ -418,7 +461,8 @@ public static unsafe partial class FerroNative
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"FerroUI.Avalonia post callback error: {ex}");
+            if (PostFailed is { } failed) failed(ex);
+            else Console.Error.WriteLine($"FerroUI.Avalonia post callback error: {ex}");
         }
         return 0;
     }
@@ -571,6 +615,9 @@ public static unsafe partial class FerroNative
         }
     }
 
+    /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
+    private const uint ApiTableVersion = 7;
+
     public static bool TryEnsureLoaded()
     {
         if (Volatile.Read(ref _apiPtr) != 0) return true;
@@ -582,8 +629,7 @@ public static unsafe partial class FerroNative
             try
             {
                 var table = ferro_avalonia_api_table();
-                uint minV3Size = (uint)Marshal.OffsetOf<FerroAvaloniaApiTableNative>(nameof(FerroAvaloniaApiTableNative.BatchRelease));
-                if (table != null && table->Version >= 3 && table->StructSize >= minV3Size)
+                if (table != null && table->Version == ApiTableVersion && table->StructSize == (uint)sizeof(FerroAvaloniaApiTableNative))
                 {
                     fingerprint = table->ApiFingerprint();
                     if (fingerprint == FerroIds.Fingerprint)
@@ -878,6 +924,9 @@ public static unsafe partial class FerroNative
     public static double GetRenderScaling(ulong topLevelHandle)
         => topLevelHandle != 0 && IsAvailable ? Api->RenderScaling(topLevelHandle) : 1.0;
 
+/// <summary>What becomes of an exception of a posted callback: the dispatcher throws it as one of a job.</summary>
+    public static Action<Exception>? PostFailed { get; set; }
+
     public static void PostToUiThread(Action callback)
     {
         if (callback is null || !IsAvailable) return;
@@ -921,29 +970,6 @@ public static unsafe partial class FerroNative
         {
             FerroSharedRing.FlushIfPending();
             Api->SetSolidBrush(handle, propSlot, argb, isNull ? (byte)1 : (byte)0);
-        }
-    }
-
-    public static void SetLinearGradient(
-        ulong handle,
-        int propSlot,
-        double sx, double sy, bool startAbs,
-        double ex, double ey, bool endAbs,
-        int spreadMethod,
-        ReadOnlySpan<double> offsets,
-        ReadOnlySpan<uint> argbColors)
-    {
-        if (handle == 0 || !IsAvailable) return;
-        FerroSharedRing.FlushIfPending();
-        int count = Math.Min(offsets.Length, argbColors.Length);
-        fixed (double* oPtr = offsets)
-        fixed (uint* cPtr = argbColors)
-        {
-            Api->SetLinearGradient(
-                handle, propSlot,
-                sx, sy, startAbs ? (byte)1 : (byte)0,
-                ex, ey, endAbs ? (byte)1 : (byte)0,
-                spreadMethod, oPtr, cPtr, count);
         }
     }
 
@@ -994,16 +1020,6 @@ public static unsafe partial class FerroNative
             FerroSharedRing.FlushIfPending();
             Api->SetTransform(handle, tx, ty, angleDeg, sx, sy);
         }
-    }
-
-    private static int GridSetDefsCore(byte* ptr, int len, (ulong Handle, byte Rows) s)
-        => Api->GridSetDefs(s.Handle, s.Rows, ptr, len);
-
-    public static void GridSetDefs(ulong handle, bool isRows, string spec)
-    {
-        if (handle == 0 || string.IsNullOrEmpty(spec) || !IsAvailable) return;
-        FerroSharedRing.FlushIfPending();
-        WithUtf8(spec, (handle, isRows ? (byte)1 : (byte)0), &GridSetDefsCore);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1081,32 +1097,6 @@ public static unsafe partial class FerroNative
         }
     }
 
-    public static ulong BitmapCreateRgba(int width, int height, int stride, ReadOnlySpan<byte> rgba, bool isOpaque)
-    {
-        if (width <= 0 || height <= 0 || rgba.IsEmpty || !IsAvailable) return 0;
-        fixed (byte* ptr = rgba)
-        {
-            return Api->BitmapCreateRgba(width, height, stride, ptr, rgba.Length, isOpaque ? (byte)1 : (byte)0);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void BitmapRelease(ulong bitmapId)
-    {
-        if (bitmapId != 0 && IsAvailable)
-            Api->BitmapRelease(bitmapId);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ImageSetBitmap(ulong imageHandle, ulong bitmapId)
-    {
-        if (imageHandle != 0 && IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->ImageSetBitmap(imageHandle, bitmapId);
-        }
-    }
-
     public static void TextBlockSetInlines(ulong tbHandle, ReadOnlySpan<ulong> runHandles)
     {
         if (tbHandle == 0 || !IsAvailable) return;
@@ -1120,16 +1110,6 @@ public static unsafe partial class FerroNative
         {
             Api->TextBlockSetInlines(tbHandle, ptr, runHandles.Length);
         }
-    }
-
-    private static int PathSetDataCore(byte* ptr, int len, (ulong Handle, int Cap) s)
-        => Api->PathSetData(s.Handle, ptr, len, s.Cap);
-
-    public static void PathSetData(ulong pathHandle, string svgData, int strokeLineCap = -1)
-    {
-        if (pathHandle == 0 || string.IsNullOrEmpty(svgData) || !IsAvailable) return;
-        FerroSharedRing.FlushIfPending();
-        WithUtf8(svgData, (pathHandle, strokeLineCap), &PathSetDataCore);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1199,107 +1179,11 @@ public static unsafe partial class FerroNative
         api->DrawRect(ctx, x, y, w, h, rx, ry, brush, pen);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void DrawEllipse(long ctx, double cx, double cy, double rx, double ry, uint fillArgb, uint strokeArgb, double thickness)
-    {
-        var api = Api;
-        if (ctx < 0)
-        {
-            api->CtxDrawEllipse(ctx, cx, cy, rx, ry, fillArgb, strokeArgb, thickness);
-            return;
-        }
-        // Core C API `ferro_draw_ellipse` expects bounding rect (x, y, width, height).
-        long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
-        long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        api->DrawEllipse(ctx, cx - rx, cy - ry, rx * 2.0, ry * 2.0, brush, pen);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void DrawLine(long ctx, double x1, double y1, double x2, double y2, uint strokeArgb, double thickness)
-    {
-        var api = Api;
-        if (ctx < 0)
-        {
-            api->CtxDrawLine(ctx, x1, y1, x2, y2, strokeArgb, thickness);
-            return;
-        }
-        long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        api->DrawLine(ctx, x1, y1, x2, y2, pen);
-    }
-
-    private static int CtxDrawPathCore(byte* ptr, int len, (long Ctx, uint Fill, uint Stroke, double Thickness) s)
-        => Api->CtxDrawPath(s.Ctx, ptr, len, s.Fill, s.Stroke, s.Thickness);
     private static int DrawPathCore(byte* ptr, int len, (long Ctx, long Brush, long Pen) s)
         => Api->DrawPath(s.Ctx, ptr, len, s.Brush, s.Pen);
 
-    public static void DrawPath(long ctx, string pathData, uint fillArgb, uint strokeArgb, double thickness)
-    {
-        if (string.IsNullOrEmpty(pathData)) return;
-        var api = Api;
-        if (ctx < 0)
-        {
-            WithUtf8(pathData, (ctx, fillArgb, strokeArgb, thickness), &CtxDrawPathCore);
-            return;
-        }
-        long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
-        long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        WithUtf8(pathData, (ctx, brush, pen), &DrawPathCore);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void DrawPathUtf8(long ctx, ReadOnlySpan<byte> utf8Path, uint fillArgb, uint strokeArgb, double thickness)
-    {
-        if (utf8Path.IsEmpty) return;
-        var api = Api;
-        if (ctx < 0)
-        {
-            fixed (byte* ptr = utf8Path)
-            {
-                api->CtxDrawPath(ctx, ptr, utf8Path.Length, fillArgb, strokeArgb, thickness);
-            }
-            return;
-        }
-        long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
-        long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        fixed (byte* ptr = utf8Path)
-        {
-            api->DrawPath(ctx, ptr, utf8Path.Length, brush, pen);
-        }
-    }
-
-    /// <summary>Fills the next rectangle, ellipse or path of a control that draws itself with a linear gradient.
-    /// Returns false where the native side takes colors only.</summary>
-    public static bool FillLinearGradient(
-        long ctx, ReadOnlySpan<double> points, bool startAbsolute, bool endAbsolute, int spread, double opacity,
-        ReadOnlySpan<double> offsets, ReadOnlySpan<uint> colors)
-    {
-        if (ctx >= 0 || !HasV4 || offsets.IsEmpty) return false;
-        fixed (double* p = points)
-        fixed (double* o = offsets)
-        fixed (uint* c = colors)
-        {
-            return Api->CtxFillLinearGradient(
-                ctx, p, startAbsolute ? (byte)1 : (byte)0, endAbsolute ? (byte)1 : (byte)0, spread, opacity, o, c, offsets.Length) == FerroOk;
-        }
-    }
-
-    private static int CtxDrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, uint Color) s)
-        => Api->CtxDrawText(s.Ctx, ptr, len, s.X, s.Y, s.FontSize, s.Color);
     private static int DrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, long Brush) s)
         => Api->DrawText(s.Ctx, ptr, len, s.X, s.Y, s.FontSize, s.Brush);
-
-    public static void DrawText(long ctx, string text, double x, double y, double fontSize, uint colorArgb)
-    {
-        if (string.IsNullOrEmpty(text)) return;
-        var api = Api;
-        if (ctx < 0)
-        {
-            WithUtf8(text, (ctx, x, y, fontSize, colorArgb), &CtxDrawTextCore);
-            return;
-        }
-        long brush = colorArgb != 0 ? api->DrawBrush(colorArgb) : 0;
-        WithUtf8(text, (ctx, x, y, fontSize, brush), &DrawTextCore);
-    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawPushClip(long ctx, double x, double y, double w, double h)
@@ -1339,29 +1223,5 @@ public static unsafe partial class FerroNative
             api->CtxPop(ctx);
         else
             api->DrawPop(ctx);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int ElementMeasure(ulong handle, double availableWidth, double availableHeight)
-    {
-        if (handle == 0 || !IsAvailable) return FerroOk;
-        FerroSharedRing.FlushIfPending();
-        return Api->ElementMeasure(handle, availableWidth, availableHeight);
-    }
-
-    /// <summary>Runs the pending native layout of the root an element is in.</summary>
-    public static void ElementUpdateLayout(ulong handle)
-    {
-        if (handle == 0 || !HasV4) return;
-        FerroSharedRing.FlushIfPending();
-        Check(Api->ElementUpdateLayout(handle));
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int ElementArrange(ulong handle, double x, double y, double width, double height)
-    {
-        if (handle == 0 || !IsAvailable) return FerroOk;
-        FerroSharedRing.FlushIfPending();
-        return Api->ElementArrange(handle, x, y, width, height);
     }
 }

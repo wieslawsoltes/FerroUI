@@ -5,33 +5,33 @@
 
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl};
-use ferroui_base::media::imaging::WriteableBitmap;
-use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
+use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{
-    BoxShadow, BoxShadows, Color, FontManager, Geometry, GradientSpreadMethod, IBrush,
-    IImage, PenLineCap, RotateTransform, ScaleTransform, TextTrimming,
+    BoxShadow, BoxShadows, Color, FontManager, IBrush,
+    RotateTransform, ScaleTransform, TextTrimming,
     Transform, TransformGroup, Transforms, TranslateTransform,
 };
-use ferroui_base::platform::{AlphaFormat, PixelFormat};
+use ferroui_base::platform::PixelFormat;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::utilities::UriRef;
-use ferroui_base::{CornerRadius, PixelSize, Rect, Ref, RelativePoint, RelativeUnit, Size, Thickness, Vector, Visual};
+use ferroui_base::{CornerRadius, Rect, Ref, Size, Thickness, Vector, Visual};
 use ferroui_capi::{
     ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
-use ferroui_controls::documents::{Inline, InlineCollection, Run, TextElement};
+use ferroui_controls::presenters::ContentPresenter;
+use ferroui_controls::documents::{Inline, InlineCollection, Run, Span, TextElement};
 use ferroui_controls::primitives::TemplatedControl;
-use ferroui_controls::shapes::{Path as FerroPath, Shape};
+use ferroui_controls::shapes::Shape;
 use ferroui_controls::{
-    AppBuilder, Application, Border, Canvas, ColumnDefinitions, Control, Decorator, Grid, Image, Panel, RowDefinitions,
+    AppBuilder, Application, Border, Canvas, Control, Decorator, Grid, Panel,
     ScrollViewer, TextBlock, TopLevel, Window, WindowBaseImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 // Windowing backend identifiers
@@ -118,6 +118,12 @@ static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
 static ACTIVE_THEME: AtomicI32 = AtomicI32::new(FERRO_THEME_NONE);
 static FRAME_GEN: AtomicU64 = AtomicU64::new(0);
+static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Whether a thread is the UI thread and has its platform (any thread).
+pub(crate) fn is_running() -> bool {
+    RUNNING.load(Ordering::Acquire)
+}
 static LOOP_STOP: Mutex<Vec<CancellationToken>> = Mutex::new(Vec::new());
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
@@ -175,8 +181,6 @@ ferroui_base::ferro_thread_local! {
     static LAST_DIMS: Cell<(u32, u32, u32, u32)> = const { Cell::new((0, 0, 0, 1)) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
     static TRANSFORM_CACHE: RefCell<HashMap<FerroHandle, CachedTransform>> = RefCell::new(HashMap::new());
-    static BITMAP_TABLE: RefCell<HashMap<u64, Rc<dyn IImage>>> = RefCell::new(HashMap::new());
-    static NEXT_BITMAP_ID: Cell<u64> = const { Cell::new(1) };
     static FONT_COLLECTIONS: RefCell<HashMap<String, Rc<DynamicFontCollection>>> = RefCell::new(HashMap::new());
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
     static LINUXFB_LIFETIME: RefCell<Option<Rc<ferroui_linuxframebuffer::LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
@@ -721,15 +725,12 @@ pub extern "C" fn ferro_avalonia_init_backend(
     builder.setup_without_starting();
 
     if let Some(app) = Application::current() {
-        let effective_theme = if theme == FERRO_THEME_NONE {
-            FERRO_THEME_FLUENT
-        } else {
-            theme
-        };
-        attach_theme(&app, effective_theme);
+        // An application without a theme of FerroUI has one of its own, or none.
+        attach_theme(&app, theme);
     }
 
     INITIALIZED.with(|c| c.set(true));
+    RUNNING.store(true, Ordering::Release);
     FERRO_OK
 }
 
@@ -892,6 +893,10 @@ fn apply_brush(obj: &Ref<ferroui_base::FerroObject>, prop_slot: i32, brush: Opti
                 te.set_background(brush);
                 return FERRO_OK;
             }
+            if let Some(presenter) = obj.cast::<ContentPresenter>() {
+                presenter.set_background(brush);
+                return FERRO_OK;
+            }
             FERRO_TYPE_MISMATCH
         }
         FERRO_BRUSH_FOREGROUND => {
@@ -920,6 +925,10 @@ fn apply_brush(obj: &Ref<ferroui_base::FerroObject>, prop_slot: i32, brush: Opti
             }
             if let Some(tc) = obj.cast::<TemplatedControl>() {
                 tc.set_border_brush(brush);
+                return FERRO_OK;
+            }
+            if let Some(presenter) = obj.cast::<ContentPresenter>() {
+                presenter.set_border_brush(brush);
                 return FERRO_OK;
             }
             FERRO_TYPE_MISMATCH
@@ -956,62 +965,6 @@ pub extern "C" fn ferro_avalonia_set_solid_brush(
     };
     let brush = if is_null { None } else { Some(cached_solid_brush(argb)) };
     apply_brush(&obj, prop_slot, brush)
-}
-
-/// Sets a `LinearGradientBrush` directly on `handle`'s brush property (`FERRO_BRUSH_*`).
-/// UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_linear_gradient(
-    handle: FerroHandle,
-    prop_slot: i32,
-    sx: f64,
-    sy: f64,
-    start_abs: bool,
-    ex: f64,
-    ey: f64,
-    end_abs: bool,
-    spread_method: i32,
-    offsets: *const f64,
-    argb_colors: *const u32,
-    stop_count: i32,
-) -> FerroStatus {
-    if !sx.is_finite() || !sy.is_finite() || !ex.is_finite() || !ey.is_finite() {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    let Some(obj) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    if !(0..=4096).contains(&stop_count) || (stop_count > 0 && (offsets.is_null() || argb_colors.is_null())) {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    let sp = RelativePoint::new(
-        sx,
-        sy,
-        if start_abs { RelativeUnit::Absolute } else { RelativeUnit::Relative },
-    );
-    let ep = RelativePoint::new(
-        ex,
-        ey,
-        if end_abs { RelativeUnit::Absolute } else { RelativeUnit::Relative },
-    );
-    let spread = match spread_method {
-        1 => GradientSpreadMethod::Reflect,
-        2 => GradientSpreadMethod::Repeat,
-        _ => GradientSpreadMethod::Pad,
-    };
-    let n = stop_count as usize;
-    let mut stops = Vec::with_capacity(n);
-    if n > 0 {
-        let off_s = unsafe { std::slice::from_raw_parts(offsets, n) };
-        let col_s = unsafe { std::slice::from_raw_parts(argb_colors, n) };
-        for i in 0..n {
-            let off = if off_s[i].is_finite() { off_s[i] } else { 0.0 };
-            stops.push(ImmutableGradientStop::new(off, Color::from_uint32(col_s[i])));
-        }
-    }
-    let lgb = ImmutableLinearGradientBrush::new(&stops, 1.0, None, None, spread, Some(sp), Some(ep), None);
-    let brush: Rc<dyn IBrush> = Rc::new(lgb);
-    apply_brush(&obj, prop_slot, Some(brush))
 }
 
 /// Fast `Thickness` setter (`Margin`, `Padding`, `BorderThickness`) with zero string allocation.
@@ -1053,6 +1006,10 @@ pub extern "C" fn ferro_avalonia_set_thickness(
                 tb.set_padding(t);
                 return FERRO_OK;
             }
+            if let Some(presenter) = obj.cast::<ContentPresenter>() {
+                presenter.set_padding(t);
+                return FERRO_OK;
+            }
             FERRO_TYPE_MISMATCH
         }
         FERRO_THICKNESS_BORDER => {
@@ -1062,6 +1019,10 @@ pub extern "C" fn ferro_avalonia_set_thickness(
             }
             if let Some(tc) = obj.cast::<TemplatedControl>() {
                 tc.set_border_thickness(t);
+                return FERRO_OK;
+            }
+            if let Some(presenter) = obj.cast::<ContentPresenter>() {
+                presenter.set_border_thickness(t);
                 return FERRO_OK;
             }
             FERRO_TYPE_MISMATCH
@@ -1096,6 +1057,10 @@ pub extern "C" fn ferro_avalonia_set_corner_radius(
             tc.set_corner_radius(cr);
             return FERRO_OK;
         }
+        if let Some(presenter) = obj.cast::<ContentPresenter>() {
+            presenter.set_corner_radius(cr);
+            return FERRO_OK;
+        }
         FERRO_TYPE_MISMATCH
     }))
     .unwrap_or(FERRO_INVALID_ARGUMENT)
@@ -1115,17 +1080,21 @@ pub extern "C" fn ferro_avalonia_set_box_shadow(
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
-    let Some(b) = obj.cast::<Border>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    b.set_box_shadow(BoxShadows::new(BoxShadow {
+    let shadows = BoxShadows::new(BoxShadow {
         offset_x,
         offset_y,
         blur,
         spread,
         color: Color::from_uint32(argb),
         is_inset,
-    }));
+    });
+    if let Some(border) = obj.cast::<Border>() {
+        border.set_box_shadow(shadows);
+    } else if let Some(presenter) = obj.cast::<ContentPresenter>() {
+        presenter.set_box_shadow(shadows);
+    } else {
+        return FERRO_TYPE_MISMATCH;
+    }
     FERRO_OK
 }
 
@@ -1243,43 +1212,6 @@ pub extern "C" fn ferro_avalonia_release_transform_cache(handle: FerroHandle) {
     TRANSFORM_CACHE.with(|cache| {
         cache.borrow_mut().remove(&handle);
     });
-}
-
-/// Parses and sets `RowDefinitions` (`is_rows=true`) or `ColumnDefinitions` (`is_rows=false`)
-/// on a native `Grid`. UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_grid_set_defs(
-    handle: FerroHandle,
-    is_rows: bool,
-    spec_utf8: *const c_char,
-    len: i64,
-) -> FerroStatus {
-    let Some(spec) = (unsafe { slice_from_c_str(spec_utf8, len) }) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let Some(obj) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(grid) = obj.cast::<Grid>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    if is_rows {
-        match RowDefinitions::parse(spec) {
-            Ok(defs) => {
-                grid.set_row_definitions(defs);
-                FERRO_OK
-            }
-            Err(_) => FERRO_INVALID_ARGUMENT,
-        }
-    } else {
-        match ColumnDefinitions::parse(spec) {
-            Ok(defs) => {
-                grid.set_column_definitions(defs);
-                FERRO_OK
-            }
-            Err(_) => FERRO_INVALID_ARGUMENT,
-        }
-    }
 }
 
 /// Sets `Grid.Row`, `Grid.Column`, `Grid.RowSpan`, `Grid.ColumnSpan` attached properties.
@@ -1402,118 +1334,11 @@ pub extern "C" fn ferro_avalonia_set_text_trimming(handle: FerroHandle, mode: i3
     let Some(tb) = obj.cast::<TextBlock>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    let trimming = match mode {
-        1 => <dyn TextTrimming>::character_ellipsis(),
-        2 => <dyn TextTrimming>::word_ellipsis(),
-        _ => <dyn TextTrimming>::none(),
-    };
-    tb.set_text_trimming(trimming);
+    tb.set_text_trimming(crate::managed_text::trimming_of(mode).unwrap_or_else(<dyn TextTrimming>::none));
     FERRO_OK
 }
 
-/// Creates a native FerroUI `WriteableBitmap` from raw RGBA8888 pixels and returns a bitmap ID
-/// usable with `ferro_avalonia_image_set_bitmap`. UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_create_rgba(
-    width: i32,
-    height: i32,
-    stride: i32,
-    rgba: *const u8,
-    len: i64,
-    is_opaque: bool,
-) -> u64 {
-    if width <= 0 || height <= 0 || stride <= 0 || rgba.is_null() || len <= 0 {
-        return 0;
-    }
-    let Some(row_bytes) = (width as usize).checked_mul(4) else {
-        return 0;
-    };
-    let src_stride = stride as usize;
-    if src_stride < row_bytes {
-        return 0;
-    }
-    let Some(required) = (height as usize)
-        .checked_sub(1)
-        .and_then(|h1| h1.checked_mul(src_stride))
-        .and_then(|off| off.checked_add(row_bytes))
-    else {
-        return 0;
-    };
-    let len_u = len as usize;
-    if len_u < required || len_u > isize::MAX as usize {
-        return 0;
-    }
-    use ferroui_base::LocatorExtensions;
-    if ferroui_base::FerroLocator::current()
-        .get_service::<dyn ferroui_base::platform::IPlatformRenderInterface>()
-        .is_none()
-    {
-        return 0;
-    }
-    let src = unsafe { std::slice::from_raw_parts(rgba, len_u) };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let bitmap = WriteableBitmap::new(
-            PixelSize::new(width, height),
-            Vector::new(96.0, 96.0),
-            Some(PixelFormat::RGBA8888),
-            Some(if is_opaque { AlphaFormat::Opaque } else { AlphaFormat::Unpremul }),
-        );
-        let locked = bitmap.lock();
-        let dst_stride = locked.row_bytes().max(0) as usize;
-        locked.with_data(&mut |dst| {
-            for y in 0..(height as usize) {
-                let s0 = y * src_stride;
-                let d0 = y * dst_stride;
-                if s0 + row_bytes <= src.len() && d0 + row_bytes <= dst.len() {
-                    dst[d0..d0 + row_bytes].copy_from_slice(&src[s0..s0 + row_bytes]);
-                }
-            }
-        });
-        locked.dispose();
-        let img: Rc<dyn IImage> = Rc::new(bitmap);
-        let id = NEXT_BITMAP_ID.with(|c| {
-            let v = c.get();
-            c.set(v + 1);
-            v
-        });
-        BITMAP_TABLE.with(|t| t.borrow_mut().insert(id, img));
-        id
-    }))
-    .unwrap_or(0)
-}
-
-/// Releases a native bitmap created by `ferro_avalonia_bitmap_create_rgba`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_bitmap_release(bitmap_id: u64) {
-    if bitmap_id != 0 {
-        BITMAP_TABLE.with(|t| {
-            t.borrow_mut().remove(&bitmap_id);
-        });
-    }
-}
-
-/// Assigns a native bitmap ID (`0` to clear) to a native `Image` control's `Source`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_image_set_bitmap(image: FerroHandle, bitmap_id: u64) -> FerroStatus {
-    let Some(obj) = object_of(image) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(img) = obj.cast::<Image>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    if bitmap_id == 0 {
-        img.set_source(None);
-        return FERRO_OK;
-    }
-    let found = BITMAP_TABLE.with(|t| t.borrow().get(&bitmap_id).cloned());
-    let Some(bmp) = found else {
-        return FERRO_BAD_HANDLE;
-    };
-    img.set_source(Some(bmp));
-    FERRO_OK
-}
-
-/// Sets a `TextBlock`'s `Inlines` collection from an array of native `Run`/`Inline` handles.
+/// Sets the `Inlines` of a `TextBlock` or of a `Span` from an array of native `Run`/`Inline` handles.
 /// UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
@@ -1527,14 +1352,16 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
     let Some(obj) = object_of(tb_handle) else {
         return FERRO_BAD_HANDLE;
     };
-    let Some(tb) = obj.cast::<TextBlock>() else {
+    let (block, span) = (obj.cast::<TextBlock>(), obj.cast::<Span>());
+    if block.is_none() && span.is_none() {
         return FERRO_TYPE_MISMATCH;
-    };
-    if count == 0 {
+    }
+    if let Some(tb) = block.as_ref().filter(|_| count == 0) {
         tb.set_inlines(None);
         return FERRO_OK;
     }
-    let handles = unsafe { std::slice::from_raw_parts(inline_handles, count as usize) };
+    // SAFETY: the caller's; no array is needed for no elements.
+    let handles = if count == 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(inline_handles, count as usize) } };
     let inlines = InlineCollection::new();
     for &h in handles {
         if let Some(iobj) = object_of(h) {
@@ -1545,43 +1372,12 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
             }
         }
     }
-    tb.set_inlines(Some(inlines));
-    FERRO_OK
-}
-
-/// Parses SVG path geometry data and assigns it to a native `Path` shape. UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_path_set_data(
-    path_handle: FerroHandle,
-    svg_utf8: *const c_char,
-    len: i64,
-    stroke_line_cap: i32,
-) -> FerroStatus {
-    let Some(obj) = object_of(path_handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(p) = obj.cast::<FerroPath>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let Some(svg) = (unsafe { slice_from_c_str(svg_utf8, len) }) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    match Geometry::parse(svg) {
-        Ok(geo) => {
-            p.set_data(geo);
-            if stroke_line_cap >= 0 {
-                if let Some(sh) = obj.cast::<Shape>() {
-                    sh.set_stroke_line_cap(match stroke_line_cap {
-                        1 => PenLineCap::Round,
-                        2 => PenLineCap::Square,
-                        _ => PenLineCap::Flat,
-                    });
-                }
-            }
-            FERRO_OK
-        }
-        Err(_) => FERRO_INVALID_ARGUMENT,
+    if let Some(tb) = block {
+        tb.set_inlines(Some(inlines));
+    } else if let Some(span) = span {
+        span.set_inlines(inlines);
     }
+    FERRO_OK
 }
 
 /// Sets `ScrollViewer.Offset` directly. UI thread only.
@@ -2027,6 +1823,117 @@ pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, lengt
             return ferroui_capi::FERRO_ERROR;
         }
         FERRO_OK
+    }
+}
+
+#[cfg(feature = "headless")]
+fn headless_top_level(window: FerroHandle) -> Result<Ref<TopLevel>, FerroStatus> {
+    object_of(window).ok_or(FERRO_BAD_HANDLE)?.cast::<TopLevel>().ok_or(FERRO_TYPE_MISMATCH)
+}
+
+/// Turns the wheel over a headless window. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_headless_wheel(window: FerroHandle, x: f64, y: f64, dx: f64, dy: f64, modifiers: u32) -> FerroStatus {
+    #[cfg(not(feature = "headless"))]
+    {
+        let _ = (window, x, y, dx, dy, modifiers);
+        FERRO_NOT_SUPPORTED
+    }
+    #[cfg(feature = "headless")]
+    {
+        use ferroui_base::{input::RawInputModifiers, Point, Vector};
+        use ferroui_headless::HeadlessWindowExtensions;
+        let top = match headless_top_level(window) {
+            Ok(top) => top,
+            Err(status) => return status,
+        };
+        let modifiers = RawInputModifiers::from_bits_truncate(modifiers as i32);
+        ferroui_capi::call(|| top.mouse_wheel(Point::new(x, y), Vector::new(dx, dy), modifiers))
+    }
+}
+
+/// A touch of a headless window: `action` 1 begins the contact with this number, 2 moves it, 3 ends it, 4
+/// cancels it. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_headless_touch(window: FerroHandle, action: i32, contact: i32, x: f64, y: f64, modifiers: u32) -> FerroStatus {
+    #[cfg(not(feature = "headless"))]
+    {
+        let _ = (window, action, contact, x, y, modifiers);
+        FERRO_NOT_SUPPORTED
+    }
+    #[cfg(feature = "headless")]
+    {
+        use ferroui_base::{input::RawInputModifiers, Point};
+        use ferroui_headless::{HeadlessWindowExtensions, IHeadlessTouchPointer};
+        use std::{cell::RefCell, collections::HashMap, rc::Rc};
+        ferroui_base::ferro_thread_local! {
+            static CONTACTS: RefCell<HashMap<i32, Rc<dyn IHeadlessTouchPointer>>> = RefCell::new(HashMap::new());
+        }
+        let top = match headless_top_level(window) {
+            Ok(top) => top,
+            Err(status) => return status,
+        };
+        let modifiers = RawInputModifiers::from_bits_truncate(modifiers as i32);
+        let point = Point::new(x, y);
+        let known = CONTACTS.with(|all| if action == 2 { all.borrow().get(&contact).cloned() } else { all.borrow_mut().remove(&contact) });
+        ferroui_capi::call(|| match (action, known) {
+            (1, _) => {
+                let pointer = top.touch_begin(point, modifiers);
+                CONTACTS.with(|all| all.borrow_mut().insert(contact, pointer));
+            }
+            (2, Some(pointer)) => top.touch_move(&*pointer, point, modifiers),
+            (3, Some(pointer)) => top.touch_end(&*pointer, point, modifiers),
+            (_, Some(pointer)) => pointer.dispose(),
+            (_, None) => {}
+        })
+    }
+}
+
+/// Presses or releases a key in a headless window; `key` 0 with a `physical_key`: the one a keyboard of the
+/// United States has there. UI thread only.
+///
+/// # Safety
+/// `symbol` is null or has `length` bytes of UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_headless_key(
+    window: FerroHandle,
+    down: bool,
+    key: i32,
+    physical_key: i32,
+    modifiers: u32,
+    symbol: *const c_char,
+    length: i64,
+) -> FerroStatus {
+    #[cfg(not(feature = "headless"))]
+    {
+        let _ = (window, down, key, physical_key, modifiers, symbol, length);
+        FERRO_NOT_SUPPORTED
+    }
+    #[cfg(feature = "headless")]
+    {
+        use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
+        use ferroui_headless::HeadlessWindowExtensions;
+        let top = match headless_top_level(window) {
+            Ok(top) => top,
+            Err(status) => return status,
+        };
+        let (Some(key), Some(physical)) = (Key::from_value(key), PhysicalKey::from_value(physical_key)) else {
+            return FERRO_INVALID_ARGUMENT;
+        };
+        let modifiers = RawInputModifiers::from_bits_truncate(modifiers as i32);
+        let symbol = if symbol.is_null() {
+            None
+        } else {
+            // SAFETY: the caller's.
+            let bytes = unsafe { std::slice::from_raw_parts(symbol.cast::<u8>(), usize::try_from(length).unwrap_or(0)) };
+            Some(String::from_utf8_lossy(bytes))
+        };
+        ferroui_capi::call(|| match (key == Key::None, down) {
+            (true, true) => top.key_press_qwerty(physical, modifiers),
+            (true, false) => top.key_release_qwerty(physical, modifiers),
+            (false, true) => top.key_press(key, modifiers, physical, symbol.as_deref()),
+            (false, false) => top.key_release(key, modifiers, physical, symbol.as_deref()),
+        })
     }
 }
 

@@ -12,7 +12,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Styling;
-using static Avalonia.Controls.Presenters.TableViewLayoutHelper;
 
 namespace Avalonia.Controls
 {
@@ -30,12 +29,15 @@ namespace Avalonia.Controls
         private AvaloniaList<TableViewColumn>? _columns;
         private bool _columnsSubscribed;
 
+        [global::Avalonia.Data.AssignBinding]
+        [global::Avalonia.Metadata.InheritDataTypeFromItems("ItemsSource")]
         public new BindingBase? DisplayMemberBinding
         {
             get => base.DisplayMemberBinding;
             set => base.DisplayMemberBinding = value;
         }
 
+        [global::Avalonia.Metadata.InheritDataTypeFromItems("ItemsSource")]
         public new IDataTemplate? ItemTemplate
         {
             get => base.ItemTemplate;
@@ -168,14 +170,16 @@ namespace Avalonia.Controls
 
         private void OnColumnsChanged()
         {
-            ResetActualWidths(Columns);
+            foreach (var column in Columns)
+                column.ActualWidth = double.NaN;
             RebuildHeaders();
             RebuildCells();
         }
 
         internal void OnColumnsSizeChanged()
         {
-            ResetActualWidths(Columns);
+            foreach (var column in Columns)
+                column.ActualWidth = double.NaN;
             InvalidateHeadersMeasure();
             InvalidateCellsMeasure();
         }
@@ -308,7 +312,10 @@ namespace Avalonia.Controls
         public double MinWidth { get => GetValue(MinWidthProperty); set => SetValue(MinWidthProperty, value); }
         public double MaxWidth { get => GetValue(MaxWidthProperty); set => SetValue(MaxWidthProperty, value); }
         public ControlTheme? CellTheme { get => GetValue(CellThemeProperty); set => SetValue(CellThemeProperty, value); }
+        [global::Avalonia.Metadata.InheritDataTypeFromItems("ItemsSource", AncestorType = typeof(global::Avalonia.Controls.TableView))]
         public IDataTemplate? CellTemplate { get => GetValue(CellTemplateProperty); set => SetValue(CellTemplateProperty, value); }
+        [global::Avalonia.Data.AssignBinding]
+        [global::Avalonia.Metadata.InheritDataTypeFromItems("ItemsSource", AncestorType = typeof(global::Avalonia.Controls.TableView))]
         public BindingBase? Binding { get => GetValue(BindingProperty); set => SetValue(BindingProperty, value); }
         public bool? CanUserResize { get => GetValue(CanUserResizeProperty); set => SetValue(CanUserResizeProperty, value); }
         public HorizontalAlignment HorizontalContentAlignment { get => GetValue(HorizontalContentAlignmentProperty); set => SetValue(HorizontalContentAlignmentProperty, value); }
@@ -609,28 +616,6 @@ namespace Avalonia.Controls.Presenters
             if (columnIndex >= 0 && columnIndex < Children.Count && Children[columnIndex] is TableViewCell cell)
                 cell.Refresh();
         }
-
-        protected override Size MeasureOverride(Size availableSize)
-        {
-            if (Row?.Columns is not { } columns)
-                return default;
-
-            if (NeedsActualWidths(columns))
-                UpdateActualWidths(columns, availableSize.Width, UseLayoutRounding, LayoutHelper.GetLayoutScale(this));
-
-            return MeasureRow(columns, Children, availableSize);
-        }
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            if (Row?.Columns is not { } columns)
-                return finalSize;
-
-            if (NeedsActualWidths(columns))
-                UpdateActualWidths(columns, finalSize.Width, UseLayoutRounding, LayoutHelper.GetLayoutScale(this));
-
-            return ArrangeRow(columns, Children, finalSize, 0);
-        }
     }
 
     public partial class TableViewColumnHeadersPresenter
@@ -685,216 +670,6 @@ namespace Avalonia.Controls.Presenters
         {
             if (columnIndex >= 0 && columnIndex < Children.Count && Children[columnIndex] is TableViewColumnHeader header)
                 header.Refresh();
-        }
-
-        protected override Size MeasureOverride(Size availableSize)
-        {
-            if (TableView is null) return default;
-            if (UpdateActualWidths(TableView.Columns, availableSize.Width, UseLayoutRounding, LayoutHelper.GetLayoutScale(this)))
-                TableView.InvalidateCellsMeasure();
-            return MeasureRow(TableView.Columns, Children, availableSize);
-        }
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            if (TableView is null) return finalSize;
-            var columns = TableView.Columns;
-            if (UpdateActualWidths(columns, finalSize.Width, UseLayoutRounding, LayoutHelper.GetLayoutScale(this)))
-                TableView.InvalidateCellsMeasure();
-            var offset = TableView.Scroll?.Offset.X ?? 0;
-            return ArrangeRow(columns, Children, finalSize, -offset);
-        }
-    }
-
-    internal static class TableViewLayoutHelper
-    {
-        public static bool UpdateActualWidths(
-            AvaloniaList<TableViewColumn> columns,
-            double availableWidth,
-            bool useLayoutRounding,
-            double layoutScale)
-        {
-            if (columns.Count == 0) return false;
-
-            var fixedTotal = 0.0;
-            var starTotal = 0.0;
-            var modified = false;
-            var hasStarLimits = false;
-
-            for (var i = 0; i < columns.Count; i++)
-            {
-                if (!columns[i].IsVisible)
-                {
-                    if (columns[i].ActualWidth != 0)
-                    {
-                        columns[i].ActualWidth = 0;
-                        modified = true;
-                    }
-                    continue;
-                }
-
-                var width = columns[i].Width;
-                if (width.IsAbsolute)
-                {
-                    var actualWidth = columns[i].ClampWidth(width.Value);
-                    if (useLayoutRounding)
-                        actualWidth = LayoutHelper.RoundLayoutValue(actualWidth, layoutScale);
-                    if (columns[i].ActualWidth != actualWidth)
-                    {
-                        columns[i].ActualWidth = actualWidth;
-                        modified = true;
-                    }
-                    fixedTotal += actualWidth;
-                }
-                else
-                {
-                    starTotal += width.IsStar ? width.Value : 1.0;
-                    hasStarLimits |= columns[i].MinWidth > 0 || !double.IsPositiveInfinity(columns[i].MaxWidth);
-                }
-            }
-
-            double starBudget = double.IsPositiveInfinity(availableWidth)
-                ? 1000
-                : Math.Max(0.0, availableWidth - fixedTotal);
-
-            Span<double> starWidths = hasStarLimits
-                ? (columns.Count <= 64 ? stackalloc double[columns.Count] : new double[columns.Count])
-                : Span<double>.Empty;
-            if (hasStarLimits)
-                ResolveStarWidths(columns, starBudget, starWidths);
-
-            var unroundedEdge = 0.0;
-            var roundedEdge = 0.0;
-
-            for (var i = 0; i < columns.Count; i++)
-            {
-                if (!columns[i].IsVisible) continue;
-                var width = columns[i].Width;
-                if (!width.IsAbsolute)
-                {
-                    var share = width.IsStar ? width.Value : 1.0;
-                    unroundedEdge += hasStarLimits
-                        ? starWidths[i]
-                        : (starTotal > 0 ? share / starTotal * starBudget : 0);
-
-                    var actualWidth = unroundedEdge - roundedEdge;
-                    if (useLayoutRounding)
-                    {
-                        var nextRoundedEdge = LayoutHelper.RoundLayoutValue(unroundedEdge, layoutScale);
-                        actualWidth = nextRoundedEdge - roundedEdge;
-                        roundedEdge = nextRoundedEdge;
-                    }
-                    else
-                    {
-                        roundedEdge = unroundedEdge;
-                    }
-
-                    if (columns[i].ActualWidth != actualWidth)
-                    {
-                        columns[i].ActualWidth = actualWidth;
-                        modified = true;
-                    }
-                }
-            }
-
-            return modified;
-        }
-
-        private static void ResolveStarWidths(AvaloniaList<TableViewColumn> columns, double budget, Span<double> widths)
-        {
-            widths.Fill(double.NaN);
-            var originalBudget = budget;
-
-            while (true)
-            {
-                var maxWeight = 0.0;
-                for (var i = 0; i < columns.Count; ++i)
-                    if (columns[i].IsVisible && !columns[i].Width.IsAbsolute && double.IsNaN(widths[i]))
-                        maxWeight = Math.Max(maxWeight, columns[i].Width.IsStar ? columns[i].Width.Value : 1);
-
-                var totalWeight = 0.0;
-                for (var i = 0; i < columns.Count; ++i)
-                    if (columns[i].IsVisible && !columns[i].Width.IsAbsolute && double.IsNaN(widths[i]))
-                        totalWeight += Weight(columns[i]);
-
-                var clampedTotal = 0.0;
-                for (var i = 0; i < columns.Count; ++i)
-                    if (columns[i].IsVisible && !columns[i].Width.IsAbsolute && double.IsNaN(widths[i]))
-                        clampedTotal += columns[i].ClampWidth(Share(columns[i]));
-
-                var resolved = false;
-                for (var i = 0; i < columns.Count; ++i)
-                {
-                    var column = columns[i];
-                    if (!column.IsVisible || column.Width.IsAbsolute || !double.IsNaN(widths[i]))
-                        continue;
-
-                    var share = Share(column);
-                    if ((clampedTotal > budget && share < column.MinWidth) ||
-                        (clampedTotal < budget && share > Math.Max(column.MinWidth, column.MaxWidth)))
-                    {
-                        widths[i] = column.ClampWidth(share);
-                        resolved = true;
-                    }
-                }
-
-                if (!resolved)
-                {
-                    for (var i = 0; i < columns.Count; ++i)
-                        if (columns[i].IsVisible && !columns[i].Width.IsAbsolute && double.IsNaN(widths[i]))
-                            widths[i] = columns[i].ClampWidth(Share(columns[i]));
-                    return;
-                }
-
-                budget = 0;
-                for (var i = 0; i < columns.Count; ++i)
-                    if (!double.IsNaN(widths[i]))
-                        budget += widths[i];
-                budget = Math.Max(0, originalBudget - budget);
-
-                double Share(TableViewColumn column) => totalWeight > 0 ? Weight(column) / totalWeight * budget : 0;
-                double Weight(TableViewColumn column) => maxWeight > 0 ? (column.Width.IsStar ? column.Width.Value : 1) / maxWeight : 0;
-            }
-        }
-
-        public static bool NeedsActualWidths(AvaloniaList<TableViewColumn> columns)
-            => columns.Count > 0 && double.IsNaN(columns[0].ActualWidth);
-
-        public static void ResetActualWidths(AvaloniaList<TableViewColumn> columns)
-        {
-            foreach (var column in columns)
-                column.ActualWidth = double.NaN;
-        }
-
-        public static Size MeasureRow(AvaloniaList<TableViewColumn> columns, Controls cells, Size availableSize)
-        {
-            if (cells.Count != columns.Count) return default;
-            var totalWidth = 0.0;
-            var totalHeight = 0.0;
-            for (var i = 0; i < cells.Count; i++)
-            {
-                if (!columns[i].IsVisible) continue;
-                var child = cells[i];
-                var columnWidth = columns[i].ActualWidth;
-                child.Measure(new Size(columnWidth, availableSize.Height));
-                totalWidth += columnWidth;
-                totalHeight = Math.Max(totalHeight, child.DesiredSize.Height);
-            }
-            return new Size(totalWidth, totalHeight);
-        }
-
-        public static Size ArrangeRow(AvaloniaList<TableViewColumn> columns, Controls cells, Size finalSize, double offset)
-        {
-            if (cells.Count != columns.Count) return finalSize;
-            var x = offset;
-            for (var i = 0; i < cells.Count; i++)
-            {
-                if (!columns[i].IsVisible) continue;
-                var width = columns[i].ActualWidth;
-                cells[i].Arrange(new Rect(x, 0, width, finalSize.Height));
-                x += width;
-            }
-            return finalSize;
         }
     }
 }

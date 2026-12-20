@@ -1,245 +1,287 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Media.Imaging
 {
-    public partial class Bitmap
+    /// <summary>A bitmap of FerroUI: its pixels, its decoder and its encoder are there.</summary>
+    public unsafe partial class Bitmap
     {
-        internal byte[]? _ownedPixels;
-        internal nint _externalPtr;
-        internal int _stride;
-        internal PixelSize _pixelSize;
-        internal Vector _dpi = new(96, 96);
-        internal PixelFormat _format = PixelFormats.Rgba8888;
-        internal AlphaFormat _alphaFormat = Platform.AlphaFormat.Unpremul;
-        internal ulong _nativeBitmapId;
-        internal bool _nativeDirty = true;
+        /// <summary>Releases the bitmap of FerroUI when nothing holds the one of .NET.</summary>
+        private sealed class Handle(ulong value)
+        {
+            public ulong Value => value;
+            ~Handle() => FerroHandleRegistry.ScheduleRelease(value, 0);
+        }
+
+        private Handle? _handle;
+        private Func<ulong>? _make;
+        private protected FerroBitmapInfo _info;
 
         protected internal Bitmap() { }
 
-        ~Bitmap()
+        /// <summary>Makes the bitmap: at once on the UI thread, and from another one when it is first asked about.</summary>
+        private protected Bitmap(Func<ulong> make)
         {
-            var id = System.Threading.Interlocked.Exchange(ref _nativeBitmapId, 0);
-            if (id != 0 && FerroNative.IsAvailable)
+            if (Dispatcher.UIThread.CheckAccess()) Make(make);
+            else _make = make;
+        }
+
+        public Bitmap(string fileName) : this(Encoded(File.ReadAllBytes(fileName))) { }
+        public Bitmap(Stream stream) : this(Encoded(ReadAll(stream))) { }
+
+        public Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
+            : this(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: false)) { }
+
+        private protected static byte[] ReadAll(Stream stream)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            return bytes.ToArray();
+        }
+
+        private protected static Func<ulong> Encoded(byte[] bytes, int width = 0, int height = 0, BitmapInterpolationMode mode = BitmapInterpolationMode.HighQuality, bool writeable = false)
+            => () =>
             {
-                if (FerroNative.IsUiThread)
-                    FerroNative.BitmapRelease(id);
-                else
-                    FerroNative.PostToUiThread(() => FerroNative.BitmapRelease(id));
+                fixed (byte* first = bytes) return FerroImports.BitmapDecode(first, bytes.Length, width, height, (int)mode, writeable);
+            };
+
+        private protected static Func<ulong> Pixels(PixelFormat? format, AlphaFormat? alphaFormat, nint data, PixelSize size, Vector dpi, int stride, bool writeable)
+        {
+            if (data != 0 && format is { } known && stride < (known.BitsPerPixel * size.Width + 7) / 8) throw new ArgumentOutOfRangeException(nameof(stride));
+            ulong Make(byte* pixels) => FerroImports.BitmapCreate(format?._id ?? 0, (int)(alphaFormat ?? Platform.AlphaFormat.Premul), pixels, size.Width, size.Height, dpi.X, dpi.Y, stride, writeable);
+            if (data == 0 || Dispatcher.UIThread.CheckAccess()) return () => Make((byte*)data);
+            // The caller's memory lives through the constructor only.
+            var copy = new ReadOnlySpan<byte>((byte*)data, checked(stride * size.Height)).ToArray();
+            return () => { fixed (byte* first = copy) return Make(first); };
+        }
+
+        private void Make(Func<ulong> make)
+        {
+            FerroNative.EnsureUiInitialized();
+            Adopt(make());
+        }
+
+        private protected void Adopt(ulong handle)
+        {
+            if (handle == 0) throw new ArgumentException("Unable to load bitmap from provided data");
+            _handle = new Handle(handle);
+            fixed (FerroBitmapInfo* info = &_info) FerroImports.BitmapInfo(handle, info);
+        }
+
+        private void Ensure()
+        {
+            if (_make is null) return;
+            if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Invoke(Ensure); return; }
+            if (_make is not { } make) return;
+            _make = null;
+            Make(make);
+        }
+
+        internal ulong FerroHandle
+        {
+            get
+            {
+                Ensure();
+                return _handle?.Value ?? 0;
             }
         }
 
-        internal ulong EnsureNativeBitmapId()
+        private protected ref FerroBitmapInfo Info
         {
-            if (!_nativeDirty && _nativeBitmapId != 0)
-                return _nativeBitmapId;
-            if (!FerroNative.IsAvailable || _pixelSize.Width <= 0 || _pixelSize.Height <= 0)
-                return 0;
-
-            var oldId = System.Threading.Interlocked.Exchange(ref _nativeBitmapId, 0);
-            if (oldId != 0)
-                FerroNative.BitmapRelease(oldId);
-
-            bool isOpaque = _alphaFormat == Platform.AlphaFormat.Opaque;
-            if (_ownedPixels != null && _ownedPixels.Length > 0)
+            get
             {
-                _nativeBitmapId = FerroNative.BitmapCreateRgba(
-                    _pixelSize.Width, _pixelSize.Height, _stride, _ownedPixels, isOpaque);
-                _nativeDirty = false;
+                Ensure();
+                return ref _info;
             }
-            else if (_externalPtr != 0 && _stride > 0)
-            {
-                int len = checked(_stride * _pixelSize.Height);
-                unsafe
-                {
-                    var span = new ReadOnlySpan<byte>((void*)_externalPtr, len);
-                    _nativeBitmapId = FerroNative.BitmapCreateRgba(
-                        _pixelSize.Width, _pixelSize.Height, _stride, span, isOpaque);
-                    _nativeDirty = false;
-                }
-            }
-            return _nativeBitmapId;
         }
 
-        public unsafe Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
-        {
-            _format = format;
-            _alphaFormat = alphaFormat;
-            _pixelSize = size;
-            _dpi = dpi;
-            int minStride = size.Width > 0 ? checked((format.BitsPerPixel * size.Width + 7) / 8) : 0;
-            if (size.Width > 0 && size.Height > 0 && stride < minStride)
-                throw new ArgumentOutOfRangeException(nameof(stride));
+        public PixelSize PixelSize => new(Info.Width, Info.Height);
+        public Vector Dpi => new(Info.DpiX, Info.DpiY);
+        public Size Size => PixelSize.ToSizeWithDpi(Dpi);
+        public virtual PixelFormat? Format => Info.Format == 0 ? null : PixelFormats.Of(Info.Format);
+        public virtual AlphaFormat? AlphaFormat => Info.Format == 0 ? null : (AlphaFormat)Info.Alpha;
 
-            int bpp = Math.Max(1, (format.BitsPerPixel + 7) / 8);
-            _stride = Math.Max(bpp, minStride);
-            int rows = Math.Max(1, size.Height);
-            _ownedPixels = new byte[checked(_stride * rows)];
-            if (data != 0 && size.Width > 0 && size.Height > 0 && minStride > 0)
-            {
-                fixed (byte* dstBase = _ownedPixels)
-                {
-                    byte* srcBase = (byte*)data;
-                    for (int y = 0; y < size.Height; y++)
-                    {
-                        Buffer.MemoryCopy(
-                            srcBase + (long)y * stride,
-                            dstBase + (long)y * _stride,
-                            _stride,
-                            minStride);
-                    }
-                }
-            }
-            _nativeDirty = true;
-        }
+        public static Bitmap DecodeToWidth(Stream stream, int width, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
+            => new(Encoded(ReadAll(stream), width: width, mode: interpolationMode));
 
-        public Bitmap(string fileName)
-        {
-            _pixelSize = new PixelSize(1, 1);
-            _stride = 4;
-            _ownedPixels = new byte[4];
-        }
+        public static Bitmap DecodeToHeight(Stream stream, int height, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
+            => new(Encoded(ReadAll(stream), height: height, mode: interpolationMode));
 
-        public Bitmap(Stream stream)
-        {
-            _pixelSize = new PixelSize(1, 1);
-            _stride = 4;
-            _ownedPixels = new byte[4];
-        }
-
-        public virtual PixelFormat? Format => _format;
-        public virtual AlphaFormat? AlphaFormat => _alphaFormat;
-        public PixelSize PixelSize => _pixelSize;
-        public Vector Dpi => _dpi;
-        public Size Size => _pixelSize.ToSize(_dpi.X > 0 ? _dpi.X / 96.0 : 1.0);
+        public Bitmap CreateScaledBitmap(PixelSize destinationSize, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
+            => new(() => FerroImports.BitmapScale(FerroHandle, destinationSize.Width, destinationSize.Height, (int)interpolationMode));
 
         public virtual void CopyPixels(PixelRect sourceRect, nint buffer, int bufferSize, int stride)
-        {
-            if (buffer == 0 || bufferSize <= 0 || stride <= 0 || _stride <= 0 || _pixelSize.Width <= 0 || _pixelSize.Height <= 0) return;
-            if (sourceRect.X < 0 || sourceRect.Y < 0 || sourceRect.Width <= 0 || sourceRect.Height <= 0) return;
-            if (sourceRect.X >= _pixelSize.Width || sourceRect.Y >= _pixelSize.Height) return;
+            => FerroImports.BitmapCopy(FerroHandle, sourceRect.X, sourceRect.Y, sourceRect.Width, sourceRect.Height, (byte*)buffer, bufferSize, stride);
 
-            int bpp = Math.Max(1, (_format.BitsPerPixel + 7) / 8);
-            int maxWidth = Math.Min(sourceRect.Width, _pixelSize.Width - sourceRect.X);
-            int rows = Math.Min(sourceRect.Height, _pixelSize.Height - sourceRect.Y);
-            long srcXOff = (long)sourceRect.X * bpp;
-            long availSrcRow = _stride - srcXOff;
-            if (availSrcRow <= 0) return;
-            int rowBytes = (int)Math.Min(stride, Math.Min(availSrcRow, (long)maxWidth * bpp));
-            if (rows <= 0 || rowBytes <= 0) return;
-            if ((long)(rows - 1) * stride + rowBytes > bufferSize)
-            {
-                rows = Math.Min(rows, bufferSize / stride);
-                if (rows <= 0) return;
-            }
-
-            unsafe
-            {
-                if (_externalPtr != 0)
-                {
-                    byte* src = (byte*)_externalPtr;
-                    byte* dst = (byte*)buffer;
-                    for (int y = 0; y < rows; y++)
-                    {
-                        Buffer.MemoryCopy(src + (long)(sourceRect.Y + y) * _stride + srcXOff, dst + (long)y * stride, rowBytes, rowBytes);
-                    }
-                }
-                else if (_ownedPixels != null)
-                {
-                    long ownedLen = _ownedPixels.Length;
-                    fixed (byte* src = _ownedPixels)
-                    {
-                        byte* dst = (byte*)buffer;
-                        for (int y = 0; y < rows; y++)
-                        {
-                            long sOff = (long)(sourceRect.Y + y) * _stride + srcXOff;
-                            if (sOff < 0 || sOff + rowBytes > ownedLen) break;
-                            Buffer.MemoryCopy(src + sOff, dst + (long)y * stride, rowBytes, rowBytes);
-                        }
-                    }
-                }
-            }
-        }
+        public void CopyPixels(ILockedFramebuffer buffer)
+            => CopyPixels(new PixelRect(PixelSize), buffer.Address, buffer.RowBytes * buffer.Size.Height, buffer.RowBytes);
 
         public void Save(string fileName, int? quality = null)
         {
-            if (FerroNative.IsAvailable && FerroBackendHost.SaveLastPng(fileName))
-                return;
-            using var fs = File.Create(fileName);
-            Save(fs, quality);
+            using var file = File.Create(fileName);
+            Save(file, quality);
         }
 
-        public void Save(Stream stream, int? quality = null)
+        public void Save(Stream stream, int? quality = null) => Encode(stream, -1);
+
+        public void Save(string fileName, BitmapEncoderOptions options)
         {
-            if (_ownedPixels != null)
-                stream.Write(_ownedPixels, 0, _ownedPixels.Length);
+            using var file = File.Create(fileName);
+            Save(file, options);
+        }
+
+        public void Save(Stream stream, BitmapEncoderOptions options) => Encode(stream, options is JpegBitmapEncoderOptions jpeg ? jpeg.Quality : -1);
+
+        private void Encode(Stream stream, int quality)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+            NativeBytes.Of((write, state) => FerroImports.BitmapSave(FerroHandle, quality, write, state)).CopyTo(stream);
+        }
+
+        void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect)
+        {
+            // A part of an image is in pixels where its size is in units.
+            double scale = Dpi.X > 0 ? Dpi.X / 96 : 1;
+            context.DrawNativeImage(FerroHandle, scale == 1 ? sourceRect : sourceRect * scale, destRect);
         }
 
         public virtual void Dispose()
         {
-            var id = System.Threading.Interlocked.Exchange(ref _nativeBitmapId, 0);
-            if (id != 0 && FerroNative.IsAvailable)
-            {
-                if (FerroNative.IsUiThread)
-                    FerroNative.BitmapRelease(id);
-                else
-                    FerroNative.PostToUiThread(() => FerroNative.BitmapRelease(id));
-            }
-            GC.SuppressFinalize(this);
+            _make = null;
+            if (_handle is not { } handle) return;
+            _handle = null;
+            GC.SuppressFinalize(handle);
+            FerroHandleRegistry.ScheduleRelease(handle.Value, 0);
         }
     }
 
-    public partial class WriteableBitmap
+    /// <summary>The bytes FerroUI hands over in a call. Nothing may be thrown through it: they are collected first.</summary>
+    internal static unsafe class NativeBytes
     {
-        public WriteableBitmap(PixelSize size, Vector dpi, PixelFormat? format = null, AlphaFormat? alphaFormat = null)
+        internal delegate int Call(delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+        internal static MemoryStream Of(Call call)
         {
-            _pixelSize = size;
-            _dpi = dpi;
-            _format = format ?? PixelFormats.Rgba8888;
-            _alphaFormat = alphaFormat ?? Platform.AlphaFormat.Unpremul;
-            int bpp = Math.Max(1, (_format.BitsPerPixel + 7) / 8);
-            _stride = Math.Max(bpp, size.Width * bpp);
-            _ownedPixels = new byte[checked(_stride * Math.Max(1, size.Height))];
-            _nativeDirty = true;
+            var bytes = new MemoryStream();
+            var state = GCHandle.Alloc(bytes);
+            try
+            {
+                if (call(&Write, (void*)GCHandle.ToIntPtr(state)) < 0) throw new IOException("FerroUI can not write this.");
+            }
+            finally { state.Free(); }
+            bytes.Position = 0;
+            return bytes;
         }
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        private static void Write(void* state, byte* bytes, long length)
+            => ((MemoryStream)GCHandle.FromIntPtr((nint)state).Target!).Write(new ReadOnlySpan<byte>(bytes, (int)length));
+    }
+
+    public unsafe partial class WriteableBitmap
+    {
+        private WriteableBitmap(Func<ulong> make) : base(make) { }
+
+        public WriteableBitmap(PixelSize size, Vector dpi, PixelFormat? format = null, AlphaFormat? alphaFormat = null)
+            : base(Pixels(format, alphaFormat, 0, size, dpi, 0, writeable: true)) { }
 
         public WriteableBitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
-            : base(format, alphaFormat, data, size, dpi, stride)
-        {
-            _nativeDirty = true;
-        }
+            : base(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: true)) { }
 
-        public override PixelFormat? Format => _format;
+        public static WriteableBitmap Decode(Stream stream) => new(Encoded(ReadAll(stream), writeable: true));
+        public static WriteableBitmap DecodeToWidth(Stream stream, int width, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
+            => new(Encoded(ReadAll(stream), width: width, mode: interpolationMode, writeable: true));
+        public static WriteableBitmap DecodeToHeight(Stream stream, int height, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
+            => new(Encoded(ReadAll(stream), height: height, mode: interpolationMode, writeable: true));
 
+        /// <summary>The memory of the bitmap itself, until the lock is disposed; what shows it is drawn again then.</summary>
         public ILockedFramebuffer Lock()
         {
-            if (_externalPtr != 0)
-                return new FerroLockedFramebuffer(this, _externalPtr, _pixelSize, _stride, _dpi, _format, _alphaFormat, default);
-            _ownedPixels ??= new byte[Math.Max(4, _stride * Math.Max(1, _pixelSize.Height))];
-            var handle = GCHandle.Alloc(_ownedPixels, GCHandleType.Pinned);
-            return new FerroLockedFramebuffer(this, handle.AddrOfPinnedObject(), _pixelSize, _stride, _dpi, _format, _alphaFormat, handle);
+            if (!Dispatcher.UIThread.CheckAccess()) return Dispatcher.UIThread.Invoke(Lock);
+            var buffer = new FerroBuffer { Layout = 1 };
+            long token = FerroImports.BufferLock(FerroHandle, 3, &buffer);
+            if (token <= 0) throw new InvalidOperationException("The bitmap can not be locked.");
+            return new LockedFramebuffer((nint)buffer.Data, PixelSize, buffer.Stride, Dpi, Format ?? PixelFormat.Bgra8888, AlphaFormat ?? Platform.AlphaFormat.Premul, () => Unlock(token));
         }
 
-        private sealed class FerroLockedFramebuffer(Bitmap owner, nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, GCHandle pin) : ILockedFramebuffer
+        private static void Unlock(long token)
         {
-            private GCHandle _pin = pin;
-            private int _disposed;
-            public nint Address => address;
-            public PixelSize Size => size;
-            public int RowBytes => rowBytes;
-            public Vector Dpi => dpi;
-            public PixelFormat Format => format;
-            public AlphaFormat AlphaFormat => alphaFormat;
-            public void Dispose()
-            {
-                if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0) return;
-                if (_pin.IsAllocated) _pin.Free();
-                owner._nativeDirty = true;
-            }
+            if (Dispatcher.UIThread.CheckAccess()) FerroImports.BufferRelease(token);
+            else Dispatcher.UIThread.Invoke(() => Unlock(token));
         }
+    }
+
+    /// <summary>A bitmap that is drawn into.</summary>
+    public partial class RenderTargetBitmap
+    {
+        public RenderTargetBitmap(PixelSize pixelSize) : this(pixelSize, new Vector(96, 96)) { }
+        public RenderTargetBitmap(PixelSize pixelSize, Vector dpi) : base(() => FerroImports.TargetCreate(pixelSize.Width, pixelSize.Height, dpi.X, dpi.Y)) { }
+
+        public void Render(Visual visual)
+        {
+            FerroSharedRing.FlushIfPending();
+            FerroImports.TargetRender(FerroHandle, visual.FerroHandle);
+        }
+
+        public DrawingContext CreateDrawingContext() => CreateDrawingContext(clear: true);
+        public DrawingContext CreateDrawingContext(bool clear) => new FerroDrawingContext(FerroImports.TargetDraw(FerroHandle, clear), isOwn: true);
+
+        public override void Dispose()
+        {
+            if (FerroHandle is not 0 and var handle) FerroImports.TargetRelease(handle);
+            base.Dispose();
+        }
+    }
+
+    public partial class CroppedBitmap
+    {
+        public CroppedBitmap() { }
+        public CroppedBitmap(IImage source, PixelRect sourceRect) => (Source, SourceRect) = (source, sourceRect);
+
+        public event EventHandler? Invalidated;
+        public virtual void Dispose() => (Source as IDisposable)?.Dispose();
+
+        public Size Size => Source switch
+        {
+            null => default,
+            var _ when SourceRect.Width > 0 || SourceRect.Height > 0 => Source is Bitmap bitmap ? SourceRect.Size.ToSizeWithDpi(bitmap.Dpi) : SourceRect.Size.ToSize(1),
+            var source => source.Size,
+        };
+
+        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            Invalidated?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}
+
+namespace Avalonia.Platform
+{
+    /// <summary>The pixels of a bitmap while it is locked.</summary>
+    public partial class LockedFramebuffer
+    {
+        private Action? _onDispose;
+
+        public LockedFramebuffer(nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, Action onDispose)
+            => (Address, Size, RowBytes, Dpi, Format, AlphaFormat, _onDispose) = (address, size, rowBytes, dpi, format, alphaFormat, onDispose);
+
+        public nint Address { get; }
+        public PixelSize Size { get; }
+        public int RowBytes { get; }
+        public Vector Dpi { get; }
+        public PixelFormat Format { get; }
+        public AlphaFormat AlphaFormat { get; }
+
+        public void Dispose() => System.Threading.Interlocked.Exchange(ref _onDispose, null)?.Invoke();
     }
 }

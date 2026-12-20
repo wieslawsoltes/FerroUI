@@ -12,7 +12,7 @@ namespace Avalonia
     public partial class SkiaOptions
     {
         public SkiaOptions() { }
-        public global::System.Nullable<long> MaxGpuResourceSizeBytes { get; set; }
+        public global::System.Nullable<long> MaxGpuResourceSizeBytes { get; set; } = 29491200L;
         public bool UseOpacitySaveLayer { get; set; }
         public global::System.Nullable<bool> UseStencilBuffers { get; set; }
     }

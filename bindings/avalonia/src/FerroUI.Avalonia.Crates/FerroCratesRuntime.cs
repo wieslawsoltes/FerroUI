@@ -8,7 +8,7 @@ namespace FerroUI.Avalonia.Crates;
 
 /// <summary>
 /// Zero-boxing handle wrapper for any native Rust control or object instantiated from any
-/// of the 184 FerroUI workspace crates (`ferroui-treedatagrid`, `ferrodock-*`, `ferroui-charts`,
+/// of the FerroUI workspace crates (`ferroui-treedatagrid`, `ferrodock-*`, `ferroui-charts`,
 /// `ferroui-livecharts`, `ferroedit-*`, `ferroui-webview`, `ferroui-pdf`, `ferroui-inking`,
 /// `ferroui-motion`, `ferroui-media3d`, `ferroui-pretext`, `ferroui-protranslate`, etc.).
 /// </summary>
@@ -74,7 +74,7 @@ public readonly struct FerroCrateObjectHandle : IDisposable
 
 /// <summary>
 /// Unified .NET 11 entry point to query, inspect, and instantiate controls/services across
-/// ALL 184 FerroUI Rust workspace crates (11,391 public types, 29,969 public functions).
+/// All FerroUI Rust workspace crates, with their public types and functions.
 /// Forward-compatible with ongoing FerroUI C ABI crate-expansion epics (#2089-#2177, #2231-#2234).
 /// </summary>
 public static class FerroWorkspace
@@ -138,7 +138,7 @@ public static class FerroWorkspace
         return new FerroCrateObjectHandle(h, "MarkupRoot");
     }
 
-    // Domain crate groups for discoverability across all 184 FerroUI crates
+    // Domain crate groups for discoverability across all FerroUI crates
     public static IReadOnlyList<FerroCrateDescriptor> DockCrates => FerroCratesCatalog.All.Where(c => c.CrateName.StartsWith("ferrodock", StringComparison.OrdinalIgnoreCase) || c.CrateName.StartsWith("ferroui-dock", StringComparison.OrdinalIgnoreCase)).ToList();
     public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => FindCratesByCategory("editor");
     public static IReadOnlyList<FerroCrateDescriptor> TreeDataGridCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("treedatagrid", StringComparison.OrdinalIgnoreCase)).ToList();

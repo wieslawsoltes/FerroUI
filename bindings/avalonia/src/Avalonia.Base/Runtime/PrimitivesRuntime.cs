@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -391,9 +392,7 @@ namespace Avalonia
         public bool Equals(Thickness other) => _left.Equals(other._left) && _top.Equals(other._top) && _right.Equals(other._right) && _bottom.Equals(other._bottom);
         public override bool Equals(object? obj) => obj is Thickness t && Equals(t);
         public override int GetHashCode() => HashCode.Combine(_left, _top, _right, _bottom);
-        public override string ToString() => IsUniform
-            ? _left.ToString(CultureInfo.InvariantCulture)
-            : string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", _left, _top, _right, _bottom);
+        public override string ToString() => string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", _left, _top, _right, _bottom);
 
         public static bool operator ==(Thickness a, Thickness b) => a.Equals(b);
         public static bool operator !=(Thickness a, Thickness b) => !a.Equals(b);
@@ -436,9 +435,7 @@ namespace Avalonia
         public bool Equals(CornerRadius other) => _tl.Equals(other._tl) && _tr.Equals(other._tr) && _br.Equals(other._br) && _bl.Equals(other._bl);
         public override bool Equals(object? obj) => obj is CornerRadius cr && Equals(cr);
         public override int GetHashCode() => HashCode.Combine(_tl, _tr, _br, _bl);
-        public override string ToString() => IsUniform
-            ? _tl.ToString(CultureInfo.InvariantCulture)
-            : string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", _tl, _tr, _br, _bl);
+        public override string ToString() => string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", _tl, _tr, _br, _bl);
         public static bool operator ==(CornerRadius left, CornerRadius right) => left.Equals(right);
         public static bool operator !=(CornerRadius left, CornerRadius right) => !left.Equals(right);
     }
@@ -1372,131 +1369,16 @@ namespace Avalonia.Media
 
     public sealed partial class Colors
     {
-        private static readonly Dictionary<string, Color> s_named = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Transparent"] = Color.FromUInt32(0x00FFFFFF), ["AliceBlue"] = Color.FromUInt32(0xFFF0F8FF),
-            ["AntiqueWhite"] = Color.FromUInt32(0xFFFAEBD7), ["Aqua"] = Color.FromUInt32(0xFF00FFFF),
-            ["Aquamarine"] = Color.FromUInt32(0xFF7FFFD4), ["Azure"] = Color.FromUInt32(0xFFF0FFFF),
-            ["Beige"] = Color.FromUInt32(0xFFF5F5DC), ["Bisque"] = Color.FromUInt32(0xFFFFE4C4),
-            ["Black"] = Color.FromUInt32(0xFF000000), ["BlanchedAlmond"] = Color.FromUInt32(0xFFFFEBCD),
-            ["Blue"] = Color.FromUInt32(0xFF0000FF), ["BlueViolet"] = Color.FromUInt32(0xFF8A2BE2),
-            ["Brown"] = Color.FromUInt32(0xFFA52A2A), ["BurlyWood"] = Color.FromUInt32(0xFFDEB887),
-            ["CadetBlue"] = Color.FromUInt32(0xFF5F9EA0), ["Chartreuse"] = Color.FromUInt32(0xFF7FFF00),
-            ["Chocolate"] = Color.FromUInt32(0xFFD2691E), ["Coral"] = Color.FromUInt32(0xFFFF7F50),
-            ["CornflowerBlue"] = Color.FromUInt32(0xFF6495ED), ["Cornsilk"] = Color.FromUInt32(0xFFFFF8DC),
-            ["Crimson"] = Color.FromUInt32(0xFFDC143C), ["Cyan"] = Color.FromUInt32(0xFF00FFFF),
-            ["DarkBlue"] = Color.FromUInt32(0xFF00008B), ["DarkCyan"] = Color.FromUInt32(0xFF008B8B),
-            ["DarkGoldenrod"] = Color.FromUInt32(0xFFB8860B), ["DarkGray"] = Color.FromUInt32(0xFFA9A9A9),
-            ["DarkGreen"] = Color.FromUInt32(0xFF006400), ["DarkKhaki"] = Color.FromUInt32(0xFFBDB76B),
-            ["DarkMagenta"] = Color.FromUInt32(0xFF8B008B), ["DarkOliveGreen"] = Color.FromUInt32(0xFF556B2F),
-            ["DarkOrange"] = Color.FromUInt32(0xFFFF8C00), ["DarkOrchid"] = Color.FromUInt32(0xFF9932CC),
-            ["DarkRed"] = Color.FromUInt32(0xFF8B0000), ["DarkSalmon"] = Color.FromUInt32(0xFFE9967A),
-            ["DarkSeaGreen"] = Color.FromUInt32(0xFF8FBC8F), ["DarkSlateBlue"] = Color.FromUInt32(0xFF483D8B),
-            ["DarkSlateGray"] = Color.FromUInt32(0xFF2F4F4F), ["DarkTurquoise"] = Color.FromUInt32(0xFF00CED1),
-            ["DarkViolet"] = Color.FromUInt32(0xFF9400D3), ["DeepPink"] = Color.FromUInt32(0xFFFF1493),
-            ["DeepSkyBlue"] = Color.FromUInt32(0xFF00BFFF), ["DimGray"] = Color.FromUInt32(0xFF696969),
-            ["DodgerBlue"] = Color.FromUInt32(0xFF1E90FF), ["Firebrick"] = Color.FromUInt32(0xFFB22222),
-            ["FloralWhite"] = Color.FromUInt32(0xFFFFFAF0), ["ForestGreen"] = Color.FromUInt32(0xFF228B22),
-            ["Fuchsia"] = Color.FromUInt32(0xFFFF00FF), ["Gainsboro"] = Color.FromUInt32(0xFFDCDCDC),
-            ["GhostWhite"] = Color.FromUInt32(0xFFF8F8FF), ["Gold"] = Color.FromUInt32(0xFFFFD700),
-            ["Goldenrod"] = Color.FromUInt32(0xFFDAA520), ["Gray"] = Color.FromUInt32(0xFF808080),
-            ["Green"] = Color.FromUInt32(0xFF008000), ["GreenYellow"] = Color.FromUInt32(0xFFADFF2F),
-            ["Honeydew"] = Color.FromUInt32(0xFFF0FFF0), ["HotPink"] = Color.FromUInt32(0xFFFF69B4),
-            ["IndianRed"] = Color.FromUInt32(0xFFCD5C5C), ["Indigo"] = Color.FromUInt32(0xFF4B0082),
-            ["Ivory"] = Color.FromUInt32(0xFFFFFFF0), ["Khaki"] = Color.FromUInt32(0xFFF0E68C),
-            ["Lavender"] = Color.FromUInt32(0xFFE6E6FA), ["LavenderBlush"] = Color.FromUInt32(0xFFFFF0F5),
-            ["LawnGreen"] = Color.FromUInt32(0xFF7CFC00), ["LemonChiffon"] = Color.FromUInt32(0xFFFFFACD),
-            ["LightBlue"] = Color.FromUInt32(0xFFADD8E6), ["LightCoral"] = Color.FromUInt32(0xFFF08080),
-            ["LightCyan"] = Color.FromUInt32(0xFFE0FFFF), ["LightGoldenrodYellow"] = Color.FromUInt32(0xFFFAFAD2),
-            ["LightGray"] = Color.FromUInt32(0xFFD3D3D3), ["LightGreen"] = Color.FromUInt32(0xFF90EE90),
-            ["LightPink"] = Color.FromUInt32(0xFFFFB6C1), ["LightSalmon"] = Color.FromUInt32(0xFFFFA07A),
-            ["LightSeaGreen"] = Color.FromUInt32(0xFF20B2AA), ["LightSkyBlue"] = Color.FromUInt32(0xFF87CEFA),
-            ["LightSlateGray"] = Color.FromUInt32(0xFF778899), ["LightSteelBlue"] = Color.FromUInt32(0xFFB0C4DE),
-            ["LightYellow"] = Color.FromUInt32(0xFFFFFFE0), ["Lime"] = Color.FromUInt32(0xFF00FF00),
-            ["LimeGreen"] = Color.FromUInt32(0xFF32CD32), ["Linen"] = Color.FromUInt32(0xFFFAF0E6),
-            ["Magenta"] = Color.FromUInt32(0xFFFF00FF), ["Maroon"] = Color.FromUInt32(0xFF800000),
-            ["MediumAquamarine"] = Color.FromUInt32(0xFF66CDAA), ["MediumBlue"] = Color.FromUInt32(0xFF0000CD),
-            ["MediumOrchid"] = Color.FromUInt32(0xFFBA55D3), ["MediumPurple"] = Color.FromUInt32(0xFF9370DB),
-            ["MediumSeaGreen"] = Color.FromUInt32(0xFF3CB371), ["MediumSlateBlue"] = Color.FromUInt32(0xFF7B68EE),
-            ["MediumSpringGreen"] = Color.FromUInt32(0xFF00FA9A), ["MediumTurquoise"] = Color.FromUInt32(0xFF48D1CC),
-            ["MediumVioletRed"] = Color.FromUInt32(0xFFC71585), ["MidnightBlue"] = Color.FromUInt32(0xFF191970),
-            ["MintCream"] = Color.FromUInt32(0xFFF5FFFA), ["MistyRose"] = Color.FromUInt32(0xFFFFE4E1),
-            ["Moccasin"] = Color.FromUInt32(0xFFFFE4B5), ["NavajoWhite"] = Color.FromUInt32(0xFFFFDEAD),
-            ["Navy"] = Color.FromUInt32(0xFF000080), ["OldLace"] = Color.FromUInt32(0xFFFDF5E6),
-            ["Olive"] = Color.FromUInt32(0xFF808000), ["OliveDrab"] = Color.FromUInt32(0xFF6B8E23),
-            ["Orange"] = Color.FromUInt32(0xFFFFA500), ["OrangeRed"] = Color.FromUInt32(0xFFFF4500),
-            ["Orchid"] = Color.FromUInt32(0xFFDA70D6), ["PaleGoldenrod"] = Color.FromUInt32(0xFFEEE8AA),
-            ["PaleGreen"] = Color.FromUInt32(0xFF98FB98), ["PaleTurquoise"] = Color.FromUInt32(0xFFAFEEEE),
-            ["PaleVioletRed"] = Color.FromUInt32(0xFFDB7093), ["PapayaWhip"] = Color.FromUInt32(0xFFFFEFD5),
-            ["PeachPuff"] = Color.FromUInt32(0xFFFFDAB9), ["Peru"] = Color.FromUInt32(0xFFCD853F),
-            ["Pink"] = Color.FromUInt32(0xFFFFC0CB), ["Plum"] = Color.FromUInt32(0xFFDDA0DD),
-            ["PowderBlue"] = Color.FromUInt32(0xFFB0E0E6), ["Purple"] = Color.FromUInt32(0xFF800080),
-            ["Red"] = Color.FromUInt32(0xFFFF0000), ["RosyBrown"] = Color.FromUInt32(0xFFBC8F8F),
-            ["RoyalBlue"] = Color.FromUInt32(0xFF4169E1), ["SaddleBrown"] = Color.FromUInt32(0xFF8B4513),
-            ["Salmon"] = Color.FromUInt32(0xFFFA8072), ["SandyBrown"] = Color.FromUInt32(0xFFF4A460),
-            ["SeaGreen"] = Color.FromUInt32(0xFF2E8B57), ["SeaShell"] = Color.FromUInt32(0xFFFFF5EE),
-            ["Sienna"] = Color.FromUInt32(0xFFA0522D), ["Silver"] = Color.FromUInt32(0xFFC0C0C0),
-            ["SkyBlue"] = Color.FromUInt32(0xFF87CEEB), ["SlateBlue"] = Color.FromUInt32(0xFF6A5ACD),
-            ["SlateGray"] = Color.FromUInt32(0xFF708090), ["Snow"] = Color.FromUInt32(0xFFFFFAFA),
-            ["SpringGreen"] = Color.FromUInt32(0xFF00FF7F), ["SteelBlue"] = Color.FromUInt32(0xFF4682B4),
-            ["Tan"] = Color.FromUInt32(0xFFD2B48C), ["Teal"] = Color.FromUInt32(0xFF008080),
-            ["Thistle"] = Color.FromUInt32(0xFFD8BFD8), ["Tomato"] = Color.FromUInt32(0xFFFF6347),
-            ["Turquoise"] = Color.FromUInt32(0xFF40E0D0), ["Violet"] = Color.FromUInt32(0xFFEE82EE),
-            ["Wheat"] = Color.FromUInt32(0xFFF5DEB3), ["White"] = Color.FromUInt32(0xFFFFFFFF),
-            ["WhiteSmoke"] = Color.FromUInt32(0xFFF5F5F5), ["Yellow"] = Color.FromUInt32(0xFFFFFF00),
-            ["YellowGreen"] = Color.FromUInt32(0xFF9ACD32),
-        };
-
-        static Colors()
-        {
-            Transparent = s_named["Transparent"]; AliceBlue = s_named["AliceBlue"]; AntiqueWhite = s_named["AntiqueWhite"];
-            Aqua = s_named["Aqua"]; Aquamarine = s_named["Aquamarine"]; Azure = s_named["Azure"]; Beige = s_named["Beige"];
-            Bisque = s_named["Bisque"]; Black = s_named["Black"]; BlanchedAlmond = s_named["BlanchedAlmond"]; Blue = s_named["Blue"];
-            BlueViolet = s_named["BlueViolet"]; Brown = s_named["Brown"]; BurlyWood = s_named["BurlyWood"]; CadetBlue = s_named["CadetBlue"];
-            Chartreuse = s_named["Chartreuse"]; Chocolate = s_named["Chocolate"]; Coral = s_named["Coral"]; CornflowerBlue = s_named["CornflowerBlue"];
-            Cornsilk = s_named["Cornsilk"]; Crimson = s_named["Crimson"]; Cyan = s_named["Cyan"]; DarkBlue = s_named["DarkBlue"];
-            DarkCyan = s_named["DarkCyan"]; DarkGoldenrod = s_named["DarkGoldenrod"]; DarkGray = s_named["DarkGray"]; DarkGreen = s_named["DarkGreen"];
-            DarkKhaki = s_named["DarkKhaki"]; DarkMagenta = s_named["DarkMagenta"]; DarkOliveGreen = s_named["DarkOliveGreen"]; DarkOrange = s_named["DarkOrange"];
-            DarkOrchid = s_named["DarkOrchid"]; DarkRed = s_named["DarkRed"]; DarkSalmon = s_named["DarkSalmon"]; DarkSeaGreen = s_named["DarkSeaGreen"];
-            DarkSlateBlue = s_named["DarkSlateBlue"]; DarkSlateGray = s_named["DarkSlateGray"]; DarkTurquoise = s_named["DarkTurquoise"]; DarkViolet = s_named["DarkViolet"];
-            DeepPink = s_named["DeepPink"]; DeepSkyBlue = s_named["DeepSkyBlue"]; DimGray = s_named["DimGray"]; DodgerBlue = s_named["DodgerBlue"];
-            Firebrick = s_named["Firebrick"]; FloralWhite = s_named["FloralWhite"]; ForestGreen = s_named["ForestGreen"]; Fuchsia = s_named["Fuchsia"];
-            Gainsboro = s_named["Gainsboro"]; GhostWhite = s_named["GhostWhite"]; Gold = s_named["Gold"]; Goldenrod = s_named["Goldenrod"];
-            Gray = s_named["Gray"]; Green = s_named["Green"]; GreenYellow = s_named["GreenYellow"]; Honeydew = s_named["Honeydew"];
-            HotPink = s_named["HotPink"]; IndianRed = s_named["IndianRed"]; Indigo = s_named["Indigo"]; Ivory = s_named["Ivory"];
-            Khaki = s_named["Khaki"]; Lavender = s_named["Lavender"]; LavenderBlush = s_named["LavenderBlush"]; LawnGreen = s_named["LawnGreen"];
-            LemonChiffon = s_named["LemonChiffon"]; LightBlue = s_named["LightBlue"]; LightCoral = s_named["LightCoral"]; LightCyan = s_named["LightCyan"];
-            LightGoldenrodYellow = s_named["LightGoldenrodYellow"]; LightGray = s_named["LightGray"]; LightGreen = s_named["LightGreen"]; LightPink = s_named["LightPink"];
-            LightSalmon = s_named["LightSalmon"]; LightSeaGreen = s_named["LightSeaGreen"]; LightSkyBlue = s_named["LightSkyBlue"]; LightSlateGray = s_named["LightSlateGray"];
-            LightSteelBlue = s_named["LightSteelBlue"]; LightYellow = s_named["LightYellow"]; Lime = s_named["Lime"]; LimeGreen = s_named["LimeGreen"];
-            Linen = s_named["Linen"]; Magenta = s_named["Magenta"]; Maroon = s_named["Maroon"]; MediumAquamarine = s_named["MediumAquamarine"];
-            MediumBlue = s_named["MediumBlue"]; MediumOrchid = s_named["MediumOrchid"]; MediumPurple = s_named["MediumPurple"]; MediumSeaGreen = s_named["MediumSeaGreen"];
-            MediumSlateBlue = s_named["MediumSlateBlue"]; MediumSpringGreen = s_named["MediumSpringGreen"]; MediumTurquoise = s_named["MediumTurquoise"]; MediumVioletRed = s_named["MediumVioletRed"];
-            MidnightBlue = s_named["MidnightBlue"]; MintCream = s_named["MintCream"]; MistyRose = s_named["MistyRose"]; Moccasin = s_named["Moccasin"];
-            NavajoWhite = s_named["NavajoWhite"]; Navy = s_named["Navy"]; OldLace = s_named["OldLace"]; Olive = s_named["Olive"];
-            OliveDrab = s_named["OliveDrab"]; Orange = s_named["Orange"]; OrangeRed = s_named["OrangeRed"]; Orchid = s_named["Orchid"];
-            PaleGoldenrod = s_named["PaleGoldenrod"]; PaleGreen = s_named["PaleGreen"]; PaleTurquoise = s_named["PaleTurquoise"]; PaleVioletRed = s_named["PaleVioletRed"];
-            PapayaWhip = s_named["PapayaWhip"]; PeachPuff = s_named["PeachPuff"]; Peru = s_named["Peru"]; Pink = s_named["Pink"];
-            Plum = s_named["Plum"]; PowderBlue = s_named["PowderBlue"]; Purple = s_named["Purple"]; Red = s_named["Red"];
-            RosyBrown = s_named["RosyBrown"]; RoyalBlue = s_named["RoyalBlue"]; SaddleBrown = s_named["SaddleBrown"]; Salmon = s_named["Salmon"];
-            SandyBrown = s_named["SandyBrown"]; SeaGreen = s_named["SeaGreen"]; SeaShell = s_named["SeaShell"]; Sienna = s_named["Sienna"];
-            Silver = s_named["Silver"]; SkyBlue = s_named["SkyBlue"]; SlateBlue = s_named["SlateBlue"]; SlateGray = s_named["SlateGray"];
-            Snow = s_named["Snow"]; SpringGreen = s_named["SpringGreen"]; SteelBlue = s_named["SteelBlue"]; Tan = s_named["Tan"];
-            Teal = s_named["Teal"]; Thistle = s_named["Thistle"]; Tomato = s_named["Tomato"]; Turquoise = s_named["Turquoise"];
-            Violet = s_named["Violet"]; Wheat = s_named["Wheat"]; White = s_named["White"]; WhiteSmoke = s_named["WhiteSmoke"];
-            Yellow = s_named["Yellow"]; YellowGreen = s_named["YellowGreen"];
-        }
-
         private static Dictionary<uint, string>? s_byArgb;
 
-        internal static bool TryGetNamed(string name, out Color color) => s_named.TryGetValue(name, out color);
+        internal static bool TryGetNamed(string name, out Color color) => Named.TryGetValue(name, out color);
 
         internal static bool TryGetName(Color color, out string name)
         {
             if (s_byArgb is null)
             {
-                var map = new Dictionary<uint, string>(s_named.Count);
-                foreach (var kv in s_named)
+                var map = new Dictionary<uint, string>(Named.Count);
+                foreach (var kv in Named)
                     map.TryAdd(kv.Value.ToUInt32(), kv.Key);
                 s_byArgb = map;
             }
@@ -1504,88 +1386,27 @@ namespace Avalonia.Media
         }
     }
 
-    public partial class SolidColorBrush
-    {
-        public SolidColorBrush() { }
-        public SolidColorBrush(Color color, double opacity = 1.0) { Color = color; Opacity = opacity; }
-        public SolidColorBrush(uint color) { Color = Color.FromUInt32(color); Opacity = 1.0; }
-        public static SolidColorBrush Parse(string s) => new(Color.Parse(s));
-        public IImmutableBrush ToImmutable() => new ImmutableSolidColorBrush(Color, Opacity);
-        public override string ToString() => Color.ToString();
-    }
-
-    public static partial class Brushes
-    {
-        private static IImmutableSolidColorBrush B(Color c) => new ImmutableSolidColorBrush(c);
-        static Brushes()
-        {
-            Transparent = B(Colors.Transparent); AliceBlue = B(Colors.AliceBlue); AntiqueWhite = B(Colors.AntiqueWhite);
-            Aqua = B(Colors.Aqua); Aquamarine = B(Colors.Aquamarine); Azure = B(Colors.Azure); Beige = B(Colors.Beige);
-            Bisque = B(Colors.Bisque); Black = B(Colors.Black); BlanchedAlmond = B(Colors.BlanchedAlmond); Blue = B(Colors.Blue);
-            BlueViolet = B(Colors.BlueViolet); Brown = B(Colors.Brown); BurlyWood = B(Colors.BurlyWood); CadetBlue = B(Colors.CadetBlue);
-            Chartreuse = B(Colors.Chartreuse); Chocolate = B(Colors.Chocolate); Coral = B(Colors.Coral); CornflowerBlue = B(Colors.CornflowerBlue);
-            Cornsilk = B(Colors.Cornsilk); Crimson = B(Colors.Crimson); Cyan = B(Colors.Cyan); DarkBlue = B(Colors.DarkBlue);
-            DarkCyan = B(Colors.DarkCyan); DarkGoldenrod = B(Colors.DarkGoldenrod); DarkGray = B(Colors.DarkGray); DarkGreen = B(Colors.DarkGreen);
-            DarkKhaki = B(Colors.DarkKhaki); DarkMagenta = B(Colors.DarkMagenta); DarkOliveGreen = B(Colors.DarkOliveGreen); DarkOrange = B(Colors.DarkOrange);
-            DarkOrchid = B(Colors.DarkOrchid); DarkRed = B(Colors.DarkRed); DarkSalmon = B(Colors.DarkSalmon); DarkSeaGreen = B(Colors.DarkSeaGreen);
-            DarkSlateBlue = B(Colors.DarkSlateBlue); DarkSlateGray = B(Colors.DarkSlateGray); DarkTurquoise = B(Colors.DarkTurquoise); DarkViolet = B(Colors.DarkViolet);
-            DeepPink = B(Colors.DeepPink); DeepSkyBlue = B(Colors.DeepSkyBlue); DimGray = B(Colors.DimGray); DodgerBlue = B(Colors.DodgerBlue);
-            Firebrick = B(Colors.Firebrick); FloralWhite = B(Colors.FloralWhite); ForestGreen = B(Colors.ForestGreen); Fuchsia = B(Colors.Fuchsia);
-            Gainsboro = B(Colors.Gainsboro); GhostWhite = B(Colors.GhostWhite); Gold = B(Colors.Gold); Goldenrod = B(Colors.Goldenrod);
-            Gray = B(Colors.Gray); Green = B(Colors.Green); GreenYellow = B(Colors.GreenYellow); Honeydew = B(Colors.Honeydew);
-            HotPink = B(Colors.HotPink); IndianRed = B(Colors.IndianRed); Indigo = B(Colors.Indigo); Ivory = B(Colors.Ivory);
-            Khaki = B(Colors.Khaki); Lavender = B(Colors.Lavender); LavenderBlush = B(Colors.LavenderBlush); LawnGreen = B(Colors.LawnGreen);
-            LemonChiffon = B(Colors.LemonChiffon); LightBlue = B(Colors.LightBlue); LightCoral = B(Colors.LightCoral); LightCyan = B(Colors.LightCyan);
-            LightGoldenrodYellow = B(Colors.LightGoldenrodYellow); LightGray = B(Colors.LightGray); LightGreen = B(Colors.LightGreen); LightPink = B(Colors.LightPink);
-            LightSalmon = B(Colors.LightSalmon); LightSeaGreen = B(Colors.LightSeaGreen); LightSkyBlue = B(Colors.LightSkyBlue); LightSlateGray = B(Colors.LightSlateGray);
-            LightSteelBlue = B(Colors.LightSteelBlue); LightYellow = B(Colors.LightYellow); Lime = B(Colors.Lime); LimeGreen = B(Colors.LimeGreen);
-            Linen = B(Colors.Linen); Magenta = B(Colors.Magenta); Maroon = B(Colors.Maroon); MediumAquamarine = B(Colors.MediumAquamarine);
-            MediumBlue = B(Colors.MediumBlue); MediumOrchid = B(Colors.MediumOrchid); MediumPurple = B(Colors.MediumPurple); MediumSeaGreen = B(Colors.MediumSeaGreen);
-            MediumSlateBlue = B(Colors.MediumSlateBlue); MediumSpringGreen = B(Colors.MediumSpringGreen); MediumTurquoise = B(Colors.MediumTurquoise); MediumVioletRed = B(Colors.MediumVioletRed);
-            MidnightBlue = B(Colors.MidnightBlue); MintCream = B(Colors.MintCream); MistyRose = B(Colors.MistyRose); Moccasin = B(Colors.Moccasin);
-            NavajoWhite = B(Colors.NavajoWhite); Navy = B(Colors.Navy); OldLace = B(Colors.OldLace); Olive = B(Colors.Olive);
-            OliveDrab = B(Colors.OliveDrab); Orange = B(Colors.Orange); OrangeRed = B(Colors.OrangeRed); Orchid = B(Colors.Orchid);
-            PaleGoldenrod = B(Colors.PaleGoldenrod); PaleGreen = B(Colors.PaleGreen); PaleTurquoise = B(Colors.PaleTurquoise); PaleVioletRed = B(Colors.PaleVioletRed);
-            PapayaWhip = B(Colors.PapayaWhip); PeachPuff = B(Colors.PeachPuff); Peru = B(Colors.Peru); Pink = B(Colors.Pink);
-            Plum = B(Colors.Plum); PowderBlue = B(Colors.PowderBlue); Purple = B(Colors.Purple); Red = B(Colors.Red);
-            RosyBrown = B(Colors.RosyBrown); RoyalBlue = B(Colors.RoyalBlue); SaddleBrown = B(Colors.SaddleBrown); Salmon = B(Colors.Salmon);
-            SandyBrown = B(Colors.SandyBrown); SeaGreen = B(Colors.SeaGreen); SeaShell = B(Colors.SeaShell); Sienna = B(Colors.Sienna);
-            Silver = B(Colors.Silver); SkyBlue = B(Colors.SkyBlue); SlateBlue = B(Colors.SlateBlue); SlateGray = B(Colors.SlateGray);
-            Snow = B(Colors.Snow); SpringGreen = B(Colors.SpringGreen); SteelBlue = B(Colors.SteelBlue); Tan = B(Colors.Tan);
-            Teal = B(Colors.Teal); Thistle = B(Colors.Thistle); Tomato = B(Colors.Tomato); Turquoise = B(Colors.Turquoise);
-            Violet = B(Colors.Violet); Wheat = B(Colors.Wheat); White = B(Colors.White); WhiteSmoke = B(Colors.WhiteSmoke);
-            Yellow = B(Colors.Yellow); YellowGreen = B(Colors.YellowGreen);
-        }
-    }
-
-    public abstract partial class Brush
-    {
-        public static IBrush Parse(string s) => new ImmutableSolidColorBrush(Color.Parse(s));
-    }
-
-    public partial class Pen
-    {
-        public Pen() { }
-        public Pen(IBrush? brush, double thickness = 1.0, IDashStyle? dashStyle = null, PenLineCap lineCap = PenLineCap.Flat, PenLineJoin lineJoin = PenLineJoin.Miter, double miterLimit = 10.0)
-        {
-            Brush = brush;
-            Thickness = thickness;
-            DashStyle = dashStyle;
-            LineCap = lineCap;
-            LineJoin = lineJoin;
-            MiterLimit = miterLimit;
-        }
-        public Pen(uint color, double thickness = 1.0, IDashStyle? dashStyle = null, PenLineCap lineCap = PenLineCap.Flat, PenLineJoin lineJoin = PenLineJoin.Miter, double miterLimit = 10.0)
-            : this(new ImmutableSolidColorBrush(color), thickness, dashStyle, lineCap, lineJoin, miterLimit) { }
-    }
-
     public partial class FontFamily
     {
         private readonly string _name;
+        private readonly (string? Path, string Name)[] _parts;
+        private readonly Uri? _baseUri;
+        private string? _nativeName;
 
         /// <summary>The families as the native font manager finds them: a family of a registered collection keeps
-        /// its collection (<c>fonts:App#Roboto</c>), without which the name would be looked up in the system fonts.</summary>
-        internal string NativeName { get; }
+        /// its collection (<c>fonts:App#Roboto</c>), and one of the assets of an application gets one, without which the
+        /// name would be looked up in the system fonts.</summary>
+        internal string NativeName
+        {
+            get
+            {
+                if (_nativeName != null) return _nativeName;
+                bool isFinal = true;
+                var name = string.Join(", ", _parts.Select(part => Fonts.AssetFonts.CollectionOf(part.Path, _baseUri, ref isFinal) is { } collection ? collection + "#" + part.Name : part.Name));
+                if (isFinal) _nativeName = name;
+                return name;
+            }
+        }
 
         public static FontFamily Default { get; } = new(DefaultFontFamilyName);
 
@@ -1600,7 +1421,7 @@ namespace Avalonia.Media
 
             var parts = name.Split(',', StringSplitOptions.TrimEntries);
             var cleanNames = new string[parts.Length];
-            var nativeNames = new string[parts.Length];
+            (_parts, _baseUri) = (new (string?, string)[parts.Length], baseUri);
             Uri? firstSource = null;
             for (int i = 0; i < parts.Length; i++)
             {
@@ -1611,17 +1432,16 @@ namespace Avalonia.Media
                     var pathPart = seg[..hash].Trim();
                     var inner = seg[(hash + 1)..].Trim();
                     cleanNames[i] = inner;
-                    nativeNames[i] = pathPart.StartsWith("fonts:", StringComparison.OrdinalIgnoreCase) ? pathPart + "#" + inner : inner;
+                    _parts[i] = (pathPart.Length == 0 ? null : pathPart, inner);
                     if (i == 0 && pathPart.Length > 0 && Uri.TryCreate(pathPart, UriKind.RelativeOrAbsolute, out var u))
                         firstSource = u;
                 }
                 else
                 {
                     cleanNames[i] = seg;
-                    nativeNames[i] = seg;
+                    _parts[i] = (null, seg);
                 }
             }
-            NativeName = string.Join(", ", nativeNames);
 
             FamilyNames = Fonts.FamilyNameCollection.FromNames(cleanNames);
             _name = FamilyNames.PrimaryFamilyName;
@@ -1651,28 +1471,6 @@ namespace Avalonia.Media
         public static implicit operator FontFamily(string s) => new(s);
     }
 
-    public abstract partial class Geometry
-    {
-        internal string? PathData { get; set; }
-        public event EventHandler? Changed;
-        internal virtual Rect GetLocalBounds() => default;
-        public Rect Bounds
-        {
-            get
-            {
-                var r = GetLocalBounds();
-                return Transform != null ? r.TransformToAABB(Transform.Value) : r;
-            }
-        }
-        protected void InvalidateGeometry() => Changed?.Invoke(this, EventArgs.Empty);
-        internal void InvalidateGeometryInternal() => InvalidateGeometry();
-        protected static void AffectsGeometry(params AvaloniaProperty[] properties)
-        {
-            foreach (var p in properties)
-                p.Changed.AddClassHandler<Geometry>((g, _) => g.InvalidateGeometry());
-        }
-        public static Geometry Parse(string s) => StreamGeometry.Parse(s);
-    }
 }
 
 namespace Avalonia.Media.Immutable

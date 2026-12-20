@@ -13,18 +13,18 @@ namespace Avalonia.OpenGL
     }
     public readonly partial struct CompositionGlTextureInfo : global::System.IEquatable<global::Avalonia.OpenGL.CompositionGlTextureInfo>
     {
-        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this = default; }
-        public int InternalFormat { get => default!; init { } }
-        public global::Avalonia.PixelSize Size { get => default!; init { } }
-        public int Target { get => default!; init { } }
-        public int TextureId { get => default!; init { } }
-        public void Deconstruct(out int TextureId, out int Target, out int InternalFormat, out global::Avalonia.PixelSize Size) { TextureId = default!; Target = default!; InternalFormat = default!; Size = default!; }
-        public override bool Equals(object obj) { return default!; }
-        public bool Equals(global::Avalonia.OpenGL.CompositionGlTextureInfo other) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public override string ToString() { return default!; }
-        public static bool operator ==(global::Avalonia.OpenGL.CompositionGlTextureInfo left, global::Avalonia.OpenGL.CompositionGlTextureInfo right) { return default!; }
-        public static bool operator !=(global::Avalonia.OpenGL.CompositionGlTextureInfo left, global::Avalonia.OpenGL.CompositionGlTextureInfo right) { return default!; }
+        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this = default; this.TextureId = TextureId; this.Target = Target; this.InternalFormat = InternalFormat; this.Size = Size; }
+        public int InternalFormat { get; init; }
+        public global::Avalonia.PixelSize Size { get; init; }
+        public int Target { get; init; }
+        public int TextureId { get; init; }
+        public void Deconstruct(out int TextureId, out int Target, out int InternalFormat, out global::Avalonia.PixelSize Size) { TextureId = this.TextureId; Target = this.Target; InternalFormat = this.InternalFormat; Size = this.Size; }
+        public override bool Equals(object obj) => obj is global::Avalonia.OpenGL.CompositionGlTextureInfo known && Equals(known);
+        public bool Equals(global::Avalonia.OpenGL.CompositionGlTextureInfo other) => global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(TextureId, other.TextureId) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Target, other.Target) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(InternalFormat, other.InternalFormat) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.PixelSize>.Default.Equals(Size, other.Size);
+        public override int GetHashCode() => global::System.HashCode.Combine(TextureId, Target, InternalFormat, Size);
+        public override string ToString() => $"CompositionGlTextureInfo {{ TextureId = {TextureId}, Target = {Target}, InternalFormat = {InternalFormat}, Size = {Size} }}";
+        public static bool operator ==(global::Avalonia.OpenGL.CompositionGlTextureInfo left, global::Avalonia.OpenGL.CompositionGlTextureInfo right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.OpenGL.CompositionGlTextureInfo left, global::Avalonia.OpenGL.CompositionGlTextureInfo right) => !left.Equals(right);
     }
     public partial class GlBasicInfoInterface
     {
@@ -137,15 +137,15 @@ namespace Avalonia.OpenGL
     {
         public partial class GlContextInfo
         {
-            public GlContextInfo(global::Avalonia.OpenGL.GlVersion version, global::System.Collections.Generic.HashSet<string> extensions) { }
+            public GlContextInfo(global::Avalonia.OpenGL.GlVersion version, global::System.Collections.Generic.HashSet<string> extensions) { Version = version; Extensions = extensions; }
             protected internal GlContextInfo() { }
-            public global::System.Collections.Generic.HashSet<string> Extensions { get => default!; }
-            public global::Avalonia.OpenGL.GlVersion Version { get => default!; }
+            public global::System.Collections.Generic.HashSet<string> Extensions { get; }
+            public global::Avalonia.OpenGL.GlVersion Version { get; }
             public static global::Avalonia.OpenGL.GlInterface.GlContextInfo Create(global::Avalonia.OpenGL.GlVersion version, global::System.Func<string, nint> getProcAddress) { return default!; }
         }
-        public GlInterface(global::Avalonia.OpenGL.GlVersion version, global::System.Func<string, nint> getProcAddress) : base((global::System.Func<string, nint>)default!) { }
+        public GlInterface(global::Avalonia.OpenGL.GlVersion version, global::System.Func<string, nint> getProcAddress) : base(getProcAddress) { }
         protected internal GlInterface() : base((global::System.Func<string, nint>)default!) { }
-        public global::Avalonia.OpenGL.GlInterface.GlContextInfo ContextInfo { get => default!; }
+        public global::Avalonia.OpenGL.GlInterface.GlContextInfo ContextInfo { get; }
         public bool IsBindVertexArrayAvailable { get => default!; }
         public bool IsBlitFramebufferAvailable { get => default!; }
         public bool IsDeleteVertexArraysAvailable { get => default!; }
@@ -154,9 +154,9 @@ namespace Avalonia.OpenGL
         public bool IsGenVertexArraysAvailable { get => default!; }
         public bool IsReadBufferAvailable { get => default!; }
         public bool IsWriteBufferAvailable { get => default!; }
-        public string Renderer { get => default!; }
-        public string Vendor { get => default!; }
-        public string Version { get => default!; }
+        public string Renderer { get; }
+        public string Vendor { get; }
+        public string Version { get; }
         public void ActiveTexture(int texture) { }
         public void AttachShader(int program, int shader) { }
         public void BindAttribLocation(int program, int index, nint name) { }
@@ -248,18 +248,18 @@ namespace Avalonia.OpenGL
     }
     public partial struct GlVersion : global::System.IEquatable<global::Avalonia.OpenGL.GlVersion>
     {
-        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor) { this = default; }
-        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this = default; }
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor) { this = default; Type = type; Major = major; Minor = minor; }
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this = default; Type = type; Major = major; Minor = minor; IsCompatibilityProfile = isCompatibilityProfile; }
         public bool IsCompatibilityProfile { get; }
         public int Major { get; }
         public int Minor { get; }
         public global::Avalonia.OpenGL.GlProfileType Type { get; }
-        public override bool Equals(object obj) { return default!; }
-        public bool Equals(global::Avalonia.OpenGL.GlVersion other) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public override string ToString() { return default!; }
-        public static bool operator ==(global::Avalonia.OpenGL.GlVersion left, global::Avalonia.OpenGL.GlVersion right) { return default!; }
-        public static bool operator !=(global::Avalonia.OpenGL.GlVersion left, global::Avalonia.OpenGL.GlVersion right) { return default!; }
+        public override bool Equals(object obj) => obj is global::Avalonia.OpenGL.GlVersion known && Equals(known);
+        public bool Equals(global::Avalonia.OpenGL.GlVersion other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.OpenGL.GlProfileType>.Default.Equals(Type, other.Type) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Major, other.Major) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Minor, other.Minor) && global::System.Collections.Generic.EqualityComparer<bool>.Default.Equals(IsCompatibilityProfile, other.IsCompatibilityProfile);
+        public override int GetHashCode() => global::System.HashCode.Combine(Type, Major, Minor, IsCompatibilityProfile);
+        public override string ToString() => $"GlVersion {{ Type = {Type}, Major = {Major}, Minor = {Minor}, IsCompatibilityProfile = {IsCompatibilityProfile} }}";
+        public static bool operator ==(global::Avalonia.OpenGL.GlVersion left, global::Avalonia.OpenGL.GlVersion right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.OpenGL.GlVersion left, global::Avalonia.OpenGL.GlVersion right) => !left.Equals(right);
     }
     public partial interface ICompositionGlContext : global::System.IAsyncDisposable
     {
@@ -357,8 +357,8 @@ namespace Avalonia.OpenGL
     }
     public partial class OpenGlException : global::System.Exception
     {
-        public OpenGlException(string message) { }
-        public global::System.Nullable<int> ErrorCode { get => default!; }
+        public OpenGlException(string message) : base(message) { }
+        public global::System.Nullable<int> ErrorCode { get; }
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedEglException(string funcName, int errorCode) { return default!; }
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.Egl.EglInterface egl) { return default!; }
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.GlInterface gl) { return default!; }
@@ -498,13 +498,13 @@ namespace Avalonia.OpenGL.Egl
         public nint Context { get => default!; }
         public global::Avalonia.OpenGL.Egl.EglDisplay Display { get => default!; }
         public global::Avalonia.OpenGL.Egl.EglInterface EglInterface { get => default!; }
-        public global::Avalonia.OpenGL.GlInterface GlInterface { get => default!; }
+        public global::Avalonia.OpenGL.GlInterface GlInterface { get; }
         public bool IsCurrent { get => default!; }
         public bool IsLost { get => default!; }
-        public global::Avalonia.OpenGL.Egl.EglSurface OffscreenSurface { get => default!; }
-        public int SampleCount { get => default!; }
-        public int StencilSize { get => default!; }
-        public global::Avalonia.OpenGL.GlVersion Version { get => default!; }
+        public global::Avalonia.OpenGL.Egl.EglSurface OffscreenSurface { get; }
+        public int SampleCount { get; }
+        public int StencilSize { get; }
+        public global::Avalonia.OpenGL.GlVersion Version { get; }
         public global::Avalonia.OpenGL.IGlContext CreateSharedContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion> preferredVersions = null) { return default!; }
         public void Dispose() { }
         public global::System.IDisposable EnsureCurrent() { return default!; }
@@ -533,7 +533,7 @@ namespace Avalonia.OpenGL.Egl
         public global::Avalonia.OpenGL.Egl.EglInterface EglInterface { get => default!; }
         public nint Handle { get => default!; }
         public bool IsLost { get => default!; }
-        public bool SupportsSharing { get => default!; }
+        public bool SupportsSharing { get; }
         public global::Avalonia.OpenGL.Egl.EglContext CreateContext(global::Avalonia.OpenGL.Egl.EglContextOptions options) { return default!; }
         public global::Avalonia.OpenGL.Egl.EglSurface CreatePBufferFromClientBuffer(int bufferType, nint handle, int[] attribs) { return default!; }
         public global::Avalonia.OpenGL.Egl.EglSurface CreatePBufferFromClientBuffer(int bufferType, nint handle, int* attribs) { return default!; }
@@ -609,9 +609,9 @@ namespace Avalonia.OpenGL.Egl
     }
     public sealed partial class EglImage : global::System.IDisposable
     {
-        public EglImage(global::Avalonia.OpenGL.Egl.EglDisplay display, nint handle) { }
+        public EglImage(global::Avalonia.OpenGL.Egl.EglDisplay display, nint handle) { Handle = handle; }
         protected internal EglImage() { }
-        public nint Handle { get => default!; }
+        public nint Handle { get; }
         public void Dispose() { }
     }
     public unsafe partial class EglInterface
@@ -677,7 +677,7 @@ namespace Avalonia.OpenGL.Egl
     {
         protected EglPlatformImageSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { }
         protected internal EglPlatformImageSurfaceRenderTargetBase() { }
-        protected global::Avalonia.OpenGL.Egl.EglContext Context { get => default!; }
+        protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
         public virtual bool IsCorrupted { get => default!; }
         public virtual global::Avalonia.Platform.PlatformRenderTargetState State { get => default!; }
         public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo) { return default!; }
@@ -690,7 +690,7 @@ namespace Avalonia.OpenGL.Egl
     {
         protected EglPlatformSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { }
         protected internal EglPlatformSurfaceRenderTargetBase() { }
-        protected global::Avalonia.OpenGL.Egl.EglContext Context { get => default!; }
+        protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
         public virtual bool IsCorrupted { get => default!; }
         protected virtual global::Avalonia.Platform.RenderTargetProperties Properties { get => default!; }
         protected virtual bool SkipWaits { get => default!; }
@@ -718,10 +718,10 @@ namespace Avalonia.OpenGL.Features
     public partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
     {
         protected internal ExternalObjectsOpenGlExtensionFeature() { }
-        public byte[] DeviceLuid { get => default!; }
-        public byte[] DeviceUuid { get => default!; }
-        public global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalImageTypes { get => default!; }
-        public global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalSemaphoreTypes { get => default!; }
+        public byte[] DeviceLuid { get; }
+        public byte[] DeviceUuid { get; }
+        public global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalImageTypes { get; }
+        public global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalSemaphoreTypes { get; }
         public global::System.Collections.Generic.IReadOnlyList<string> SupportedImportableExternalImageTypes { get => default!; }
         public global::System.Collections.Generic.IReadOnlyList<string> SupportedImportableExternalSemaphoreTypes { get => default!; }
         public global::Avalonia.OpenGL.IGlExportableExternalImageTexture CreateImage(string type, global::Avalonia.PixelSize size, global::Avalonia.Platform.PlatformGraphicsExternalImageFormat format) { return default!; }

@@ -46,12 +46,12 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
     }
     public partial class SimpleWebSocketHttpRequest : global::System.IDisposable
     {
-        public SimpleWebSocketHttpRequest(global::System.Net.Sockets.NetworkStream stream, string path, global::System.Collections.Generic.Dictionary<string, string> headers) { }
+        public SimpleWebSocketHttpRequest(global::System.Net.Sockets.NetworkStream stream, string path, global::System.Collections.Generic.Dictionary<string, string> headers) { Path = path; Headers = headers; }
         protected internal SimpleWebSocketHttpRequest() { }
-        public global::System.Collections.Generic.Dictionary<string, string> Headers { get => default!; }
-        public bool IsWebsocketRequest { get => default!; }
-        public string Path { get => default!; }
-        public global::System.Collections.Generic.IReadOnlyList<string> WebSocketProtocols { get => default!; }
+        public global::System.Collections.Generic.Dictionary<string, string> Headers { get; }
+        public bool IsWebsocketRequest { get; }
+        public string Path { get; }
+        public global::System.Collections.Generic.IReadOnlyList<string> WebSocketProtocols { get; }
         public global::System.Threading.Tasks.Task<global::Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocket> AcceptWebSocket(string protocol = null) { return default!; }
         public void Dispose() { }
         public global::System.Threading.Tasks.Task RespondAsync(int code, byte[] data, string contentType) { return default!; }

@@ -9,237 +9,34 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
-    public partial class SpinEventArgs
-    {
-        public SpinEventArgs(SpinDirection direction)
-            : this(Spinner.SpinEvent, direction, false) { }
-
-        public SpinEventArgs(RoutedEvent routedEvent, SpinDirection direction)
-            : this(routedEvent, direction, false) { }
-
-        public SpinEventArgs(SpinDirection direction, bool usingMouseWheel)
-            : this(Spinner.SpinEvent, direction, usingMouseWheel) { }
-
-        public SpinEventArgs(RoutedEvent routedEvent, SpinDirection direction, bool usingMouseWheel)
-            : base(routedEvent)
-        {
-            Direction = direction;
-            UsingMouseWheel = usingMouseWheel;
-        }
-
-        protected internal SpinEventArgs() { }
-
-        public SpinDirection Direction { get; }
-        public bool UsingMouseWheel { get; }
-    }
-
-    public partial class NumericUpDownValueChangedEventArgs
-    {
-        public NumericUpDownValueChangedEventArgs(RoutedEvent routedEvent, decimal? oldValue, decimal? newValue)
-            : base(routedEvent)
-        {
-            OldValue = oldValue;
-            NewValue = newValue;
-        }
-
-        protected internal NumericUpDownValueChangedEventArgs() { }
-
-        public decimal? OldValue { get; }
-        public decimal? NewValue { get; }
-    }
-
+    /// <summary>FerroUI spins, parses and shows the value; its changes are told here as Avalonia tells them.</summary>
     public partial class NumericUpDown
     {
-        private TextBox? _textBox;
-        private Spinner? _spinner;
-        private bool _isSyncing;
-
-        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            if (_spinner != null)
-                _spinner.Spin -= OnSpinnerSpin;
-
-            base.OnApplyTemplate(e);
-
-            _textBox = e.NameScope.Find<TextBox>("PART_TextBox");
-            _spinner = e.NameScope.Find<Spinner>("PART_Spinner");
-
-            if (_spinner != null)
-                _spinner.Spin += OnSpinnerSpin;
-
-            if (_textBox != null)
-            {
-                _textBox.TabIndex = TabIndex;
-                if (Text != null)
-                    _textBox.Text = Text;
-            }
-        }
-
-        private void OnSpinnerSpin(object? sender, SpinEventArgs e)
-        {
-            if (AllowSpin && !IsReadOnly)
-                OnSpin(e);
-        }
-
-        protected virtual void OnSpin(SpinEventArgs e)
-        {
-            if (e == null) throw new ArgumentNullException(nameof(e));
-            Spinned?.Invoke(this, e);
-
-            if (e.Handled) return;
-
-            decimal? current = Value;
-            decimal next;
-            if (!current.HasValue)
-            {
-                next = Math.Clamp(0m, Minimum, Maximum);
-            }
-            else
-            {
-                decimal delta = e.Direction == SpinDirection.Increase ? Increment : -Increment;
-                try
-                {
-                    next = current.Value + delta;
-                }
-                catch (OverflowException)
-                {
-                    next = e.Direction == SpinDirection.Increase ? Maximum : Minimum;
-                }
-                next = Math.Clamp(next, Minimum, Maximum);
-            }
-
-            SetCurrentValue(ValueProperty, next);
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-
+            base.OnOwnPropertyChanged(change);
             if (change.Property == ValueProperty)
             {
-                var oldVal = change.GetOldValue<decimal?>();
-                var newVal = change.GetNewValue<decimal?>();
-                OnValueChanged(oldVal, newVal);
-                SyncTextFromValue();
-                RaiseValueChangedEvent(oldVal, newVal);
+                var (before, after) = (change.GetOldValue<decimal?>(), change.GetNewValue<decimal?>());
+                OnValueChanged(before, after);
+                RaiseValueChangedEvent(before, after);
             }
-            else if (change.Property == FormatStringProperty)
-            {
-                OnFormatStringChanged(change.GetOldValue<string?>()!, change.GetNewValue<string?>()!);
-                SyncTextFromValue();
-            }
-            else if (change.Property == NumberFormatProperty)
-            {
-                OnNumberFormatChanged(change.GetOldValue<NumberFormatInfo?>()!, change.GetNewValue<NumberFormatInfo?>()!);
-                SyncTextFromValue();
-            }
-            else if (change.Property == TextConverterProperty)
-            {
-                OnTextConverterChanged(change.GetOldValue<IValueConverter?>()!, change.GetNewValue<IValueConverter?>()!);
-                SyncTextFromValue();
-            }
-            else if (change.Property == TextProperty)
-            {
-                var newText = change.GetNewValue<string?>();
-                OnTextChanged(change.GetOldValue<string?>()!, newText!);
-                if (_textBox != null && _textBox.Text != newText)
-                    _textBox.Text = newText!;
-            }
-            else if (change.Property == MinimumProperty)
-            {
-                OnMinimumChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
-            }
-            else if (change.Property == MaximumProperty)
-            {
-                OnMaximumChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
-            }
-            else if (change.Property == IncrementProperty)
-            {
-                OnIncrementChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
-            }
-            else if (change.Property == IsReadOnlyProperty)
-            {
-                OnIsReadOnlyChanged(change.GetOldValue<bool>(), change.GetNewValue<bool>());
-            }
-            else if (change.Property == TabIndexProperty)
-            {
-                if (_textBox != null)
-                    _textBox.TabIndex = TabIndex;
-            }
+            else if (change.Property == TextProperty) OnTextChanged(change.GetOldValue<string?>()!, change.GetNewValue<string?>()!);
+            else if (change.Property == FormatStringProperty) OnFormatStringChanged(change.GetOldValue<string?>()!, change.GetNewValue<string?>()!);
+            else if (change.Property == NumberFormatProperty) OnNumberFormatChanged(change.GetOldValue<NumberFormatInfo?>()!, change.GetNewValue<NumberFormatInfo?>()!);
+            else if (change.Property == TextConverterProperty) OnTextConverterChanged(change.GetOldValue<IValueConverter?>()!, change.GetNewValue<IValueConverter?>()!);
+            else if (change.Property == MinimumProperty) OnMinimumChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
+            else if (change.Property == MaximumProperty) OnMaximumChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
+            else if (change.Property == IncrementProperty) OnIncrementChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
+            else if (change.Property == IsReadOnlyProperty) OnIsReadOnlyChanged(change.GetOldValue<bool>(), change.GetNewValue<bool>());
         }
 
-        private void SyncTextFromValue()
-        {
-            if (_isSyncing) return;
-            _isSyncing = true;
-            try
-            {
-                var val = Value;
-                string? formatted;
-                if (TextConverter != null)
-                {
-                    formatted = TextConverter.ConvertBack(val, typeof(string), null, CultureInfo.CurrentCulture)?.ToString();
-                }
-                else if (val.HasValue)
-                {
-                    var fmt = NumberFormat ?? CultureInfo.CurrentCulture.NumberFormat;
-                    formatted = string.IsNullOrEmpty(FormatString)
-                        ? val.Value.ToString(fmt)
-                        : val.Value.ToString(FormatString, fmt);
-                }
-                else
-                {
-                    formatted = null;
-                }
-                SetCurrentValue(TextProperty, formatted!);
-                if (_textBox != null)
-                    _textBox.Text = formatted!;
-            }
-            finally
-            {
-                _isSyncing = false;
-            }
-        }
-
-        protected virtual decimal OnCoerceIncrement(decimal baseValue) => baseValue;
-        protected virtual decimal OnCoerceMaximum(decimal baseValue) => Math.Max(baseValue, Minimum);
-        protected virtual decimal OnCoerceMinimum(decimal baseValue) => baseValue;
-        protected virtual decimal? OnCoerceValue(decimal? baseValue) => baseValue;
-        protected virtual void OnFormatStringChanged(string oldValue, string newValue) { }
-        protected override void OnGotFocus(FocusChangedEventArgs e) { base.OnGotFocus(e); }
-        protected virtual void OnIncrementChanged(decimal oldValue, decimal newValue) { }
-        protected virtual void OnIsReadOnlyChanged(bool oldValue, bool newValue) { }
-        protected override void OnKeyDown(KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-            if (!e.Handled && AllowSpin && !IsReadOnly)
-            {
-                if (e.Key == Key.Up)
-                {
-                    OnSpin(new SpinEventArgs(Spinner.SpinEvent, SpinDirection.Increase));
-                    e.Handled = true;
-                }
-                else if (e.Key == Key.Down)
-                {
-                    OnSpin(new SpinEventArgs(Spinner.SpinEvent, SpinDirection.Decrease));
-                    e.Handled = true;
-                }
-            }
-        }
-        protected override void OnLostFocus(FocusChangedEventArgs e) { base.OnLostFocus(e); }
-        protected virtual void OnMaximumChanged(decimal oldValue, decimal newValue) { }
-        protected virtual void OnMinimumChanged(decimal oldValue, decimal newValue) { }
-        protected virtual void OnNumberFormatChanged(NumberFormatInfo oldValue, NumberFormatInfo newValue) { }
-        protected virtual void OnTextChanged(string oldValue, string newValue) { }
-        protected virtual void OnTextConverterChanged(IValueConverter oldValue, IValueConverter newValue) { }
-        protected virtual void OnValueChanged(decimal? oldValue, decimal? newValue) { }
         protected virtual void RaiseValueChangedEvent(decimal? oldValue, decimal? newValue)
-        {
-            RaiseEvent(new NumericUpDownValueChangedEventArgs(ValueChangedEvent, oldValue, newValue));
-        }
+            => RaiseEvent(new NumericUpDownValueChangedEventArgs(ValueChangedEvent, oldValue, newValue));
     }
 }
 
@@ -248,20 +45,18 @@ namespace Avalonia.Controls.Shapes
     public abstract partial class Shape
     {
         private Geometry? _definingGeometry;
-        private Geometry? _renderedGeometry;
-        private Matrix _transform = Matrix.Identity;
+        private Size _geometrySize;
 
-        static Shape()
-        {
-            AffectsMeasure<Shape>(StretchProperty, StrokeThicknessProperty);
-        }
-
+        /// <summary>Whether the geometry fills the size the shape was given.</summary>
+        private bool HasGeometryOfSize => this is Rectangle or Ellipse;
         public Geometry? DefiningGeometry
         {
             get
             {
-                if (_definingGeometry == null)
+                if (_definingGeometry == null || HasGeometryOfSize && _geometrySize != Bounds.Size)
                 {
+                    if (_definingGeometry != null) _definingGeometry.Changed -= OnGeometryChanged;
+                    _geometrySize = Bounds.Size;
                     _definingGeometry = CreateDefiningGeometry();
                     if (_definingGeometry != null)
                         _definingGeometry.Changed += OnGeometryChanged;
@@ -274,13 +69,12 @@ namespace Avalonia.Controls.Shapes
         {
             get
             {
-                if (_renderedGeometry == null && DefiningGeometry != null)
-                {
-                    _renderedGeometry = DefiningGeometry.Clone();
-                    if (_transform != Matrix.Identity)
-                        _renderedGeometry.Transform = new MatrixTransform(_transform);
-                }
-                return _renderedGeometry;
+                if (DefiningGeometry?.Clone() is not { } rendered) return null;
+                Span<double> m = stackalloc double[6];
+                if (FerroNative.IsAvailable && FerroElementBridge.ShapeTransform(FerroHandle, m)
+                    && new Matrix(m[0], m[1], m[2], m[3], m[4], m[5]) is var transform && transform != Matrix.Identity)
+                    rendered.Transform = new MatrixTransform(transform);
+                return rendered;
             }
         }
 
@@ -292,6 +86,18 @@ namespace Avalonia.Controls.Shapes
             }
         }
 
+        /// <summary>A shape an application defines is drawn as a path of its geometry.</summary>
+        protected override long FerroTypeId => FerroIds.Types.Path;
+
+        private bool IsOwnShape => this is Path or Rectangle or Ellipse or Line or Polyline or Polygon || OwnAssemblies.Contains(GetType());
+
+        private void SyncDefiningGeometry()
+        {
+            var h = FerroHandle;
+            if (IsOwnShape || h == 0 || VisualRoot == null || !FerroNative.IsAvailable) return;
+            Path.DataProperty.SyncTo(this, DefiningGeometry);
+        }
+
         protected void InvalidateGeometry()
         {
             if (_definingGeometry != null)
@@ -299,102 +105,15 @@ namespace Avalonia.Controls.Shapes
                 _definingGeometry.Changed -= OnGeometryChanged;
                 _definingGeometry = null;
             }
-            _renderedGeometry = null;
+            SyncDefiningGeometry();
             InvalidateMeasure();
             InvalidateVisual();
-        }
-
-        internal static (Size size, Matrix transform) CalculateSizeAndTransform(Size availableSize, Rect shapeBounds, Stretch stretch)
-        {
-            double shapeW = shapeBounds.Width;
-            double shapeH = shapeBounds.Height;
-            double minX = shapeBounds.X;
-            double minY = shapeBounds.Y;
-
-            if (stretch == Stretch.None)
-            {
-                return (new Size(Math.Max(0, shapeBounds.Right), Math.Max(0, shapeBounds.Bottom)), Matrix.Identity);
-            }
-
-            if (shapeW <= 0 && shapeH <= 0)
-                return (default, Matrix.Identity);
-
-            double availW = double.IsInfinity(availableSize.Width) ? shapeW : availableSize.Width;
-            double availH = double.IsInfinity(availableSize.Height) ? shapeH : availableSize.Height;
-
-            double scaleX = shapeW > 0 ? availW / shapeW : 1.0;
-            double scaleY = shapeH > 0 ? availH / shapeH : 1.0;
-
-            if (double.IsInfinity(availableSize.Width))
-                scaleX = double.IsInfinity(availableSize.Height) ? 1.0 : scaleY;
-            else if (double.IsInfinity(availableSize.Height))
-                scaleY = scaleX;
-
-            switch (stretch)
-            {
-                case Stretch.Fill:
-                    break;
-                case Stretch.Uniform:
-                    scaleX = scaleY = Math.Min(scaleX, scaleY);
-                    break;
-                case Stretch.UniformToFill:
-                    scaleX = scaleY = Math.Max(scaleX, scaleY);
-                    break;
-            }
-
-            double desiredW = Math.Min(availableSize.Width, shapeW * scaleX);
-            double desiredH = Math.Min(availableSize.Height, shapeH * scaleY);
-            if (double.IsInfinity(desiredW)) desiredW = shapeW * scaleX;
-            if (double.IsInfinity(desiredH)) desiredH = shapeH * scaleY;
-
-            var translate = (minX != 0 || minY != 0) ? Matrix.CreateTranslation(-minX, -minY) : Matrix.Identity;
-            var scale = Matrix.CreateScale(scaleX, scaleY);
-            var matrix = translate * scale;
-
-            return (new Size(Math.Max(0, desiredW), Math.Max(0, desiredH)), matrix);
-        }
-
-        protected override Size MeasureOverride(Size availableSize)
-        {
-            if (DefiningGeometry is null)
-                return default;
-
-            // Ensure _renderedGeometry exists without mutating its existing Transform on measure
-            if (_renderedGeometry == null)
-                _renderedGeometry = DefiningGeometry.Clone();
-
-            var bounds = DefiningGeometry.Bounds;
-            var stroke = Stroke != null ? StrokeThickness : 0;
-            var inflated = new Rect(bounds.X - stroke / 2, bounds.Y - stroke / 2, bounds.Width + stroke, bounds.Height + stroke);
-            var (size, _) = CalculateSizeAndTransform(availableSize, inflated, Stretch);
-            return size;
-        }
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            if (DefiningGeometry is null)
-                return default;
-
-            var bounds = DefiningGeometry.Bounds;
-            var stroke = Stroke != null ? StrokeThickness : 0;
-            var inflated = new Rect(bounds.X - stroke / 2, bounds.Y - stroke / 2, bounds.Width + stroke, bounds.Height + stroke);
-            var (size, transform) = CalculateSizeAndTransform(finalSize, inflated, Stretch);
-
-            _transform = transform;
-            if (_renderedGeometry == null)
-                _renderedGeometry = DefiningGeometry.Clone();
-
-            if (_transform == Matrix.Identity)
-                _renderedGeometry.Transform = null!;
-            else
-                _renderedGeometry.Transform = new MatrixTransform(_transform);
-
-            return Stretch == Stretch.None ? size : finalSize;
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
+            SyncDefiningGeometry();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -427,9 +146,9 @@ namespace Avalonia.Controls.Shapes
 
         protected override Geometry CreateDefiningGeometry() => Data;
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
+            base.OnOwnPropertyChanged(change);
             if (change.Property == DataProperty)
             {
                 if (change.OldValue is Geometry oldG)
@@ -443,49 +162,19 @@ namespace Avalonia.Controls.Shapes
 
     public partial class Rectangle
     {
-        private Size _arrangedSize;
-
         static Rectangle()
         {
-            StretchProperty.OverrideDefaultValue<Rectangle>(Stretch.Fill);
             AffectsGeometry<Rectangle>(RadiusXProperty, RadiusYProperty);
         }
 
         protected override Geometry CreateDefiningGeometry()
-            => new RectangleGeometry(new Rect(_arrangedSize));
-
-        protected override Size MeasureOverride(Size availableSize)
-            => default;
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            _arrangedSize = finalSize;
-            InvalidateGeometry();
-            return base.ArrangeOverride(finalSize);
-        }
+            => new RectangleGeometry(new Rect(Bounds.Size));
     }
 
     public partial class Ellipse
     {
-        private Size _arrangedSize;
-
-        static Ellipse()
-        {
-            StretchProperty.OverrideDefaultValue<Ellipse>(Stretch.Fill);
-        }
-
         protected override Geometry CreateDefiningGeometry()
-            => new EllipseGeometry(new Rect(_arrangedSize));
-
-        protected override Size MeasureOverride(Size availableSize)
-            => default;
-
-        protected override Size ArrangeOverride(Size finalSize)
-        {
-            _arrangedSize = finalSize;
-            InvalidateGeometry();
-            return base.ArrangeOverride(finalSize);
-        }
+            => new EllipseGeometry(new Rect(Bounds.Size));
     }
 
     public partial class Line
@@ -503,7 +192,6 @@ namespace Avalonia.Controls.Shapes
     {
         static Polyline()
         {
-            StrokeThicknessProperty.OverrideDefaultValue<Polyline>(1.0);
             AffectsGeometry<Polyline>(PointsProperty, FillRuleProperty, FillProperty);
         }
 
@@ -513,11 +201,14 @@ namespace Avalonia.Controls.Shapes
         }
 
         private void OnPointsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-            => InvalidateGeometry();
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
+            PointsProperty.SyncTo(this, Points);
+            InvalidateGeometry();
+        }
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
             if (change.Property == PointsProperty)
             {
                 if (change.OldValue is System.Collections.Specialized.INotifyCollectionChanged oldCol)
@@ -540,7 +231,6 @@ namespace Avalonia.Controls.Shapes
     {
         static Polygon()
         {
-            StrokeThicknessProperty.OverrideDefaultValue<Polygon>(1.0);
             AffectsGeometry<Polygon>(PointsProperty, FillRuleProperty);
         }
 
@@ -550,11 +240,14 @@ namespace Avalonia.Controls.Shapes
         }
 
         private void OnPointsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-            => InvalidateGeometry();
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
+            PointsProperty.SyncTo(this, Points);
+            InvalidateGeometry();
+        }
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
             if (change.Property == PointsProperty)
             {
                 if (change.OldValue is System.Collections.Specialized.INotifyCollectionChanged oldCol)
@@ -583,37 +276,7 @@ namespace Avalonia.Controls.Primitives
                 defaultValue: false,
                 defaultBindingMode: BindingMode.TwoWay);
 
-        public ToggleButton()
-        {
-            UpdatePseudoClasses(IsChecked);
-        }
-
-        internal override bool ShouldBridgeNativeEvent(global::Avalonia.Interactivity.RoutedEvent routedEvent)
-            => routedEvent != IsCheckedChangedEvent && base.ShouldBridgeNativeEvent(routedEvent);
-
-        private void UpdatePseudoClasses(bool? isChecked)
-        {
-            PseudoClasses.Set(":checked", isChecked == true);
-            PseudoClasses.Set(":unchecked", isChecked == false);
-            PseudoClasses.Set(":indeterminate", isChecked == null);
-        }
-
-        protected override void OnClick()
-        {
-            Toggle();
-            base.OnClick();
-        }
-
-        protected virtual void Toggle()
-        {
-            bool? next = IsChecked switch
-            {
-                true => IsThreeState ? null : false,
-                false => true,
-                null => false,
-            };
-            SetCurrentValue(IsCheckedProperty, next);
-        }
+        static ToggleButton() => IsCheckedChangedEvent.KeepManaged();
 
         protected virtual void OnIsCheckedChanged(global::Avalonia.Interactivity.RoutedEventArgs e)
         {
@@ -625,7 +288,6 @@ namespace Avalonia.Controls.Primitives
             base.OnPropertyChanged(change);
             if (change.Property == IsCheckedProperty)
             {
-                UpdatePseudoClasses(change.GetNewValue<bool?>());
                 OnIsCheckedChanged(new global::Avalonia.Interactivity.RoutedEventArgs(IsCheckedChangedEvent, this));
             }
         }
@@ -648,6 +310,13 @@ namespace Avalonia.Controls
 
     public partial class DataValidationErrors
     {
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            // The control whose template has this one is the one whose errors it shows.
+            if (change.Property == TemplatedParentProperty) Owner ??= change.NewValue as Control;
+        }
+
         public static void ClearErrors(Control control)
         {
             if (control == null) return;

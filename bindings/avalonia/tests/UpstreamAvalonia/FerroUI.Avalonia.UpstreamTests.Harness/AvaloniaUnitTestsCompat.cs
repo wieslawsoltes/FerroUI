@@ -221,11 +221,50 @@ namespace Avalonia.UnitTests
 
         public TestRoot()
         {
-            LayoutManager = new FerroLayoutManager(this, () => ClientSize);
+            LayoutManager = new RootLayoutManager(this);
             IsVisible = true;
-            AttachAsVisualRoot();
             if (FerroNative.IsAvailable)
+            {
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
+                _host = FerroNative.Create(FerroIds.Types.Window);
+                // In a canvas, which gives the root the size it wants. The window is larger than any root of the
+                // tests, and the root clips, so that the viewport is that of the root.
+                var canvas = FerroNative.Create(FerroIds.Types.Canvas);
+                FerroNative.SetHandle(_host, FerroIds.Properties.Content, canvas);
+                FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
+                FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
+                FerroElementBridge.ShowWindow(_host);
+                FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
+                FerroNative.AddChild(canvas, EnsureElement());
+                FerroHandleRegistry.ScheduleRelease(canvas);
+                FerroElementBridge.UpdateLayout(_host);
+            }
+            AttachAsVisualRoot();
+        }
+
+        ~TestRoot()
+        {
+            var host = _host;
+            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.CloseWindow(host); FerroHandleRegistry.ScheduleRelease(host); });
+        }
+
+        /// <summary>FerroUI lays out what is in a window: the root is in a headless one.</summary>
+        private readonly ulong _host;
+        private double _layoutScaling = 1.0;
+
+        /// <summary>The layout manager of the window the root is in. As in Avalonia's, the root has the size it wants.</summary>
+        private sealed class RootLayoutManager(TestRoot root) : ILayoutManager
+        {
+            private readonly FerroLayoutManager _manager = new(root);
+            public event EventHandler? LayoutUpdated { add => _manager.LayoutUpdated += value; remove => _manager.LayoutUpdated -= value; }
+            public void ExecuteInitialLayoutPass() => _manager.ExecuteLayoutPass();
+
+            public void ExecuteLayoutPass() => _manager.ExecuteLayoutPass();
+            public void InvalidateMeasure(Layoutable control) => _manager.InvalidateMeasure(control);
+            public void InvalidateArrange(Layoutable control) => _manager.InvalidateArrange(control);
+            public void RegisterEffectiveViewportListener(Layoutable control) { }
+            public void UnregisterEffectiveViewportListener(Layoutable control) { }
+            public void Dispose() => _manager.Dispose();
         }
 
         public TestRoot(Control? child) : this(false, child) { }
@@ -238,7 +277,16 @@ namespace Avalonia.UnitTests
         }
 
         public Size ClientSize { get; set; } = new Size(1000, 1000);
-        public double LayoutScaling { get; set; } = 1.0;
+        public double LayoutScaling
+        {
+            get => _layoutScaling;
+            set
+            {
+                _layoutScaling = value;
+                if (_host != 0) FerroElementBridge.SetWindowScaling(_host, value);
+            }
+        }
+
         public double RenderScaling => LayoutScaling;
         public Visual? RootVisual => this;
         public IStyleHost? StylingParent { get; set; }
@@ -666,45 +714,4 @@ namespace Avalonia.Markup.Data
 namespace Nito.AsyncEx
 {
     internal static class _CompatNamespaceMarker { }
-}
-
-namespace Avalonia.Reactive
-{
-    internal static class Observable
-    {
-        public static IObservable<TSource> Create<TSource>(Func<IObserver<TSource>, IDisposable> subscribe)
-            => System.Reactive.Linq.Observable.Create(subscribe);
-        public static IDisposable Subscribe<T>(this IObservable<T> source, Action<T> action)
-            => System.ObservableExtensions.Subscribe(source, action);
-        public static IObservable<TResult> Select<TSource, TResult>(this IObservable<TSource> source, Func<TSource, TResult> selector)
-            => System.Reactive.Linq.Observable.Select(source, selector);
-        public static IObservable<TSource> StartWith<TSource>(this IObservable<TSource> source, TSource value)
-            => System.Reactive.Linq.Observable.StartWith(source, value);
-        public static IObservable<TSource> Where<TSource>(this IObservable<TSource> source, Func<TSource, bool> predicate)
-            => System.Reactive.Linq.Observable.Where(source, predicate);
-        public static IObservable<TSource> Switch<TSource>(this IObservable<IObservable<TSource>> sources)
-            => System.Reactive.Linq.Observable.Switch(sources);
-        public static IObservable<TResult> CombineLatest<TFirst, TSecond, TResult>(
-            this IObservable<TFirst> first, IObservable<TSecond> second, Func<TFirst, TSecond, TResult> resultSelector)
-            => System.Reactive.Linq.Observable.CombineLatest(first, second, resultSelector);
-        public static IObservable<T> Skip<T>(this IObservable<T> source, int skipCount)
-            => System.Reactive.Linq.Observable.Skip(source, skipCount);
-        public static IObservable<T> Take<T>(this IObservable<T> source, int takeCount)
-            => System.Reactive.Linq.Observable.Take(source, takeCount);
-        public static IObservable<T> Return<T>(T value)
-            => System.Reactive.Linq.Observable.Return(value);
-        public static IObservable<T> Empty<T>()
-            => System.Reactive.Linq.Observable.Empty<T>();
-        public static IObservable<T> SingleValue<T>(T value)
-            => new SingleValueObservable<T>(value);
-
-        private sealed class SingleValueObservable<T>(T value) : IObservable<T>
-        {
-            public IDisposable Subscribe(IObserver<T> observer)
-            {
-                observer.OnNext(value);
-                return System.Reactive.Disposables.Disposable.Empty;
-            }
-        }
-    }
 }

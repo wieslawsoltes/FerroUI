@@ -90,6 +90,7 @@ namespace Avalonia.Animation
         public Cue Cue { get; set; }
         public KeySpline? KeySpline { get; set; }
         public TimeSpan KeyTime { get; set; }
+        [global::Avalonia.Metadata.Content]
         public AvaloniaList<IAnimationSetter> Setters { get; } = new();
     }
 
@@ -109,6 +110,7 @@ namespace Avalonia.Animation
 
         public Animation() { }
 
+        [global::Avalonia.Metadata.Content]
         public KeyFrames Children { get; } = new();
 
         public TimeSpan Delay

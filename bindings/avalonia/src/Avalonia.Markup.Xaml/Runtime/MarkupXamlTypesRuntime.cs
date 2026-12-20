@@ -13,6 +13,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
+using Avalonia.Data.Core;
 using Avalonia.Markup.Xaml.Diagnostics;
 using Avalonia.Markup.Xaml.XamlIl.Runtime;
 using Avalonia.Media;
@@ -209,11 +210,7 @@ namespace Avalonia.Markup.Xaml.Converters
 
         public static object? Convert(object? value, Type targetType)
         {
-            if (value is Color c)
-                return new ImmutableSolidColorBrush(c);
-            if (value is string s && Color.TryParse(s, out var parsed))
-                return new ImmutableSolidColorBrush(parsed);
-            return value;
+            return targetType == typeof(IBrush) && value is Color color ? new ImmutableSolidColorBrush(color) : value;
         }
 
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -221,9 +218,7 @@ namespace Avalonia.Markup.Xaml.Converters
 
         public static object? ConvertBack(object? value, Type targetType)
         {
-            if (value is ISolidColorBrush sb)
-                return sb.Color;
-            return value;
+            return targetType == typeof(Color) && value is ISolidColorBrush brush ? brush.Color : value;
         }
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -239,6 +234,27 @@ namespace Avalonia.Markup.Xaml.Converters
 
         public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
             => value is string s ? new Uri(s, UriKind.RelativeOrAbsolute) : base.ConvertFrom(context, culture, value);
+    }
+
+    public partial class BitmapTypeConverter
+    {
+        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => sourceType == typeof(string);
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => new Media.Imaging.Bitmap(Open(context, (string)value));
+
+        /// <summary>The file or the asset of an address in markup.</summary>
+        internal static System.IO.Stream Open(ITypeDescriptorContext? context, string address)
+        {
+            var uri = new Uri(address, address.StartsWith('/') ? UriKind.Relative : UriKind.RelativeOrAbsolute);
+            return uri is { IsAbsoluteUri: true, IsFile: true } ? System.IO.File.OpenRead(uri.LocalPath)
+                : AssetLoader.Open(uri, (context?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri);
+        }
+    }
+
+    public partial class IconTypeConverter
+    {
+        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => sourceType == typeof(string);
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+            => value is Media.Imaging.Bitmap bitmap ? new WindowIcon(bitmap) : new WindowIcon(BitmapTypeConverter.Open(context, (string)value));
     }
 
     public partial class FontFamilyTypeConverter
@@ -404,7 +420,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public TReturn Default { get; set; } = default!;
         [MarkupExtensionOption("WINDOWS")]
         public TReturn Windows { get; set; } = default!;
-        [MarkupExtensionOption("MACOS")]
+        [MarkupExtensionOption("OSX")]
         public TReturn macOS { get; set; } = default!;
         [MarkupExtensionOption("LINUX")]
         public TReturn Linux { get; set; } = default!;
@@ -451,7 +467,14 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     {
         public ReflectionBindingExtension() { }
         public ReflectionBindingExtension(string path) : base(path) { }
-        public ReflectionBinding ProvideValue(IServiceProvider serviceProvider) => this;
+        public ReflectionBinding ProvideValue(IServiceProvider serviceProvider)
+        {
+            DefaultAnchor = MarkupPlace.AnchorOf(serviceProvider);
+            if (serviceProvider?.GetService(typeof(INameScope)) is INameScope scope) NameScope = new(scope);
+            if (serviceProvider?.GetService(typeof(IXamlTypeResolver)) is IXamlTypeResolver types)
+                TypeResolver = (prefix, name) => types.Resolve(string.IsNullOrEmpty(prefix) ? name : $"{prefix}:{name}");
+            return this;
+        }
     }
 
     public sealed partial class CompiledBindingExtension
@@ -459,22 +482,41 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public CompiledBindingExtension() { }
         public CompiledBindingExtension(CompiledBindingPath path) : base(path) { }
         public Type? DataType { get; set; }
-        public CompiledBinding ProvideValue(IServiceProvider provider) => this;
+        public CompiledBinding ProvideValue(IServiceProvider provider)
+        {
+            DefaultAnchor = MarkupPlace.AnchorOf(provider);
+            return this;
+        }
     }
 
     public sealed partial class DynamicResourceExtension
     {
         public DynamicResourceExtension() { }
         public DynamicResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
+        [global::Avalonia.Metadata.ConstructorArgument("resourceKey")]
         public object? ResourceKey { get; set; }
-        public BindingBase ProvideValue(IServiceProvider serviceProvider) => this;
+
+        private BindingPriority _ownPriority = BindingPriority.LocalValue;
+        private object? _anchor;
+        private ThemeVariant? _theme;
+
+        public BindingBase ProvideValue(IServiceProvider serviceProvider)
+        {
+            if (serviceProvider == null) return this;
+            if (serviceProvider.GetService(typeof(IAvaloniaXamlIlControlTemplateProvider)) != null) _ownPriority = BindingPriority.Template;
+            if ((serviceProvider.GetService(typeof(IProvideValueTarget)) as IProvideValueTarget)?.TargetObject is StyledElement) return this;
+            var around = serviceProvider.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) as IAvaloniaXamlIlParentStackProvider;
+            _anchor = MarkupPlace.First<StyledElement>(around) ?? (object?)MarkupPlace.First<IResourceProvider>(around) ?? MarkupPlace.First<IResourceHost>(around);
+            _theme = StaticResourceExtension.VariantAround(around);
+            return this;
+        }
 
         internal override BindingExpressionBase CreateExpression(
             AvaloniaObject target,
             AvaloniaProperty targetProperty,
             BindingPriority? priorityOverride = null,
             Action<object?>? valueSink = null)
-            => new DynamicResourceBindingExpression(target, targetProperty, ResourceKey, priorityOverride ?? BindingPriority.LocalValue, valueSink);
+            => new DynamicResourceBindingExpression(target, targetProperty, ResourceKey, target as StyledElement ?? _anchor, _theme, priorityOverride ?? _ownPriority, valueSink);
 
         private sealed class DynamicResourceBindingExpression : BindingExpressionBase
         {
@@ -487,6 +529,8 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
                 AvaloniaObject target,
                 AvaloniaProperty targetProperty,
                 object? key,
+                object? place,
+                ThemeVariant? theme,
                 BindingPriority priority,
                 Action<object?>? valueSink)
             {
@@ -496,15 +540,59 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
                 _priority = priority;
                 _valueSink = valueSink;
 
-                if (_target is StyledElement se)
+                _element = place as StyledElement;
+                if (_element != null)
                 {
-                    se.ResourcesChanged += OnResourcesChanged;
-                    se.AttachedToLogicalTree += OnTreeChanged;
-                    se.ActualThemeVariantChanged += OnThemeChanged;
+                    _element.ResourcesChanged += OnResourcesChanged;
+                    _element.AttachedToLogicalTree += OnTreeChanged;
+                    _element.ActualThemeVariantChanged += OnThemeChanged;
                 }
-                if (_target is Visual vis)
+                if (_element is Visual vis)
                     vis.AttachedToVisualTree += OnVisualTreeChanged;
+                _provider = _element == null ? place as IResourceProvider : null;
+                _theme = theme;
+                if (_provider != null)
+                {
+                    _provider.OwnerChanged += OnOwnerChanged;
+                    WatchOwner();
+                }
+                else if (_element == null && place is IResourceHost host)
+                {
+                    _owner = host;
+                    host.ResourcesChanged += OnResourcesChanged;
+                }
                 UpdateTarget();
+            }
+
+            private readonly StyledElement? _element;
+            private readonly IResourceProvider? _provider;
+            private readonly ThemeVariant? _theme;
+            private IResourceHost? _owner;
+
+            /// <summary>A resource in a dictionary sees the ones of the element or the application that has it.</summary>
+            private void OnOwnerChanged(object? sender, EventArgs e)
+            {
+                WatchOwner();
+                UpdateTarget();
+            }
+
+            private void WatchOwner()
+            {
+                var owner = _provider?.Owner;
+                if (ReferenceEquals(owner, _owner)) return;
+                if (_owner != null) _owner.ResourcesChanged -= OnResourcesChanged;
+                _owner = owner;
+                if (owner != null) owner.ResourcesChanged += OnResourcesChanged;
+            }
+
+            private bool TryFind(object key, out object? found)
+            {
+                if (_element != null)
+                    return _element.TryFindResource(key, _element.ActualThemeVariant, out found) || FerroAppResourceRegistry.TryGetGlobalResource(key, _element.ActualThemeVariant, out found);
+                var theme = _theme ?? (_owner as IThemeVariantHost)?.ActualThemeVariant;
+                return _owner != null && _owner.TryFindResource(key, theme, out found)
+                    || _provider != null && _provider.TryGetResource(key, theme, out found)
+                    || FerroAppResourceRegistry.TryGetGlobalResource(key, theme, out found);
             }
 
             private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e) => UpdateTarget();
@@ -515,10 +603,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             public override void UpdateTarget()
             {
                 if (_disposed || _key == null || _targetProperty == null) return;
-                object? found = null;
-                bool ok = (_target is StyledElement se && se.TryFindResource(_key, se.ActualThemeVariant, out found))
-                    || FerroAppResourceRegistry.TryGetGlobalResource(_key, (_target as StyledElement)?.ActualThemeVariant, out found);
-                var val = ok ? found : AvaloniaProperty.UnsetValue;
+                var val = TryFind(_key, out var found) ? Converters.ColorToBrushConverter.Convert(found, _targetProperty.PropertyType) : AvaloniaProperty.UnsetValue;
                 if (_valueSink != null) _valueSink(val);
                 else _target.ApplyUntypedBindingValueInternal(_targetProperty, val, _priority);
             }
@@ -527,20 +612,43 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             {
                 if (_disposed) return;
                 _disposed = true;
-                if (_target is StyledElement se)
+                if (_element != null)
                 {
-                    se.ResourcesChanged -= OnResourcesChanged;
-                    se.AttachedToLogicalTree -= OnTreeChanged;
-                    se.ActualThemeVariantChanged -= OnThemeChanged;
+                    _element.ResourcesChanged -= OnResourcesChanged;
+                    _element.AttachedToLogicalTree -= OnTreeChanged;
+                    _element.ActualThemeVariantChanged -= OnThemeChanged;
                 }
-                if (_target is Visual vis)
+                if (_element is Visual vis)
                     vis.AttachedToVisualTree -= OnVisualTreeChanged;
+                if (_provider != null) _provider.OwnerChanged -= OnOwnerChanged;
+                if (_owner != null) _owner.ResourcesChanged -= OnResourcesChanged;
                 if (_targetProperty != null)
                 {
                     if (_valueSink != null) _valueSink(AvaloniaProperty.UnsetValue);
                     else _target.ApplyUntypedBindingValueInternal(_targetProperty, AvaloniaProperty.UnsetValue, _priority);
                 }
             }
+        }
+    }
+
+    /// <summary>The place in the markup where a value is asked for.</summary>
+    internal static class MarkupPlace
+    {
+        public static T? First<T>(IAvaloniaXamlIlParentStackProvider? around) where T : class
+        {
+            if (around != null)
+                foreach (var parent in around.Parents)
+                    if (parent is T found) return found;
+            return null;
+        }
+
+        /// <summary>The element that stands for a target which is none itself.</summary>
+        public static WeakReference? AnchorOf(IServiceProvider? services)
+        {
+            if (services == null || (services.GetService(typeof(IProvideValueTarget)) as IProvideValueTarget)?.TargetObject is StyledElement) return null;
+            var around = services.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) as IAvaloniaXamlIlParentStackProvider;
+            object? anchor = First<Control>(around) ?? (object?)First<IDataContextProvider>(around);
+            return anchor != null ? new WeakReference(anchor) : null;
         }
     }
 
@@ -552,20 +660,35 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
         public object? ProvideValue(IServiceProvider? serviceProvider)
         {
-            if (ResourceKey == null) return AvaloniaProperty.UnsetValue;
-            if (serviceProvider?.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) is IAvaloniaXamlIlParentStackProvider ps)
-            {
-                foreach (var p in ps.Parents)
-                {
-                    if (p is IResourceNode rn && rn.TryGetResource(ResourceKey, null, out var found))
-                        return found;
-                    if (p is StyledElement se && se.TryFindResource(ResourceKey, null, out var found2))
-                        return found2;
-                }
-            }
-            if (FerroAppResourceRegistry.TryGetGlobalResource(ResourceKey, null, out var globalFound))
-                return globalFound;
+            if (ResourceKey == null) throw new ArgumentException("StaticResourceExtension.ResourceKey must be set.");
+            var place = serviceProvider?.GetService(typeof(IProvideValueTarget)) as IProvideValueTarget;
+            var target = place?.TargetObject;
+            var property = place?.TargetProperty;
+            var type = target is Setter { Property: { } set } ? set.PropertyType
+                : property switch { IPropertyInfo known => known.PropertyType, PropertyInfo known => known.PropertyType, _ => null };
+            var stack = serviceProvider?.GetService(typeof(IAvaloniaXamlIlParentStackProvider)) as IAvaloniaXamlIlParentStackProvider;
+            var theme = (target as IThemeVariantHost)?.ActualThemeVariant ?? VariantAround(stack);
+            if (stack != null)
+                foreach (var parent in stack.Parents)
+                    if (parent is IResourceNode node && node.TryGetResource(ResourceKey, theme, out var found))
+                        return Converters.ColorToBrushConverter.Convert(found, type!);
+            if (FerroAppResourceRegistry.TryGetGlobalResource(ResourceKey, theme, out var ofApplication))
+                return Converters.ColorToBrushConverter.Convert(ofApplication, type!);
+            // An element without a place yet finds it when it gets one.
+            if (target is StyledElement element && (property as AvaloniaProperty ?? (property is PropertyInfo member ? AvaloniaPropertyRegistry.Instance.FindRegistered(element, member.Name) : null)) is { } awaited)
+                element.Bind(awaited, new DynamicResourceExtension(ResourceKey));
+            else if (target is not StyledElement)
+                throw new KeyNotFoundException($"Static resource '{ResourceKey}' not found.");
             return AvaloniaProperty.UnsetValue;
+        }
+
+        /// <summary>The theme of the dictionary that markup is in.</summary>
+        internal static ThemeVariant? VariantAround(IAvaloniaXamlIlParentStackProvider? stack)
+        {
+            if (stack != null)
+                foreach (var parent in stack.Parents)
+                    if (parent is IThemeVariantProvider { Key: { } key }) return key;
+            return null;
         }
     }
 
@@ -575,6 +698,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public RelativeSourceExtension(RelativeSourceMode mode) { Mode = mode; }
         public int AncestorLevel { get; set; } = 1;
         public Type? AncestorType { get; set; }
+        [global::Avalonia.Metadata.ConstructorArgument("mode")]
         public RelativeSourceMode Mode { get; set; } = RelativeSourceMode.FindAncestor;
         public TreeType Tree { get; set; }
         public RelativeSource ProvideValue(IServiceProvider? serviceProvider)
@@ -589,7 +713,16 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public object? ProvideValue(IServiceProvider? serviceProvider)
         {
             if (serviceProvider?.GetService(typeof(INameScope)) is INameScope scope)
-                return scope.Find(Name);
+            {
+                var named = scope.FindAsync(Name);
+                if (named.IsCompleted) return named.GetResult();
+                if (serviceProvider.GetService(typeof(IProvideValueTarget)) is IProvideValueTarget { TargetProperty: IPropertyInfo property } place)
+                {
+                    var target = place.TargetObject;
+                    named.OnCompleted(() => property.Set(target, named.GetResult()));
+                }
+                return AvaloniaProperty.UnsetValue;
+            }
             return null;
         }
     }
@@ -670,6 +803,7 @@ namespace Avalonia.Markup.Xaml.Templates
         public object? Content { get; set; }
         [DataType]
         public Type? DataType { get; set; }
+        [global::Avalonia.Data.AssignBinding]
         public BindingBase? ItemsSource { get; set; }
 
         public Control? Build(object? data) => TemplateContent.Load<Control>(Content)?.Result;

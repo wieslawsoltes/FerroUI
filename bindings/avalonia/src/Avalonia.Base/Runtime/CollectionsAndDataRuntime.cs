@@ -417,6 +417,14 @@ namespace Avalonia.Controls
         void IPseudoClasses.Add(string name) => Add(name);
         bool IPseudoClasses.Remove(string name) => Remove(name);
 
+        /// <summary>FerroUI has given the element a pseudo class, or taken one away.</summary>
+        internal void Adopt(string name, bool has)
+        {
+            if (Contains(name) == has) return;
+            if (has) base.Add(name);
+            else base.Remove(name);
+        }
+
         private void SyncNative(string name, bool add)
         {
             var h = Owner?.FerroHandle ?? 0;
@@ -627,6 +635,7 @@ namespace Avalonia.Data
         public ReflectionBinding() { }
         public ReflectionBinding(string path) { Path = path; }
         public ReflectionBinding(string path, BindingMode mode) { Path = path; Mode = mode; }
+        [global::Avalonia.Metadata.ConstructorArgument("path")]
         public string Path { get; set; } = string.Empty;
         public string? ElementName { get; set; }
         public RelativeSource? RelativeSource { get; set; }
@@ -636,11 +645,12 @@ namespace Avalonia.Data
         public string? StringFormat { get; set; }
         public object? FallbackValue { get; set; } = AvaloniaProperty.UnsetValue;
         public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public BindingMode Mode { get; set; }
+        public BindingMode Mode { get; set; } = BindingMode.OneWay;
         public BindingPriority Priority { get; set; }
 
-        internal StyledElement? AnchorTarget { get; set; }
-        internal Controls.INameScope? AnchorNameScope { get; set; }
+        /// <summary>What stands for a target that is no element: the closest element in the markup.</summary>
+        internal WeakReference? DefaultAnchor { get; set; }
+        internal WeakReference<Controls.INameScope?>? NameScope { get; set; }
         internal Func<string, Type?>? XamlTypeResolver { get; set; }
         internal bool IsCompiledMode { get; set; }
     }
@@ -648,7 +658,9 @@ namespace Avalonia.Data
     public partial class TemplateBinding
     {
         public TemplateBinding() { }
-        public TemplateBinding(AvaloniaProperty property) { Property = property; }
+        public TemplateBinding([global::Avalonia.Metadata.InheritDataTypeFrom(global::Avalonia.Metadata.InheritDataTypeFromScopeKind.ControlTemplate)] AvaloniaProperty property) { Property = property; }
+        [global::Avalonia.Metadata.ConstructorArgument("property")]
+        [global::Avalonia.Metadata.InheritDataTypeFrom(global::Avalonia.Metadata.InheritDataTypeFromScopeKind.ControlTemplate)]
         public AvaloniaProperty? Property { get; set; }
         public IValueConverter? Converter { get; set; }
         public object? ConverterParameter { get; set; }
@@ -669,105 +681,184 @@ namespace Avalonia.Data
 
     public partial class CompiledBindingPath
     {
-        private readonly string _path;
-        internal object? SourceOverride { get; }
-        internal RelativeSource? RelativeSourceOverride { get; }
-        internal string? ElementNameOverride { get; }
+        private string? _text;
 
         public CompiledBindingPath() : this(string.Empty) { }
 
-        internal CompiledBindingPath(string path, object? sourceOverride = null, RelativeSource? relativeSource = null, string? elementName = null)
+        internal CompiledBindingPath(string path) => _text = path ?? string.Empty;
+
+        internal CompiledBindingPath(List<BindingStep> steps, int negated, RelativeSource? root, string? elementName, Controls.INameScope? elementScope)
         {
-            _path = path ?? string.Empty;
-            SourceOverride = sourceOverride;
-            RelativeSourceOverride = relativeSource;
-            ElementNameOverride = elementName;
+            Steps = steps;
+            Negated = negated;
+            Root = root;
+            ElementName = elementName;
+            ElementScope = elementScope;
         }
 
-        public override string ToString() => _path;
+        /// <summary>The steps of a path that a compiler built; a path of text has none.</summary>
+        internal List<BindingStep>? Steps { get; }
+        internal int Negated { get; }
+        internal RelativeSource? Root { get; }
+        internal string? ElementName { get; }
+        internal Controls.INameScope? ElementScope { get; }
+
+        public override string ToString() => _text ??= Describe();
+
+        private string Describe()
+        {
+            var text = new System.Text.StringBuilder().Append('!', Negated);
+            string root = ElementName != null ? "#" + ElementName : Root?.Mode switch
+            {
+                RelativeSourceMode.Self => "$self",
+                RelativeSourceMode.TemplatedParent => "$templatedParent",
+                RelativeSourceMode.FindAncestor => $"${(Root.Tree == TreeType.Visual ? "visualParent" : "parent")}[{Root.AncestorType?.Name},{Root.AncestorLevel - 1}]",
+                _ => string.Empty,
+            };
+            text.Append(root);
+            foreach (var step in Steps!)
+            {
+                bool member = step.Raw.Length > 0 && step.Raw[0] is not ('[' or '^' or '(');
+                if (member && text.Length > Negated) text.Append(step.NullConditional ? "?." : ".");
+                text.Append(step.Raw);
+            }
+            return text.ToString();
+        }
     }
 
     public partial class CompiledBindingPathBuilder
     {
-        private readonly List<string> _segments = new();
-        private RelativeSource? _relativeSource;
+        private readonly List<BindingStep> _steps = new();
+        private RelativeSource? _root;
         private string? _elementName;
+        private Controls.INameScope? _elementScope;
+        private int _negated;
 
         public CompiledBindingPathBuilder() { }
+
+        private CompiledBindingPathBuilder Add(BindingStep step)
+        {
+            _steps.Add(step);
+            return this;
+        }
+
+        private CompiledBindingPathBuilder From(RelativeSourceMode mode)
+        {
+            _root = new RelativeSource(mode);
+            return this;
+        }
 
         public CompiledBindingPathBuilder Property(Core.IPropertyInfo info, Func<WeakReference<object>, Core.IPropertyInfo, Core.Plugins.IPropertyAccessor> accessorFactory)
             => Property(info, accessorFactory, acceptsNull: false);
 
         public CompiledBindingPathBuilder Property(Core.IPropertyInfo info, Func<WeakReference<object>, Core.IPropertyInfo, Core.Plugins.IPropertyAccessor> accessorFactory, bool acceptsNull)
-        {
-            if (info != null && !string.IsNullOrEmpty(info.Name))
-                _segments.Add(_segments.Count > 0 ? "." + info.Name : info.Name);
-            return this;
-        }
+            => Add(new BindingStep { Raw = info.Name, MemberName = info.Name, Info = info, NullConditional = acceptsNull });
 
         public CompiledBindingPathBuilder Property<TSource, TResult>(Core.IPropertyInfo<TSource, TResult> info, Func<WeakReference<object>, Core.IPropertyInfo, Core.Plugins.IPropertyAccessor> accessorFactory, bool acceptsNull) where TSource : class
             => Property((Core.IPropertyInfo)info, accessorFactory, acceptsNull);
 
         public CompiledBindingPathBuilder ArrayElement(int[] indices, Type elementType)
-        {
-            if (indices != null && indices.Length > 0)
-                _segments.Add("[" + string.Join(",", indices) + "]");
-            return this;
-        }
+            => Add(new BindingStep { Raw = $"[{string.Join(",", indices)}]", MemberName = string.Empty, Indices = indices });
 
         public CompiledBindingPathBuilder Ancestor(Type ancestorType, int level)
         {
-            _relativeSource = new RelativeSource(RelativeSourceMode.FindAncestor) { AncestorType = ancestorType, AncestorLevel = level };
+            _root = new RelativeSource(RelativeSourceMode.FindAncestor) { AncestorType = ancestorType, AncestorLevel = level + 1, Tree = TreeType.Logical };
             return this;
         }
 
-        public CompiledBindingPathBuilder Self()
+        public CompiledBindingPathBuilder VisualAncestor(Type ancestorType, int level)
         {
-            _relativeSource = new RelativeSource(RelativeSourceMode.Self);
+            _root = new RelativeSource(RelativeSourceMode.FindAncestor) { AncestorType = ancestorType, AncestorLevel = level + 1, Tree = TreeType.Visual };
             return this;
         }
 
-        public CompiledBindingPathBuilder TemplatedParent()
-        {
-            _relativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent);
-            return this;
-        }
+        public CompiledBindingPathBuilder Self() => From(RelativeSourceMode.Self);
+        public CompiledBindingPathBuilder TemplatedParent() => From(RelativeSourceMode.TemplatedParent);
 
         public CompiledBindingPathBuilder ElementName(Controls.INameScope nameScope, string name)
         {
-            _elementName = name;
+            (_elementScope, _elementName) = (nameScope, name);
             return this;
         }
 
         public CompiledBindingPathBuilder Not()
         {
-            _segments.Insert(0, "!");
+            _negated++;
             return this;
         }
 
-        public CompiledBindingPathBuilder StreamObservable<T>() { _segments.Add("^"); return this; }
-        public CompiledBindingPathBuilder StreamObservable() { _segments.Add("^"); return this; }
-        public CompiledBindingPathBuilder StreamTask<T>() { _segments.Add("^"); return this; }
-        public CompiledBindingPathBuilder StreamTask() { _segments.Add("^"); return this; }
-        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType) => this;
-        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType, bool acceptsNull) => this;
+        public CompiledBindingPathBuilder StreamObservable<T>() => StreamObservable();
+        public CompiledBindingPathBuilder StreamObservable() => Add(new BindingStep { Raw = "^", MemberName = string.Empty, IsStream = true });
+        public CompiledBindingPathBuilder StreamTask<T>() => StreamObservable();
+        public CompiledBindingPathBuilder StreamTask() => StreamObservable();
+
+        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType)
+            => Method(handle, delegateType, acceptsNull: false);
+
+        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType, bool acceptsNull)
+        {
+            var method = (MethodInfo)(MethodBase.GetMethodFromHandle(handle) ?? throw new ArgumentException("The handle is of no method.", nameof(handle)));
+            return Add(new BindingStep { Raw = method.Name, MemberName = method.Name, Method = new BindingMethod(method, Type.GetTypeFromHandle(delegateType)!), NullConditional = acceptsNull });
+        }
+
         public CompiledBindingPathBuilder Command(string methodName, Action<object, object> executeHelper, Func<object, object, bool> canExecuteHelper, string[] dependsOnProperties)
-        {
-            if (!string.IsNullOrEmpty(methodName))
-                _segments.Add(_segments.Count > 0 ? "." + methodName : methodName);
-            return this;
-        }
+            => Add(new BindingStep { Raw = methodName + "()", MemberName = methodName, Method = new BindingMethod(executeHelper, canExecuteHelper, dependsOnProperties ?? Array.Empty<string>()) });
 
-        public CompiledBindingPathBuilder TypeCast<T>() => this;
-        public CompiledBindingPathBuilder TypeCast(Type targetType) => this;
-        public CompiledBindingPathBuilder VisualAncestor(Type ancestorType, int level)
-        {
-            _relativeSource = new RelativeSource(RelativeSourceMode.FindAncestor) { AncestorType = ancestorType, AncestorLevel = level };
-            return this;
-        }
+        public CompiledBindingPathBuilder TypeCast<T>() => TypeCast(typeof(T));
+        public CompiledBindingPathBuilder TypeCast(Type targetType)
+            => Add(new BindingStep { Raw = $"({targetType.Name})", MemberName = string.Empty, CastType = targetType });
 
-        public CompiledBindingPath Build()
-            => new CompiledBindingPath(string.Concat(_segments), null, _relativeSource, _elementName);
+        public CompiledBindingPath Build() => new CompiledBindingPath(_steps, _negated, _root, _elementName, _elementScope);
+    }
+
+    /// <summary>A step of the path of a binding: what is read from the value before it.</summary>
+    internal readonly struct BindingStep
+    {
+        public string Raw { get; init; }
+        public string MemberName { get; init; }
+        public bool NullConditional { get; init; }
+        public bool IsStream { get; init; }
+        public string? CastTypeName { get; init; }
+        public string? IndexStr { get; init; }
+        public string? AttachedOwner { get; init; }
+        /// <summary>How a compiled path reads the member.</summary>
+        public Core.IPropertyInfo? Info { get; init; }
+        public BindingMethod? Method { get; init; }
+        public int[]? Indices { get; init; }
+        public Type? CastType { get; init; }
+
+        /// <summary>Whether it reads an item of a collection, which can change without a property that does.</summary>
+        public bool IsIndexer => IndexStr != null || Info != null && MemberName == "Item";
+    }
+
+    /// <summary>A method as the value of a compiled path: a delegate, or a command that calls it.</summary>
+    internal sealed class BindingMethod
+    {
+        private readonly MethodInfo? _method;
+        private readonly Type? _delegateType;
+        private readonly Action<object, object>? _execute;
+        private readonly Func<object, object, bool>? _canExecute;
+        private readonly string[] _dependsOn = Array.Empty<string>();
+
+        public BindingMethod(MethodInfo method, Type delegateType) => (_method, _delegateType) = (method, delegateType);
+        public BindingMethod(Action<object, object> execute, Func<object, object, bool>? canExecute, string[] dependsOn)
+            => (_execute, _canExecute, _dependsOn) = (execute, canExecute, dependsOn);
+
+        public object Of(object source)
+            => _method is { } method ? method.CreateDelegate(_delegateType!, method.IsStatic ? null : source) : new Command(this, source);
+
+        public bool DependsOn(string? property) => _dependsOn.Length > 0 && (string.IsNullOrEmpty(property) || Array.IndexOf(_dependsOn, property) >= 0);
+
+        internal sealed class Command(BindingMethod method, object source) : System.Windows.Input.ICommand
+        {
+            private readonly WeakReference<object> _source = new(source);
+            public event EventHandler? CanExecuteChanged;
+            public BindingMethod Method => method;
+            public bool IsOf(object other) => _source.TryGetTarget(out var source) && ReferenceEquals(source, other);
+            public bool CanExecute(object? parameter) => _source.TryGetTarget(out var source) && method._canExecute?.Invoke(source, parameter!) != false;
+            public void Execute(object? parameter) { if (_source.TryGetTarget(out var source)) method._execute!(source, parameter!); }
+            public void Changed() => Threading.Dispatcher.UIThread.Post(() => CanExecuteChanged?.Invoke(this, EventArgs.Empty), Threading.DispatcherPriority.Input);
+        }
     }
 
     public partial class CompiledBinding
@@ -775,9 +866,11 @@ namespace Avalonia.Data
         public CompiledBinding() { }
         public CompiledBinding(CompiledBindingPath path) { Path = path; }
 
+        [global::Avalonia.Metadata.ConstructorArgument("path")]
         public CompiledBindingPath Path { get; set; } = new CompiledBindingPath();
         public object? Source { get; set; } = AvaloniaProperty.UnsetValue;
         public IValueConverter? Converter { get; set; }
+        [global::System.ComponentModel.TypeConverter(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
         public CultureInfo? ConverterCulture { get; set; }
         public object? ConverterParameter { get; set; }
         public int Delay { get; set; }
@@ -788,8 +881,9 @@ namespace Avalonia.Data
         public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
         public UpdateSourceTrigger UpdateSourceTrigger { get; set; }
 
-        internal StyledElement? AnchorTarget { get; set; }
-        internal Controls.INameScope? AnchorNameScope { get; set; }
+        /// <summary>What stands for a target that is no element: the closest element in the markup.</summary>
+        internal WeakReference? DefaultAnchor { get; set; }
+        internal WeakReference<Controls.INameScope?>? NameScope { get; set; }
         internal Func<string, Type?>? XamlTypeResolver { get; set; }
 
         public static CompiledBinding Create<TIn, TOut>(
@@ -878,6 +972,8 @@ namespace Avalonia.Data
 
     public partial class MultiBinding
     {
+        [global::Avalonia.Metadata.Content]
+        [global::Avalonia.Data.AssignBinding]
         public IList<BindingBase> Bindings { get; set; } = new List<BindingBase>();
         public IMultiValueConverter? Converter { get; set; }
         public object? ConverterParameter { get; set; }
@@ -906,14 +1002,26 @@ namespace Avalonia.Data
         public virtual void UpdateTarget() { }
     }
 
-    internal sealed class FerroBindingExpression : BindingExpressionBase
+    internal sealed class FerroBindingExpression : Core.UntypedBindingExpressionBase
     {
+        public override string Description => _originalPath;
+        protected override void StartCore() => UpdateTarget();
+        protected override void StopCore() => ClearSubscriptions();
+        internal override bool WriteValueToSource(object? value)
+        {
+            if (_disposed || _steps.Count == 0 || ResolveSource(out _) is not { } source) return false;
+            WritePath(source, _converter != null ? _converter.ConvertBack(value, typeof(object), _converterParam, _converterCulture ?? CultureInfo.CurrentCulture) : value);
+            return true;
+        }
+
         private readonly AvaloniaObject _target;
         private readonly StyledElement? _anchor;
         private readonly Controls.INameScope? _anchorScope;
         private readonly Func<string, Type?>? _typeResolver;
-        private readonly string _originalPath;
-        private readonly string _path;
+        /// <summary>The path in words, which only an error needs: text, or the compiled path.</summary>
+        private readonly object _described;
+        private readonly Controls.INameScope? _elementScope;
+        private string _originalPath => _described.ToString()!;
         private readonly int _negateCount;
         private readonly bool _isCompiled;
         private readonly object? _explicitSource;
@@ -943,7 +1051,11 @@ namespace Avalonia.Data
             public void OnInpcChanged(object? sender, PropertyChangedEventArgs e)
             {
                 if (_weak.TryGetTarget(out var expr))
-                    expr.OnSourcePropertyChanged(sender, e);
+                {
+                    // Data may change on any thread; what is bound to it is of the UI thread.
+                    if (Threading.Dispatcher.UIThread.CheckAccess()) expr.OnSourcePropertyChanged(sender, e);
+                    else Threading.Dispatcher.UIThread.Post(() => expr.OnSourcePropertyChanged(sender, e));
+                }
                 else if (sender is INotifyPropertyChanged inpc)
                     inpc.PropertyChanged -= OnInpcChanged;
             }
@@ -953,7 +1065,18 @@ namespace Avalonia.Data
                 if (_weak.TryGetTarget(out var expr))
                     expr.OnSourceAoPropertyChanged(sender, e);
                 else if (sender is AvaloniaObject ao)
-                    ao.PropertyChanged -= OnAoChanged;
+                    ao.RemovePropertyListener(OnAoChanged);
+            }
+
+            public void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+            {
+                if (_weak.TryGetTarget(out var expr))
+                {
+                    if (Threading.Dispatcher.UIThread.CheckAccess()) expr.OnSourceChanged();
+                    else Threading.Dispatcher.UIThread.Post(expr.OnSourceChanged);
+                }
+                else if (sender is INotifyCollectionChanged source)
+                    source.CollectionChanged -= OnCollectionChanged;
             }
 
             public void OnStreamValue(StreamEntry entry, object? val)
@@ -980,14 +1103,18 @@ namespace Avalonia.Data
         }
 
         private readonly WeakSourceProxy _weakProxy;
-        private readonly List<INotifyPropertyChanged> _subscribedInpcs = new();
-        private readonly List<AvaloniaObject> _subscribedAos = new();
+        /// <summary>What the steps of the path were read from, in their order, with how each one is listened to.</summary>
+        private readonly List<(object Source, bool IsObject, bool IsNotifying, bool IsCollection)> _tracked = new(1);
+        private int _trackedNow;
+        private readonly List<BindingStep> _steps;
+        private List<BindingMethod.Command>? _commands;
         private readonly Dictionary<object, StreamEntry> _streamCache = new(ReferenceEqualityComparer.Instance);
         private StyledElement? _parentObserved;
         private bool _updating;
         private bool _inStreamSubscribe;
         private bool _disposed;
         private bool _oneTimeApplied;
+        private bool _awaitsName;
 
         public FerroBindingExpression(
             AvaloniaObject target,
@@ -1002,6 +1129,7 @@ namespace Avalonia.Data
             _valueSink = valueSink;
 
             string rawPath = string.Empty;
+            CompiledBindingPath? compiled = null;
             string? elemName = null;
             RelativeSource? relSrc = null;
 
@@ -1020,8 +1148,8 @@ namespace Avalonia.Data
                     _targetNullValue = rb.TargetNullValue;
                     _mode = ResolveMode(rb.Mode, targetProperty);
                     _priority = priorityOverride ?? rb.Priority;
-                    _anchor = rb.AnchorTarget;
-                    _anchorScope = rb.AnchorNameScope;
+                    _anchor = rb.DefaultAnchor?.Target as StyledElement;
+                    _anchorScope = rb.NameScope is { } rs && rs.TryGetTarget(out var rn) ? rn : null;
                     _typeResolver = rb.XamlTypeResolver ?? (rb.TypeResolver is { } pubTr
                         ? name =>
                         {
@@ -1032,10 +1160,12 @@ namespace Avalonia.Data
                     _isCompiled = rb.IsCompiledMode;
                     break;
                 case CompiledBinding cb:
-                    rawPath = cb.Path?.ToString() ?? string.Empty;
-                    _explicitSource = ReferenceEquals(cb.Source, AvaloniaProperty.UnsetValue) ? cb.Path?.SourceOverride : cb.Source;
-                    elemName = cb.Path?.ElementNameOverride;
-                    relSrc = cb.Path?.RelativeSourceOverride;
+                    compiled = cb.Path;
+                    if (compiled?.Steps == null) rawPath = compiled?.ToString() ?? string.Empty;
+                    _explicitSource = ReferenceEquals(cb.Source, AvaloniaProperty.UnsetValue) ? null : cb.Source;
+                    elemName = compiled?.ElementName;
+                    _elementScope = compiled?.ElementScope;
+                    relSrc = compiled?.Root;
                     _converter = cb.Converter;
                     _converterParam = cb.ConverterParameter;
                     _converterCulture = cb.ConverterCulture;
@@ -1044,8 +1174,8 @@ namespace Avalonia.Data
                     _targetNullValue = cb.TargetNullValue;
                     _mode = ResolveMode(cb.Mode, targetProperty);
                     _priority = priorityOverride ?? cb.Priority;
-                    _anchor = cb.AnchorTarget;
-                    _anchorScope = cb.AnchorNameScope;
+                    _anchor = cb.DefaultAnchor?.Target as StyledElement;
+                    _anchorScope = cb.NameScope is { } cs && cs.TryGetTarget(out var cn) ? cn : null;
                     _typeResolver = cb.XamlTypeResolver;
                     _isCompiled = true;
                     break;
@@ -1070,8 +1200,19 @@ namespace Avalonia.Data
                     break;
             }
 
-            _originalPath = rawPath.Trim();
-            ParseLeadingPrefixes(_originalPath, _typeResolver, ref elemName, ref relSrc, out _path, out _negateCount);
+            if (compiled?.Steps is { } built)
+            {
+                _described = compiled;
+                _steps = built;
+                _negateCount = compiled.Negated;
+            }
+            else
+            {
+                var described = rawPath.Trim();
+                _described = described;
+                ParseLeadingPrefixes(described, _typeResolver, ref elemName, ref relSrc, out var path, out _negateCount);
+                _steps = TokenizePath(path);
+            }
             _elementName = elemName;
             _relativeSource = relSrc;
 
@@ -1086,23 +1227,36 @@ namespace Avalonia.Data
                 }
                 else
                 {
-                    hostSe.DataContextChanged += OnDataContextOrTreeChanged;
-                    hostSe.AttachedToLogicalTree += OnTreeChanged;
-                    hostSe.DetachedFromLogicalTree += OnTreeChanged;
+                    if (ReadsDataContext) hostSe.DataContextSet += OnDataContextOrTreeChanged;
+                    if (SearchesTree)
+                    {
+                        hostSe.AttachedToLogicalTree += OnTreeChanged;
+                        hostSe.DetachedFromLogicalTree += OnTreeChanged;
+                    }
                 }
                 if (_templateProp != null || _relativeSource?.Mode == RelativeSourceMode.TemplatedParent)
-                    hostSe.PropertyChanged += OnHostTemplatedParentChanged;
+                    hostSe.AddPropertyListener(OnHostTemplatedParentChanged, bounds: false);
             }
-            if ((_target as Visual ?? _anchor as Visual) is Visual vis)
+            if (HearsTree && (_target as Visual ?? _anchor as Visual) is Visual vis)
             {
                 vis.AttachedToVisualTree += OnVisualTreeChanged;
                 vis.DetachedFromVisualTree += OnVisualTreeChanged;
             }
             if (_mode == BindingMode.TwoWay || _mode == BindingMode.OneWayToSource)
-                _target.PropertyChanged += OnTargetPropertyChanged;
+                _target.AddPropertyListener(OnTargetPropertyChanged, bounds: false);
 
             ResolveAndUpdate();
         }
+
+        /// <summary>The source is the data context, or what a path finds in it.</summary>
+        private bool ReadsDataContext => _explicitSource is null && _templateProp is null && string.IsNullOrEmpty(_elementName)
+            && _relativeSource is null or { Mode: not (RelativeSourceMode.Self or RelativeSourceMode.TemplatedParent or RelativeSourceMode.FindAncestor) };
+
+        /// <summary>The source depends on where the target is: an element by its name or an ancestor.</summary>
+        private bool SearchesTree => _explicitSource is null && (!string.IsNullOrEmpty(_elementName) || _relativeSource?.Mode == RelativeSourceMode.FindAncestor);
+
+        /// <summary>Who changes its place has another source, or another data context to inherit its own from.</summary>
+        private bool HearsTree => SearchesTree || _targetProperty == StyledElement.DataContextProperty;
 
         private void OnHostTemplatedParentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
@@ -1212,14 +1366,14 @@ namespace Avalonia.Data
         {
             if (_parentObserved != null)
             {
-                _parentObserved.DataContextChanged -= OnDataContextOrTreeChanged;
+                _parentObserved.DataContextSet -= OnDataContextOrTreeChanged;
                 _parentObserved = null;
             }
-            var parent = host.Parent ?? (host is Visual v ? v.VisualParent as StyledElement : null);
+            var parent = host.DataContextParent;
             if (parent != null)
             {
                 _parentObserved = parent;
-                parent.DataContextChanged += OnDataContextOrTreeChanged;
+                parent.DataContextSet += OnDataContextOrTreeChanged;
             }
         }
 
@@ -1260,6 +1414,9 @@ namespace Avalonia.Data
             return vis != null && vis.VisualRoot != null;
         }
 
+        /// <summary>The source as of the last change it heard of: until it hears of another one it writes to this.</summary>
+        private WeakReference<object>? _source;
+
         private object? ResolveSource(out bool missingAncestorWhileAttached)
         {
             missingAncestorWhileAttached = false;
@@ -1268,9 +1425,14 @@ namespace Avalonia.Data
             var hostSe = _target as StyledElement ?? _anchor;
             if (!string.IsNullOrEmpty(_elementName))
             {
-                var scope = hostSe?.FindNameScope() ?? _anchorScope;
-                if (scope != null) return scope.Find(_elementName);
-                return null;
+                var scope = _elementScope ?? hostSe?.FindNameScope() ?? _anchorScope;
+                var named = scope?.Find(_elementName);
+                if (named == null && scope is { IsCompleted: false } && !_awaitsName)
+                {
+                    _awaitsName = true;
+                    scope.FindAsync(_elementName).OnCompleted(ResolveAndUpdate);
+                }
+                return named;
             }
 
             if (_relativeSource != null)
@@ -1308,8 +1470,7 @@ namespace Avalonia.Data
             }
             if (_targetProperty == StyledElement.DataContextProperty && ReferenceEquals(hostSe, _target))
             {
-                var p = hostSe.Parent ?? (hostSe is Visual v ? v.VisualParent as StyledElement : null);
-                return p?.DataContext;
+                return hostSe.DataContextParent?.DataContext;
             }
             return hostSe.DataContext;
         }
@@ -1344,12 +1505,7 @@ namespace Avalonia.Data
 
         private void ClearSubscriptions(bool clearStreams = false)
         {
-            for (int i = 0; i < _subscribedInpcs.Count; i++)
-                _subscribedInpcs[i].PropertyChanged -= _weakProxy.OnInpcChanged;
-            _subscribedInpcs.Clear();
-            for (int i = 0; i < _subscribedAos.Count; i++)
-                _subscribedAos[i].PropertyChanged -= _weakProxy.OnAoChanged;
-            _subscribedAos.Clear();
+            ReleaseTrackedFrom(0);
             if (clearStreams)
             {
                 foreach (var entry in _streamCache.Values)
@@ -1358,24 +1514,100 @@ namespace Avalonia.Data
             }
         }
 
+        private void ReleaseTrackedFrom(int first)
+        {
+            for (int i = _tracked.Count - 1; i >= first; i--)
+            {
+                var (source, isObject, isNotifying, isCollection) = _tracked[i];
+                if (isCollection) ((INotifyCollectionChanged)source).CollectionChanged -= _weakProxy.OnCollectionChanged;
+                if (isObject) ((AvaloniaObject)source).RemovePropertyListener(_weakProxy.OnAoChanged);
+                if (isNotifying) ((INotifyPropertyChanged)source).PropertyChanged -= _weakProxy.OnInpcChanged;
+                _tracked.RemoveAt(i);
+            }
+        }
+
+        /// <summary>Listens to an object the path is read from. An update reads mostly the same objects again: those
+        /// keep their subscription, and the ones that are left over are released after it.</summary>
         private void TrackObject(object? obj)
         {
-            if (obj is INotifyPropertyChanged inpc && !_subscribedInpcs.Contains(inpc))
+            if (obj is not (AvaloniaObject or INotifyPropertyChanged or INotifyCollectionChanged)) return;
+            if (_trackedNow < _tracked.Count && ReferenceEquals(_tracked[_trackedNow].Source, obj))
             {
-                _subscribedInpcs.Add(inpc);
-                inpc.PropertyChanged += _weakProxy.OnInpcChanged;
+                _trackedNow++;
+                return;
             }
-            if (obj is AvaloniaObject ao && !_subscribedAos.Contains(ao))
+            for (int i = 0; i < _trackedNow; i++)
+                if (ReferenceEquals(_tracked[i].Source, obj)) return;
+            ReleaseTrackedFrom(_trackedNow);
+            // An object of Avalonia tells its properties by its own event; what else a class of an application
+            // notifies of comes by the interface.
+            var ao = obj as AvaloniaObject;
+            bool notifying = obj is INotifyPropertyChanged && (ao == null || ReadsOtherThanProperties(ao));
+            bool collection = obj is INotifyCollectionChanged && ReadsItems;
+            if (ao != null) ao.AddPropertyListener(_weakProxy.OnAoChanged, bounds: _templateProp != null ? _templateProp.Name == "Bounds" : ReadsBounds);
+            if (notifying) ((INotifyPropertyChanged)obj).PropertyChanged += _weakProxy.OnInpcChanged;
+            if (collection) ((INotifyCollectionChanged)obj).CollectionChanged += _weakProxy.OnCollectionChanged;
+            _tracked.Add((obj, ao != null, notifying, collection));
+            _trackedNow++;
+        }
+
+        private bool ReadsItems
+        {
+            get
             {
-                _subscribedAos.Add(ao);
-                ao.PropertyChanged += _weakProxy.OnAoChanged;
+                foreach (var step in _steps)
+                    if (step.IsIndexer || step.Indices != null) return true;
+                return false;
             }
+        }
+
+        private bool ReadsBounds
+        {
+            get
+            {
+                foreach (var step in _steps)
+                    if (step.MemberName == "Bounds") return true;
+                return false;
+            }
+        }
+
+        private bool ReadsOtherThanProperties(AvaloniaObject source)
+        {
+            if (_templateProp != null) return false;
+            foreach (var step in _steps)
+            {
+                if (step.Info != null ? step.Info is not AvaloniaProperty : step.Method != null) return true;
+                if (step.Info == null && step.AttachedOwner == null && step.CastTypeName == null && !string.IsNullOrEmpty(step.MemberName)
+                    && AvaloniaPropertyRegistry.Instance.FindRegistered(source, step.MemberName) == null) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Whether the path reads a member of this name: no other change can change its value.</summary>
+        private bool Reads(string? member)
+        {
+            if (string.IsNullOrEmpty(member)) return true;
+            bool indexer = member.StartsWith("Item", StringComparison.Ordinal);
+            foreach (var step in _steps)
+            {
+                if (step.MemberName == member || indexer && step.IsIndexer) return true;
+            }
+            return false;
         }
 
         private bool _inUpdateSource;
         private bool _sourceChangedDuringUpdateSource;
 
         private void OnSourcePropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (_disposed) return;
+            if (_commands != null)
+                foreach (var command in _commands)
+                    if (command.Method.DependsOn(e.PropertyName)) command.Changed();
+            if (Reads(e.PropertyName)) OnSourceChanged();
+        }
+
+        private void OnSourceChanged()
         {
             if (_disposed) return;
             if (_updating)
@@ -1388,7 +1620,7 @@ namespace Avalonia.Data
 
         private void OnSourceAoPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
-            if (_disposed) return;
+            if (_disposed || (_templateProp != null ? e.Property != _templateProp : !Reads(e.Property.Name))) return;
             if (_updating)
             {
                 if (_inUpdateSource) _sourceChangedDuringUpdateSource = true;
@@ -1399,6 +1631,7 @@ namespace Avalonia.Data
 
         private void ResolveAndUpdate()
         {
+            _source = ResolveSource(out _) is { } found ? new WeakReference<object>(found) : null;
             if (_disposed) return;
             if (_mode == BindingMode.OneTime && _oneTimeApplied) return;
             if (_mode == BindingMode.OneWayToSource)
@@ -1455,11 +1688,11 @@ namespace Avalonia.Data
             if (_disposed || _updating || _inStreamSubscribe || _targetProperty == null) return;
             if (_mode == BindingMode.OneTime && _oneTimeApplied) return;
 
-            ClearSubscriptions(clearStreams: false);
             var src = ResolveSource(out bool missingAncestorWhileAttached);
 
             if (missingAncestorWhileAttached)
             {
+                ClearSubscriptions(clearStreams: false);
                 var ancErr = new BindingChainException(
                     $"Could not find ancestor of type '{_relativeSource?.AncestorType?.Name}'.",
                     _originalPath,
@@ -1471,6 +1704,7 @@ namespace Avalonia.Data
 
             if (src is null)
             {
+                ClearSubscriptions(clearStreams: false);
                 if (_templateProp != null || _relativeSource?.Mode == RelativeSourceMode.TemplatedParent)
                 {
                     if (!ReferenceEquals(_fallbackValue, AvaloniaProperty.UnsetValue))
@@ -1479,7 +1713,7 @@ namespace Avalonia.Data
                 }
                 if (_valueSink != null)
                 {
-                    object? sinkVal = string.IsNullOrEmpty(_path) || _path == "."
+                    object? sinkVal = _steps.Count == 0
                         ? (ReferenceEquals(_targetNullValue, AvaloniaProperty.UnsetValue) ? null : _targetNullValue)
                         : (!ReferenceEquals(_fallbackValue, AvaloniaProperty.UnsetValue) ? _fallbackValue : AvaloniaProperty.UnsetValue);
                     DeliverValue(sinkVal);
@@ -1490,9 +1724,11 @@ namespace Avalonia.Data
                 return;
             }
 
+            _trackedNow = 0;
             TrackObject(src);
 
-            var eval = EvaluatePath(src, _path, _templateProp, _typeResolver, _isCompiled, TrackObject, UnwrapOrSubscribeStream);
+            var eval = EvaluatePath(src, _steps, _steps.Count, _templateProp, _typeResolver, _isCompiled, this);
+            ReleaseTrackedFrom(_trackedNow);
 
             if (eval.Error != null)
             {
@@ -1617,6 +1853,7 @@ namespace Avalonia.Data
 
         private void DeliverError(BindingChainException err)
         {
+            (_value, _error, _errorType) = (_fallbackValue, err, BindingErrorType.Error);
             _updating = true;
             try
             {
@@ -1626,13 +1863,14 @@ namespace Avalonia.Data
                 if (_valueSink != null)
                     _valueSink(notif);
                 else
-                    _target.ApplyUntypedBindingValueInternal(_targetProperty!, notif, _priority);
+                    _target.ApplyExpressionValue(_targetProperty!, notif, _priority);
             }
             finally { _updating = false; }
         }
 
         private void DeliverValue(object? raw)
         {
+            (_value, _error, _errorType) = (raw, null, BindingErrorType.None);
             _updating = true;
             try
             {
@@ -1652,7 +1890,7 @@ namespace Avalonia.Data
                     {
                         raw = _fallbackValue;
                     }
-                    _target.ApplyUntypedBindingValueInternal(_targetProperty!, raw, _priority);
+                    _target.ApplyExpressionValue(_targetProperty!, raw, _priority);
                 }
             }
             finally { _updating = false; }
@@ -1661,9 +1899,8 @@ namespace Avalonia.Data
         public override void UpdateSource()
         {
             if (_disposed || _updating || _targetProperty == null) return;
-            var src = ResolveSource(out _);
-            if (src is null) return;
-            if (_templateProp == null && (string.IsNullOrEmpty(_path) || _path == ".")) return;
+            if (_source is null || !_source.TryGetTarget(out var src)) return;
+            if (_templateProp == null && _steps.Count == 0) return;
             var val = _target.GetValue(_targetProperty);
             if (_converter != null)
             {
@@ -1680,7 +1917,7 @@ namespace Avalonia.Data
                 if (_templateProp != null && src is AvaloniaObject tao)
                     tao.SetValue(_templateProp, val);
                 else
-                    TryWritePath(src, _path, val);
+                    WritePath(src, val);
             }
             finally
             {
@@ -1701,20 +1938,9 @@ namespace Avalonia.Data
             public string? ErrorPoint { get; init; }
         }
 
-        private readonly struct PathStep
+        private static List<BindingStep> TokenizePath(string path)
         {
-            public string Raw { get; init; }
-            public bool NullConditional { get; init; }
-            public string? CastTypeName { get; init; }
-            public bool IsStream { get; init; }
-            public string? IndexStr { get; init; }
-            public string? AttachedOwner { get; init; }
-            public string MemberName { get; init; }
-        }
-
-        private static List<PathStep> TokenizePath(string path)
-        {
-            var steps = new List<PathStep>();
+            var steps = new List<BindingStep>();
             int i = 0;
             int len = path.Length;
             bool nextNullCond = false;
@@ -1752,7 +1978,7 @@ namespace Avalonia.Data
                         // First evaluate inner expression, then cast
                         foreach (var innerStep in TokenizePath(innerExpr))
                             steps.Add(innerStep);
-                        steps.Add(new PathStep { Raw = $"({castType})", CastTypeName = castType, NullConditional = nextNullCond, IsStream = isStream, MemberName = string.Empty });
+                        steps.Add(new BindingStep { Raw = $"({castType})", CastTypeName = castType, NullConditional = nextNullCond, IsStream = isStream, MemberName = string.Empty });
                         nextNullCond = false;
                         continue;
                     }
@@ -1771,7 +1997,7 @@ namespace Avalonia.Data
                         if (i < len && path[i] == '^') { isStream = true; i++; }
                         if (dot > 0)
                         {
-                            steps.Add(new PathStep
+                            steps.Add(new BindingStep
                             {
                                 Raw = $"({inside})",
                                 AttachedOwner = inside.Substring(0, dot).Trim(),
@@ -1812,7 +2038,7 @@ namespace Avalonia.Data
                     idxStr = token.Substring(bIdx + 1, token.Length - bIdx - 2);
                     token = token.Substring(0, bIdx);
                 }
-                steps.Add(new PathStep
+                steps.Add(new BindingStep
                 {
                     Raw = token,
                     MemberName = token,
@@ -1836,29 +2062,25 @@ namespace Avalonia.Data
             return -1;
         }
 
-        internal static PathEvalResult EvaluatePath(
+        private static PathEvalResult EvaluatePath(
             object? root,
-            string path,
+            List<BindingStep> steps,
+            int count,
             AvaloniaProperty? directProp,
             Func<string, Type?>? typeResolver,
             bool isCompiled,
-            Action<object?>? trackObject,
-            Func<object, object?>? unwrapStream)
+            FerroBindingExpression? owner)
         {
             if (root is null)
                 return new PathEvalResult { Value = null };
             if (directProp != null && root is AvaloniaObject rao)
                 return new PathEvalResult { Value = rao.GetValue(directProp) };
-            if (string.IsNullOrEmpty(path) || path == ".")
-                return new PathEvalResult { Value = root };
-
-            var steps = TokenizePath(path);
             object? cur = root;
             string prevName = string.Empty;
             bool shortCircuited = false;
             Type? declaredPropertyType = null;
 
-            for (int i = 0; i < steps.Count; i++)
+            for (int i = 0; i < count; i++)
             {
                 var step = steps[i];
 
@@ -1866,14 +2088,14 @@ namespace Avalonia.Data
                     return new PathEvalResult { Value = AvaloniaProperty.UnsetValue };
 
                 // Cast step (casting null yields null and lets a following ?. short-circuit cleanly)
-                if (step.CastTypeName != null)
+                if (step.CastTypeName != null || step.CastType != null)
                 {
                     if (cur is null)
                     {
                         prevName = step.Raw;
                         continue;
                     }
-                    var castT = ResolveTypeStatic(step.CastTypeName, typeResolver);
+                    var castT = step.CastType ?? ResolveTypeStatic(step.CastTypeName!, typeResolver);
                     if (castT != null && !castT.IsInstanceOfType(cur))
                     {
                         return new PathEvalResult
@@ -1884,7 +2106,7 @@ namespace Avalonia.Data
                     }
                     prevName = step.Raw;
                     if (step.IsStream && cur != null)
-                        cur = UnwrapStream(cur, unwrapStream);
+                        cur = UnwrapStream(cur, owner);
                     continue;
                 }
 
@@ -1903,6 +2125,34 @@ namespace Avalonia.Data
                     };
                 }
 
+                // A compiled step knows how its member is read.
+                if (step.Info is { } info)
+                {
+                    try { cur = info.Get(cur); }
+                    catch (Exception e) when (e is not NotSupportedException || info.CanGet)
+                    {
+                        return new PathEvalResult { Error = (e.InnerException ?? e).Message, ErrorPoint = step.MemberName };
+                    }
+                    declaredPropertyType = info.PropertyType;
+                    prevName = step.MemberName;
+                    if (i + 1 < steps.Count) owner?.TrackObject(cur);
+                    continue;
+                }
+                if (step.Method is { } method)
+                {
+                    cur = owner?.ValueOf(method, cur) ?? method.Of(cur);
+                    prevName = step.MemberName;
+                    continue;
+                }
+                if (step.Indices is { } indices)
+                {
+                    if (cur is not Array array) return new PathEvalResult { Error = $"'{cur.GetType().Name}' is no array.", ErrorPoint = step.Raw };
+                    cur = array.GetValue(indices);
+                    prevName = step.Raw;
+                    if (i + 1 < steps.Count) owner?.TrackObject(cur);
+                    continue;
+                }
+
                 // Attached property step: (Grid.Row)
                 if (step.AttachedOwner != null)
                 {
@@ -1916,8 +2166,8 @@ namespace Avalonia.Data
                             cur = curAo.GetValue(attachedProp);
                             prevName = step.Raw;
                             declaredPropertyType = attachedProp.PropertyType;
-                            trackObject?.Invoke(cur);
-                            if (step.IsStream && cur != null) cur = UnwrapStream(cur, unwrapStream);
+                            owner?.TrackObject(cur);
+                            if (step.IsStream && cur != null) cur = UnwrapStream(cur, owner);
                             continue;
                         }
                     }
@@ -1954,6 +2204,13 @@ namespace Avalonia.Data
                             declaredPropertyType = ap.PropertyType;
                             resolved = true;
                         }
+                    }
+                    if (!resolved && Core.Plugins.BindingPlugins.AccessorOf(cur, step.MemberName) is { } accessor)
+                    {
+                        cur = accessor.Value;
+                        declaredPropertyType = accessor.PropertyType;
+                        accessor.Dispose();
+                        resolved = true;
                     }
                     if (!resolved)
                     {
@@ -1994,7 +2251,7 @@ namespace Avalonia.Data
                         };
                     }
                     prevName = step.MemberName;
-                    trackObject?.Invoke(cur);
+                    owner?.TrackObject(cur);
                 }
 
                 if (step.IndexStr != null)
@@ -2010,7 +2267,7 @@ namespace Avalonia.Data
                     }
                     cur = indexed;
                     declaredPropertyType = null;
-                    trackObject?.Invoke(cur);
+                    owner?.TrackObject(cur);
                 }
 
                 if (step.IsStream)
@@ -2020,20 +2277,20 @@ namespace Avalonia.Data
                         if (step.NullConditional) return new PathEvalResult { Value = null };
                         return new PathEvalResult { Error = $"Null stream at '{prevName}'.", ErrorPoint = prevName };
                     }
-                    cur = UnwrapStream(cur, unwrapStream);
+                    cur = UnwrapStream(cur, owner);
                     declaredPropertyType = null;
                     if (!ReferenceEquals(cur, AvaloniaProperty.UnsetValue))
-                        trackObject?.Invoke(cur);
+                        owner?.TrackObject(cur);
                 }
             }
 
             return new PathEvalResult { Value = cur };
         }
 
-        private static object? UnwrapStream(object streamObj, Func<object, object?>? unwrapStream)
+        private static object? UnwrapStream(object streamObj, FerroBindingExpression? owner)
         {
-            if (unwrapStream != null)
-                return unwrapStream(streamObj);
+            if (owner != null)
+                return owner.UnwrapOrSubscribeStream(streamObj);
             if (streamObj is System.Threading.Tasks.Task task && task.IsCompletedSuccessfully)
                 return task.GetType().GetProperty("Result")?.GetValue(task);
             return AvaloniaProperty.UnsetValue;
@@ -2103,31 +2360,75 @@ namespace Avalonia.Data
 
         internal static bool TryReadPath(object? root, string path, AvaloniaProperty? directProp, out object? value)
         {
-            var r = EvaluatePath(root, path, directProp, null, false, null, null);
+            var steps = TokenizePath(path);
+            var r = EvaluatePath(root, steps, steps.Count, directProp, null, false, null);
             value = r.Value;
             return r.Error == null && root != null;
         }
 
-        private static void TryWritePath(object root, string path, object? value)
+        /// <summary>The command of a method, which stays the same one while its source does.</summary>
+        private object ValueOf(BindingMethod method, object source)
         {
-            var segs = path.Split('.', StringSplitOptions.RemoveEmptyEntries);
-            object? cur = root;
-            for (int i = 0; i < segs.Length - 1; i++)
+            if (_commands != null)
+                foreach (var known in _commands)
+                    if (ReferenceEquals(known.Method, method) && known.IsOf(source)) return known;
+            var value = method.Of(source);
+            if (value is BindingMethod.Command command)
             {
-                if (cur is null) return;
-                var s = segs[i].TrimEnd('?');
-                cur = cur.GetType().GetProperty(s, BindingFlags.Public | BindingFlags.Instance)?.GetValue(cur);
+                _commands ??= new(1);
+                _commands.RemoveAll(known => ReferenceEquals(known.Method, method));
+                _commands.Add(command);
             }
-            if (cur is null) return;
-            var last = segs[^1].TrimEnd('?');
-            if (cur is AvaloniaObject ao)
+            return value;
+        }
+
+        private void WritePath(object root, object? value)
+        {
+            int last = _steps.Count - 1;
+            while (last > 0 && (_steps[last].CastType != null || _steps[last].CastTypeName != null)) last--;
+            var step = _steps[last];
+            if (last < 0 || EvaluatePath(root, _steps, last, null, _typeResolver, _isCompiled, null) is not { Error: null, Value: { } owner }) return;
+            if (step.Info is { } info)
             {
-                var ap = AvaloniaPropertyRegistry.Instance.FindRegistered(ao, last);
+                if (info.CanSet) info.Set(owner, FerroTypeConverter.Convert(value, info.PropertyType));
+                return;
+            }
+            if (step.Indices is { } indices)
+            {
+                ((Array)owner).SetValue(FerroTypeConverter.Convert(value, owner.GetType().GetElementType()!), indices);
+                return;
+            }
+            if (step.IndexStr != null)
+            {
+                if (step.MemberName.Length > 0)
+                    owner = owner.GetType().GetProperty(step.MemberName, BindingFlags.Public | BindingFlags.Instance)?.GetValue(owner)!;
+                if (owner != null) WriteItem(owner, step.IndexStr.Trim().Trim('\'', '"'), value);
+                return;
+            }
+            if (owner is AvaloniaObject ao)
+            {
+                var ap = step.AttachedOwner is { } name && ResolveTypeStatic(name, _typeResolver) is { } type
+                    ? type.GetField(step.MemberName + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)?.GetValue(null) as AvaloniaProperty
+                    : AvaloniaPropertyRegistry.Instance.FindRegistered(ao, step.MemberName);
                 if (ap != null) { ao.SetValue(ap, value); return; }
             }
-            var pi = cur.GetType().GetProperty(last, BindingFlags.Public | BindingFlags.Instance);
+            var pi = owner.GetType().GetProperty(step.MemberName, BindingFlags.Public | BindingFlags.Instance);
             if (pi != null && pi.CanWrite)
-                pi.SetValue(cur, FerroTypeConverter.Convert(value, pi.PropertyType));
+                pi.SetValue(owner, FerroTypeConverter.Convert(value, pi.PropertyType));
+        }
+
+        private static void WriteItem(object owner, string index, object? value)
+        {
+            bool numbered = int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out int at);
+            if (owner is Array array)
+            {
+                if (numbered && at >= 0 && at < array.Length) array.SetValue(FerroTypeConverter.Convert(value, array.GetType().GetElementType()!), at);
+                return;
+            }
+            var item = owner.GetType().GetProperty("Item", BindingFlags.Public | BindingFlags.Instance);
+            if (item is not { CanWrite: true }) return;
+            object key = item.GetIndexParameters()[0].ParameterType == typeof(int) && numbered ? at : index;
+            item.SetValue(owner, FerroTypeConverter.Convert(value, item.PropertyType), new[] { key });
         }
 
         public override void Dispose()
@@ -2137,23 +2438,26 @@ namespace Avalonia.Data
             ClearSubscriptions(clearStreams: true);
             if (_parentObserved != null)
             {
-                _parentObserved.DataContextChanged -= OnDataContextOrTreeChanged;
+                _parentObserved.DataContextSet -= OnDataContextOrTreeChanged;
                 _parentObserved = null;
             }
             var hostSe = _target as StyledElement ?? _anchor;
             if (hostSe != null)
             {
-                hostSe.DataContextChanged -= OnDataContextOrTreeChanged;
-                hostSe.AttachedToLogicalTree -= OnTreeChanged;
-                hostSe.DetachedFromLogicalTree -= OnTreeChanged;
-                hostSe.PropertyChanged -= OnHostTemplatedParentChanged;
+                if (ReadsDataContext) hostSe.DataContextSet -= OnDataContextOrTreeChanged;
+                if (HearsTree)
+                {
+                    hostSe.AttachedToLogicalTree -= OnTreeChanged;
+                    hostSe.DetachedFromLogicalTree -= OnTreeChanged;
+                }
+                hostSe.RemovePropertyListener(OnHostTemplatedParentChanged);
             }
-            if ((_target as Visual ?? _anchor as Visual) is Visual vis)
+            if (HearsTree && (_target as Visual ?? _anchor as Visual) is Visual vis)
             {
                 vis.AttachedToVisualTree -= OnVisualTreeChanged;
                 vis.DetachedFromVisualTree -= OnVisualTreeChanged;
             }
-            _target.PropertyChanged -= OnTargetPropertyChanged;
+            _target.RemovePropertyListener(OnTargetPropertyChanged);
         }
     }
 
@@ -2265,7 +2569,7 @@ namespace Avalonia.Data
                 else
                 {
                     if (_valueSink != null) _valueSink(AvaloniaProperty.UnsetValue);
-                    else _target.ApplyUntypedBindingValueInternal(_targetProperty, AvaloniaProperty.UnsetValue, _priority);
+                    else _target.ApplyExpressionValue(_targetProperty, AvaloniaProperty.UnsetValue, _priority);
                     return;
                 }
             }
@@ -2276,7 +2580,7 @@ namespace Avalonia.Data
             if (_valueSink != null)
                 _valueSink(result);
             else
-                _target.ApplyUntypedBindingValueInternal(_targetProperty, result, _priority);
+                _target.ApplyExpressionValue(_targetProperty, result, _priority);
         }
 
         public override void Dispose()

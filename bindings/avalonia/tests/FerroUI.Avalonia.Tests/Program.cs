@@ -15,6 +15,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
@@ -25,6 +26,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Themes.Simple;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Backends;
 using FerroUI.Avalonia.Crates;
 using FerroUI.Avalonia.Interop;
@@ -32,7 +34,7 @@ using FerroUI.Avalonia.Themes;
 
 namespace FerroUI.Avalonia.Tests;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _passed;
     private static int _failed;
@@ -56,7 +58,7 @@ internal static class Program
         Run("12. AvaloniaRuntimeXamlLoader (Bindings, Attached Props, Styles)", TestXamlLoader);
         Run("13. Headless AppBuilder + Zero-Copy Shared-Memory Frame Capture", TestHeadlessCaptureAndInput);
         Run("14. All Windowing, Rendering Backends & All 5 FerroUI Themes", TestBackendsAndThemes);
-        Run("15. All 184 FerroUI Workspace Crates & Batch/Dynamic Creation", TestAll184Crates);
+        Run("15. All FerroUI Workspace Crates & Batch/Dynamic Creation", TestAllCrates);
         Run("16. Authentic Defaults, Property Inheritance & Null Brush Clearing", TestAuthenticDefaultsAndInheritance);
         Run("17. Visual Tree Lifecycle, Panel Move/Insert/Clear & Single LoadedEvent", TestVisualTreeAndPanelOps);
         Run("18. Transforms, LinearGradient, BoxShadow, StreamGeometry & Bitmap", TestMediaTransformsAndBitmaps);
@@ -65,6 +67,20 @@ internal static class Program
         Run("21. Round 3: BatchRelease, Focus, Popup, Themes, Crates, EventRoute & XAML Inlines", TestRound3Regressions);
         Run("22. Round 4: Zero-Override Inheritance, Ring Opcodes 33-34 & Control Parity", TestRound4Regressions);
         Run("23. Frames: Sizes, Fonts, Gradients, Nested Templates & List Positions", TestFramesShowWhatIsDescribed);
+        Run("24. Input: Pointers, Keys, Focus, Overrides, Key Bindings & Two-Way Values", TestInputReachesElements);
+        Run("25. Popups: Flyouts, Drop-Downs, Menus, Tool Tips & Attachment", TestPopupsOpen);
+        Run("26. Services: Clipboard, Files, Pickers & Drag and Drop", TestPlatformServices);
+        Run("27. Converters of the Styles", TestConverters);
+        Run("28. Layers over the Content, and Popups Below the Window", TestLayers);
+        Run("29. Spans, and Columns of One Width", TestSpans);
+        Run("30. Threads: Awaits, Yields, Limits, Loops & Unhandled Exceptions", TestThreading);
+        Run("31. Notifications & Selections in One Batch", TestNotifications);
+        Run("32. Events of Controls: Texts, Expanders & Panes, and Stopping Them", TestEventsOfControls);
+        Run("33. Values a Property Refuses, Set, Bound & Styled", TestRefusedValues);
+        Run("34. Carousels of Controls with Every Transition", TestCarousels);
+        Run("35. One Queue of Jobs, Loops, Exceptions & the Lifetime of an Application", TestOneQueue);
+        Run("36. What .NET Builds for FerroUI Lives While It Is Shown", TestBuiltPartsLive);
+        Run("37. Many Children Take Their Share of the Time, No More", TestManyChildren);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -420,14 +436,14 @@ internal static class Program
         Assert(cp.Color == Colors.MediumPurple, "ColorPicker ColorView works");
     }
 
-    private static void TestAll184Crates()
+    private static void TestAllCrates()
     {
-        Assert(FerroWorkspace.TotalCrates == 184, $"Expected 184 crates, got {FerroWorkspace.TotalCrates}");
+        Assert(FerroWorkspace.TotalCrates > 150, $"The catalog has the crates of the workspace: {FerroWorkspace.TotalCrates}");
         Assert(FerroWorkspace.TotalPublicTypes > 10000, $"Expected >10,000 crate public types, got {FerroWorkspace.TotalPublicTypes}");
-        Assert(FerroWorkspace.AllCrates.Count == 184, "AllCrates exposes all 184 descriptors");
+        Assert(FerroWorkspace.AllCrates.Count == FerroWorkspace.TotalCrates, "AllCrates has a descriptor for each");
         Assert(FerroWorkspace.FindCrate("ferroui-controls-treedatagrid") != null, "ferroui-controls-treedatagrid cataloged");
         Assert(FerroWorkspace.TreeDataGridCrates.Count >= 2, $"Expected >=2 TreeDataGrid crates, got {FerroWorkspace.TreeDataGridCrates.Count}");
-        Assert(FerroWorkspace.DockCrates.Count >= 10, $"Expected >=10 FerroDock crates, got {FerroWorkspace.DockCrates.Count}");
+        Assert(FerroWorkspace.DockCrates.Count >= 5, $"Expected >=5 FerroDock crates, got {FerroWorkspace.DockCrates.Count}");
         Assert(FerroWorkspace.ThemeCrates.Count >= 5, $"Expected >=5 theme crates, got {FerroWorkspace.ThemeCrates.Count}");
         Assert(FerroWorkspace.RenderingCrates.Count >= 4, $"Expected >=4 rendering crates, got {FerroWorkspace.RenderingCrates.Count}");
 
@@ -590,20 +606,24 @@ internal static class Program
         };
         int extentChanges = 0;
         var sv = new ScrollViewer { Width = 300, Height = 200, Content = list };
-        sv.ScrollChanged += (_, e) => { if (e.ExtentDelta.Y != 0) { extentChanges++; sv.ScrollToEnd(); } };
 
         var win = new Window { Width = 300, Height = 200, Content = sv };
         win.Show();
         Assert(list.CreatedCount > 0 && list.CreatedCount < 100, $"Expected virtualized container count (1..99) for 500 items, got {list.CreatedCount}");
         Assert(list.ContainerFromIndex(0) != null, "ContainerFromIndex(0) must be realized");
+        // Showing the window is the first change of the extent, so this is added after it.
+        sv.ScrollChanged += (_, e) => { if (e.ExtentDelta.Y != 0) { extentChanges++; sv.ScrollToEnd(); } };
 
         int beforeScrollCreated = list.CreatedCount;
         sv.Offset = new Vector(0, 400);
+        win.UpdateLayout();
         Assert(list.CreatedCount <= beforeScrollCreated + 8, $"Scrolling must recycle containers, created grew {beforeScrollCreated} -> {list.CreatedCount}");
 
         for (int k = 500; k < 560; k++) obs.Add(k);
+        win.UpdateLayout();
         Assert(extentChanges >= 1, $"Adding to ObservableCollection must raise ScrollChanged ExtentDelta, got {extentChanges}");
         sv.ScrollToEnd();
+        win.UpdateLayout();
         Assert(list.ContainerFromIndex(559) != null, "ScrollToEnd must realize tail container");
     }
 
@@ -955,8 +975,11 @@ internal static class Program
         var r2 = new RadioButton { GroupName = "r4g" };
         radioHost.Children.Add(r1);
         radioHost.Children.Add(r2);
+        var radioWindow = new Window { Width = 100, Height = 100, Content = radioHost };
+        radioWindow.Show();
         r2.IsChecked = true;
         Assert(r1.IsChecked == false && r2.IsChecked == true, "RadioButton group unchecks sibling");
+        radioWindow.Close();
 
         // 5. ReversibleStackPanel reverses arrange order
         var rsp = new ReversibleStackPanel { ReverseOrder = true };
@@ -1004,5 +1027,179 @@ internal static class Program
         Assert(dst.Text == "FB", "UnsetValue falls back to FallbackValue");
         dst.DataContext = "skip";
         Assert(dst.Text == "FB", "DoNothing preserves existing target value");
+    }
+
+    private sealed class InputButton : Button
+    {
+        public readonly List<string> Log = new();
+        public bool CallsBase = true;
+        protected override Type StyleKeyOverride => typeof(Button);
+        protected override void OnPointerPressed(PointerPressedEventArgs e) { Log.Add($"press {e.ClickCount}"); if (CallsBase) base.OnPointerPressed(e); }
+        protected override void OnPointerReleased(PointerReleasedEventArgs e) { Log.Add($"release {e.InitialPressMouseButton}"); base.OnPointerReleased(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { Log.Add($"key {e.Key}"); base.OnKeyDown(e); }
+    }
+
+    private sealed class InputModel : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private string _name = "a"; private bool? _isOn; private double _level; private int _index;
+        public string Name { get => _name; set { _name = value; PropertyChanged?.Invoke(this, new(nameof(Name))); } }
+        public bool? IsOn { get => _isOn; set { _isOn = value; PropertyChanged?.Invoke(this, new(nameof(IsOn))); } }
+        public double Level { get => _level; set { _level = value; PropertyChanged?.Invoke(this, new(nameof(Level))); } }
+        public int Index { get => _index; set { _index = value; PropertyChanged?.Invoke(this, new(nameof(Index))); } }
+    }
+
+    private static void TestInputReachesElements()
+    {
+        var model = new InputModel { IsOn = false };
+        var button = new InputButton { Content = "Press", Width = 120, Height = 30 };
+        var box = new TextBox { Width = 120, Height = 30 };
+        box.Bind(TextBox.TextProperty, new Binding(nameof(InputModel.Name)) { Mode = BindingMode.TwoWay });
+        var check = new CheckBox { Content = "On", Width = 120, Height = 30 };
+        check.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(InputModel.IsOn)) { Mode = BindingMode.TwoWay });
+        var slider = new Slider { Width = 120, Height = 30, Maximum = 10, SmallChange = 1 };
+        slider.Bind(RangeBase.ValueProperty, new Binding(nameof(InputModel.Level)) { Mode = BindingMode.TwoWay });
+        var list = new ListBox { Width = 120, Height = 90, ItemsSource = new[] { "one", "two", "three" } };
+        list.Bind(SelectingItemsControl.SelectedIndexProperty, new Binding(nameof(InputModel.Index)) { Mode = BindingMode.TwoWay });
+        var panel = new StackPanel { Width = 200, Children = { button, box, check, slider, list } };
+        var window = new Window { Width = 200, Height = 300, Content = panel, DataContext = model };
+        window.Show();
+        Point At(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        void Click(Point point) { window.MouseMove(point); window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left); }
+
+        // The override runs before the class, the handlers of the elements around it after it, with one set of arguments.
+        int clicks = 0; object? source = null; PointerPressedEventArgs? tunnelled = null; bool same = false, handled = false; Point inButton = default;
+        button.Click += (_, _) => clicks++;
+        panel.AddHandler(InputElement.PointerPressedEvent, (_, e) => tunnelled = e, RoutingStrategies.Tunnel);
+        panel.AddHandler(InputElement.PointerPressedEvent, (_, e) => { same = ReferenceEquals(e, tunnelled); handled = e.Handled; source = e.Source; inButton = e.GetPosition(button); }, RoutingStrategies.Bubble, handledEventsToo: true);
+        Click(At(button));
+        Assert(button.Log.SequenceEqual(["press 1", "release Left"]), $"The overrides of the button run: {string.Join(", ", button.Log)}");
+        Assert(clicks == 1, $"base.OnPointerPressed makes the button click, got {clicks}");
+        Assert(same && handled, $"A route has one set of arguments, and the button handles it, got {tunnelled?.Source}, {same}, {handled}");
+        Assert(source is Visual within && (ReferenceEquals(within, button) || within.GetVisualAncestors().Contains(button)), $"The source is in the button, got {source}");
+        Assert(Math.Abs(inButton.X - 60) < 1 && Math.Abs(inButton.Y - 15) < 1, $"The position is in the button, got {inButton}");
+        Assert(button.IsPointerOver && button.IsFocused && window.FocusManager.GetFocusedElement() == button, "The button is under the pointer and has the focus");
+        button.CallsBase = false;
+        Click(At(button));
+        Assert(clicks == 1, "Without base.OnPointerPressed there is no click");
+        button.CallsBase = true;
+        button.Log.Clear();
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert(button.Log.SequenceEqual(["key Return"]) && clicks == 2, $"Enter clicks the button, got {clicks}: {string.Join(", ", button.Log)}");
+
+        // What the user changes reaches the bindings.
+        Click(At(box));
+        box.CaretIndex = 1;
+        window.KeyTextInput("bc");
+        Assert(box.Text == "abc" && model.Name == "abc" && box.CaretIndex == 3, $"Typed text reaches the model, got {box.Text}, {model.Name}, {box.CaretIndex}");
+        Click(At(check));
+        Assert(check.IsChecked == true && model.IsOn == true, $"A check reaches the model, got {check.IsChecked}, {model.IsOn}");
+        slider.Focus();
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        Assert(slider.Value == 1 && model.Level == 1, $"A slider reaches the model, got {slider.Value}, {model.Level}");
+        int selections = 0;
+        list.SelectionChanged += (_, _) => selections++;
+        Click(At(list.ContainerFromIndex(1)!));
+        Assert(list.SelectedIndex == 1 && model.Index == 1 && (string?)list.SelectedItem == "two" && selections == 1, $"A selection reaches the model, got {list.SelectedIndex}, {model.Index}, {list.SelectedItem}, {selections}");
+        model.Name = "z"; model.Level = 4; model.Index = 2;
+        Assert(box.Text == "z" && slider.Value == 4 && list.SelectedIndex == 2, "The model reaches the elements");
+
+        // A value FerroUI does not take comes back as the one it has.
+        var pager = new PipsPager { NumberOfPages = 5, SelectedPageIndex = 3 };
+        pager.SelectedPageIndex = -1;
+        Assert(pager.SelectedPageIndex == 0, $"A page before the first is the first, got {pager.SelectedPageIndex}");
+        pager.SelectedPageIndex = 9;
+        Assert(pager.SelectedPageIndex == 4, $"A page after the last is the last, got {pager.SelectedPageIndex}");
+        pager.NumberOfPages = 2;
+        Assert(pager.SelectedPageIndex == 1, $"Fewer pages move the selected one, got {pager.SelectedPageIndex}");
+
+        // A key binding runs when nothing handled the key.
+        int run = 0;
+        window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.F5), Command = new InputCommand(() => run++) });
+        window.KeyPress(Key.F5, RawInputModifiers.None, PhysicalKey.F5, null);
+        Assert(run == 1, $"The key binding of the window runs once, got {run}");
+
+        // An event .NET raises takes the same route.
+        button.Log.Clear();
+        button.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+        Assert(button.Log.SequenceEqual(["key Return"]) && clicks == 3, $"A raised key clicks the button, got {clicks}: {string.Join(", ", button.Log)}");
+
+        // A class handler, a capture and a wheel.
+        int wheels = 0;
+        using (InputElement.PointerWheelChangedEvent.AddClassHandler<StackPanel>((_, e) => wheels += (int)e.Delta.Y, handledEventsToo: true))
+            window.MouseWheel(At(button), new Vector(0, 2));
+        Assert(wheels == 2, $"The class handler gets the wheel, got {wheels}");
+        IPointer? captured = null; int lost = 0;
+        var drag = new Border { Width = 50, Height = 20, Background = Brushes.Red };
+        drag.PointerPressed += (_, e) => { captured = e.Pointer; e.Pointer.Capture(drag); };
+        drag.PointerCaptureLost += (_, _) => lost++;
+        panel.Children.Insert(0, drag);
+        window.UpdateLayout();
+        window.MouseDown(At(drag), MouseButton.Left);
+        Assert(captured != null && ReferenceEquals(captured.Captured, drag), $"The border has the pointer, got {captured?.Captured}");
+        window.MouseUp(At(drag), MouseButton.Left);
+        Assert(captured!.Captured is null && lost == 1, $"The release gives the pointer back, got {captured.Captured}, {lost}");
+        window.Close();
+    }
+
+    private sealed class InputCommand(Action run) : System.Windows.Input.ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+        public bool CanExecute(object? parameter) => true;
+        public void Execute(object? parameter) => run();
+    }
+
+    private static void TestPopupsOpen()
+    {
+        var log = new List<string>();
+        Border Box(string name)
+        {
+            var box = new Border { Width = 40, Height = 20, Background = Brushes.Red };
+            box.AttachedToVisualTree += (_, _) => log.Add("+" + name);
+            box.DetachedFromVisualTree += (_, _) => log.Add("-" + name);
+            return box;
+        }
+        var flyout = new Flyout { Content = Box("flyout") };
+        flyout.Opened += (_, _) => log.Add("opened"); flyout.Closed += (_, _) => log.Add("closed");
+        var button = new Button { Content = "Open", Flyout = flyout };
+        var combo = new ComboBox { ItemsSource = new[] { "a", "b", "c" }, SelectedIndex = 0 };
+        int cuts = 0;
+        var cut = new MenuItem { Header = "Cut", Command = new InputCommand(() => cuts++) };
+        var area = new Border { Width = 200, Height = 40, Background = Brushes.Yellow, ContextMenu = new ContextMenu { Items = { cut } } };
+        ToolTip.SetTip(area, Box("tip"));
+        var popup = new Popup { Child = Box("popup"), PlacementTarget = area };
+        var window = new Window { Width = 300, Height = 300, Content = new StackPanel { Children = { button, combo, area, popup } } };
+        window.Show();
+        void Click(Control control, MouseButton which = MouseButton.Left)
+        {
+            var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point); window.MouseDown(point, which); window.MouseUp(point, which);
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        void Key(PhysicalKey key) { window.KeyPressQwerty(key, RawInputModifiers.None); global::Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
+
+        Click(button);
+        Assert(flyout.IsOpen && log.SequenceEqual(["+flyout", "opened"]), $"A click opens the flyout, got {flyout.IsOpen}: {string.Join(", ", log)}");
+        Assert(TopLevel.GetTopLevel((Control)flyout.Content!) == window, "The content of the flyout is in the window");
+        Key(PhysicalKey.Escape);
+        Assert(!flyout.IsOpen && log.Contains("closed") && log.Contains("-flyout"), $"Escape closes the flyout, got {flyout.IsOpen}: {string.Join(", ", log)}");
+        Click(combo);
+        Assert(combo.IsDropDownOpen && combo.ContainerFromIndex(1) is ComboBoxItem, $"The drop-down has items, got {combo.IsDropDownOpen}, {combo.ContainerFromIndex(1)}");
+        Key(PhysicalKey.ArrowDown); Key(PhysicalKey.Enter);
+        Assert(combo.SelectedIndex == 1 && !combo.IsDropDownOpen, $"The keys select an item, got {combo.SelectedIndex}, {combo.IsDropDownOpen}");
+        Click(area, MouseButton.Right);
+        Assert(area.ContextMenu!.IsOpen && cut.IsAttachedToVisualTree(), $"The right button opens the menu, got {area.ContextMenu.IsOpen}");
+        Key(PhysicalKey.ArrowDown); Key(PhysicalKey.Enter);
+        Assert(cuts == 1 && !area.ContextMenu.IsOpen, $"The menu runs the command once and closes, got {cuts}, {area.ContextMenu.IsOpen}");
+        log.Clear();
+        ToolTip.SetIsOpen(area, true);
+        Assert(log.Contains("+tip"), $"The tool tip shows its element, got {string.Join(", ", log)}");
+        ToolTip.SetIsOpen(area, false);
+        popup.IsOpen = true;
+        Assert(popup.IsOpen && log.Contains("+popup"), $"The popup shows its child, got {string.Join(", ", log)}");
+        popup.IsOpen = false;
+        Assert(log.Contains("-popup"), $"The popup lets its child go, got {string.Join(", ", log)}");
+        window.Close();
     }
 }

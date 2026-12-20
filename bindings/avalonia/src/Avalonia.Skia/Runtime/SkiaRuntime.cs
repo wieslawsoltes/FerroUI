@@ -511,8 +511,8 @@ namespace Avalonia.Skia.Helpers
 
             protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry)
             {
-                if (geometry == null || string.IsNullOrEmpty(geometry.PathData)) return;
-                using var path = SKPath.ParseSvgPathData(geometry.PathData);
+                if (geometry == null) return;
+                using var path = SKPath.ParseSvgPathData(geometry.PathText);
                 if (path == null) return;
                 if (ResolveColor(brush) is { } fill)
                 {

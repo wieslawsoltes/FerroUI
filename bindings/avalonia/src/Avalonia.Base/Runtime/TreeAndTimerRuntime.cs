@@ -374,7 +374,7 @@ namespace Avalonia.VisualTree
         public static IPlatformSettings? GetPlatformSettings(this Visual visual)
         {
             if (visual is null) throw new ArgumentNullException(nameof(visual));
-            return AvaloniaLocator.Current.GetService<IPlatformSettings>();
+            return DefaultPlatformSettings.Current;
         }
 
         public static IPresentationSource? GetPresentationSource(this Visual visual)
@@ -465,11 +465,14 @@ namespace Avalonia.VisualTree
         public static IEnumerable<Visual> GetVisualDescendants(this Visual visual)
         {
             if (visual is null) throw new ArgumentNullException(nameof(visual));
+            // Asking for the children of an element without any makes a list for them.
+            if (!visual.HasVisualChildren) yield break;
             var children = visual.VisualChildren;
             for (int i = 0; i < children.Count; i++)
             {
                 var child = children[i];
                 yield return child;
+                if (!child.HasVisualChildren) continue;
                 foreach (var desc in child.GetVisualDescendants())
                     yield return desc;
             }

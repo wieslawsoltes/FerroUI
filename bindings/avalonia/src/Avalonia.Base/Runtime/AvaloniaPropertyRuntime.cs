@@ -14,6 +14,8 @@ namespace Avalonia
         private readonly Lock _lock = new();
         private volatile IObserver<T>[] _snapshot = Array.Empty<IObserver<T>>();
 
+        public bool HasObservers => _snapshot.Length != 0;
+
         public IDisposable Subscribe(IObserver<T> observer)
         {
             lock (_lock)
@@ -82,6 +84,20 @@ namespace Avalonia
         StrokeLineCap = 16,
     }
 
+    /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
+    internal static class OwnAssemblies
+    {
+        private static readonly HashSet<string> s_names = new(StringComparer.Ordinal)
+        {
+            "Avalonia.Base", "Avalonia.Controls", "Avalonia.Controls.ColorPicker", "Avalonia.Dialogs", "Avalonia.Markup", "Avalonia.Markup.Xaml",
+            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless",
+        };
+
+        private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
+
+        public static bool Contains(Type type) => s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
+    }
+
     public abstract partial class AvaloniaProperty
     {
         private static int s_nextId;
@@ -94,10 +110,29 @@ namespace Avalonia
 
         internal int Id { get; private set; }
         internal ulong InheritedBit { get; private set; }
+        /// <summary>The properties a class of an application gives another default: FerroUI has the one of its own class.</summary>
+        private protected static readonly ConcurrentDictionary<Type, ConcurrentBag<AvaloniaProperty>> s_defaults = new();
+
+        /// <summary>Gives a new element the defaults of its class of .NET.</summary>
+        internal static void SendDefaults(AvaloniaObject element, Type type)
+        {
+            if (s_defaults.IsEmpty || OwnAssemblies.Contains(type)) return;
+            SendDefaults(element, type.BaseType!);
+            if (!s_defaults.TryGetValue(type, out var properties)) return;
+            foreach (var property in properties)
+                if (!element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
+        }
+
         internal long FerroPropertyId { get; private set; }
         internal FerroPropKind FerroKind { get; private set; }
+
+        /// <summary>Whether a value can be an element of the tree.</summary>
+        internal bool HoldsElement { get; private set; }
         internal FerroFastSyncKind FastSyncKind { get; private set; }
         internal int FastSlot { get; private set; }
+
+        /// <summary>Whether it says if an element has a style class (<c>Classes.name</c> of markup).</summary>
+        internal bool IsClass { get; private set; }
         internal string _name = string.Empty;
         internal Type _ownerType = typeof(AvaloniaObject);
         internal Type _propertyType = typeof(object);
@@ -113,10 +148,11 @@ namespace Avalonia
         {
             Id = Interlocked.Increment(ref s_nextId);
             _name = name;
+            IsClass = name.StartsWith("Classes.", StringComparison.Ordinal);
             _ownerType = ownerType;
             _propertyType = propertyType;
             _defaultMetadata = metadata;
-            _inherits = inherits || IsAuthenticInheritedProperty(name);
+            _inherits = inherits;
             if (_inherits)
             {
                 int bitIdx = Interlocked.Increment(ref s_nextInheritedBit) - 1;
@@ -135,24 +171,34 @@ namespace Avalonia
             _isReadOnly = isReadOnly;
 
             // Precompute fast native sync route once per static property registration (zero per-SetValue string checks)
-            (FastSyncKind, FastSlot) = ResolveFastSync(ownerType.Name, name, propertyType);
+            if (OwnAssemblies.Contains(ownerType)) (FastSyncKind, FastSlot) = ResolveFastSync(ownerType.Name, name, propertyType);
 
-            // Automatically bind this AvaloniaProperty to FerroUI's C ABI property ID & kind
-            if (FerroIds.PropertyByName.TryGetValue($"{ownerType.Name}.{name}", out var entry)
-                || FerroIds.PropertyByName.TryGetValue(name, out entry))
+            // The property of FerroUI behind it, if any. One an application or a library registers has none: that a
+            // property of FerroUI has the same name means nothing.
+            if (OwnAssemblies.Contains(ownerType)
+                && (FerroIds.PropertyByName.TryGetValue($"{ownerType.Name}.{name}", out var entry) || FerroIds.PropertyByName.TryGetValue(name, out entry)))
             {
                 FerroPropertyId = entry.Id;
                 FerroKind = entry.Kind;
+                HoldsElement = !inherits && (propertyType == typeof(object) || typeof(Visual).IsAssignableFrom(propertyType));
+            }
+            if (s_ownDefaults.TryGetValue(ownerType.Assembly, out var own) && own.Properties.Contains($"{ownerType.FullName}.{name}"))
+            {
+                _ownDefaults = own.Find;
+                _hasOwnMetadata = true;
             }
         }
 
-        private static bool IsAuthenticInheritedProperty(string name) => name switch
-        {
-            "FontFamily" or "FontSize" or "FontWeight" or "FontStyle" or "FontStretch"
-                or "Foreground" or "FlowDirection" or "DataContext"
-                or "LetterSpacing" or "LineHeight" => true,
-            _ => false,
-        };
+        private static readonly ConcurrentDictionary<System.Reflection.Assembly, (HashSet<string> Properties, Func<string, string, object?> Find)> s_ownDefaults = new();
+        private Func<string, string, object?>? _ownDefaults;
+
+        /// <summary>The classes of this package that give the properties of <paramref name="assembly"/> another default;
+        /// <paramref name="find"/> takes a property and a class.</summary>
+        internal static void AddOwnDefaults(System.Reflection.Assembly assembly, string[] properties, Func<string, string, object?> find)
+            => s_ownDefaults[assembly] = (new HashSet<string>(properties, StringComparer.Ordinal), find);
+
+        /// <summary>The metadata of a class with another default.</summary>
+        private protected virtual AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue) => null;
 
         private static (FerroFastSyncKind Kind, int Slot) ResolveFastSync(string ownerName, string name, Type propType)
         {
@@ -184,107 +230,6 @@ namespace Avalonia
             };
         }
 
-        internal static bool TryGetAuthenticDefault<TValue>(Type ownerType, string name, out TValue value)
-        {
-            if (typeof(TValue) == typeof(bool))
-            {
-                if (name is "IsVisible" or "IsEnabled" or "IsHitTestVisible" or "CanResize" or "ShowInTaskbar" or "IsTabStop" or "LastChildFill")
-                {
-                    bool b = true;
-                    value = System.Runtime.CompilerServices.Unsafe.As<bool, TValue>(ref b);
-                    return true;
-                }
-            }
-            else if (typeof(TValue) == typeof(Layout.Orientation) && name == "Orientation")
-            {
-                if (ownerType.Name is "StackPanel" or "VirtualizingStackPanel" or "ReversibleStackPanel" or "ScrollBar")
-                {
-                    var o = Layout.Orientation.Vertical;
-                    value = System.Runtime.CompilerServices.Unsafe.As<Layout.Orientation, TValue>(ref o);
-                    return true;
-                }
-            }
-            else if (typeof(TValue) == typeof(double))
-            {
-                double d;
-                switch (name)
-                {
-                    case "Opacity":
-                    case "ScaleX":
-                    case "ScaleY":
-                        d = 1.0;
-                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
-                        return true;
-                    case "Width":
-                    case "Height":
-                    case "LineHeight":
-                    case "BaselineOffset":
-                    case "Left":
-                    case "Top":
-                    case "Right":
-                    case "Bottom":
-                        d = double.NaN;
-                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
-                        return true;
-                    case "MaxWidth":
-                    case "MaxHeight":
-                        d = double.PositiveInfinity;
-                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
-                        return true;
-                    case "FontSize":
-                        d = 12.0;
-                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
-                        return true;
-                    case "StrokeThickness":
-                        d = 0.0;
-                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
-                        return true;
-                }
-            }
-            else if (typeof(TValue) == typeof(int))
-            {
-                if (name is "RowSpan" or "ColumnSpan")
-                {
-                    int one = 1;
-                    value = System.Runtime.CompilerServices.Unsafe.As<int, TValue>(ref one);
-                    return true;
-                }
-            }
-            else if (typeof(TValue) == typeof(Media.FontWeight) && name == "FontWeight")
-            {
-                var fw = Media.FontWeight.Normal;
-                value = System.Runtime.CompilerServices.Unsafe.As<Media.FontWeight, TValue>(ref fw);
-                return true;
-            }
-            else if (typeof(TValue) == typeof(Media.FontFamily) && name == "FontFamily")
-            {
-                object ff = Media.FontFamily.Default;
-                value = (TValue)ff;
-                return true;
-            }
-            else if (typeof(TValue) == typeof(RelativePoint) && name == "RenderTransformOrigin")
-            {
-                var rp = RelativePoint.Center;
-                value = System.Runtime.CompilerServices.Unsafe.As<RelativePoint, TValue>(ref rp);
-                return true;
-            }
-            else if (typeof(TValue) == typeof(Media.TextTrimming) && name == "TextTrimming")
-            {
-                object tt = Media.TextTrimming.None;
-                value = (TValue)tt;
-                return true;
-            }
-            else if (typeof(TValue) == typeof(Media.Stretch) && name == "Stretch"
-                && (ownerType.Name == "Image" || ownerType.Name == "Viewbox"))
-            {
-                var st = Media.Stretch.Uniform;
-                value = System.Runtime.CompilerServices.Unsafe.As<Media.Stretch, TValue>(ref st);
-                return true;
-            }
-            value = default!;
-            return false;
-        }
-
         public string Name => _name;
         public Type OwnerType => _ownerType;
         public Type PropertyType => _propertyType;
@@ -302,16 +247,60 @@ namespace Avalonia
 
         public AvaloniaPropertyMetadata GetMetadata<T>() where T : AvaloniaObject => GetMetadata(typeof(T));
         public AvaloniaPropertyMetadata GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
+        /// <summary>The metadata of the classes that were asked for, replaced as a whole when one is added: every read
+        /// of a value that is not set comes here, so it takes no lock and does not walk the base classes.</summary>
+        private volatile Dictionary<Type, AvaloniaPropertyMetadata>? _resolved;
+        private volatile bool _hasOwnMetadata;
+
         public AvaloniaPropertyMetadata GetMetadata(Type type)
         {
-            if (_metadataByType.IsEmpty) return _defaultMetadata;
-            for (var t = type; t != null; t = t.BaseType)
-            {
-                if (_metadataByType.TryGetValue(t, out var m))
-                    return m;
-            }
-            return _defaultMetadata;
+            if (!_hasOwnMetadata) return _defaultMetadata;
+            return _resolved is { } resolved && resolved.TryGetValue(type, out var metadata) ? metadata : ResolveMetadata(type);
         }
+
+        private AvaloniaPropertyMetadata ResolveMetadata(Type type)
+        {
+            lock (_metadataByType)
+            {
+                var metadata = _defaultMetadata;
+                for (var t = type; t != null; t = t.BaseType)
+                {
+                    if (!_metadataByType.TryGetValue(t, out var own))
+                    {
+                        if (_ownDefaults is null || !OwnAssemblies.Contains(t)) continue;
+                        var value = _ownDefaults($"{_ownerType.FullName}.{_name}", t.FullName!);
+                        if (ReferenceEquals(value, UnsetValue) || CreateDefaultMetadata(t, value) is not { } created) continue;
+                        created.Merge(GetMetadata(t.BaseType!), this);
+                        _metadataByType[t] = own = created;
+                    }
+                    metadata = own;
+                    break;
+                }
+                _resolved = _resolved is { } known
+                    ? new Dictionary<Type, AvaloniaPropertyMetadata>(known) { [type] = metadata }
+                    : new Dictionary<Type, AvaloniaPropertyMetadata> { [type] = metadata };
+                return metadata;
+            }
+        }
+
+        private protected void SetMetadata(Type type, AvaloniaPropertyMetadata metadata)
+        {
+            lock (_metadataByType)
+            {
+                _metadataByType[type] = metadata;
+                _resolved = null;
+                _hasOwnMetadata = true;
+            }
+        }
+
+        /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>
+        internal void KeepManaged() => (FerroPropertyId, FastSyncKind) = (0, FerroFastSyncKind.Generic);
+
+        /// <summary>Gives FerroUI a value that changed without being replaced.</summary>
+        internal void SyncTo(AvaloniaObject target, object? value) => target.SyncPropertyToFerro(this, null, value);
+
+        /// <summary>Whether anything observes the changes of this property on every object.</summary>
+        internal virtual bool HasChangedObservers => _changed.HasObservers;
 
         public bool IsValidValue(object? value)
         {
@@ -321,7 +310,10 @@ namespace Avalonia
         }
 
         internal virtual object? GetDefaultValueUntyped(Type type) => _propertyType.IsValueType ? Activator.CreateInstance(_propertyType) : null;
-        internal virtual object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value) => value;
+        internal virtual object? AllowedUntyped(AvaloniaObject owner, object? value) => value;
+        /// <summary>The coerced value. One the property refuses is an error of who sets it (<paramref name="isSet"/>); else the default
+        /// takes its place.</summary>
+        internal virtual object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value, bool isSet = false) => value;
         internal virtual AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
             => new AvaloniaObject.UntypedPropertyChangedEventArgs(sender, this, oldValue, newValue, priority);
         internal virtual void NotifyChanged(AvaloniaPropertyChangedEventArgs e) => _changed.OnNext(e);
@@ -336,11 +328,6 @@ namespace Avalonia
             bool enableDataValidation = false)
             where TOwner : AvaloniaObject
         {
-            if (EqualityComparer<TValue>.Default.Equals(defaultValue, default!)
-                && TryGetAuthenticDefault<TValue>(typeof(TOwner), name, out var authentic))
-            {
-                defaultValue = authentic;
-            }
             var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, enableDataValidation);
             var prop = new StyledProperty<TValue>();
             prop.InitStyled(name, typeof(TOwner), meta, inherits, isAttached: false, validate);
@@ -370,11 +357,6 @@ namespace Avalonia
             Func<AvaloniaObject, TValue, TValue>? coerce = null)
             where THost : AvaloniaObject
         {
-            if (EqualityComparer<TValue>.Default.Equals(defaultValue, default!)
-                && TryGetAuthenticDefault<TValue>(ownerType, name, out var authentic))
-            {
-                defaultValue = authentic;
-            }
             var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, false);
             var prop = new AttachedProperty<TValue>();
             prop.InitStyled(name, ownerType, meta, inherits, isAttached: true, validate);
@@ -412,6 +394,7 @@ namespace Avalonia
     {
         internal readonly FerroSubject<AvaloniaPropertyChangedEventArgs<TValue>> _typedChanged = new();
         public new IObservable<AvaloniaPropertyChangedEventArgs<TValue>> Changed => _typedChanged;
+        internal override bool HasChangedObservers => _typedChanged.HasObservers || base.HasChangedObservers;
 
         internal override AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
         {
@@ -478,6 +461,7 @@ namespace Avalonia
             _coerce = coerce;
         }
 
+        internal bool HasDefaultValue => _defaultValue.HasValue;
         public TValue DefaultValue => _defaultValue.GetValueOrDefault();
         public Func<AvaloniaObject, TValue, TValue>? CoerceValue => _coerce;
         object? IStyledPropertyMetadata.DefaultValue => DefaultValue;
@@ -537,6 +521,11 @@ namespace Avalonia
         }
 
         public Func<TValue, bool>? ValidateValue => _validate;
+
+        /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
+        internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);
+        internal override object? AllowedUntyped(AvaloniaObject owner, object? value) => value is TValue typed ? Allowed(owner, typed) : value;
+
         public TValue GetDefaultValue(AvaloniaObject owner) => GetDefaultValue(owner.GetType());
         public TValue GetDefaultValue(Type type) => GetMetadata(type).DefaultValue;
         public new StyledPropertyMetadata<TValue> GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
@@ -544,24 +533,29 @@ namespace Avalonia
         public TValue CoerceValue(AvaloniaObject instance, TValue baseValue)
         {
             var coerce = GetMetadata(instance).CoerceValue;
-            return coerce != null ? coerce(instance, baseValue) : baseValue;
+            if (coerce is null) return baseValue;
+            // The value counts as set while it is coerced.
+            var before = AvaloniaObject.Coercing;
+            AvaloniaObject.Coercing = (instance, this);
+            try { return coerce(instance, baseValue); }
+            finally { AvaloniaObject.Coercing = before; }
         }
-        internal override object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value)
+        internal override object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value, bool isSet = false)
         {
             var typed = value is TValue tv ? tv : default!;
             var coerced = CoerceValue(instance, typed);
-            if (_validate != null && !_validate(coerced))
-                throw new ArgumentException($"Invalid value '{coerced}' for property {Name}.");
-            return coerced;
+            if (isSet && _validate != null && !_validate(coerced)) throw new ArgumentException($"Invalid value '{coerced}' for property {Name}.");
+            return Allowed(instance, coerced);
         }
         public void OverrideDefaultValue<T>(TValue defaultValue) where T : AvaloniaObject => OverrideDefaultValue(typeof(T), defaultValue);
         public void OverrideDefaultValue(Type type, TValue defaultValue) => OverrideMetadata(type, new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue)));
         public void OverrideMetadata<T>(StyledPropertyMetadata<TValue> metadata) where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
         public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata)
         {
+            if (metadata.HasDefaultValue && !OwnAssemblies.Contains(type)) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
-            _metadataByType[type] = metadata;
+            SetMetadata(type, metadata);
         }
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
         {
@@ -570,6 +564,9 @@ namespace Avalonia
             return this;
         }
         internal override object? GetDefaultValueUntyped(Type type) => GetDefaultValue(type);
+
+        private protected override AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue)
+            => new StyledPropertyMetadata<TValue>(new Optional<TValue>((TValue)defaultValue!));
         public override string ToString() => $"{OwnerType.Name}.{Name}";
     }
 
@@ -600,7 +597,7 @@ namespace Avalonia
                 throw new InvalidOperationException($"Metadata is already set for {Name} on {type}.");
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
-            _metadataByType[type] = metadata;
+            SetMetadata(type, metadata);
         }
         internal abstract TValue InvokeGetter(AvaloniaObject instance);
         internal abstract void InvokeSetter(AvaloniaObject instance, TValue value);

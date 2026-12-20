@@ -17,6 +17,7 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Utilities;
 using Avalonia.Threading;
 using FerroUI.Avalonia.Interop;
 
@@ -137,8 +138,28 @@ namespace Avalonia
                 _logicalRoot = lr;
         }
 
-        public Classes Classes => _classes ??= new Classes { Owner = this };
-        protected IPseudoClasses PseudoClasses => Classes;
+        private bool _classesWatched;
+        private protected bool IsAttachmentWatched;
+
+        /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
+        public Classes Classes
+        {
+            get
+            {
+                if (!_classesWatched) WatchClasses();
+                return ClassList;
+            }
+        }
+
+        internal Classes ClassList => _classes ??= new Classes { Owner = this };
+        protected IPseudoClasses PseudoClasses => ClassList;
+
+        private void WatchClasses()
+        {
+            _classesWatched = true;
+            if (this is Visual visual && visual.FerroHandle is not 0 and var handle && FerroNative.IsAvailable)
+                FerroElementBridge.WatchClasses(visual.EnsureElement(handle));
+        }
 
         public string? Name
         {
@@ -160,12 +181,13 @@ namespace Avalonia
             get
             {
                 if (IsSet(DataContextProperty)) return GetValue(DataContextProperty);
-                if (_parent != null) return _parent.DataContext;
-                if (this is Visual v && v.VisualParent is StyledElement vp) return vp.DataContext;
-                return null;
+                return DataContextParent?.DataContext;
             }
             set => SetValue(DataContextProperty, value);
         }
+
+        /// <summary>The element whose data this one has without its own.</summary>
+        internal StyledElement? DataContextParent => InheritanceParent as StyledElement ?? _parent ?? (this as Visual)?.VisualParent as StyledElement;
 
         public StyledElement? Parent => _parent;
         ILogical? ILogical.LogicalParent => _parent;
@@ -199,12 +221,11 @@ namespace Avalonia
                 {
                     if (e.NewValue is true)
                     {
-                        if (!se.Classes.Contains(name))
-                            se.Classes.Add(name);
+                        se.ClassList.Add(name);
                     }
                     else
                     {
-                        se.Classes.Remove(name);
+                        se.ClassList.Remove(name);
                     }
                 });
                 return prop;
@@ -229,17 +250,26 @@ namespace Avalonia
 
         internal virtual IStyleHost? GetStylingParentCore()
         {
-            if (_parent != null) return _parent;
-            if (this is Visual v && v.VisualParent is IStyleHost vh) return vh;
-            return null;
+            return InheritanceParent as IStyleHost ?? _parent ?? (this as Visual)?.VisualParent as IStyleHost;
         }
 
         public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
         private ThemeVariant? _localThemeVariant;
-        public ThemeVariant ActualThemeVariant => _localThemeVariant ?? _parent?.ActualThemeVariant ?? ThemeVariant.Default;
-        internal void SetLocalThemeVariant(ThemeVariant? variant) { _localThemeVariant = variant; RaiseActualThemeVariantChanged(); }
+        public ThemeVariant ActualThemeVariant => _localThemeVariant ?? _parent?.ActualThemeVariant ?? OuterThemeVariant ?? ThemeVariant.Default;
+
+        /// <summary>The variant of what is around the root of a tree: the one of the application.</summary>
+        private protected virtual ThemeVariant? OuterThemeVariant => null;
+
+        /// <summary>Gives the element and what is in it the variant it asks for, the one around it for none.</summary>
+        internal void SetLocalThemeVariant(ThemeVariant? variant)
+        {
+            _localThemeVariant = variant == ThemeVariant.Default ? null : variant;
+            RaiseActualThemeVariantChanged();
+        }
 
         public event EventHandler? DataContextChanged;
+        /// <summary>For the bindings, which take the data after those who hear of it.</summary>
+        internal event EventHandler? DataContextSet;
         public event EventHandler? ActualThemeVariantChanged;
         public event EventHandler? Initialized;
         public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree;
@@ -302,6 +332,9 @@ namespace Avalonia
 
         bool ILogical.IsAttachedToLogicalTree => _logicalRoot != null || this is ILogicalRoot;
 
+        /// <summary>As <c>OnOwnPropertyChanged</c>, for <see cref="OnAttachedToLogicalTree"/>.</summary>
+        private protected virtual void OnOwnAttachedToLogicalTree() { }
+
         void ILogical.NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
         {
             if (this is not ILogicalRoot && _parent == null)
@@ -315,8 +348,10 @@ namespace Avalonia
                 InitializeIfNeeded();
             }
 
+            OnOwnAttachedToLogicalTree();
             OnAttachedToLogicalTree(e);
             AttachedToLogicalTree?.Invoke(this, e);
+            OnOwnAttachCompleted();
 
             if (_logicalChildren != null && _logicalChildren.Count > 0)
             {
@@ -339,6 +374,9 @@ namespace Avalonia
                 }
             }
         }
+
+        /// <summary>The element is in the tree, and its bindings to what is around it have their values.</summary>
+        private protected virtual void OnOwnAttachCompleted() { }
 
         void ILogical.NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
         {
@@ -365,9 +403,45 @@ namespace Avalonia
         protected virtual void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) { }
         protected virtual void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) { }
 
+        /// <summary>Set while this class keeps the .NET lists of children after FerroUI changed its own (the child of a
+        /// decorator, the children of a panel, a template): the change is not made in FerroUI a second time.</summary>
+        [ThreadStatic] private static int s_adopting;
+        private protected static bool IsAdopting => s_adopting > 0;
+
+        internal readonly ref struct AdoptionScope
+        {
+            public AdoptionScope() => s_adopting++;
+            public void Dispose() => s_adopting--;
+        }
+
+        internal void AdoptLogicalChild(StyledElement child)
+        {
+            using (new AdoptionScope()) LogicalChildren.Add(child);
+        }
+
+        internal void ReleaseLogicalChild(StyledElement child, int at = -1)
+        {
+            if (_logicalChildren == null) return;
+            using (new AdoptionScope()) RemoveFrom(_logicalChildren, child, at);
+        }
+
+        /// <summary>Takes a child out of a list, where it is likely at <paramref name="at"/>: a search for each child of a panel
+        /// takes the square of their number.</summary>
+        private protected static void RemoveFrom<T>(AvaloniaList<T> list, T child, int at) where T : class
+        {
+            if ((uint)at < (uint)list.Count && ReferenceEquals(list[at], child)) list.RemoveAt(at);
+            else list.Remove(child);
+        }
+
         internal void SetLogicalParent(StyledElement? parent)
         {
             if (ReferenceEquals(_parent, parent)) return;
+            if (s_adopting == 0 && this is Visual && FerroNative.IsAvailable)
+            {
+                var h = FerroHandle;
+                var ph = parent is Visual ? parent.FerroHandle : 0;
+                if (h != 0 && (ph != 0 || parent == null)) FerroElementBridge.SetLogicalParent(h, ph);
+            }
             var oldParent = _parent;
             bool hasOwnDc = IsSet(DataContextProperty);
             ulong dcBit = DataContextProperty.InheritedBit;
@@ -395,7 +469,15 @@ namespace Avalonia
             }
 
             _parent = parent;
-            InheritanceParent = parent;
+            // What a presenter shows inherits from the presenter, whose control is the parent.
+            InheritanceParent ??= parent;
+
+            if (!hasOwnDc)
+            {
+                object? newDc = (dcBit != 0 && (_effectiveInheritedMask & dcBit) == 0 && (this is not Visual v1 || v1.VisualParent == null)) ? null : DataContext;
+                if (!Equals(oldDc, newDc))
+                    RaiseDataContext3Phase();
+            }
 
             var root = parent.GetLogicalRoot();
             if (root != null && this is not ILogicalRoot)
@@ -411,13 +493,6 @@ namespace Avalonia
                 || (this is Visual vv && vv.HasVisualChildren);
             if (hasAnyListenerOrChild && HasAnyAncestorResources(parent))
                 ((ILogical)this).NotifyResourcesChanged(ResourcesChangedEventArgs.Create());
-
-            if (!hasOwnDc)
-            {
-                object? newDc = (dcBit != 0 && (_effectiveInheritedMask & dcBit) == 0 && (this is not Visual v1 || v1.VisualParent == null)) ? null : DataContext;
-                if (!Equals(oldDc, newDc))
-                    RaiseDataContext3Phase();
-            }
         }
 
         private static bool HasAnyAncestorResources(StyledElement? node)
@@ -442,7 +517,10 @@ namespace Avalonia
             for (int i = 0; i < targets.Count; i++)
                 targets[i].OnDataContextBeginUpdate();
             for (int i = 0; i < targets.Count; i++)
+            {
                 targets[i].OnDataContextChanged(EventArgs.Empty);
+                targets[i].DataContextSet?.Invoke(targets[i], EventArgs.Empty);
+            }
             for (int i = targets.Count - 1; i >= 0; i--)
                 targets[i].OnDataContextEndUpdate();
         }
@@ -451,25 +529,29 @@ namespace Avalonia
         {
             if (!isRoot && node.IsSet(DataContextProperty)) return;
             targets.Add(node);
-            if (node._logicalChildren == null) return;
-            for (int i = 0; i < node._logicalChildren.Count; i++)
-            {
-                if (node._logicalChildren[i] is StyledElement child)
+            // What inherits from the element: its logical children and the parts of its template.
+            for (int i = 0; i < node.InheritanceChildCount; i++)
+                if (node.InheritanceChildAt(i) is StyledElement child)
                     CollectDataContextTargets(child, targets, isRoot: false);
-            }
         }
 
         internal void RaiseDataContextChanged() => RaiseDataContext3Phase();
 
+        /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
+        internal void InheritFrom(StyledElement? parent)
+        {
+            if (ReferenceEquals(InheritanceParent, parent)) return;
+            var before = DataContext;
+            InheritanceParent = parent;
+            if (!IsSet(DataContextProperty) && !Equals(before, DataContext)) RaiseDataContext3Phase();
+        }
+
+        /// <summary>Tells the element and what is in it, the parts of templates too, that the variant around it is another one.</summary>
         internal void RaiseActualThemeVariantChanged()
         {
             ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
-            if (_logicalChildren == null) return;
-            for (int i = 0; i < _logicalChildren.Count; i++)
-            {
-                if (_logicalChildren[i] is StyledElement se)
-                    se.RaiseActualThemeVariantChanged();
-            }
+            for (int i = 0; i < InheritanceChildCount; i++)
+                if (InheritanceChildAt(i) is StyledElement { _localThemeVariant: null } child) child.RaiseActualThemeVariantChanged();
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -485,21 +567,20 @@ namespace Avalonia
                 {
                     DetachPrimaryThemeAndNotifyTemplateChildren();
                     _themeDirty = true;
-                    if (this is Layoutable layoutable)
-                        layoutable.InvalidateMeasure();
+                    // FerroUI lays out without asking .NET for its styles first: an element that is shown has them now.
+                    if (this is Visual { VisualRoot: not null }) EnsureStylingUpToDate();
                 }
             }
-            else if (change.Property.Name.StartsWith("Classes.", StringComparison.Ordinal))
+            else if (change.Property.IsClass)
             {
                 var clsName = change.Property.Name["Classes.".Length..];
                 if (change.NewValue is true)
                 {
-                    if (!Classes.Contains(clsName))
-                        Classes.Add(clsName);
+                    ClassList.Add(clsName);
                 }
                 else
                 {
-                    Classes.Remove(clsName);
+                    ClassList.Remove(clsName);
                 }
             }
         }
@@ -537,7 +618,7 @@ namespace Avalonia
 
         internal void EnsureStylingUpToDate()
         {
-            if (_initCount > 0) return;
+            if (_initCount > 0 || _isOfFerro) return;
             if (!_stylesApplied || _themeDirty || !ReferenceEquals(GetExpectedTemplatedParentTheme(), _appliedTemplatedParentTheme))
                 ApplyStyling();
         }
@@ -783,11 +864,9 @@ namespace Avalonia
             if (this is Visual v && v.HasVisualChildren)
             {
                 var vc = v.VisualChildren;
+                // The logical children among them have heard of it. Asking each for its parent takes no search.
                 for (int i = 0; i < vc.Count; i++)
-                {
-                    if (_logicalChildren == null || !_logicalChildren.Contains(vc[i]))
-                        ((ILogical)vc[i]).NotifyResourcesChanged(e);
-                }
+                    if (!ReferenceEquals(vc[i].Parent, this)) ((ILogical)vc[i]).NotifyResourcesChanged(e);
             }
         }
 
@@ -803,19 +882,18 @@ namespace Avalonia
 
         public bool TryFindResource(object key, ThemeVariant? theme, out object? value)
         {
-            var effectiveTheme = theme ?? ActualThemeVariant;
-            if (TryGetResource(key, effectiveTheme, out value))
-                return true;
-            if (_parent != null && _parent.TryFindResource(key, effectiveTheme, out value))
-                return true;
-            if (this is Visual v && v.VisualParent is StyledElement vp && !ReferenceEquals(vp, _parent) && vp.TryFindResource(key, effectiveTheme, out value))
-                return true;
-            if (((IStyleHost)this).StylingParent is IResourceNode sp && !ReferenceEquals(sp, _parent) && sp.TryGetResource(key, effectiveTheme, out value))
-                return true;
-            if (FerroAppResourceRegistry.TryGetGlobalResource(key, effectiveTheme, out value))
-                return true;
-            value = null;
-            return false;
+            theme ??= ActualThemeVariant;
+            // One way up: to what the element inherits from. A key that is nowhere is looked for once at every step.
+            for (IStyleHost? host = this; host != null; host = host.StylingParent)
+            {
+                if (host is StyledElement element)
+                {
+                    if (element.TryGetResource(key, theme, out value)) return true;
+                }
+                // The application, which is above every window.
+                else if (host is IResourceNode node) return node.TryGetResource(key, theme, out value);
+            }
+            return FerroAppResourceRegistry.TryGetGlobalResource(key, theme, out value);
         }
 
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
@@ -874,13 +952,285 @@ namespace Avalonia
         }
     }
 
-    public partial class Visual
+    public partial class Visual : IFerroElement
     {
         private AvaloniaList<Visual>? _visualChildren;
         private Visual? _visualParent;
         private Visual? _visualRoot;
-        private Rect _bounds;
+        private System.Runtime.InteropServices.GCHandle _weak;
+        private FerroHooks _hooks;
         internal ulong NativePanelParentHandle;
+        internal Avalonia.Media.VisualOptions? Options;
+        private bool _isInPopup;
+
+        private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
+
+        /// <summary>The members of the layout and of the drawing a class of an application overrides.</summary>
+        private static FerroHooks HooksOf(Type type) => s_hooks.GetOrAdd(type, static t =>
+        {
+            if (OwnAssemblies.Contains(t)) return FerroHooks.None;
+            var hooks = FerroHooks.None;
+            if (Overrides(t, "MeasureOverride", typeof(Size))) hooks |= FerroHooks.Measure;
+            if (Overrides(t, "ArrangeOverride", typeof(Size))) hooks |= FerroHooks.Arrange;
+            if (Overrides(t, "Render", typeof(DrawingContext))) hooks |= FerroHooks.Render;
+            if (Overrides(t, "OnMeasureInvalidated")) hooks |= FerroHooks.MeasureInvalidated;
+            if (Overrides(t, "OnApplyTemplate", null)) hooks |= FerroHooks.Template;
+            if (Overrides(t, "OnPropertyChanged", typeof(AvaloniaPropertyChangedEventArgs)) || Overrides(t, "OnSizeChanged", null)) hooks |= FerroHooks.Bounds;
+            if (Avalonia.Input.InputElement.OverridesInput(t)) hooks |= FerroHooks.Input;
+            for (var owner = t.BaseType; owner != null && owner != typeof(Visual); owner = owner.BaseType)
+                if (ElementMembers.Of(owner.Name) is { } members && Array.Exists(members, name => Overrides(t, name))) hooks |= FerroHooks.Members;
+            return hooks;
+        });
+
+        private protected static bool Overrides(Type type, string member, params Type[]? parameters)
+        {
+            const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var method = parameters is null ? type.GetMethod(member, Flags) : type.GetMethod(member, Flags, null, parameters, null);
+            return method?.DeclaringType is { } declaring && !OwnAssemblies.Contains(declaring);
+        }
+
+        protected override void OnNativeHandleCreated(ulong handle)
+        {
+            base.OnNativeHandleCreated(handle);
+            var type = GetType();
+            var hooks = HooksOf(type);
+            if (!s_reporting.TryGetValue(type, out bool reports)) s_reporting[type] = reports = ReportProperties(type);
+            AvaloniaProperty.SendDefaults(this, type);
+            if (BoundsProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Bounds;
+            if (hooks != FerroHooks.None || reports) RequestHooks(handle, hooks);
+        }
+
+        private static readonly ConcurrentDictionary<Type, bool> s_reporting = new();
+
+        /// <summary>Names the properties of a class FerroUI changes itself (<c>bridge.json</c>), once for each class.</summary>
+        private bool ReportProperties(Type type)
+        {
+            bool any = false;
+            for (var owner = type; owner != null && owner != typeof(Visual); owner = owner.BaseType)
+            {
+                if (!OwnAssemblies.Contains(owner) || ReportedProperties.Of(owner.Name) is not { } names) continue;
+                // The properties of a class are registered when one is used first, which may be after this.
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
+                foreach (var name in names) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, owner);
+                // What every element reports, its place in the tree finds; a control with values of its own is told of them
+                // wherever it is.
+                any |= owner != typeof(Avalonia.Input.InputElement);
+            }
+            return any;
+        }
+
+        /// <summary>The element is the value of a property: FerroUI shows it where it belongs, and says when.</summary>
+        internal void WatchAttachment()
+        {
+            if (IsAttachmentWatched || _visualParent != null || FerroHandle is not (not 0 and var handle)) return;
+            IsAttachmentWatched = true;
+            FerroElementBridge.WatchAttachment(EnsureElement(handle));
+        }
+
+        /// <summary>Makes the object of a root .NET has none for, as a popup of its own window.</summary>
+        internal static Func<ulong, Visual?>? RootOf { get; set; }
+
+        /// <summary>Makes the object of what shows the content of a popup over a window, from its handle.</summary>
+        internal static Func<ulong, Visual?>? HostOf { get; set; }
+
+        /// <summary>What shows this element, the content of a popup, and is above it in the tree.</summary>
+        private Visual? _popupHost;
+
+        /// <summary>Puts an element FerroUI made and shows itself under this one, for who walks the tree.</summary>
+        internal void ShowOwn(Visual child)
+        {
+            if (child._visualParent is null && !ReferenceEquals(child, this)) using (new AdoptionScope()) VisualChildren.Add(child);
+        }
+
+        private void LeaveHost(Visual host)
+        {
+            _popupHost = null;
+            using (new AdoptionScope())
+            {
+                host.VisualChildren.Remove(this);
+                if (host._visualParent is { } above && host.VisualChildren.Count == 0) above.VisualChildren.Remove(host);
+            }
+        }
+
+        void IFerroElement.ElementAttached(ulong root, bool isAttached)
+        {
+            if (_visualParent != null && (_visualParent != _popupHost || isAttached)) return;
+            if (isAttached && Parent == null && FerroElementBridge.ElementOf(FerroImports.PopupOwner(FerroHandle)) is StyledElement belongsTo)
+            {
+                // A menu or a tip, which is in no tree while it is closed.
+                _isInPopup = true;
+                using (new AdoptionScope()) SetLogicalParent(belongsTo);
+            }
+            else if (!isAttached && _isInPopup)
+            {
+                _isInPopup = false;
+                using (new AdoptionScope()) SetLogicalParent(null);
+            }
+            if (!isAttached)
+            {
+                if (_popupHost is { } left) LeaveHost(left);
+                else DetachAsVisualRoot();
+                return;
+            }
+            var owner = FerroElementBridge.ElementOf(root) as Visual;
+            if ((owner is null ? RootOf?.Invoke(root) : HostOf?.Invoke(FerroImports.PopupHost(FerroHandle))) is { } host)
+            {
+                if (owner is null) host.AttachAsVisualRoot();
+                else owner.ShowOwn(host);
+                _popupHost = host;
+                host.ShowOwn(this);
+            }
+            else AttachSubtreeToVisualRoot(owner ?? this, new VisualTreeAttachmentEventArgs(this, owner ?? this));
+        }
+
+        /// <summary>Takes the classes FerroUI gave an element it made.</summary>
+        internal unsafe void AdoptClasses()
+        {
+            var handle = FerroHandle;
+            foreach (var name in System.Text.Encoding.UTF8.GetString(Media.Imaging.NativeBytes.Of((write, state) => FerroImports.Classes(handle, write, state)).ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                if (name[0] != ':') ClassList.Adopt(name, true);
+        }
+
+        void IFerroElement.ElementMade(int what) => OnMade(what);
+        /// <summary>FerroUI changed the children of a panel it fills itself (0), or the values a template reads of the control (1).</summary>
+        internal virtual void OnMade(int what) { }
+        void IFerroElement.ElementClassChanged(string name, bool has) => ClassList.Adopt(name, has);
+        void IFerroElement.ElementPropertyChanged(int property, in FerroValue value) => AvaloniaProperty.Reported(property).Adopt(this, in value);
+        void IFerroElement.ElementInput(ref FerroInputEvent input) => OnElementInput(ref input);
+        void IFerroElement.ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) => ElementSelectionChanged(ranges, selectedIndex, anchor);
+        internal virtual void ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) { }
+
+        /// <summary>The element at the end of a path of handles below this one gets an object FerroUI finds.</summary>
+        void IFerroElement.ElementFind(ReadOnlySpan<ulong> path)
+        {
+            StyledElement current = this;
+            foreach (var handle in path)
+                if (ChildOf(current, handle) is { } child) current = child;
+            if (!ReferenceEquals(current, this)) (current as Visual)?.EnsureElement();
+        }
+
+        private static StyledElement? ChildOf(StyledElement parent, ulong handle)
+        {
+            if (parent is Visual { _visualChildren: { } visuals })
+                foreach (var child in visuals)
+                    if (child.FerroHandle == handle) return child;
+            foreach (var child in ((ILogical)parent).LogicalChildren)
+                if (child is StyledElement element && element.FerroHandle == handle) return element;
+            return null;
+        }
+
+        private protected virtual void OnElementInput(ref FerroInputEvent input) { }
+        void IFerroElement.ElementMember(int member) => InvokeElementMember(member);
+        bool IFerroElement.ElementCommand(bool execute) => ElementCommand(execute);
+        internal virtual bool ElementCommand(bool execute) => false;
+
+        /// <summary>Calls the member FerroUI knows by this number (<c>members</c> in <c>bridge.json</c>), as an override of it expects.</summary>
+        internal virtual void InvokeElementMember(int member) { }
+
+        /// <summary>The member of the FerroUI class.</summary>
+        private protected void CallElementMember(int member) => FerroElementBridge.CallMember(EnsureElement(), member);
+
+        /// <summary>Has FerroUI call this object for <paramref name="hooks"/>.</summary>
+        private protected void RequestHooks(ulong handle, FerroHooks hooks)
+        {
+            if (handle == 0 || (hooks & ~_hooks) == 0 && _weak.IsAllocated) return;
+            _hooks |= hooks;
+            if (_weak.IsAllocated)
+            {
+                FerroElementBridge.Attach(handle, _weak, _hooks);
+                return;
+            }
+            _weak = FerroElementBridge.Attach(handle, this, _hooks);
+            SetNativePeer(System.Runtime.InteropServices.GCHandle.ToIntPtr(_weak));
+            OnElementKnown(handle);
+        }
+
+        private protected virtual void OnElementKnown(ulong handle) { }
+        private protected override void OnReportRequested() => EnsureElement();
+
+        /// <summary>FerroUI finds this object, and tells it what it listens to.</summary>
+        private protected bool IsElementKnown => _weak.IsAllocated;
+
+        /// <summary>Makes this object the one FerroUI finds for its element.</summary>
+        internal ulong EnsureElement(ulong handle)
+        {
+            RequestHooks(handle, FerroHooks.None);
+            return handle;
+        }
+
+        internal ulong EnsureElement() => EnsureElement(FerroHandle);
+
+        /// <summary>FerroUI has shown or hidden the element itself, as a panel does with a container it keeps for later.</summary>
+        internal void AdoptVisibility(bool value)
+        {
+            if (IsVisible == value) return;
+            IsSyncSuspended = true;
+            try { SetCurrentValue(IsVisibleProperty, value); }
+            finally { IsSyncSuspended = false; }
+        }
+
+        private protected override void OnBoundsRequested() => RequestHooks(FerroHandle, FerroHooks.Bounds);
+
+        void IFerroElement.ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight)
+        {
+            var size = MeasureElement(new Size(width, height));
+            (measuredWidth, measuredHeight) = (size.Width, size.Height);
+        }
+
+        void IFerroElement.ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight)
+        {
+            var size = ArrangeElement(new Size(width, height));
+            (arrangedWidth, arrangedHeight) = (size.Width, size.Height);
+        }
+
+        void IFerroElement.ElementRender(long drawingContext)
+        {
+            var context = FerroDrawingContext.Rent(drawingContext);
+            try { Render(context); }
+            finally { FerroDrawingContext.Return(context); }
+        }
+
+        void IFerroElement.ElementBoundsChanged(in FerroRect before, in FerroRect after)
+            => RaisePropertyChanged(BoundsProperty, new Rect(before.X, before.Y, before.Width, before.Height), new Rect(after.X, after.Y, after.Width, after.Height));
+
+        void IFerroElement.ElementMeasureInvalidated() => OnElementMeasureInvalidated();
+        void IFerroElement.ElementEffectiveViewportChanged(in FerroRect viewport)
+            => OnElementEffectiveViewportChanged(new Rect(viewport.X, viewport.Y, viewport.Width, viewport.Height));
+        void IFerroElement.ElementLayoutUpdated() => OnElementLayoutUpdated();
+        ulong IFerroElement.ElementBuildTemplate(object template, long scope) => BuildElementTemplate(template, scope);
+        void IFerroElement.ElementTemplateApplied() => OnElementTemplateApplied();
+        void IFerroElement.ElementTemplateRemoved() => OnElementTemplateRemoved();
+        bool IFerroElement.ElementClosing(int reason, bool isProgrammatic) => OnElementClosing(reason, isProgrammatic);
+        void IFerroElement.ElementClosed() => OnElementClosed();
+        string? IFerroElement.ElementItemText(int index) => ElementItemText(index);
+        ulong IFerroElement.ElementBuildItem(int index) => ElementBuildItem(index);
+        long IFerroElement.ElementScroll(FerroScrollMember member, Span<double> values, IFerroElement? target) => ElementScroll(member, values, target as Visual);
+        bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);
+        ulong IFerroElement.ElementCreateContainer(int index, long recycleKey) => ElementCreateContainer(index, recycleKey);
+        void IFerroElement.ElementPrepareContainer(IFerroElement? container, int index) => ElementPrepareContainer(container as Visual, index);
+        void IFerroElement.ElementContainerPrepared(IFerroElement? container, int index) => ElementContainerPrepared(container as Visual, index);
+        void IFerroElement.ElementContainerIndexChanged(IFerroElement? container, int oldIndex, int newIndex) => ElementContainerIndexChanged(container as Visual, oldIndex, newIndex);
+        void IFerroElement.ElementClearContainer(IFerroElement? container) => ElementClearContainer(container as Visual);
+
+        private protected virtual Size MeasureElement(Size availableSize) => default;
+        private protected virtual Size ArrangeElement(Size finalSize) => finalSize;
+        private protected virtual void OnElementMeasureInvalidated() { }
+        private protected virtual void OnElementEffectiveViewportChanged(Rect viewport) { }
+        private protected virtual void OnElementLayoutUpdated() { }
+        internal virtual ulong BuildElementTemplate(object template, long scope) => 0;
+        internal virtual void OnElementTemplateApplied() { }
+        internal virtual void OnElementTemplateRemoved() { }
+        internal virtual bool OnElementClosing(int reason, bool isProgrammatic) => false;
+        internal virtual void OnElementClosed() { }
+        internal virtual string? ElementItemText(int index) => null;
+        internal virtual ulong ElementBuildItem(int index) => 0;
+        internal virtual long ElementScroll(FerroScrollMember member, Span<double> values, Visual? target) => 0;
+        internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = 0; return true; }
+        internal virtual ulong ElementCreateContainer(int index, long recycleKey) => 0;
+        internal virtual void ElementPrepareContainer(Visual? container, int index) { }
+        internal virtual void ElementContainerPrepared(Visual? container, int index) { }
+        internal virtual void ElementContainerIndexChanged(Visual? container, int oldIndex, int newIndex) { }
+        internal virtual void ElementClearContainer(Visual? container) { }
 
         protected internal IAvaloniaList<Visual> VisualChildren => _visualChildren ??= CreateVisualChildren();
         internal bool HasVisualChildren => _visualChildren != null && _visualChildren.Count > 0;
@@ -897,6 +1247,7 @@ namespace Avalonia
 
         private void OnVisualChildrenChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
+            if (!IsAdopting) SyncVisualChildren(e);
             if (e.OldItems != null)
             {
                 foreach (var item in e.OldItems)
@@ -922,9 +1273,8 @@ namespace Avalonia
                         var oldParent = child._visualParent;
                         if (!ReferenceEquals(oldParent, this))
                         {
+                            if (child.Parent == null && child.InheritanceParent == null) child.InheritFrom(this);
                             child._visualParent = this;
-                            if (child.Parent == null && child.InheritanceParent == null)
-                                child.InheritanceParent = this;
                             child.OnVisualParentChanged(oldParent!, this);
                         }
                         if (_visualRoot != null && !ReferenceEquals(child._visualRoot, _visualRoot))
@@ -939,31 +1289,85 @@ namespace Avalonia
         public event EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree;
         public event EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree;
 
+        /// <summary>Makes a change an application made to the visual children in the element as well.</summary>
+        private void SyncVisualChildren(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            var parent = FerroHandle;
+            if (parent == 0 || !FerroNative.IsAvailable) return;
+            if (e.OldItems != null)
+            {
+                foreach (var item in e.OldItems)
+                    if (item is Visual { FerroHandle: not 0 } child) FerroElementBridge.RemoveVisualChild(parent, child.FerroHandle);
+            }
+            if (e.NewItems == null) return;
+            int index = e.NewStartingIndex;
+            foreach (var item in e.NewItems)
+            {
+                if (item is Visual { FerroHandle: not 0 } child) FerroElementBridge.InsertVisualChild(parent, child.FerroHandle, index);
+                if (index >= 0) index++;
+            }
+        }
+
         public Rect Bounds
         {
             get
             {
-                // What the native layout gave the element is what is on the screen. The managed layout, whose
-                // text sizes are estimates, only answers for elements the native one has not placed.
                 var h = FerroHandle;
-                if (h != 0 && FerroNative.IsAvailable)
-                {
-                    var (x, y, w, hgt) = FerroBackendHost.GetElementBounds(h);
-                    if (x != 0 || y != 0 || w != 0 || hgt != 0)
-                        return new Rect(x, y, w, hgt);
-                }
-                return _bounds;
+                if (h == 0 || !FerroNative.IsAvailable) return default;
+                var b = FerroElementBridge.LayoutInfo(h).Bounds;
+                return new Rect(b.X, b.Y, b.Width, b.Height);
             }
-            protected set
-            {
-                var old = _bounds;
-                _bounds = value;
-                if (old != value)
-                    RaisePropertyChanged(BoundsProperty, old, value);
-            }
+            // The layout places an element: what an override of ArrangeCore sets is not kept.
+            protected set { }
         }
 
         public virtual void Render(DrawingContext context) { }
+
+        /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
+        /// the value of one.</summary>
+        protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
+        {
+            var observer = new Avalonia.Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e =>
+            {
+                if (e.Sender is not T visual) return;
+                if (e.OldValue is AvaloniaObject or null && e.NewValue is AvaloniaObject or null) visual.DrawWith(e.OldValue as AvaloniaObject, e.NewValue as AvaloniaObject);
+                visual.InvalidateVisual();
+            });
+            foreach (var property in properties) property.Changed.Subscribe(observer);
+        }
+
+        private List<DrawnValue>? _drawnWith;
+
+        private void DrawWith(AvaloniaObject? before, AvaloniaObject? now)
+        {
+            if (before != null && _drawnWith?.FindIndex(one => ReferenceEquals(one.Value, before)) is >= 0 and var at)
+            {
+                _drawnWith[at].End();
+                _drawnWith.RemoveAt(at);
+            }
+            if (now != null) (_drawnWith ??= new(1)).Add(new DrawnValue(this, now));
+        }
+
+        /// <summary>A value an element draws with: a change of it draws the element again, which it does not keep alive.</summary>
+        private sealed class DrawnValue
+        {
+            private readonly WeakReference<Visual> _visual;
+            internal AvaloniaObject Value { get; }
+
+            internal DrawnValue(Visual visual, AvaloniaObject value)
+            {
+                (_visual, Value) = (new(visual), value);
+                value.PropertyChanged += OnChanged;
+            }
+
+            internal void End() => Value.PropertyChanged -= OnChanged;
+
+            private void OnChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+            {
+                if (_visual.TryGetTarget(out var visual)) visual.InvalidateVisual();
+                else End();
+            }
+        }
 
         public void InvalidateVisual()
         {
@@ -1030,8 +1434,10 @@ namespace Avalonia
             OnDetachedFromVisualTreeCore(args);
         }
 
+        /// <summary>Keeps the .NET trees after FerroUI took the child (<see cref="StyledElement.AdoptionScope"/>).</summary>
         internal void AttachVisualChild(Visual child)
         {
+            using var adoption = new AdoptionScope();
             var list = VisualChildren;
             if (!ReferenceEquals(child._visualParent, this))
                 list.Add(child);
@@ -1039,9 +1445,10 @@ namespace Avalonia
                 child.SetLogicalParent(this);
         }
 
-        internal void DetachVisualChild(Visual child)
+        internal void DetachVisualChild(Visual child, int at = -1)
         {
-            _visualChildren?.Remove(child);
+            using var adoption = new AdoptionScope();
+            if (_visualChildren != null) RemoveFrom(_visualChildren, child, at);
             if (ReferenceEquals(child.Parent, this))
                 child.SetLogicalParent(null);
         }
@@ -1120,41 +1527,6 @@ namespace Avalonia
                 m = m * Matrix.CreateTranslation(b.X, b.Y);
             return m;
         }
-
-        internal void OnRenderTransformChanged(Transform? oldTransform, Transform? newTransform)
-        {
-            oldTransform?.DetachOwner(this);
-            newTransform?.AttachOwner(this);
-            SyncRenderTransformToNative();
-        }
-
-        internal void SyncRenderTransformToNative()
-        {
-            var h = FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return;
-            double tx = 0, ty = 0, angleDeg = 0, sx = 1, sy = 1;
-            var rt = RenderTransform;
-            if (rt is Transform tr)
-            {
-                tr.AccumulateInto(ref tx, ref ty, ref angleDeg, ref sx, ref sy);
-            }
-            else if (rt != null)
-            {
-                var m = rt.Value;
-                tx = m.M31;
-                ty = m.M32;
-                sx = double.Hypot(m.M11, m.M12);
-                sy = double.Hypot(m.M21, m.M22);
-                if (sx == 0) sx = 1;
-                if (sy == 0) sy = 1;
-                angleDeg = Math.Atan2(m.M12, m.M11) * (180.0 / Math.PI);
-            }
-            var ring = FerroSharedRing.GetOrInit();
-            if (ring.IsBatching)
-                ring.EnqueueSetTransform(h, tx, ty, angleDeg, sx, sy);
-            else
-                FerroNative.SetTransform(h, tx, ty, angleDeg, sx, sy);
-        }
     }
 }
 
@@ -1230,7 +1602,7 @@ namespace Avalonia.Interactivity
 
     public partial class RoutedEvent
     {
-        internal readonly record struct ClassHandlerEntry(Type TargetType, Delegate Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter);
+        internal readonly record struct ClassHandlerEntry(Type TargetType, Delegate Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter, bool IsOwn = false);
 
         private readonly string _name;
         private readonly RoutingStrategies _routingStrategies;
@@ -1238,7 +1610,14 @@ namespace Avalonia.Interactivity
         private readonly Type _ownerType;
         private readonly SimpleSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
         private readonly SimpleSubject<RoutedEventArgs> _routeFinished = new();
-        internal readonly List<ClassHandlerEntry> _classHandlers = new();
+        /// <summary>The handlers of classes: another array for each change, so that a raise reads it as it is.</summary>
+        internal volatile ClassHandlerEntry[] _classHandlers = [];
+        private bool _hasHandlers;
+
+        /// <summary>Whether raising the event reaches anybody.</summary>
+        internal bool IsHeard => _hasHandlers || _classHandlers.Length > 0 || _raised.HasObservers || _routeFinished.HasObservers;
+
+        internal void AddsHandler() => _hasHandlers = true;
         internal long FerroEventId { get; }
 
         public RoutedEvent(string name, RoutingStrategies routingStrategies, Type eventArgsType, Type ownerType)
@@ -1257,10 +1636,38 @@ namespace Avalonia.Interactivity
         public Type EventArgsType => _eventArgsType;
         public Type OwnerType => _ownerType;
         public bool HasRaisedSubscriptions => _raised.HasObservers;
-        public IObservable<ValueTuple<object, RoutedEventArgs>> Raised => _raised;
-        public IObservable<RoutedEventArgs> RouteFinished => _routeFinished;
+
+        public IObservable<ValueTuple<object, RoutedEventArgs>> Raised
+        {
+            get
+            {
+                Listen(inClass: true);
+                return _raised;
+            }
+        }
+
+        public IObservable<RoutedEventArgs> RouteFinished
+        {
+            get
+            {
+                if (_inputKind is >= 0 and < PlainEvents) Avalonia.Input.InputElement.AddFinishInterest(_inputKind);
+                return _routeFinished;
+            }
+        }
 
         internal void InvokeRaised(object sender, RoutedEventArgs e) => _raised.OnNext((sender, e));
+
+        /// <summary>The handlers of the classes of <paramref name="target"/>, before its own.</summary>
+        internal void InvokeClassHandlers(Interactive target, RoutedEventArgs e, RoutingStrategies phase, bool withOwn = true)
+        {
+            foreach (var handler in _classHandlers)
+            {
+                if ((handler.Routes & phase) == 0 || handler.IsOwn && !withOwn || e.Handled && !handler.HandledToo || !handler.TargetType.IsInstanceOfType(target)) continue;
+                if (handler.Adapter != null) handler.Adapter(handler.Handler, target, e);
+                else InvokeHandler(handler.Handler, target, e);
+            }
+            if (HasRaisedSubscriptions) InvokeRaised(target, e);
+        }
         internal void InvokeRouteFinished(RoutedEventArgs e) => _routeFinished.OnNext(e);
 
         public IDisposable AddClassHandler(
@@ -1269,20 +1676,23 @@ namespace Avalonia.Interactivity
             RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
             bool handledEventsToo = false)
         {
-            var entry = new ClassHandlerEntry(targetType, handler, routes, handledEventsToo, null);
-            lock (_classHandlers) _classHandlers.Add(entry);
-            return new ClassHandlerDisp(this, entry);
+            return AddClassHandlerInternal(new ClassHandlerEntry(targetType, handler, routes, handledEventsToo, null));
         }
 
         internal IDisposable AddClassHandlerInternal(ClassHandlerEntry entry)
         {
-            lock (_classHandlers) _classHandlers.Add(entry);
+            lock (_raised) _classHandlers = [.. _classHandlers, entry];
+            if (!entry.IsOwn) Listen(inClass: true);
             return new ClassHandlerDisp(this, entry);
         }
 
         private sealed class ClassHandlerDisp(RoutedEvent owner, ClassHandlerEntry entry) : IDisposable
         {
-            public void Dispose() { lock (owner._classHandlers) owner._classHandlers.Remove(entry); }
+            public void Dispose()
+            {
+                lock (owner._raised)
+                    if (Array.IndexOf(owner._classHandlers, entry) is >= 0 and var at) owner._classHandlers = [.. owner._classHandlers[..at], .. owner._classHandlers[(at + 1)..]];
+            }
         }
 
         public override string ToString() => $"{_ownerType.Name}.{_name}";
@@ -1333,7 +1743,7 @@ namespace Avalonia.Interactivity
 
     public partial class EventRoute
     {
-        private readonly record struct RouteItem(Interactive Target, Delegate? Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter, bool IsClassMarker);
+        private readonly record struct RouteItem(Interactive Target, Delegate? Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter);
         private readonly RoutedEvent _event = null!;
         private readonly List<RouteItem> _route = new();
 
@@ -1349,12 +1759,12 @@ namespace Avalonia.Interactivity
             bool handledEventsToo = false,
             Action<Delegate, object, RoutedEventArgs>? adapter = null)
         {
-            _route.Add(new RouteItem(target, handler, routes, handledEventsToo, adapter, false));
+            _route.Add(new RouteItem(target, handler, routes, handledEventsToo, adapter));
         }
 
         public void AddClassHandler(Interactive target)
         {
-            _route.Add(new RouteItem(target, null, RoutingStrategies.Direct | RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true, null, true));
+            _route.Add(new RouteItem(target, null, RoutingStrategies.Direct | RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true, null));
         }
 
         public void RaiseEvent(Interactive source, RoutedEventArgs e)
@@ -1367,84 +1777,45 @@ namespace Avalonia.Interactivity
             if ((strategies & RoutingStrategies.Direct) != 0 && (strategies & (RoutingStrategies.Tunnel | RoutingStrategies.Bubble)) == 0)
             {
                 e.Route = RoutingStrategies.Direct;
-                InvokeTargets(RoutingStrategies.Direct, reverse: false, source, e);
+                InvokeTargets(e);
             }
             else
             {
                 if ((strategies & RoutingStrategies.Tunnel) != 0)
                 {
                     e.Route = RoutingStrategies.Tunnel;
-                    InvokeTargets(RoutingStrategies.Tunnel, reverse: true, source, e);
+                    InvokeTargets(e);
                 }
                 if ((strategies & RoutingStrategies.Bubble) != 0)
                 {
                     e.Route = RoutingStrategies.Bubble;
-                    InvokeTargets(RoutingStrategies.Bubble, reverse: false, source, e);
+                    InvokeTargets(e);
                 }
                 else if ((strategies & RoutingStrategies.Direct) != 0)
                 {
                     e.Route = RoutingStrategies.Direct;
-                    InvokeTargets(RoutingStrategies.Direct, reverse: false, source, e);
+                    InvokeTargets(e);
                 }
             }
 
             _event.InvokeRouteFinished(e);
         }
 
-        private static void InvokeDelegate(Delegate handler, Interactive target, RoutedEventArgs e)
+        private void InvokeTargets(RoutedEventArgs e)
         {
-            try
+            bool isTunnel = e.Route == RoutingStrategies.Tunnel;
+            Interactive? target = null;
+            for (int n = 0; n < _route.Count; n++)
             {
-                handler.DynamicInvoke(target, e);
-            }
-            catch (System.Reflection.TargetInvocationException tie) when (tie.InnerException != null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tie.InnerException).Throw();
-            }
-        }
-
-        private void InvokeTargets(RoutingStrategies phase, bool reverse, Interactive source, RoutedEventArgs e)
-        {
-            // Group items by target in route order (source -> root for Bubble/Direct, root -> source for Tunnel).
-            var targets = new List<Interactive>();
-            var seen = new HashSet<Interactive>();
-            for (int i = 0; i < _route.Count; i++)
-            {
-                var t = _route[i].Target;
-                if (phase == RoutingStrategies.Direct && !ReferenceEquals(t, source)) continue;
-                if (seen.Add(t)) targets.Add(t);
-            }
-            if (reverse) targets.Reverse();
-
-            RoutedEvent.ClassHandlerEntry[] classHandlers;
-            lock (_event._classHandlers)
-                classHandlers = _event._classHandlers.Count > 0 ? _event._classHandlers.ToArray() : Array.Empty<RoutedEvent.ClassHandlerEntry>();
-
-            foreach (var target in targets)
-            {
-                // 1. Class handlers & Raised observable for this target
-                for (int c = 0; c < classHandlers.Length; c++)
+                var item = _route[isTunnel ? _route.Count - 1 - n : n];
+                if (!ReferenceEquals(item.Target, target))
                 {
-                    var ch = classHandlers[c];
-                    if ((ch.Routes & phase) == 0) continue;
-                    if (e.Handled && !ch.HandledToo) continue;
-                    if (!ch.TargetType.IsInstanceOfType(target)) continue;
-                    if (ch.Adapter != null) ch.Adapter(ch.Handler, target, e);
-                    else InvokeDelegate(ch.Handler, target, e);
+                    if (target is not null && e.Route == RoutingStrategies.Direct) return;
+                    _event.InvokeClassHandlers(target = item.Target, e, e.Route);
                 }
-                if (_event.HasRaisedSubscriptions)
-                    _event.InvokeRaised(target, e);
-
-                // 2. Instance handlers registered on this target (in registration order)
-                for (int i = 0; i < _route.Count; i++)
-                {
-                    var item = _route[i];
-                    if (item.IsClassMarker || !ReferenceEquals(item.Target, target)) continue;
-                    if ((item.Routes & phase) == 0) continue;
-                    if (e.Handled && !item.HandledToo) continue;
-                    if (item.Adapter != null) item.Adapter(item.Handler!, target, e);
-                    else if (item.Handler != null) InvokeDelegate(item.Handler, target, e);
-                }
+                if (item.Handler is null || (item.Routes & e.Route) == 0 || e.Handled && !item.HandledToo) continue;
+                if (item.Adapter != null) item.Adapter(item.Handler, target, e);
+                else _event.InvokeHandler(item.Handler, target, e);
             }
         }
 
@@ -1454,9 +1825,9 @@ namespace Avalonia.Interactivity
     public partial class Interactive
     {
         private Dictionary<RoutedEvent, List<(Delegate Handler, RoutingStrategies Routes, bool HandledToo)>>? _handlers;
-        private Dictionary<long, FerroEventSubscription>? _nativeSubs;
 
-        internal virtual bool ShouldBridgeNativeEvent(RoutedEvent routedEvent) => true;
+        /// <summary>An event FerroUI only tells about when asked.</summary>
+        private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
 
         public void AddHandler(RoutedEvent routedEvent, Delegate handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
         {
@@ -1468,34 +1839,11 @@ namespace Avalonia.Interactivity
                 _handlers[routedEvent] = list;
             }
             list.Add((handler, routes, handledEventsToo));
-
-            var handle = FerroHandle;
-            if (handle != 0
-                && routedEvent.FerroEventId > 0
-                && routedEvent.EventArgsType == typeof(RoutedEventArgs)
-                && routedEvent.Name is not ("Loaded" or "Unloaded")
-                && ShouldBridgeNativeEvent(routedEvent)
-                && FerroNative.IsAvailable)
-            {
-                _nativeSubs ??= new Dictionary<long, FerroEventSubscription>(2);
-                if (!_nativeSubs.ContainsKey(routedEvent.FerroEventId))
-                {
-                    var ev = routedEvent;
-                    var weakSelf = new WeakReference<Interactive>(this);
-                    try
-                    {
-                        _nativeSubs[ev.FerroEventId] = FerroDispatcher.Subscribe(handle, ev.FerroEventId, (_, _) =>
-                        {
-                            if (weakSelf.TryGetTarget(out var self))
-                                self.RaiseEvent(new RoutedEventArgs(ev, self));
-                        });
-                    }
-                    catch (FerroInteropException)
-                    {
-                        // Attached routed event on an ancestor class (e.g., Button.Click on Panel): managed bubbling handles it.
-                    }
-                }
-            }
+            routedEvent.AddsHandler();
+            OnHandlerAdded(routedEvent);
+            if (list.Count > 1) return;
+            routedEvent.Listen(inClass: false);
+            if (routedEvent.InputKind >= 0) UpdateInputInterest();
         }
 
         public void AddHandler<TEventArgs>(RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
@@ -1507,11 +1855,7 @@ namespace Avalonia.Interactivity
             if (routedEvent is null || handler is null || _handlers == null) return;
             if (_handlers.TryGetValue(routedEvent, out var list))
             {
-                list.RemoveAll(x => Equals(x.Handler, handler));
-                if (list.Count == 0 && routedEvent.FerroEventId > 0 && _nativeSubs != null && _nativeSubs.Remove(routedEvent.FerroEventId, out var sub))
-                {
-                    sub.Dispose();
-                }
+                if (list.RemoveAll(x => Equals(x.Handler, handler)) > 0 && list.Count == 0 && routedEvent.InputKind >= 0) UpdateInputInterest();
             }
         }
 
@@ -1544,6 +1888,15 @@ namespace Avalonia.Interactivity
         {
             if (e?.RoutedEvent is null) return;
             e.Source ??= this;
+            if (e.RoutedEvent.InputKind >= 0 && RaiseInput(e)) return;
+            if (!e.RoutedEvent.IsHeard) return;
+            if (e.RoutedEvent.RoutingStrategies == RoutingStrategies.Direct && (_handlers is null || !_handlers.ContainsKey(e.RoutedEvent)))
+            {
+                e.Route = RoutingStrategies.Direct;
+                e.RoutedEvent.InvokeClassHandlers(this, e, RoutingStrategies.Direct);
+                e.RoutedEvent.InvokeRouteFinished(e);
+                return;
+            }
             using var route = BuildEventRoute(e.RoutedEvent);
             route.RaiseEvent(this, e);
         }
@@ -1630,12 +1983,76 @@ namespace Avalonia.Controls
     {
         private readonly Dictionary<string, object> _names = new(StringComparer.Ordinal);
         private bool _isCompleted;
+        /// <summary>The names a scope has of its own.</summary>
+        internal static IReadOnlyDictionary<string, object> NamesOf(INameScope? scope) => scope switch
+        {
+            NameScope own => own._names,
+            ChildNameScope child => child.Own._names,
+            _ => System.Collections.Immutable.ImmutableDictionary<string, object>.Empty,
+        };
         public bool IsCompleted => _isCompleted;
-        public void Complete() => _isCompleted = true;
-        public void Register(string name, object element) => _names[name] = element;
+        public void Complete()
+        {
+            _isCompleted = true;
+            if (_awaited is not { } awaited) return;
+            _awaited = null;
+            foreach (var source in awaited.Values) source.SetResult(null);
+        }
+
+        private Dictionary<string, SynchronousCompletionAsyncResultSource<object?>>? _awaited;
+
+        public void Register(string name, object element)
+        {
+            if (_isCompleted) throw new InvalidOperationException("NameScope is completed, no further registrations are allowed");
+            ArgumentNullException.ThrowIfNull(name);
+            ArgumentNullException.ThrowIfNull(element);
+            if (_names.TryGetValue(name, out var known))
+            {
+                if (known != element) throw new ArgumentException($"Control with the name '{name}' already registered.");
+                return;
+            }
+            _names.Add(name, element);
+            if (_awaited?.Remove(name, out var awaited) == true) awaited.SetResult(element);
+        }
+
         public object? Find(string name) => _names.TryGetValue(name, out var o) ? o : null;
+
+        /// <summary>The element of a name, which may be registered later: until the scope is completed.</summary>
+        public SynchronousCompletionAsyncResult<object?> FindAsync(string name)
+        {
+            if (Find(name) is { } known) return new(known);
+            if (_isCompleted) return new((object?)null);
+            _awaited ??= new(StringComparer.Ordinal);
+            if (!_awaited.TryGetValue(name, out var source)) _awaited[name] = source = new();
+            return source.AsyncResult;
+        }
         public static INameScope? GetNameScope(StyledElement styled) => styled.GetValue(NameScopeProperty);
         public static void SetNameScope(StyledElement styled, INameScope? value) => styled.SetValue(NameScopeProperty, value!);
+    }
+
+    /// <summary>The names of content that is built later, which also sees the names around it.</summary>
+    internal sealed class ChildNameScope(INameScope parent) : INameScope
+    {
+        private readonly NameScope _own = new();
+        internal NameScope Own => _own;
+
+        public bool IsCompleted => _own.IsCompleted;
+        public void Register(string name, object element) => _own.Register(name, element);
+        public void Complete() => _own.Complete();
+        public object? Find(string name) => _own.Find(name) ?? (_own.IsCompleted ? parent.Find(name) : null);
+
+        public SynchronousCompletionAsyncResult<object?> FindAsync(string name)
+        {
+            var result = new SynchronousCompletionAsyncResultSource<object?>();
+            var own = _own.FindAsync(name);
+            own.OnCompleted(() =>
+            {
+                if (own.GetResult() is { } found) { result.SetResult(found); return; }
+                var around = parent.FindAsync(name);
+                around.OnCompleted(() => result.SetResult(around.GetResult()));
+            });
+            return result.AsyncResult;
+        }
     }
 
     public static partial class NameScopeExtensions
@@ -1823,6 +2240,26 @@ namespace Avalonia.Media
         public PushedState PushOpacity(double opacity) { PushOpacityCore(opacity); return new PushedState(this); }
         public PushedState PushClip(Rect clip) { PushClipCore(clip); return new PushedState(this); }
         public PushedState PushTransform(Matrix matrix) { PushTransformCore(matrix); return new PushedState(this); }
+        public PushedState PushClip(RoundedRect clip) { PushClipCore(clip); return new PushedState(this); }
+        public PushedState PushGeometryClip(Geometry clip) { PushGeometryClipCore(clip); return new PushedState(this); }
+        public PushedState PushOpacityMask(IBrush mask, Rect bounds) { PushOpacityMaskCore(mask, bounds); return new PushedState(this); }
+        public PushedState PushEffect(IEffect effect, Rect bounds) { PushEffectCore(effect, bounds); return new PushedState(this); }
+        public PushedState PushRenderOptions(RenderOptions renderOptions) { PushRenderOptionsCore(renderOptions); return new PushedState(this); }
+        public PushedState PushTextOptions(TextOptions textOptions) { PushTextOptionsCore(textOptions); return new PushedState(this); }
+        public void DrawRectangle(IPen pen, Rect rect, float cornerRadius = 0f) => DrawRectangle(null, pen, rect, cornerRadius, cornerRadius);
+        public virtual void DrawImage(IImage source, Rect rect) => DrawImage(source, new Rect(source.Size), rect);
+        public virtual void DrawImage(IImage source, Rect sourceRect, Rect destRect) { if (destRect.Width > 0 && destRect.Height > 0) source.Draw(this, sourceRect, destRect); }
+        /// <summary>Draws an image that FerroUI has.</summary>
+        internal virtual void DrawNativeImage(ulong image, Rect source, Rect destination) { }
+
+        /// <summary>Draws a text of FerroUI, and says how many runs in it an application draws itself.</summary>
+        internal virtual unsafe int DrawNativeText(long text, Point origin, FerroPaint* foreground) => 0;
+
+        public virtual void DrawText(FormattedText text, Point origin)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+            text.Draw(this, origin);
+        }
 
         public partial struct PushedState
         {
@@ -1884,105 +2321,87 @@ namespace Avalonia.Media
                 ring.Flush();
         }
 
-        private static uint BrushArgb(IBrush? b)
-        {
-            if (b is ISolidColorBrush sb)
-            {
-                uint argb = sb.Color.ToUInt32();
-                if (sb.Opacity < 1.0)
-                {
-                    byte a = (byte)Math.Clamp(Math.Round(((argb >> 24) & 0xFF) * sb.Opacity), 0, 255);
-                    argb = ((uint)a << 24) | (argb & 0x00FFFFFFu);
-                }
-                return argb;
-            }
-            if (b is IGradientBrush gb && gb.GradientStops is { Count: > 0 } stops)
-            {
-                // Pick the most opaque stop (e.g., Sparkline top gradient stop)
-                var c = stops[0].Color;
-                for (int i = 1; i < stops.Count; i++)
-                    if (stops[i].Color.A > c.A) c = stops[i].Color;
-                return c.ToUInt32();
-            }
-            return 0u;
-        }
+        private readonly bool _isOwn;
 
-        private static uint PenArgb(IPen? p) => p?.Brush != null ? BrushArgb(p.Brush) : 0u;
+        /// <summary>A drawing that its caller ends, into a bitmap or a group.</summary>
+        internal FerroDrawingContext(long nativeCtx, bool isOwn) => (_ctx, _isOwn) = (nativeCtx, isOwn);
 
-        /// <summary>The fill of the next shape: a linear gradient is handed over whole, any other brush as its color.</summary>
-        private uint FillArgb(IBrush? brush)
+        /// <summary>The rectangle and the radii of its corners from the top left clockwise.</summary>
+        private static void Write(double* place, in RoundedRect shape)
         {
-            if (brush is ILinearGradientBrush { GradientStops: { Count: > 0 } stops } gradient)
-            {
-                int n = stops.Count;
-                Span<double> offsets = n <= 16 ? stackalloc double[n] : new double[n];
-                Span<uint> colors = n <= 16 ? stackalloc uint[n] : new uint[n];
-                for (int i = 0; i < n; i++)
-                {
-                    offsets[i] = stops[i].Offset;
-                    colors[i] = stops[i].Color.ToUInt32();
-                }
-                var (start, end) = (gradient.StartPoint, gradient.EndPoint);
-                FerroNative.FillLinearGradient(
-                    _ctx, [start.Point.X, start.Point.Y, end.Point.X, end.Point.Y],
-                    start.Unit == RelativeUnit.Absolute, end.Unit == RelativeUnit.Absolute,
-                    (int)gradient.SpreadMethod, gradient.Opacity, offsets, colors);
-            }
-            return BrushArgb(brush);
+            var rect = shape.Rect;
+            (place[0], place[1], place[2], place[3]) = (rect.X, rect.Y, rect.Width, rect.Height);
+            (place[4], place[5], place[6], place[7]) = (shape.RadiiTopLeft.X, shape.RadiiTopLeft.Y, shape.RadiiTopRight.X, shape.RadiiTopRight.Y);
+            (place[8], place[9], place[10], place[11]) = (shape.RadiiBottomRight.X, shape.RadiiBottomRight.Y, shape.RadiiBottomLeft.X, shape.RadiiBottomLeft.Y);
         }
 
         protected override void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect rrect, BoxShadows boxShadows = default)
         {
             if (!FerroNative.IsAvailable) return;
-            var r = rrect.Rect;
-            double rx = rrect.RadiiTopLeft.X;
-            double ry = rrect.RadiiTopLeft.Y;
+            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
             var ring = FerroSharedRing.TryGetExisting();
-            if (ring != null && ring.IsBatching && brush is not IGradientBrush)
+            if (ring is { IsBatching: true } && fill.Object == 0 && stroke.Object == 0 && boxShadows.Count == 0 && !rrect.IsRounded)
             {
-                if (rx > 0 || ry > 0)
-                    ring.EnqueueDrawRoundedRect(_ctx, r.X, r.Y, r.Width, r.Height, rx, ry, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
-                else
-                    ring.EnqueueDrawRect(_ctx, r.X, r.Y, r.Width, r.Height, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+                ring.EnqueueDrawRect(_ctx, rrect.Rect.X, rrect.Rect.Y, rrect.Rect.Width, rrect.Rect.Height, fill.Argb, stroke.Paint.Argb, stroke.Thickness);
+                return;
             }
-            else
+            FlushRingIfPending();
+            double* shape = stackalloc double[12];
+            Write(shape, rrect);
+            int count = boxShadows.Count;
+            var shadows = stackalloc FerroShadow[Math.Max(count, 1)];
+            for (int i = 0; i < count; i++)
             {
-                FlushRingIfPending();
-                FerroNative.DrawRect(_ctx, r.X, r.Y, r.Width, r.Height, rx, ry, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+                var shadow = boxShadows[i];
+                shadows[i] = new FerroShadow { OffsetX = shadow.OffsetX, OffsetY = shadow.OffsetY, Blur = shadow.Blur, Spread = shadow.Spread, Argb = shadow.Color.ToUInt32(), IsInset = shadow.IsInset ? 1 : 0 };
             }
+            FerroImports.DrawRectangle(_ctx, shape, &fill, &stroke, shadows, count);
         }
 
         protected override void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect)
         {
             if (!FerroNative.IsAvailable) return;
+            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
             FlushRingIfPending();
-            FerroNative.DrawEllipse(_ctx, rect.Center.X, rect.Center.Y, rect.Width * 0.5, rect.Height * 0.5, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+            FerroImports.DrawEllipse(_ctx, rect.X, rect.Y, rect.Width, rect.Height, &fill, &stroke);
         }
 
         protected override void DrawLineCore(IPen pen, Point p1, Point p2)
         {
             if (!FerroNative.IsAvailable) return;
+            var stroke = NativeMedia.Stroke(pen);
             FlushRingIfPending();
-            FerroNative.DrawLine(_ctx, p1.X, p1.Y, p2.X, p2.Y, PenArgb(pen), pen.Thickness);
+            FerroImports.DrawLine(_ctx, p1.X, p1.Y, p2.X, p2.Y, &stroke);
         }
 
         protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Platform.IGeometryImpl geometry) { }
         protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry)
         {
             if (!FerroNative.IsAvailable || geometry is null) return;
+            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
             FlushRingIfPending();
-            if (geometry is StreamGeometry sg)
-            {
-                var span = sg.GetUtf8PathSpan();
-                if (!span.IsEmpty)
-                    FerroNative.DrawPathUtf8(_ctx, span, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
-                return;
-            }
-            if (!string.IsNullOrEmpty(geometry.PathData))
-                FerroNative.DrawPath(_ctx, geometry.PathData, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+            FerroImports.DrawGeometry(_ctx, geometry.FerroHandle, &fill, &stroke);
         }
 
-        public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun) { }
+        internal override void DrawNativeImage(ulong image, Rect source, Rect destination)
+        {
+            if (!FerroNative.IsAvailable || image == 0) return;
+            FlushRingIfPending();
+            double* rects = stackalloc double[] { source.X, source.Y, source.Width, source.Height, destination.X, destination.Y, destination.Width, destination.Height };
+            FerroImports.DrawImage(_ctx, image, rects);
+        }
+
+        public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun) => glyphRun.Native.Draw(this, default, foreground);
+
+        internal override int DrawNativeText(long text, Point origin, FerroPaint* foreground)
+        {
+            if (!FerroNative.IsAvailable) return 0;
+            FlushRingIfPending();
+            int own = FerroImports.TextDraw(_ctx, text, origin.X, origin.Y, foreground);
+            FerroNative.Check(Math.Min(own, 0));
+            return own;
+        }
+
         public override void Custom(Rendering.SceneGraph.ICustomDrawOperation custom)
         {
             if (custom is null || !FerroNative.IsAvailable) return;
@@ -1990,32 +2409,69 @@ namespace Avalonia.Media
             var b = custom.Bounds;
             FerroCustomDrawBridge.EnqueueCustomDraw(_ctx, b.X, b.Y, b.Width, b.Height, custom);
         }
-        protected override void PushOpacityCore(double opacity) { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPushOpacity(_ctx, opacity); } }
-        protected override void PopOpacityCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
-        protected override void PushClipCore(Rect clip) { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); } }
-        protected override void PushClipCore(RoundedRect clip) => PushClipCore(clip.Rect);
-        protected override void PopClipCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
-        protected override void PushGeometryClipCore(Geometry clip) { }
-        protected override void PopGeometryClipCore() { }
-        protected override void PushOpacityMaskCore(IBrush mask, Rect bounds) { }
-        protected override void PopOpacityMaskCore() { }
+
+        protected override void PushOpacityCore(double opacity) { FlushRingIfPending(); FerroNative.DrawPushOpacity(_ctx, opacity); }
+        protected override void PushClipCore(Rect clip) { FlushRingIfPending(); FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); }
         protected override void PushTransformCore(Matrix matrix)
         {
-            if (FerroNative.IsAvailable)
-            {
-                FlushRingIfPending();
-                FerroNative.DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
-            }
+            FlushRingIfPending();
+            FerroNative.DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
         }
-        protected override void PopTransformCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
-        protected override void PushRenderOptionsCore(RenderOptions renderOptions) { }
-        protected override void PopRenderOptionsCore() { }
-        protected override void PushTextOptionsCore(TextOptions textOptions) { }
-        protected override void PopTextOptionsCore() { }
-        protected override void PushEffectCore(IEffect effect, Rect clip) { }
-        protected override void PopEffectCore() { }
-        internal override void PopStateCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
-        protected override void DisposeCore() { }
+
+        protected override void PushClipCore(RoundedRect clip)
+        {
+            FlushRingIfPending();
+            double* shape = stackalloc double[12];
+            Write(shape, clip);
+            FerroImports.PushRoundedClip(_ctx, shape);
+        }
+
+        protected override void PushGeometryClipCore(Geometry clip) { FlushRingIfPending(); FerroImports.PushGeometryClip(_ctx, clip.FerroHandle); }
+
+        protected override void PushOpacityMaskCore(IBrush mask, Rect bounds)
+        {
+            var paint = NativeMedia.Paint(mask);
+            FlushRingIfPending();
+            FerroImports.PushOpacityMask(_ctx, &paint, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+        }
+
+        protected override void PushEffectCore(IEffect effect, Rect bounds)
+        {
+            var handle = NativeMedia.HandleOf(effect);
+            FlushRingIfPending();
+            FerroImports.PushEffect(_ctx, handle, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+        }
+
+        protected override void PushRenderOptionsCore(RenderOptions options)
+        {
+            FlushRingIfPending();
+            FerroImports.PushRenderOptions(_ctx, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
+                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
+        }
+
+        protected override void PushTextOptionsCore(TextOptions options)
+        {
+            FlushRingIfPending();
+            FerroImports.PushTextOptions(_ctx, (int)options.TextRenderingMode, (int)options.TextHintingMode, (int)options.BaselinePixelAlignment);
+        }
+
+        protected override void PopOpacityCore() => PopStateCore();
+        protected override void PopClipCore() => PopStateCore();
+        protected override void PopGeometryClipCore() => PopStateCore();
+        protected override void PopOpacityMaskCore() => PopStateCore();
+        protected override void PopTransformCore() => PopStateCore();
+        protected override void PopRenderOptionsCore() => PopStateCore();
+        protected override void PopTextOptionsCore() => PopStateCore();
+        protected override void PopEffectCore() => PopStateCore();
+        internal override void PopStateCore() { FlushRingIfPending(); FerroNative.DrawPop(_ctx); }
+
+        protected override void DisposeCore()
+        {
+            if (!_isOwn || _ctx == 0) return;
+            FlushRingIfPending();
+            FerroImports.DrawingEnd(_ctx);
+            _ctx = 0;
+        }
     }
 
     /// <summary>
@@ -2194,8 +2650,9 @@ namespace Avalonia.Threading
             set
             {
                 _continue = value;
-                if (!value)
-                    _dispatcher.SignalWakeup();
+                if (value) return;
+                _dispatcher.SignalWakeup();
+                Ended?.Invoke();
             }
         }
 
@@ -2272,21 +2729,14 @@ namespace Avalonia.Threading
         private void EnqueueJob(DispatcherPriority priority, Action work, bool captureExecutionContext)
         {
             var ec = captureExecutionContext ? ExecutionContext.Capture() : null;
-            bool shouldNotifyBridge;
             lock (_queueLock)
             {
                 _queue.Add(new QueuedJob(priority.Value, ++_nextSeq, work, ec));
                 Monitor.PulseAll(_queueLock);
-                shouldNotifyBridge = ReferenceEquals(this, s_ui) && _pumpingThread == null;
             }
-
-            if (shouldNotifyBridge && !CheckAccess())
-            {
-                if (UiPostBridge != null)
-                    UiPostBridge(() => RunJobs());
-                else if (FerroNative.IsAvailable)
-                    FerroNative.PostToUiThread(() => RunJobs());
-            }
+            if (!ReferenceEquals(this, s_ui)) return;
+            Place(priority.Value);
+            if (_pumpingThread == null && UiPostBridge is { } bridge && !CheckAccess()) bridge(() => RunJobs());
         }
 
         private QueuedJob? TryDequeueJob(int minPriority)
@@ -2352,6 +2802,8 @@ namespace Avalonia.Threading
         public void PushFrame(DispatcherFrame frame)
         {
             if (frame is null) throw new ArgumentNullException(nameof(frame));
+            if (_disabled != 0) throw new InvalidOperationException("No loop can run while the dispatcher is disabled.");
+            if (!frame.Continue || PushNativeFrame(frame)) return;
             var prevPump = _pumpingThread;
             _pumpingThread = Thread.CurrentThread;
             try
@@ -2361,9 +2813,10 @@ namespace Avalonia.Threading
                     var job = TryDequeueJob(DispatcherPriority.MinValue.Value);
                     if (job != null)
                     {
-                        InvokeWithLiveUiCulture(job.Work, job.Context);
+                        Run(job);
                         continue;
                     }
+                    if (ReferenceEquals(this, s_ui) && FerroNative.IsAvailable) FerroNative.RunNativeJobs();
 
                     lock (_queueLock)
                     {
@@ -2384,17 +2837,16 @@ namespace Avalonia.Threading
         internal void RunJobs(DispatcherPriority? priority, CancellationToken cancellationToken)
         {
             int minPrio = priority?.Value ?? DispatcherPriority.MinValue.Value;
+            bool isNative = ReferenceEquals(this, s_ui) && FerroNative.IsAvailable && FerroNative.IsUiThread;
+            if (isNative && !cancellationToken.CanBeCanceled) RunNativeJobs(minPrio);
+            // What has no place among the jobs of FerroUI, as one from before FerroUI began.
             while (!cancellationToken.IsCancellationRequested)
             {
                 var job = TryDequeueJob(minPrio);
                 if (job == null) break;
-                InvokeWithLiveUiCulture(job.Work, job.Context);
+                Run(job);
             }
-            if (FerroNative.IsAvailable && FerroNative.IsUiThread)
-            {
-                FerroSharedRing.GetOrInit().Flush();
-                FerroNative.RunNativeJobs();
-            }
+            if (isNative && cancellationToken.CanBeCanceled) RunNativeJobs(minPrio);
         }
 
         public void Invoke(Action callback) => Invoke(callback, DispatcherPriority.Send);
@@ -2518,6 +2970,10 @@ namespace Avalonia.Threading
         public System.Runtime.CompilerServices.TaskAwaiter GetAwaiter() => _task.GetAwaiter();
         public void Wait() => _task.Wait();
         public void Wait(TimeSpan timeout) => _task.Wait(timeout);
+
+        /// <summary>Keeps the work from running, if it has not begun.</summary>
+        internal Func<bool>? Cancel;
+        public bool Abort() => Cancel?.Invoke() == true;
     }
 
     public partial class DispatcherOperation<T>
@@ -2552,80 +3008,4 @@ namespace Avalonia.Threading
 
 namespace Avalonia.Platform
 {
-    public static partial class AssetLoader
-    {
-        private static Assembly? s_defaultAssembly;
-
-        public static void SetDefaultAssembly(Assembly assembly) => s_defaultAssembly = assembly;
-
-        public static bool Exists(Uri uri, Uri? baseUri = null)
-            => TryOpenResource(uri, baseUri, out var s, out _) && DisposeTrue(s);
-
-        public static Stream Open(Uri uri, Uri? baseUri = null)
-        {
-            if (TryOpenResource(uri, baseUri, out var stream, out _))
-                return stream!;
-            throw new FileNotFoundException($"Avalonia asset not found: {uri}");
-        }
-
-        public static (Stream stream, Assembly assembly) OpenAndGetAssembly(Uri uri, Uri? baseUri = null)
-        {
-            if (TryOpenResource(uri, baseUri, out var stream, out var asm))
-                return (stream!, asm!);
-            throw new FileNotFoundException($"Avalonia asset not found: {uri}");
-        }
-
-        private static bool DisposeTrue(Stream? s) { s?.Dispose(); return true; }
-
-        private static bool TryOpenResource(Uri uri, Uri? baseUri, out Stream? stream, out Assembly? asm)
-        {
-            stream = null;
-            asm = null;
-            var svc = AvaloniaLocator.Current.GetService<IAssetLoader>();
-            if (svc != null && svc.Exists(uri, baseUri))
-            {
-                (stream, asm) = svc.OpenAndGetAssembly(uri, baseUri);
-                return stream != null;
-            }
-            var fullUri = uri.IsAbsoluteUri ? uri : (baseUri != null ? new Uri(baseUri, uri) : uri);
-            string? asmName = fullUri.IsAbsoluteUri && fullUri.Scheme == "avares" ? fullUri.Host : s_defaultAssembly?.GetName().Name;
-            string relPath = (fullUri.IsAbsoluteUri ? fullUri.AbsolutePath : fullUri.OriginalString).TrimStart('/');
-
-            var candidates = new List<Assembly>();
-            if (!string.IsNullOrEmpty(asmName))
-            {
-                var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => string.Equals(a.GetName().Name, asmName, StringComparison.OrdinalIgnoreCase));
-                if (loaded != null) candidates.Add(loaded);
-            }
-            if (s_defaultAssembly != null && !candidates.Contains(s_defaultAssembly)) candidates.Add(s_defaultAssembly);
-            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
-                if (!candidates.Contains(a) && !a.IsDynamic) candidates.Add(a);
-
-            string dotted = relPath.Replace('/', '.').Replace('\\', '.');
-            foreach (var a in candidates)
-            {
-                var names = a.GetManifestResourceNames();
-                var match = names.FirstOrDefault(n =>
-                    string.Equals(n, relPath, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(n, dotted, StringComparison.OrdinalIgnoreCase)
-                    || n.EndsWith("." + dotted, StringComparison.OrdinalIgnoreCase)
-                    || n.EndsWith("/" + relPath, StringComparison.OrdinalIgnoreCase));
-                if (match != null)
-                {
-                    stream = a.GetManifestResourceStream(match);
-                    if (stream != null) { asm = a; return true; }
-                }
-            }
-
-            // Fallback to filesystem relative to BaseDirectory
-            var diskPath = Path.Combine(AppContext.BaseDirectory, relPath);
-            if (File.Exists(diskPath))
-            {
-                stream = File.OpenRead(diskPath);
-                asm = s_defaultAssembly ?? Assembly.GetEntryAssembly() ?? typeof(AssetLoader).Assembly;
-                return true;
-            }
-            return false;
-        }
-    }
 }

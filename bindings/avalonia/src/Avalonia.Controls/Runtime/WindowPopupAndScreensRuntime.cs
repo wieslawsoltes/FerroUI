@@ -6,12 +6,15 @@ using System.Threading.Tasks;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Platform;
+using FerroUI.Avalonia.Interop;
 using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
     public partial class ContentPage
     {
+        [global::Avalonia.Metadata.Content]
+        [global::Avalonia.Metadata.DependsOn("ContentTemplate")]
         public object? Content
         {
             get => GetValue(ContentProperty);
@@ -119,83 +122,72 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Primitives
 {
+    /// <summary>The window of a popup, which FerroUI opens: the root of the elements in it.</summary>
     public sealed partial class PopupRoot
     {
-        private TopLevel? _parentTopLevel;
-        internal Popup? OwnerPopup { get; set; }
+        internal PopupRoot() { }
 
-        internal void InitializeForPopup(Popup owner, TopLevel? parentTopLevel)
+        public TopLevel? ParentTopLevel => null;
+        public void SetChild(Control? control) => Content = control;
+        public void Dispose() { }
+    }
+
+    /// <summary>The layers over the content of a window, which FerroUI makes: those of its tree hold them.</summary>
+    public partial class AdornerLayer
+    {
+        public static AdornerLayer? GetAdornerLayer(Visual visual) => Of(visual, 0, static () => new AdornerLayer());
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            OwnerPopup = owner;
-            _parentTopLevel = parentTopLevel;
-            if (parentTopLevel != null)
-                OverrideRenderScaling = parentTopLevel.RenderScaling;
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == DefaultFocusAdornerProperty) SetPartTemplate(4, DefaultFocusAdorner, 1);
         }
 
-        public override IReadOnlyList<Popup> OpenedPopups => _openedPopups;
-
-        public TopLevel? ParentTopLevel => _parentTopLevel;
-
-        public void SetChild(Control? control)
+        internal static T? Of<T>(Visual visual, int kind, Func<T> make) where T : Visual
         {
-            Content = control;
-            if (control != null)
-            {
-                AttachAsVisualRoot();
-                double maxW = OwnerPopup != null ? OwnerPopup.MaxWidth : double.PositiveInfinity;
-                double maxH = OwnerPopup != null ? OwnerPopup.MaxHeight : double.PositiveInfinity;
-                double minW = OwnerPopup != null ? OwnerPopup.MinWidth : 0;
-                double minH = OwnerPopup != null ? OwnerPopup.MinHeight : 0;
-
-                if (OwnerPopup != null)
-                {
-                    if (!double.IsNaN(OwnerPopup.Width)) maxW = minW = OwnerPopup.Width;
-                    if (!double.IsNaN(OwnerPopup.Height)) maxH = minH = OwnerPopup.Height;
-                }
-
-                ApplyTemplatesRecursive(this);
-                double availW = double.IsInfinity(maxW) ? 10000 : maxW;
-                double availH = double.IsInfinity(maxH) ? 10000 : maxH;
-                Measure(new Size(availW, availH));
-                double w = Math.Max(minW, Math.Min(maxW, DesiredSize.Width > 0 ? DesiredSize.Width : (!double.IsNaN(control.Width) && control.Width > 0 ? control.Width : 100)));
-                double h = Math.Max(minH, Math.Min(maxH, DesiredSize.Height > 0 ? DesiredSize.Height : (!double.IsNaN(control.Height) && control.Height > 0 ? control.Height : 100)));
-                ClientSize = new Size(w, h);
-                Bounds = new Rect(0, 0, w, h);
-                Measure(ClientSize);
-                Arrange(new Rect(ClientSize));
-            }
-            else
-            {
-                DetachAsVisualRoot();
-            }
-        }
-
-        private static void ApplyTemplatesRecursive(Visual visual)
-        {
-            visual.EnsureStylingUpToDate();
-            if (visual is Control ctrl)
-                ctrl.ApplyTemplate();
-            var vc = visual.VisualChildren;
-            for (int i = 0; i < vc.Count; i++)
-                ApplyTemplatesRecursive(vc[i]);
-        }
-
-        public void Dispose()
-        {
-            SetChild(null);
-            RaiseClosed();
+            ArgumentNullException.ThrowIfNull(visual);
+            var layer = Existing(FerroImports.Layer(visual.FerroHandle, kind), make, hasLook: false);
+            if (layer != null) (visual.VisualRoot as Visual ?? visual).ShowOwn(layer);
+            return layer;
         }
     }
 
+    public partial class OverlayLayer
+    {
+        public Size AvailableSize => Bounds.Size;
+        public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of(visual, 1, static () => new OverlayLayer());
+    }
+
+    public partial class TextSelectorLayer
+    {
+        public Size AvailableSize => Bounds.Size;
+        public void Add(Control control) => Children.Add(control);
+        public void Remove(Control control) => Children.Remove(control);
+        public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of(visual, 2, static () => new TextSelectorLayer());
+    }
+
+    /// <summary>FerroUI opens, places and closes the popup.</summary>
     public partial class Popup
     {
-        private PopupRoot? _popupRoot;
-        private TopLevel? _ownerTopLevel;
-        private Popup? _parentPopup;
-        private readonly List<Popup> _nestedPopups = new();
-        private bool _updatingIsOpen;
+        static Popup()
+        {
+            Visual.RootOf = static handle => Existing(FerroElementBridge.Retain(handle), static () => new PopupRoot());
+            Visual.HostOf = static handle => Existing(handle, static () => new OverlayPopupHost());
+        }
 
-        public IReadOnlyList<Popup> OpenedPopups => _nestedPopups;
+        /// <summary>The popup FerroUI has made for a flyout.</summary>
+        internal static Popup Of(ulong handle) => Existing(handle, static () => new Popup())!;
+
+        /// <summary>The element whose data, resources and styles what is in the popup has.</summary>
+        internal void SetPopupParent(Control? parent)
+        {
+            if (ReferenceEquals(Parent, parent)) return;
+            using (new AdoptionScope())
+            {
+                ((ISetLogicalParent)this).SetParent(null);
+                if (parent != null) ((ISetLogicalParent)this).SetParent(parent);
+            }
+        }
 
         public event EventHandler<EventArgs>? Closed;
         public event EventHandler? Opened;
@@ -206,165 +198,37 @@ namespace Avalonia.Controls.Primitives
             set => SetValue(IsOpenProperty, value);
         }
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        public IReadOnlyList<Popup> OpenedPopups => _opened;
+        private readonly List<Popup> _opened = new();
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
-            if (change.Property == IsOpenProperty && !_updatingIsOpen)
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == IsOpenProperty)
             {
-                if (change.GetNewValue<bool>()) Open();
-                else Close();
+                bool isOpen = change.GetNewValue<bool>();
+                var opened = (TopLevel.GetTopLevel(PlacementTarget) ?? TopLevel.GetTopLevel(this))?._openedPopups;
+                if (isOpen) opened?.Add(this);
+                else opened?.Remove(this);
+                if (isOpen) Opened?.Invoke(this, EventArgs.Empty);
+                else Closed?.Invoke(this, EventArgs.Empty);
             }
             else if (change.Property == ChildProperty)
             {
-                if (change.OldValue is Control oldChild)
-                    LogicalChildren.Remove(oldChild);
-                if (change.NewValue is Control newChild)
-                {
-                    if (_popupRoot != null)
-                    {
-                        _popupRoot.SetChild(newChild);
-                    }
-                    else if (!LogicalChildren.Contains(newChild))
-                    {
-                        LogicalChildren.Add(newChild);
-                    }
-                }
-                else if (_popupRoot != null)
-                {
-                    _popupRoot.SetChild(null);
-                }
+                // What is in a popup is in the tree of its window, not under the popup.
+                if (change.OldValue is Control before) ReleaseLogicalChild(before);
+                if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
             }
         }
 
-        public void Open()
-        {
-            if (_popupRoot != null)
-            {
-                if (!GetValue(IsOpenProperty))
-                {
-                    _updatingIsOpen = true;
-                    try { SetValue(IsOpenProperty, true); }
-                    finally { _updatingIsOpen = false; }
-                }
-                return;
-            }
-
-            var anchor = PlacementTarget ?? (Parent as Control);
-            var parentTopLevel = TopLevel.GetTopLevel(anchor) ?? TopLevel.GetTopLevel(this);
-
-            _ownerTopLevel = parentTopLevel;
-            _parentPopup = (parentTopLevel as PopupRoot)?.OwnerPopup;
-
-            var child = Child;
-            if (child != null)
-                LogicalChildren.Remove(child);
-
-            _popupRoot = new PopupRoot();
-            _popupRoot.InitializeForPopup(this, parentTopLevel);
-            if (!LogicalChildren.Contains(_popupRoot))
-                LogicalChildren.Add(_popupRoot);
-            _popupRoot.SetChild(child);
-
-            if (_parentPopup != null)
-            {
-                if (!_parentPopup._nestedPopups.Contains(this))
-                    _parentPopup._nestedPopups.Add(this);
-            }
-            if (parentTopLevel != null && !parentTopLevel._openedPopups.Contains(this))
-                parentTopLevel._openedPopups.Add(this);
-
-            UpdatePositionAndScaling();
-            _updatingIsOpen = true;
-            try { SetValue(IsOpenProperty, true); }
-            finally { _updatingIsOpen = false; }
-            Opened?.Invoke(this, EventArgs.Empty);
-        }
-
-        public void Close()
-        {
-            if (_popupRoot == null)
-            {
-                if (GetValue(IsOpenProperty))
-                {
-                    _updatingIsOpen = true;
-                    try { SetValue(IsOpenProperty, false); }
-                    finally { _updatingIsOpen = false; }
-                }
-                return;
-            }
-
-            foreach (var nested in _nestedPopups.ToArray())
-                nested.Close();
-            _nestedPopups.Clear();
-
-            if (_parentPopup != null)
-            {
-                _parentPopup._nestedPopups.Remove(this);
-                _parentPopup = null;
-            }
-            if (_ownerTopLevel != null)
-            {
-                _ownerTopLevel._openedPopups.Remove(this);
-                _ownerTopLevel = null;
-            }
-
-            if (_popupRoot != null)
-            {
-                var root = _popupRoot;
-                _popupRoot = null;
-                root.Dispose();
-                LogicalChildren.Remove(root);
-            }
-
-            var child = Child;
-            if (child != null && !LogicalChildren.Contains(child))
-                LogicalChildren.Add(child);
-
-            _updatingIsOpen = true;
-            try { SetValue(IsOpenProperty, false); }
-            finally { _updatingIsOpen = false; }
-            Closed?.Invoke(this, EventArgs.Empty);
-        }
-
-        internal void UpdatePositionAndScaling()
-        {
-            if (_popupRoot == null) return;
-            var anchor = PlacementTarget ?? (Parent as Control);
-            var parentTopLevel = _ownerTopLevel ?? TopLevel.GetTopLevel(anchor) ?? TopLevel.GetTopLevel(this);
-            if (parentTopLevel != null)
-                _popupRoot.OverrideRenderScaling = parentTopLevel.RenderScaling;
-
-            PixelPoint pos = PixelPoint.Origin;
-            if (anchor != null)
-            {
-                var scale = _popupRoot.DesktopScaling;
-                Point localAnchor = Placement switch
-                {
-                    PlacementMode.Bottom or PlacementMode.BottomEdgeAlignedLeft or PlacementMode.BottomEdgeAlignedRight
-                        => new Point(0, anchor.Bounds.Height),
-                    PlacementMode.Right or PlacementMode.RightEdgeAlignedTop or PlacementMode.RightEdgeAlignedBottom
-                        => new Point(anchor.Bounds.Width, 0),
-                    PlacementMode.Top or PlacementMode.TopEdgeAlignedLeft or PlacementMode.TopEdgeAlignedRight
-                        => new Point(0, -_popupRoot.ClientSize.Height),
-                    PlacementMode.Left or PlacementMode.LeftEdgeAlignedTop or PlacementMode.LeftEdgeAlignedBottom
-                        => new Point(-_popupRoot.ClientSize.Width, 0),
-                    _ => new Point(0, anchor.Bounds.Height),
-                };
-                localAnchor = new Point(localAnchor.X + HorizontalOffset, localAnchor.Y + VerticalOffset);
-                pos = anchor.PointToScreen(localAnchor);
-                _ = scale;
-            }
-
-            _popupRoot.PositionInternal = pos;
-            foreach (var nested in _nestedPopups.ToArray())
-                nested.UpdatePositionAndScaling();
-        }
+        public void Open() => SetCurrentValue(IsOpenProperty, true);
+        public void Close() => SetCurrentValue(IsOpenProperty, false);
 
         public bool IsInsidePopup(Visual? visual)
         {
-            if (visual == null || _popupRoot == null) return false;
-            return ReferenceEquals(TopLevel.GetTopLevel(visual), _popupRoot)
-                || _nestedPopups.Any(p => p.IsInsidePopup(visual));
+            for (StyledElement? element = visual; element != null; element = (element as Visual)?.VisualParent ?? element.Parent)
+                if (ReferenceEquals(element, this) || ReferenceEquals(element, Child)) return true;
+            return false;
         }
     }
 }

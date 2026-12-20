@@ -113,7 +113,18 @@ namespace Avalonia.Controls
     public partial class ResourceDictionary
     {
         private readonly Dictionary<object, object?> _inner = new();
-        private readonly Dictionary<object, (Func<IServiceProvider?, object?> Factory, bool Shared)> _deferred = new();
+        private object? _building;
+
+        /// <summary>A value that is built when it is first asked for, or at every time that it is.</summary>
+        private sealed class Later(IDeferredContent? content, Func<IServiceProvider?, object?>? factory, bool shared)
+        {
+            public bool Shared => shared;
+            public object? Build()
+            {
+                var built = content != null ? content.Build(null) : factory!(null);
+                return built is Templates.ITemplateResult result ? result.Result : built;
+            }
+        }
         private readonly AvaloniaList<IResourceProvider> _merged;
         private readonly ThemeDictionaryMap _themeDicts;
         private ThemeVariant? _themeKey;
@@ -170,7 +181,7 @@ namespace Avalonia.Controls
         {
             get
             {
-                if (_inner.Count > 0 || _deferred.Count > 0) return true;
+                if (_inner.Count > 0) return true;
                 if (_merged != null)
                 {
                     for (int i = 0; i < _merged.Count; i++)
@@ -185,7 +196,7 @@ namespace Avalonia.Controls
             }
         }
 
-        public int Count => _inner.Count + _deferred.Count;
+        public int Count => _inner.Count;
         public ICollection<object> Keys => _inner.Keys;
         public ICollection<object?> Values => _inner.Values;
         public IList<IResourceProvider> MergedDictionaries => _merged;
@@ -202,8 +213,7 @@ namespace Avalonia.Controls
             set
             {
                 if (key is null) throw new ArgumentNullException(nameof(key));
-                _deferred.Remove(key);
-                _inner[key] = value;
+                _inner[key] = Entry(value);
                 RaiseResourcesChanged();
             }
         }
@@ -211,32 +221,31 @@ namespace Avalonia.Controls
         public void Add(object key, object? value)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
-            _inner.Add(key, value);
+            _inner.Add(key, Entry(value));
             RaiseResourcesChanged();
         }
+
+        private static object? Entry(object? value) => value is IDeferredContent content ? new Later(content, null, true) : value;
 
         public void AddDeferred(object key, Func<IServiceProvider, object> factory)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
             if (factory is null) throw new ArgumentNullException(nameof(factory));
-            _deferred[key] = (sp => factory(sp!), true);
-            RaiseResourcesChanged();
+            Add(key, new Later(null, factory!, true));
         }
 
         public void AddDeferred(object key, IDeferredContent deferredContent)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
             if (deferredContent is null) throw new ArgumentNullException(nameof(deferredContent));
-            _deferred[key] = (sp => deferredContent.Build(sp!), true);
-            RaiseResourcesChanged();
+            Add(key, new Later(deferredContent, null, true));
         }
 
         public void AddNotSharedDeferred(object key, IDeferredContent deferredContent)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
             if (deferredContent is null) throw new ArgumentNullException(nameof(deferredContent));
-            _deferred[key] = (sp => deferredContent.Build(sp!), false);
-            RaiseResourcesChanged();
+            Add(key, new Later(deferredContent, null, false));
         }
 
         public void EnsureCapacity(int capacity) => _inner.EnsureCapacity(capacity);
@@ -247,8 +256,7 @@ namespace Avalonia.Controls
             bool changed = false;
             foreach (var kv in values)
             {
-                _deferred.Remove(kv.Key);
-                _inner[kv.Key] = kv.Value;
+                _inner[kv.Key] = Entry(kv.Value);
                 changed = true;
             }
             if (changed) RaiseResourcesChanged();
@@ -256,22 +264,21 @@ namespace Avalonia.Controls
 
         public void Clear()
         {
-            if (_inner.Count == 0 && _deferred.Count == 0) return;
+            if (_inner.Count == 0) return;
             _inner.Clear();
-            _deferred.Clear();
             RaiseResourcesChanged();
         }
 
         public bool ContainsKey(object key)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
-            return _inner.ContainsKey(key) || _deferred.ContainsKey(key);
+            return _inner.ContainsKey(key);
         }
 
         public bool Remove(object key)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
-            bool removed = _inner.Remove(key) | _deferred.Remove(key);
+            bool removed = _inner.Remove(key);
             if (removed) RaiseResourcesChanged();
             return removed;
         }
@@ -279,20 +286,17 @@ namespace Avalonia.Controls
         public bool TryGetValue(object key, out object? value)
         {
             if (key is null) throw new ArgumentNullException(nameof(key));
-            if (_inner.TryGetValue(key, out value))
-                return true;
-            if (_deferred.TryGetValue(key, out var def))
-            {
-                value = def.Factory(null);
-                if (def.Shared)
-                {
-                    _deferred.Remove(key);
-                    _inner[key] = value;
-                }
-                return true;
-            }
+            if (!_inner.TryGetValue(key, out value)) return false;
+            if (value is not Later later) return true;
             value = null;
-            return false;
+            // What is built may ask for the same key, which it redefines.
+            if (Equals(_building, key)) return false;
+            var outer = _building;
+            _building = key;
+            try { value = later.Build(); }
+            finally { _building = outer; }
+            if (later.Shared) _inner[key] = value;
+            return true;
         }
 
         public IEnumerator<KeyValuePair<object, object?>> GetEnumerator() => _inner.GetEnumerator();
@@ -790,6 +794,9 @@ namespace Avalonia.Styling
 
         public AvaloniaProperty? Property { get; set; }
 
+        [global::Avalonia.Metadata.Content]
+        [global::Avalonia.Data.AssignBinding]
+        [global::Avalonia.Metadata.DependsOn("Property")]
         public object? Value
         {
             get => _value;
@@ -844,7 +851,7 @@ namespace Avalonia.Styling
                     for (int i = 0; i < _watchedProperties.Count; i++)
                     {
                         if (subscribed.Add(_watchedProperties[i].Element))
-                            _watchedProperties[i].Element.PropertyChanged += OnWatchedPropertyChanged;
+                            _watchedProperties[i].Element.AddPropertyListener(OnWatchedPropertyChanged, bounds: false);
                     }
                 }
             }
@@ -891,7 +898,7 @@ namespace Avalonia.Styling
                 for (int i = 0; i < _watchedProperties.Count; i++)
                 {
                     if (unsubscribed.Add(_watchedProperties[i].Element))
-                        _watchedProperties[i].Element.PropertyChanged -= OnWatchedPropertyChanged;
+                        _watchedProperties[i].Element.RemovePropertyListener(OnWatchedPropertyChanged);
                 }
             }
             if (_animationSubs != null)
@@ -1358,248 +1365,17 @@ namespace Avalonia.Input
         protected internal FocusChangedEventArgs() { }
     }
 
-    public partial class FocusManager
-    {
-        private readonly Dictionary<IFocusScope, IInputElement?> _scopeFocus = new();
-        private IInputElement? _focused;
-        private IFocusScope? _currentScope;
-
-        public IInputElement? GetFocusedElement() => _focused;
-
-        public IInputElement? GetFocusedElement(IFocusScope scope)
-            => scope != null && _scopeFocus.TryGetValue(scope, out var el) ? el : null;
-
-        public void SetFocusScope(IFocusScope scope)
-        {
-            _currentScope = scope;
-            if (scope != null && _scopeFocus.TryGetValue(scope, out var el) && el != null)
-                Focus(el);
-        }
-
-        public void RemoveFocusRoot(IFocusScope scope)
-        {
-            if (scope != null)
-            {
-                _scopeFocus.Remove(scope);
-                if (ReferenceEquals(_currentScope, scope))
-                    _currentScope = null;
-            }
-        }
-
-        public bool Focus(IInputElement? element, NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
-        {
-            if (element == null)
-            {
-                SetFocusedElement(null, method, keyModifiers);
-                return true;
-            }
-            if (element is InputElement ie && (!ie.IsEffectivelyEnabled || !ie.IsEffectivelyVisible))
-                return false;
-            SetFocusedElement(element, method, keyModifiers);
-            return true;
-        }
-
-        internal void SetFocusedElement(IInputElement? next, NavigationMethod method, KeyModifiers keyModifiers)
-        {
-            var prev = _focused;
-            if (ReferenceEquals(prev, next))
-                return;
-
-            _focused = next;
-
-            if (prev is InputElement prevIe)
-                prevIe.SetFocusedInternal(false, prev, next, method, keyModifiers);
-
-            if (next is InputElement nextIe)
-            {
-                var scope = FindFocusScope(nextIe);
-                if (scope != null)
-                {
-                    _currentScope = scope;
-                    _scopeFocus[scope] = next;
-                }
-                nextIe.SetFocusedInternal(true, prev, next, method, keyModifiers);
-            }
-        }
-
-        private static IFocusScope? FindFocusScope(Visual v)
-        {
-            for (Visual? cur = v; cur != null; cur = cur.VisualParent)
-                if (cur is IFocusScope scope) return scope;
-            return null;
-        }
-    }
-
     public partial class InputElement
     {
-        private static readonly FocusManager s_globalFocusManager = new();
         private bool _isEffectivelyEnabled = true;
         private bool _isFocused;
         private bool _isKeyboardFocusWithin;
         private List<KeyBinding>? _keyBindings;
 
-        static InputElement()
-        {
-            KeyDownEvent.AddClassHandler<InputElement>((x, e) => x.OnKeyDown(e));
-            KeyUpEvent.AddClassHandler<InputElement>((x, e) => x.OnKeyUp(e));
-            GotFocusEvent.AddClassHandler<InputElement>((x, e) => x.OnGotFocus(e));
-            LostFocusEvent.AddClassHandler<InputElement>((x, e) => x.OnLostFocus(e));
-            GettingFocusEvent.AddClassHandler<InputElement>((x, e) => x.OnGettingFocus(e));
-            LosingFocusEvent.AddClassHandler<InputElement>((x, e) => x.OnLosingFocus(e));
-            PointerPressedEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerPressed(e));
-            PointerReleasedEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerReleased(e));
-            PointerMovedEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerMoved(e));
-            PointerEnteredEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerEntered(e));
-            PointerExitedEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerExited(e));
-            PointerWheelChangedEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerWheelChanged(e));
-            PointerCaptureLostEvent.AddClassHandler<InputElement>((x, e) => x.OnPointerCaptureLost(e));
-            TappedEvent.AddClassHandler<InputElement>((x, e) => x.OnTapped(e));
-            DoubleTappedEvent.AddClassHandler<InputElement>((x, e) => x.OnDoubleTapped(e));
-            RightTappedEvent.AddClassHandler<InputElement>((x, e) => x.OnRightTapped(e));
-            TextInputEvent.AddClassHandler<InputElement>((x, e) => x.OnTextInput(e));
-        }
-
-        public bool IsEffectivelyEnabled => _isEffectivelyEnabled;
-        public bool IsFocused => _isFocused;
-        public bool IsKeyboardFocusWithin => _isKeyboardFocusWithin;
-        public List<KeyBinding> KeyBindings => _keyBindings ??= new List<KeyBinding>();
-
-        public bool Focus(NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
-        {
-            if (!IsEffectivelyEnabled || !IsEffectivelyVisible)
-                return false;
-            var fm = GetFocusManager();
-            return fm.Focus(this, method, keyModifiers);
-        }
-
-        internal virtual FocusManager? GetLocalFocusManager() => null;
-
-        private FocusManager GetFocusManager()
-        {
-            for (Visual? cur = this; cur != null; cur = cur.VisualParent)
-            {
-                if (cur is InputElement ie && ie.GetLocalFocusManager() is { } lfm)
-                    return lfm;
-                if (cur is IInputRoot root && root.FocusManager is FocusManager rfm)
-                    return rfm;
-            }
-            return s_globalFocusManager;
-        }
-
-        internal void SetFocusedInternal(bool focused, IInputElement? oldFocused, IInputElement? newFocused, NavigationMethod method, KeyModifiers keyModifiers)
-        {
-            if (_isFocused == focused) return;
-            var old = _isFocused;
-            _isFocused = focused;
-            SetDirectStoreValue(IsFocusedProperty, focused);
-            PseudoClasses.Set(":focus", focused);
-            PseudoClasses.Set(":focus-visible", focused && (method == NavigationMethod.Tab || method == NavigationMethod.Directional));
-            RaisePropertyChanged(IsFocusedProperty, old, focused);
-            UpdateKeyboardFocusWithinAncestors(focused);
-
-            var args = new FocusChangedEventArgs(focused ? GotFocusEvent : LostFocusEvent)
-            {
-                OldFocusedElement = oldFocused!,
-                NewFocusedElement = newFocused!,
-                NavigationMethod = method,
-                KeyModifiers = keyModifiers,
-                Source = this,
-            };
-            RaiseEvent(args);
-        }
-
-        private void UpdateKeyboardFocusWithinAncestors(bool value)
-        {
-            for (Visual? cur = this; cur != null; cur = cur.VisualParent)
-            {
-                if (cur is InputElement ie && ie._isKeyboardFocusWithin != value)
-                {
-                    var old = ie._isKeyboardFocusWithin;
-                    ie._isKeyboardFocusWithin = value;
-                    ie.SetDirectStoreValue(IsKeyboardFocusWithinProperty, value);
-                    ie.PseudoClasses.Set(":focus-within", value);
-                    ie.RaisePropertyChanged(IsKeyboardFocusWithinProperty, old, value);
-                }
-            }
-        }
 
         protected virtual bool IsEnabledCore => IsEnabled;
 
-        protected void UpdateIsEffectivelyEnabled()
-        {
-            UpdateIsEffectivelyEnabled(null);
-        }
-
-        private void UpdateIsEffectivelyEnabled(InputElement? parent)
-        {
-            bool parentEnabled = parent?.IsEffectivelyEnabled ?? GetParentIsEffectivelyEnabled();
-            bool next = parentEnabled && IsEnabledCore;
-            if (_isEffectivelyEnabled != next)
-            {
-                var old = _isEffectivelyEnabled;
-                _isEffectivelyEnabled = next;
-                SetDirectStoreValue(IsEffectivelyEnabledProperty, next);
-                PseudoClasses.Set(":disabled", !next);
-                RaisePropertyChanged(IsEffectivelyEnabledProperty, old, next);
-                PropagateIsEffectivelyEnabledToChildren();
-            }
-        }
-
-        private bool GetParentIsEffectivelyEnabled()
-        {
-            for (var v = VisualParent; v != null; v = v.VisualParent)
-                if (v is InputElement ie) return ie.IsEffectivelyEnabled;
-            for (var p = Parent; p != null; p = p.Parent)
-                if (p is InputElement ie) return ie.IsEffectivelyEnabled;
-            return true;
-        }
-
-        private void PropagateIsEffectivelyEnabledToChildren()
-        {
-            var seen = new HashSet<InputElement>();
-            var vc = VisualChildren;
-            for (int i = 0; i < vc.Count; i++)
-            {
-                if (vc[i] is InputElement child && seen.Add(child))
-                    child.UpdateIsEffectivelyEnabled(this);
-            }
-            var lc = ((ILogical)this).LogicalChildren;
-            for (int i = 0; i < lc.Count; i++)
-            {
-                if (lc[i] is InputElement child && seen.Add(child))
-                    child.UpdateIsEffectivelyEnabled(this);
-            }
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == IsEnabledProperty)
-                UpdateIsEffectivelyEnabled();
-        }
-
-        protected override void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTreeCore(e);
-            UpdateIsEffectivelyEnabled();
-        }
-
-        protected override void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTreeCore(e);
-            UpdateIsEffectivelyEnabled();
-        }
-
-        protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToLogicalTree(e);
-            UpdateIsEffectivelyEnabled();
-        }
-
-        protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromLogicalTree(e);
-            UpdateIsEffectivelyEnabled();
-        }
+        /// <summary>FerroUI keeps the state, with the commands and the elements around this one.</summary>
+        protected void UpdateIsEffectivelyEnabled() { }
     }
 }
