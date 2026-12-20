@@ -755,14 +755,18 @@ pub(crate) fn union(one: Option<Rc<StyleSet>>, other: Option<Rc<StyleSet>>) -> O
 /// The set for an element that had `before`: the kinds of rules that stay came before those that are new. `removed`: the
 /// kinds that were taken off in between, a bit for each.
 pub(crate) fn in_batches(set: &Rc<StyleSet>, before: &StyleSet, removed: u8) -> Rc<StyleSet> {
-    let has = |set: &StyleSet, type_: FrameType| set.rules.iter().any(|rule| rule.type_ == type_);
+    let new = set.kinds & !(before.kinds & !removed);
+    if new == 0 && before.batches == 0 || new == set.kinds {
+        // All came together, or nothing is left of what was there.
+        return set.in_batches(0);
+    }
     let mut stays: SmallVec<[(u8, FrameType); 3]> = SmallVec::new();
     let mut is_new: SmallVec<[FrameType; 3]> = SmallVec::new();
     for type_ in [FrameType::Style, FrameType::TemplatedParentTheme, FrameType::Theme] {
-        if !has(set, type_) {
+        if !set.has_kind(type_) {
             continue;
         }
-        if has(before, type_) && removed >> type_ as u8 & 1 == 0 {
+        if new >> type_ as u8 & 1 == 0 {
             stays.push((set::batch_of(before.batches, type_), type_));
         } else {
             is_new.push(type_);

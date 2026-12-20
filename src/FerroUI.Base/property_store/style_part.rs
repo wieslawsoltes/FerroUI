@@ -124,6 +124,10 @@ struct Going {
 }
 
 impl Going {
+    fn new(owner: &ValueStore, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> Self {
+        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), met: RefCell::default() }
+    }
+
     fn edge(&self) -> Rc<Edge> {
         self.edge.borrow().clone()
     }
@@ -180,7 +184,7 @@ impl Met {
 type Next = (*const ValueStore, Option<Rc<StyleSet>>, u8, Vec<Activated>);
 
 crate::ferro_thread_local! {
-    static GOING: RefCell<Vec<Rc<Going>>> = const { RefCell::new(Vec::new()) };
+    static GOING: RefCell<Vec<*const Going>> = const { RefCell::new(Vec::new()) };
     /// The sets that elements get at the end of their styling pass.
     static NEXT: RefCell<Vec<Next>> = const { RefCell::new(Vec::new()) };
 }
@@ -243,8 +247,14 @@ impl ValueStore {
         }
     }
 
-    fn going(&self) -> Option<Rc<Going>> {
-        GOING.with(|going| going.borrow().iter().rev().find(|going| std::ptr::eq(going.owner, self)).cloned())
+    /// The change of state that is told now, the innermost.
+    fn going(&self) -> Option<&Going> {
+        let going = GOING.with(|all| {
+            // SAFETY: what is in the list is on the stack of `go` or `go_by_looks`, which takes it out when it ends.
+            all.borrow().iter().rev().copied().find(|going| std::ptr::eq(unsafe { (**going).owner }, self))
+        });
+        // SAFETY: as above, and who asks is called from there.
+        going.map(|going| unsafe { &*going })
     }
 
     #[inline]
@@ -324,7 +334,7 @@ impl ValueStore {
     /// Takes the rules of a kind off.
     pub(super) fn remove_style_rules(&self, type_: FrameType) {
         // Without one there is nothing to look at again either.
-        if let Some(set) = self.style_set().filter(|set| set.rules.iter().any(|rule| rule.type_ == type_)) {
+        if let Some(set) = self.style_set().filter(|set| set.has_kind(type_)) {
             let rest = engine::without(&set, type_);
             if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, &set)) {
                 self.set_next(rest, 1 << type_ as u8, Vec::new());
@@ -371,7 +381,7 @@ impl ValueStore {
 
     fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, is_pending: bool) {
         let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
-        let has_styles = |set: &StyleSet| set.rules.iter().any(|rule| rule.type_ == FrameType::Style);
+        let has_styles = |set: &StyleSet| set.has_kind(FrameType::Style);
         if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
             // Frames of the same rank that are there already come before the styles.
             self.frames().iter().for_each(|frame| frame.base().set_after_styles(false));
@@ -612,7 +622,8 @@ impl ValueStore {
         if edge.changes.is_empty() {
             return;
         }
-        let (going, _end) = self.begin_going(edge.clone(), from, turned);
+        let going = Going::new(self, edge.clone(), from, turned);
+        let _end = self.begin_going(&going);
         let state = self.rare.state();
         let set = state.as_ref().filter(|_| !turned).map(|state| state.set()).filter(|set| !set.is_met.replace(true));
         let _met = set.map(|set| SharedAreMet(set));
@@ -813,12 +824,12 @@ impl ValueStore {
         Some(Place::Lost(u32::MAX - id))
     }
 
-    fn begin_going(&self, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> (Rc<Going>, GoingEnds<'_>) {
-        let going = Rc::new(Going { owner: self, edge: RefCell::new(edge), from, turned, told: Cell::new(0), met: RefCell::default() });
-        GOING.with(|all| all.borrow_mut().push(going.clone()));
+    /// `going` is told until the result is dropped.
+    fn begin_going<'a>(&'a self, going: &'a Going) -> GoingEnds<'a> {
+        GOING.with(|all| all.borrow_mut().push(going));
         let was_going = self.flag(FLAG_STYLE_GOING);
         self.set_flag(FLAG_STYLE_GOING, true);
-        (going.clone(), GoingEnds { store: self, going, was_going })
+        GoingEnds { store: self, going, was_going }
     }
 
     /// The priority of a value that stays when the property is looked at again: a local value, or one that was set over
@@ -879,7 +890,8 @@ impl ValueStore {
             return self.reevaluate_effective_values(owner, None);
         };
         // The values of the state are not told yet: until then they are not read from it.
-        let (going, _end) = self.begin_going(Rc::new(Edge::untold(&to)), None, false);
+        let going = Going::new(self, Rc::new(Edge::untold(&to)), None, false);
+        let _end = self.begin_going(&going);
         self.rebuild_bloom_mask();
         let met = Met::all(&to);
         match from.clone().filter(|_| turned) {
@@ -1220,7 +1232,7 @@ fn from_rules(from: &Option<StateRef>, rule: &Rc<engine::Rule>) -> bool {
 /// Ends the change of state when its changes are told, also when a handler panics.
 struct GoingEnds<'a> {
     store: &'a ValueStore,
-    going: Rc<Going>,
+    going: &'a Going,
     was_going: bool,
 }
 
@@ -1228,7 +1240,7 @@ impl Drop for GoingEnds<'_> {
     fn drop(&mut self) {
         GOING.with(|all| {
             let mut all = all.borrow_mut();
-            if let Some(index) = all.iter().rposition(|known| Rc::ptr_eq(known, &self.going)) {
+            if let Some(index) = all.iter().rposition(|known| std::ptr::eq(*known, self.going)) {
                 all.remove(index);
             }
         });

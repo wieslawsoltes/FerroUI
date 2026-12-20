@@ -1238,6 +1238,10 @@ impl ValueStore {
         let entry: Rc<dyn IValueEntry> = result.clone();
         let effective = self.get_or_add_effective_value(owner, property);
         effective.set_and_raise(owner, &entry, priority);
+        if effective.priority() != priority {
+            // The entry is noted though a stronger one gives the value.
+            effective.came_without_a_look();
+        }
         Some(result)
     }
 

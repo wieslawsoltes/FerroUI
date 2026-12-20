@@ -117,6 +117,8 @@ pub(crate) struct StyleSet {
     pub is_met: Cell<bool>,
     /// Some of the rules come from the styles of one element.
     pub is_single: Cell<bool>,
+    /// The kinds of rules there are, a bit for each.
+    pub kinds: u8,
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
@@ -156,6 +158,11 @@ pub(crate) fn batch_of(batches: u8, type_: FrameType) -> u8 {
 }
 
 impl StyleSet {
+    #[inline]
+    pub fn has_kind(&self, type_: FrameType) -> bool {
+        self.kinds >> type_ as u8 & 1 != 0
+    }
+
     /// The rules in the order in which they are told of a change of classes: the strongest first.
     pub fn in_told_order(&self) -> impl Iterator<Item = usize> + '_ {
         let count = self.rules.len();
@@ -225,6 +232,7 @@ impl StyleSet {
             order.into()
         });
         Rc::new(Self {
+            kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             batches,
             told_order,
             batched: RefCell::default(),
