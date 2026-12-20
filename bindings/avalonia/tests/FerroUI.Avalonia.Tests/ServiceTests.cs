@@ -249,7 +249,14 @@ internal static partial class Program
         var cards = window.GetVisualDescendants().OfType<NotificationCard>().ToList();
         Assert(cards.Count == 1 && cards[0].NotificationType == NotificationType.Success && cards[0].Bounds.Width > 20, $"The card is in the window: {cards.Count}, {cards.FirstOrDefault()?.Bounds}, {manager.Parent}, {manager.Bounds}, {manager.Template}, {Application.Current?.Styles.Count}, {string.Join(" ", manager.GetVisualDescendants())}");
         manager.Close(first);
-        for (int i = 0; i < 800 && closed == 0; i++) { Thread.Sleep(5); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+        // A loop, as an application has: running the jobs alone starts no timer that is due, and the last frame of an animation may
+        // come from one.
+        for (int i = 0; i < 800 && closed == 0; i++)
+        {
+            using var stop = new CancellationTokenSource(5);
+            Dispatcher.UIThread.MainLoop(stop.Token);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
         Assert(closed == 1, $"It is closed: {closed}, closing {cards[0].IsClosing}, closed {cards[0].IsClosed}, opacity {cards[0].Opacity}");
         window.Close();
 
