@@ -851,7 +851,7 @@ fn tab_should_follow_the_columns_on_screen_and_shift_tab_go_back() {
         ["PART_HourSelector", "PART_MinuteSelector", "PART_SecondSelector"].map(|name| target.part::<DateTimePickerPanel>(name));
     let tab = |from: &Ref<DateTimePickerPanel>, modifiers: KeyModifiers| {
         let mut e = KeyEventArgs::new();
-        e.set_routed_event(Some(InputElement::key_down_event().as_routed_event()));
+        e.set_routed_event(Some(InputElement::key_down_event()));
         e.key = Key::Tab;
         e.key_modifiers = modifiers;
         from.raise_event(&e);
