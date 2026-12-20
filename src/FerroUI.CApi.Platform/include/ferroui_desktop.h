@@ -40,6 +40,14 @@ FerroStatus ferro_app_builder_desktop_extensions_use_platform_badge_notification
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_app_builder_desktop_extensions_use_platform_jump_list(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_desktop::AppBuilderDesktopExtensions::with_accessibility_settings`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_builder_desktop_extensions_with_accessibility_settings(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_desktop::AppBuilderDesktopExtensions::with_text_scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_builder_desktop_extensions_with_text_scaling(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_desktop::register_platform_app_notifications`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_desktop_register_platform_app_notifications(void);
