@@ -287,3 +287,11 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     // SAFETY: .NET gave the function and the data; the room lives through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
 }
+
+/// The sources of values that are not ended.
+pub(crate) fn alive() -> usize {
+    SOURCES.with(|sources| {
+        let sources = sources.borrow();
+        sources.all.len() - sources.free.len()
+    })
+}

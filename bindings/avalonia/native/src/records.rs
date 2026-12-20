@@ -150,6 +150,14 @@ pub(crate) fn take_record(object: &FerroObject) {
     RECORDS.with(|records| records.borrow_mut().free.push(number));
 }
 
+/// The records objects have now.
+pub(crate) fn alive() -> usize {
+    RECORDS.with(|records| {
+        let records = records.borrow();
+        records.last as usize - records.free.len()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

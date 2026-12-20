@@ -1027,3 +1027,8 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_run(
         keep(TextObject::Glyphs(run))
     })
 }
+
+/// The texts that are formatted.
+pub(crate) fn alive() -> usize {
+    TEXTS.with(|all| all.borrow().len())
+}

@@ -21,7 +21,17 @@ namespace Avalonia
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
 
-        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
+        static AvaloniaObject()
+        {
+            FerroClasses.IsOwn = OwnAssemblies.Contains;
+            FerroClasses.CanWait = static type =>
+            {
+                if (!typeof(Visual).IsAssignableFrom(type)) return false;
+                for (var t = type; t != typeof(Visual); t = t.BaseType!)
+                    if (t.Name is "TopLevel" or "Popup" && OwnAssemblies.Contains(t)) return false;
+                return true;
+            };
+        }
 
         private ulong _ferroHandle;
         /// <summary>The address of the object in FerroUI, where its values are.</summary>
@@ -107,9 +117,9 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return 0;
             FerroNative.EnsureUiInitialized();
-            var handle = FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak), out var made);
+            var made = FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak));
             (_address, _record) = (made.Object, made.Record);
-            return handle;
+            return made.Handle;
         }
 
         [ThreadStatic] private static ulong s_existing;

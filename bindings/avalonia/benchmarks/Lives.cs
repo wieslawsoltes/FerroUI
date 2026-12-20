@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+
+namespace FerroUI.Avalonia.Benchmarks;
+
+/// <summary>Histories after which nothing may be left: each is told three times, and what is alive must be what was alive after the first.</summary>
+internal static class Lives
+{
+    private static void Jobs() => Dispatcher.UIThread.RunJobs();
+
+    private static Window Show(Control content)
+    {
+        var window = new Window { Width = 300, Height = 200, Content = content };
+        window.Show();
+        Jobs();
+        return window;
+    }
+
+    private sealed class Late
+    {
+        public static Border? Found;
+        public Border? Kept;
+        /// <summary>An element that is used by a finalizer, which runs on another thread and after the one of the element may have run.</summary>
+        ~Late() { if (Kept != null) Found = Kept; }
+    }
+
+    private static readonly (string Name, Action<List<WeakReference>> Tell)[] s_histories =
+    [
+        ("elements nobody shows", static gone => { for (int i = 0; i < 200; i++) gone.Add(new(new Border { Width = i })); }),
+        ("a window with children, closed", static gone =>
+        {
+            var panel = new StackPanel();
+            for (int i = 0; i < 100; i++) { var b = new Border { Width = i, Child = new TextBlock { Text = "x" } }; gone.Add(new(b)); panel.Children.Add(b); }
+            var window = Show(panel);
+            gone.Add(new(window));
+            window.Close();
+        }),
+        ("children that left a window that stays open", static gone =>
+        {
+            var panel = new StackPanel();
+            var window = Show(panel);
+            for (int i = 0; i < 100; i++) { var b = new Border { Width = i, Child = new Button { Content = "x" } }; gone.Add(new(b)); panel.Children.Add(b); }
+            Jobs();
+            panel.Children.Clear();
+            Jobs();
+            Alive.Settle();
+            if (gone.Count(static g => g.IsAlive) > 1) throw new InvalidOperationException($"{gone.Count(static g => g.IsAlive)} children of a panel live after they left it");
+            window.Close();
+        }),
+        ("brushes, pens and transforms", static gone =>
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                var brush = new LinearGradientBrush { GradientStops = { new GradientStop(Colors.Red, 0), new GradientStop(Colors.Blue, 1) } };
+                var b = new Border { Background = brush, RenderTransform = new RotateTransform(i), Child = new TextBlock { Foreground = new SolidColorBrush(Colors.Red) } };
+                gone.Add(new(b)); gone.Add(new(brush));
+            }
+        }),
+        ("values that are objects, replaced", static gone =>
+        {
+            var b = new Border();
+            for (int i = 0; i < 50; i++) { var tag = new object(); gone.Add(new(tag)); b.Tag = tag; b.DataContext = tag; }
+            b.Tag = null; b.DataContext = null;
+        }),
+        ("a value written while another is told", static gone =>
+        {
+            var b = new Border();
+            b.PropertyChanged += (_, e) => { if (e.Property == Layoutable.WidthProperty && b.Width < 5) { b.Width++; b.Tag = new object(); } };
+            b.Width = 1;
+            gone.Add(new(b));
+            if (b.Width != 5) throw new InvalidOperationException($"{b.Width} after nested writes");
+        }),
+        ("an animation over a local value, ended", static gone =>
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                var b = new Border { Tag = new object(), Width = 3 };
+                gone.Add(new(b));
+                using (b.SetValue(Layoutable.WidthProperty, 9d, BindingPriority.Animation))
+                using (b.SetValue(Control.TagProperty, new object(), BindingPriority.Animation))
+                    if (b.Width != 9) throw new InvalidOperationException("The animation is not above the local value");
+                if (b.Width != 3 || b.Tag is null) throw new InvalidOperationException("The local value is gone");
+            }
+        }),
+        ("bindings, ended and not", static gone =>
+        {
+            var source = new Border { Width = 4 };
+            for (int i = 0; i < 50; i++)
+            {
+                var b = new Border();
+                gone.Add(new(b));
+                var lease = b.Bind(Layoutable.WidthProperty, new Binding("Width") { Source = source });
+                if (b.Width != 4) throw new InvalidOperationException("The binding gives no value");
+                if (i % 2 == 0) lease.Dispose();
+            }
+            source.Width = 5;
+            gone.Add(new(source));
+        }),
+        ("styles and classes", static gone =>
+        {
+            var panel = new StackPanel();
+            var window = Show(panel);
+            window.Styles.Add(new Style(static x => x.OfType<Border>().Class("a")) { Setters = { new Setter(Layoutable.WidthProperty, 7d), new Setter(Border.BackgroundProperty, new SolidColorBrush(Colors.Red)) } });
+            for (int i = 0; i < 50; i++) { var b = new Border { Classes = { "a" } }; gone.Add(new(b)); panel.Children.Add(b); }
+            Jobs();
+            foreach (var child in panel.Children) child.Classes.Clear();
+            window.Close();
+        }),
+        ("a list that changes its items", static gone =>
+        {
+            var items = new ObservableCollection<string>(Enumerable.Range(0, 100).Select(static i => $"item {i}"));
+            var list = new ListBox { ItemsSource = items, ItemTemplate = new FuncDataTemplate<string>(static (text, _) => new TextBlock { Text = text }) };
+            gone.Add(new(list));
+            var window = Show(list);
+            for (int i = 0; i < 30; i++) { items.RemoveAt(0); items.Add($"more {i}"); list.SelectedIndex = i; }
+            Jobs();
+            window.Close();
+        }),
+        ("an element that moves from window to window", static gone =>
+        {
+            var b = new Border { Width = 8, Child = new TextBlock { Text = "moves" } };
+            gone.Add(new(b));
+            Window? last = null;
+            for (int i = 0; i < 5; i++)
+            {
+                if (last != null) last.Content = null;
+                var window = Show(b);
+                gone.Add(new(window));
+                b.Width = 10 + i;
+                window.UpdateLayout();
+                if (b.Bounds.Width != 10 + i) throw new InvalidOperationException($"{b.Bounds} in window {i}");
+                last?.Close();
+                last = window;
+            }
+            last!.Close();
+        }),
+        ("elements used after their window closed", static gone =>
+        {
+            var b = new Border { Width = 8 };
+            var window = Show(new StackPanel { Children = { b } });
+            gone.Add(new(window));
+            window.Close();
+            Jobs();
+            Alive.Settle();
+            b.Width = 12;
+            b.Classes.Add("late");
+            b.Measure(new Size(100, 100));
+            if (b.Width != 12 || b.DesiredSize.Width != 12) throw new InvalidOperationException($"{b.DesiredSize} after the window closed");
+        }),
+        ("an element a finalizer finds", static gone =>
+        {
+            Leave();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Jobs();
+            if (Late.Found is not { } found) throw new InvalidOperationException("The finalizer did not run");
+            // It may have lost its element: using it is allowed to fail with an exception, and to nothing else.
+            try { found.Width = 5; _ = found.Width; found.Height = found.Width; _ = found.Bounds; _ = found.Parent; }
+            catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException or ArgumentException || e.GetType().Name == "FerroInteropException") { }
+            Late.Found = null;
+
+            [MethodImpl(MethodImplOptions.NoInlining)] static void Leave() => _ = new Late { Kept = new Border { Width = 3 } };
+        }),
+        ("an element another thread touches", static gone =>
+        {
+            var b = new Border { Width = 4 };
+            gone.Add(new(b));
+            Exception? write = null;
+            var thread = new Thread(() => { try { b.Width = 6; } catch (Exception e) { write = e; } });
+            thread.Start();
+            thread.Join();
+            if (write is not InvalidOperationException) throw new InvalidOperationException($"A write from another thread gave {write?.GetType().Name ?? "no error"}");
+            if (b.Width != 4) throw new InvalidOperationException("The write of another thread is there");
+        }),
+    ];
+
+    private static Border? s_leaf;
+
+    public static int Check(string? only)
+    {
+        int failed = 0;
+        foreach (var (name, tell) in s_histories.Where(h => only is null || h.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
+            Run(name, () =>
+            {
+                long[]? before = null;
+                for (int i = 0; i < 3; i++)
+                {
+                    var gone = new List<WeakReference>();
+                    Tell(tell, gone);
+                    Alive.Settle();
+                    if (gone.Count(static g => g.IsAlive) is > 1 and var left) return $"{left} of {gone.Count} objects live";
+                    var now = Alive.Now();
+                    // The first time makes what lives as long as the process; some objects are made in advance.
+                    if (before != null && Alive.More(before, now) is { Length: > 0 } more) return $"left by one more round: {more}";
+                    before = now;
+                }
+                return null;
+            });
+        Run("one leaf that is held does not hold the window it was in", static () =>
+        {
+            var gone = new List<WeakReference>();
+            Hold(gone);
+            Alive.Settle();
+            int left = gone.Count(static g => g.IsAlive);
+            s_leaf!.Width = 3;
+            s_leaf = null;
+            return left == 0 ? null : $"{left} of {gone.Count} others live with it";
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static void Hold(List<WeakReference> gone)
+            {
+                var panel = new StackPanel();
+                for (int i = 0; i < 20; i++) { var b = new Border { Width = 5 }; gone.Add(new(b)); panel.Children.Add(b); }
+                s_leaf = new Border { Width = 1 };
+                panel.Children.Add(s_leaf);
+                var window = Show(panel);
+                gone.Add(new(window));
+                panel.Children.Remove(s_leaf);
+                window.Close();
+            }
+        });
+        Console.WriteLine(failed == 0 ? "nothing is left" : $"{failed} histories leave something");
+        return failed == 0 ? 0 : 1;
+
+        void Run(string name, Func<string?> check)
+        {
+            string? wrong;
+            try { wrong = check(); }
+            catch (Exception e) { wrong = $"{e.GetType().Name}: {e.Message}"; }
+            if (wrong != null) failed++;
+            Console.WriteLine($"  [{(wrong is null ? "PASS" : "FAIL")}] {name}{(wrong is null ? "" : $": {wrong}")}");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)] static void Tell(Action<List<WeakReference>> tell, List<WeakReference> gone) => tell(gone);
+    }
+}

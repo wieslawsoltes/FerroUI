@@ -574,50 +574,50 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
     }
 }
 
-/// Where an object made for .NET is, and its record.
+/// An object made for .NET: where it is, its record, and its handle. .NET declares the same struct (`FerroMade`).
 #[repr(C)]
 pub struct Made {
     object: *const FerroObject,
     record: *const Record,
+    handle: FerroHandle,
 }
 
-/// Makes the object of FerroUI for `data`, the weak `GCHandle` of one of .NET, whose class is `class`: its handle. Its address goes
-/// and that of its record go to `made`. The object of a class that can not be made is one of the nearest class above it that can. UI thread only.
+/// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
+/// are, fewer for a failure. .NET writes the weak `GCHandle` of its object into the record when it takes one. The object of a class
+/// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
-/// `class` is a type this module gave; `made` is writable.
+/// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut c_void, made: *mut Made) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
-    let mut handle = 0;
+    let mut ready = 0;
     status_of(|| {
-        let mut above = Some(made_as);
-        let object = loop {
-            match above {
-                Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.create_instance() {
-                    Some(object) => break object,
-                    None => above = class.base_type(),
-                },
-                _ => break FerroObject::new(),
+        while ready < count {
+            let mut above = Some(made_as);
+            let object = loop {
+                match above {
+                    Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.create_instance() {
+                        Some(object) => break object,
+                        None => above = class.base_type(),
+                    },
+                    _ => break FerroObject::new(),
+                }
+            };
+            if let Some(class) = managed {
+                give_table(&object, 0, class);
             }
-        };
-        if let Some(class) = managed {
-            give_table(&object, 0, class);
-        }
-        let record: *const Record = if data.is_null() {
-            std::ptr::null()
-        } else {
             let record = give_record(&object);
-            record.data.set(data);
-            record
-        };
-        // SAFETY: the caller's.
-        unsafe { made.write(Made { object: &*object, record }) };
-        handle = ferroui_capi::handle_of(object).unwrap_or(0);
+            let address: *const FerroObject = &*object;
+            let Some(handle) = ferroui_capi::handle_of(object) else { return };
+            // SAFETY: the caller's.
+            unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
+            ready += 1;
+        }
     });
-    handle
+    ready
 }
 
 /// Forgets the .NET object of an element: called when .NET releases its handle.
@@ -1338,4 +1338,9 @@ pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *m
     // SAFETY: the caller's.
     unsafe { std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len()) };
     FERRO_OK
+}
+
+/// The elements with subscriptions, the templates and the lists of items that are alive.
+pub(crate) fn alive() -> (usize, usize, usize) {
+    (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(|all| all.borrow().len()), ITEMS.with(|all| all.borrow().len()))
 }

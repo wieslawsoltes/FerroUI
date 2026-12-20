@@ -10,6 +10,8 @@ namespace FerroUI.Avalonia.Interop;
 [StructLayout(LayoutKind.Explicit, Size = 64)]
 public struct FerroRecord
 {
+    /// <summary>The weak handle of the object of .NET.</summary>
+    [FieldOffset(8)] public nint Data;
     /// <summary>The properties whose changes are heard at once, by their IDs modulo 64.</summary>
     [FieldOffset(16)] public ulong Watch;
     /// <summary>The effects of what was written and not taken yet.</summary>
@@ -18,12 +20,13 @@ public struct FerroRecord
     [FieldOffset(52)] public int Class;
 }
 
-/// <summary>The object of FerroUI for one of .NET, and its record.</summary>
+/// <summary>The object of FerroUI for one of .NET, its record and its handle.</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct FerroMade
 {
     public nint Object;
     public nint Record;
+    public ulong Handle;
 }
 
 /// <summary>Writes values where FerroUI keeps them, and notes what they have an effect on: FerroUI takes the notes in bulk before anything

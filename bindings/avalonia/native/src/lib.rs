@@ -12,6 +12,7 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+mod alive;
 pub mod api_table;
 pub mod backend;
 pub mod bound;
