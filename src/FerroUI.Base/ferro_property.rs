@@ -1183,8 +1183,8 @@ impl FerroProperty {
         self.shared.holders.get()
     }
 
-    /// Says that no class of FerroUI knows the property: one a language binding registered. Its changes are told to who listens, and to no
-    /// handler of a class.
+    /// Says that no class of FerroUI knows the property: one a language binding registered. No handler of a class has
+    /// to hear its changes (`language_binding::concerns_classes`).
     #[cfg(feature = "language-binding")]
     pub fn mark_foreign(&self) {
         self.add_change_handlers(Self::FOREIGN);

@@ -71,6 +71,33 @@ pub struct Layoutable {
     layout_flags: Cell<u8>,
 }
 
+/// Where what the layout knows of an element is in it, for a language binding that reads it in place: sizes and rectangles of doubles, the
+/// previous ones with a width that is not a number where there are none, and a byte with two bits.
+#[cfg(feature = "language-binding")]
+#[repr(C)]
+pub struct LayoutPlaces {
+    pub bounds: u32,
+    pub desired_size: u32,
+    pub previous_measure: u32,
+    pub previous_arrange: u32,
+    pub flags: u32,
+    pub measure_valid: u32,
+    pub arrange_valid: u32,
+}
+
+#[cfg(feature = "language-binding")]
+impl Layoutable {
+    pub const PLACES: LayoutPlaces = LayoutPlaces {
+        bounds: Visual::BOUNDS_PLACE as u32,
+        desired_size: std::mem::offset_of!(Layoutable, desired_size) as u32,
+        previous_measure: std::mem::offset_of!(Layoutable, previous_measure) as u32,
+        previous_arrange: std::mem::offset_of!(Layoutable, previous_arrange) as u32,
+        flags: std::mem::offset_of!(Layoutable, layout_flags) as u32,
+        measure_valid: FLAG_MEASURE_VALID as u32,
+        arrange_valid: FLAG_ARRANGE_VALID as u32,
+    };
+}
+
 /// The events of a layoutable element few elements have a handler for
 /// (`Layoutable::rare`), with the subscription to the layout manager that the handlers of
 /// `layout_updated` need while the element is in a tree.

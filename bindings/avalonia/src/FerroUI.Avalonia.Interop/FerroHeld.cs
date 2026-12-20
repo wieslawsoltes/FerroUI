@@ -54,6 +54,16 @@ public unsafe struct FerroHeld
 
     private readonly object? At(in FerroObjectForm form) => _places is { } places && form.Place <= places.Length && places[form.Place - 1] is var (value, serial) && serial == form.Serial ? value : null;
 
+    /// <summary>The object of a type that came last among those <paramref name="wanted"/> takes.</summary>
+    public readonly T? Last<T>(Func<T, bool> wanted) where T : class
+    {
+        T? last = null;
+        ulong serial = 0;
+        foreach (var place in _places ?? [])
+            if (place.Serial > serial && place.Value is T known && wanted(known)) (last, serial) = (known, place.Serial);
+        return last;
+    }
+
     public readonly void Empty(in FerroObjectForm form)
     {
         if (_places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default;

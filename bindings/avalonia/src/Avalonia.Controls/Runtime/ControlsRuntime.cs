@@ -483,8 +483,9 @@ namespace Avalonia.Controls
                 return;
             }
             // Each one is where the list had it, as those before it are gone already.
-            foreach (Control child in e.OldItems ?? Array.Empty<Control>())
+            for (int i = 0; i < e.OldItems?.Count; i++)
             {
+                var child = (Control)e.OldItems[i]!;
                 ReleaseLogicalChild(child, e.OldStartingIndex);
                 DetachVisualChild(child, e.OldStartingIndex);
                 NativeDetachChild(handle, child, ring, ring != null);
@@ -1352,7 +1353,6 @@ namespace Avalonia.Controls.Primitives
 
         public sealed override void ApplyTemplate()
         {
-            EnsureStylingUpToDate();
             var h = FerroHandle;
             if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.ApplyTemplate(h);
         }
@@ -1406,7 +1406,6 @@ namespace Avalonia.Controls.Primitives
                 ((ISetLogicalParent)child).SetParent(this);
                 VisualChildren.Add(child);
             }
-            StyleTemplateSubtreeRecursive(child);
             foreach (var (name, element) in NameScope.NamesOf(result.NameScope))
                 if (element is AvaloniaObject { FerroHandle: not 0 } named) FerroElementBridge.RegisterName(scope, name, named.FerroHandle);
             return child.FerroHandle;
@@ -1464,24 +1463,6 @@ namespace Avalonia.Controls.Primitives
             if (element is not Visual visual) return;
             var visuals = visual.VisualChildren;
             for (int i = 0; i < visuals.Count; i++) AssignTemplatedParentRecursive(visuals[i], owner);
-        }
-
-        private static void StyleTemplateSubtreeRecursive(StyledElement element)
-        {
-            element.EnsureStylingUpToDate();
-            var lc = ((ILogical)element).LogicalChildren;
-            for (int i = 0; i < lc.Count; i++)
-            {
-                // A child that is a visual child too is visited once, below: twice would double the work at every level.
-                if (lc[i] is StyledElement child && !(child is Visual cv && ReferenceEquals(cv.VisualParent, element)))
-                    StyleTemplateSubtreeRecursive(child);
-            }
-            if (element is Visual v)
-            {
-                var vc = v.VisualChildren;
-                for (int i = 0; i < vc.Count; i++)
-                    StyleTemplateSubtreeRecursive(vc[i]);
-            }
         }
 
         /// <summary>As <c>OnOwnPropertyChanged</c>, for <see cref="OnApplyTemplate"/>.</summary>

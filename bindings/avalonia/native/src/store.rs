@@ -9,6 +9,7 @@ use crate::managed::{managed_of, original};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
+use ferroui_base::language_binding::concerns_classes;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
 use ferroui_capi::{FerroStatus, FERRO_OK};
@@ -301,7 +302,9 @@ pub unsafe extern "C" fn ferro_avalonia_store_inherit(object: *const FerroObject
 /// The slot of the table of an object of .NET for a property that changed: the class of FerroUI first, as upstream, then
 /// .NET.
 pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
-    (original(this).on_property_changed_core)(this, change);
+    if concerns_classes(this, change.property()) {
+        (original(this).on_property_changed_core)(this, change);
+    }
     tell(this, change);
 }
 

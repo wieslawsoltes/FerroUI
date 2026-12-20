@@ -165,6 +165,16 @@ impl Selectors {
         Selector::new(PropertyEqualsSelector::new(previous, property, value))
     }
 
+    /// Returns a selector which matches a control whose property passes `test`, which runs again when the property
+    /// changes.
+    pub fn property_test(
+        previous: Option<Selector>,
+        property: &'static FerroProperty,
+        test: Rc<dyn super::PropertyTest>,
+    ) -> Selector {
+        Selector::new(PropertyEqualsSelector::with_test(previous, property, test))
+    }
+
     /// Returns a selector which enters a lookless control's template.
     pub fn template(previous: Option<Selector>) -> Selector {
         Selector::new(TemplateSelector::new(previous))

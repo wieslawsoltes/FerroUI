@@ -351,7 +351,8 @@ IMPORTED = {
     "FerroHandle": "ulong", "FerroStatus": "int", "c_void": "void", "u8": "byte", "u16": "char", "c_char": "byte",
     "InputEvent": "FerroInputEvent",
     # What .NET has by its address only.
-    "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "Form": "FerroObjectForm",
+    "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "FerroObject": "void", "StyleBase": "void", "TypeInfo": "void",
+    "Form": "FerroObjectForm",
 }
 
 
@@ -384,7 +385,7 @@ def imported(rust: str) -> str:
 
 
 def name_of(text: str) -> str:
-    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string") else text
+    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string", "class") else text
 
 
 def documentation(text: str, prefix: str) -> list:
@@ -443,7 +444,7 @@ API_TABLE = ROOT / "bindings/avalonia/native/src/api_table.rs"
 CSHARP_TABLE = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroApiTable.g.cs"
 # What the table has by another name in C#; a callback is an address.
 TABLE_TYPES = {
-    "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative", "LayoutInfo": "FerroLayoutInfo",
+    "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative",
     "FerroAvaloniaFramebuffer": "FerroAvaloniaFramebufferNative", "ManagedCallbacks": "FerroManagedCallbacks", "bool": "byte",
 }
 

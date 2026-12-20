@@ -24,6 +24,8 @@ pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_binding;
 mod managed_culture;
+mod managed_fonts;
+mod managed_gestures;
 mod managed_grid;
 mod managed_made;
 pub mod managed_markup;
@@ -36,6 +38,7 @@ mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
 mod managed_text;
+pub mod managed_styles;
 #[cfg(feature = "themes-fluent")]
 mod managed_theme;
 mod managed_transfer;

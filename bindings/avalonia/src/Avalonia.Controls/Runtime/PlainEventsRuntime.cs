@@ -2,6 +2,7 @@
 // Events FerroUI raises whose members .NET calls, and the classes of their arguments.
 using System.Runtime.CompilerServices;
 using Avalonia.Interactivity;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
@@ -17,8 +18,17 @@ namespace Avalonia.Controls
                 if (source is TextBox box) TextBox.TextProperty.ReadBack(box);
                 return new TextChangingEventArgs(routedEvent, source as Interactive);
             });
+            RoutedEvent.AddArgs<RequestBringIntoViewEventArgs>(static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs
+                { RoutedEvent = routedEvent, Source = source, TargetObject = (FerroElementBridge.ElementOfData(input.NewFocus) as Visual)! });
             RoutedEvent.AddPlainArgs(static (routedEvent, source) => new DrawerClosingEventArgs(routedEvent) { Source = source });
         }
+    }
+
+    public partial class RequestBringIntoViewEventArgs
+    {
+        internal override Visual? Subject => TargetObject;
+        internal override void Take(in FerroInputEvent input) => TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact);
+        internal override void Give(ref FerroInputEvent input) => input.Contact = Unsafe.BitCast<Rect, FerroRect>(TargetRect);
     }
 
     public partial class Expander

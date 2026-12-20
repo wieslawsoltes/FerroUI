@@ -13,10 +13,12 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
+use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
 use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
+use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
@@ -406,8 +408,14 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     if std::ptr::eq(class, FerroObject::TYPE) {
         return Some(std::mem::size_of::<FerroObjectVTable>());
     }
-    // It adds no function to the table.
-    let class = if std::ptr::eq(class, ManagedRange::TYPE) { RangeBase::TYPE } else { class };
+    // They add no function to the table.
+    let class = if std::ptr::eq(class, ManagedRange::TYPE) {
+        RangeBase::TYPE
+    } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
+        GestureRecognizer::TYPE
+    } else {
+        class
+    };
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
@@ -457,6 +465,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if object.is::<InputElement>() && hooks & HOOK_INPUT != 0 {
             crate::managed_events::patch(&mut *(table as *mut InputTable));
+        }
+        if object.is::<GestureRecognizer>() && hooks & HOOK_GESTURES != 0 {
+            crate::managed_gestures::patch(&mut *(table as *mut GestureTable));
         }
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
@@ -565,6 +576,8 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
     if is(RangeBase::TYPE) {
         ManagedRange::TYPE
+    } else if is(GestureRecognizer::TYPE) {
+        ManagedRecognizer::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
     } else if is(PopupFlyoutBase::TYPE) {
@@ -666,6 +679,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     let mut ready = 0;
+    let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
     status_of(|| {
         while ready < count {
             let object = match managed.and_then(|class| class.maker.get()) {
@@ -683,6 +697,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             // SAFETY: the handle keeps the object.
             let object = unsafe { &*address };
             let record = give_record(object);
+            if is_style {
+                crate::managed_styles::connect(object);
+            }
             if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(object).is_some()) {
                 record.hooks.set(hooks);
                 record.is_known.set(true);
@@ -721,6 +738,7 @@ pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
+    crate::managed_styles::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),
@@ -915,46 +933,10 @@ pub extern "C" fn ferro_avalonia_apply_template(handle: FerroHandle) -> FerroSta
     with_layoutable(handle, Layoutable::apply_template)
 }
 
-/// What the layout knows of an element.
-#[repr(C)]
-pub struct LayoutInfo {
-    pub desired: [f64; 2],
-    pub bounds: [f64; 4],
-    /// Not a number where the element was never measured.
-    pub previous_measure: [f64; 2],
-    /// Not a number where the element was never arranged.
-    pub previous_arrange: [f64; 4],
-    /// 1: the measure is valid; 2: the arrangement is valid; 4: the element is in a tree with a layout.
-    pub flags: i32,
-}
-
-/// Reads what the layout knows of an element. Calls nothing back. UI thread only.
+/// Where .NET reads what the layout knows of an element.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_layout_info(handle: FerroHandle, out: *mut LayoutInfo) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(element) = object.downcast_ref::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let visual: &Visual = element.upcast();
-    let desired = element.desired_size();
-    let measured = element.previous_measure().map_or([f64::NAN; 2], |size| [size.width, size.height]);
-    let info = LayoutInfo {
-        desired: [desired.width, desired.height],
-        bounds: rect_values(visual.bounds()),
-        previous_measure: measured,
-        previous_arrange: element.previous_arrange().map_or([f64::NAN; 4], rect_values),
-        flags: i32::from(element.is_measure_valid())
-            | i32::from(element.is_arrange_valid()) << 1
-            | i32::from(visual.is_attached_to_visual_tree()) << 2,
-    };
-    // SAFETY: the caller's.
-    unsafe { out.write(info) };
-    FERRO_OK
+pub extern "C" fn ferro_avalonia_layout_places() -> ferroui_base::layout::LayoutPlaces {
+    Layoutable::PLACES
 }
 
 /// Turns the events of the layout of an element on or off: 1, `effective_viewport_changed`; 2,
