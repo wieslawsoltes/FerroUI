@@ -52,6 +52,12 @@ public static unsafe partial class FerroLayout
     public static bool IsArrangeValid(nint element) => (*(byte*)At(element, s_places.Flags) & s_places.ArrangeValid) != 0;
 }
 
+/// <summary>What a box that completes the text asks or tells .NET (<c>managed_search.rs</c>).</summary>
+public enum FerroSearch
+{
+    TextFilter, ItemFilter, TextSelector, ItemSelector, Populate, Cancel, Populating, Populated, Opening, Opened, Closing, Closed, View, Selected, Select, Key,
+}
+
 /// <summary>The members whose receivers are written by hand; the others are generated (<c>bridge.json</c>).</summary>
 public partial interface IFerroElement
 {
@@ -75,6 +81,10 @@ public partial interface IFerroElement
 
     /// <summary>The same for a tree: the objects of the controls that have the items, and for each item the number of its control and its index.</summary>
     void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) { }
+
+    /// <summary>What a box that completes the text asks or tells, with a text as UTF-8 and numbers. A text is written into
+    /// <paramref name="reply"/> where it has room: how many bytes it has.</summary>
+    int ElementSearch(FerroSearch what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) => default;
 
     /// <summary>A pseudo class of an element whose classes are watched.</summary>
     void ElementClassChanged(string name, bool has) { }
@@ -212,13 +222,23 @@ public static unsafe partial class FerroElementBridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int OnItemText(void* data, int index, byte* text, int capacity)
     {
-        try
-        {
-            if (Of(data)?.ElementItemText(index) is not { Length: > 0 } item) return 0;
-            int length = System.Text.Encoding.UTF8.GetByteCount(item);
-            if (length <= capacity) System.Text.Encoding.UTF8.GetBytes(item, new Span<byte>(text, capacity));
-            return length;
-        }
+        try { return Write(Of(data)?.ElementItemText(index), new Span<byte>(text, capacity)); }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    /// <summary>Writes a text FerroUI asks for as UTF-8, where there is room for it, and returns how many bytes it has.</summary>
+    public static int Write(string? text, Span<byte> reply)
+    {
+        if (string.IsNullOrEmpty(text)) return 0;
+        int length = System.Text.Encoding.UTF8.GetByteCount(text);
+        if (length <= reply.Length) System.Text.Encoding.UTF8.GetBytes(text, reply);
+        return length;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int OnSearch(void* data, int what, byte* text, int length, int* numbers, int count, byte* reply, int capacity)
+    {
+        try { return Of(data)?.ElementSearch((FerroSearch)what, new ReadOnlySpan<byte>(text, Math.Max(length, 0)), new ReadOnlySpan<int>(numbers, count), new Span<byte>(reply, capacity)) ?? 0; }
         catch (Exception e) { Failed(e); return 0; }
     }
 
@@ -382,7 +402,8 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* text = utf8) FerroNative.Api->ScopeRegister(scope, text, utf8.Length, element);
     }
 
-    public static void ItemsReset(ulong handle, int count) => ItemsChanged(handle, 4, 0, count, 0);
+    /// <summary>The items are those of another list, or with a count of -1 there are none to select from yet.</summary>
+    public static void ItemsReset(ulong handle, int count) => ItemsChanged(handle, 5, 0, count, 0);
 
     public static void ItemsChanged(ulong handle, FerroItemsChange change) => ItemsChanged(handle, change.What, change.Index, change.Count, change.Target);
 

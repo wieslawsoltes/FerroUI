@@ -115,9 +115,12 @@ internal static partial class ElementBinder
         }
         var property = type.GetProperties(Own).FirstOrDefault(p => head.EndsWith(" " + p.Name, StringComparison.Ordinal));
         bool isSet = property?.SetMethod is { } set && !set.IsAssembly && !set.IsPrivate;
-        if (property?.GetMethod is null || isSet && owner == type || idle.Contains($"{type.FullName}.{property.Name}")) return null;
+        // One that is a property of .NET's store has its value there.
+        bool isStored = isSet && type.GetField(property!.Name + "Property", Own | BindingFlags.FlattenHierarchy) != null;
+        if (property?.GetMethod is null || isStored || idle.Contains($"{type.FullName}.{property.Name}")) return null;
         var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model, format);
         var write = isSet ? binder.Setter(owner, property) : "";
+        if (isSet && owner == type && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"set {type.Name}.{property.Name}: {(read is null || write is null ? binder.Why : "bound")}");
         return read is null || write is null ? null : $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
     }
 
@@ -167,5 +170,5 @@ var rest = head[from..];
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?RegisterDirect<.*?>\(""\w+"", static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
-    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}|\{ get => default!; \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
+    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
 }

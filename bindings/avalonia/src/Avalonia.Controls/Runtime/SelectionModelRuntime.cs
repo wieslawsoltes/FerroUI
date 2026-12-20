@@ -9,6 +9,7 @@ using Avalonia.Collections;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
 using Avalonia.Data;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
@@ -21,14 +22,18 @@ namespace Avalonia.Controls
 
         public new IList? SelectedItems { get => base.SelectedItems; set => base.SelectedItems = value; }
         public new ISelectionModel Selection { get => base.Selection; set => base.Selection = value; }
-        public IScrollable? Scroll { get; private set; }
+        private IScrollable? _scroll;
+
+        /// <summary>The scroll viewer in the template, also in one of FerroUI.</summary>
+        public IScrollable? Scroll => Template is null ? this.FindDescendantOfType<ScrollViewer>() : _scroll;
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
-            var before = Scroll;
-            Scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
-            RaisePropertyChanged(ScrollProperty, before, Scroll);
+            if (Template is null) return;
+            var before = _scroll;
+            _scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
+            RaisePropertyChanged(ScrollProperty, before, _scroll);
         }
     }
 
@@ -147,7 +152,7 @@ namespace Avalonia.Controls.Selection
             if (Source is { } own && !ReferenceEquals(ItemsView!.Source, control.ItemsView.Source)) throw new ArgumentException("The supplied ISelectionModel already has an assigned Source but this collection is different to the Items on the control.");
             _isOfControl = true;
             _model.GiveTo(control.EnsureElement());
-            SetSource(control.ItemsView);
+            SetSource(control.ItemsView.Source);
         }
 
         public T? SelectedItem
@@ -164,8 +169,11 @@ namespace Avalonia.Controls.Selection
             }
         }
 
-        public IReadOnlyList<int> SelectedIndexes => new SelectedIndexes<T>(this);
-        public IReadOnlyList<T?> SelectedItems => ItemsView is null && _wanted.Is ? [_wanted.Item] : new SelectedItems<T>(this);
+        private SelectedIndexes<T>? _selectedIndexes;
+        private SelectedItems<T>? _selectedItems;
+
+        public IReadOnlyList<int> SelectedIndexes => _selectedIndexes ??= new(this);
+        public IReadOnlyList<T?> SelectedItems => ItemsView is null && _wanted.Is ? [_wanted.Item] : _selectedItems ??= new(this);
 
         object? ISelectionModel.SelectedItem { get => SelectedItem; set { if (value is T item) SelectedItem = item; else SelectedIndex = -1; } }
         IReadOnlyList<object?> ISelectionModel.SelectedItems => new SelectedItems<T>.Untyped(SelectedItems);
@@ -191,7 +199,12 @@ namespace Avalonia.Controls.Selection
             _ranges = null;
             switch (what)
             {
-                case FerroModelEvent.Property when values[0] < s_names.Length: RaisePropertyChanged(s_names[values[0]]); break;
+                case FerroModelEvent.Property when values[0] < s_names.Length:
+                    var name = s_names[values[0]];
+                    if (name == nameof(SelectedIndexes)) _selectedIndexes?.RaiseCollectionReset();
+                    else if (name == nameof(SelectedItems)) _selectedItems?.RaiseCollectionReset();
+                    RaisePropertyChanged(name);
+                    break;
                 case FerroModelEvent.Indexes:
                     OnIndexesChanged(values[0], values[1]);
                     IndexesChanged?.Invoke(this, new SelectionModelIndexesChangedEventArgs(values[0], values[1]));
@@ -324,6 +337,7 @@ namespace Avalonia.Controls.Primitives
             get => _selection ??= new SelectionModel<object?>(this);
             set
             {
+                bool isGiven = value != null;
                 // Without a model, as when a binding has lost its source, the control has an empty one of its own.
                 value ??= new SelectionModel<object?> { SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple) };
                 var before = Selection;
@@ -334,8 +348,16 @@ namespace Avalonia.Controls.Primitives
                 else _adapter = new SelectionAdapter(this, value);
                 _selection = value;
                 RaisePropertyChanged(SelectionProperty, before, value);
+                // A model of the application is all that says what is selected: there is no list beside it.
+                var items = _selectedItems;
+                HaveSelectedItems(null);
+                _isModelGiven = isGiven;
+                RaisePropertyChanged(SelectedItemsProperty, items!, null!);
+                if (value.SelectedItem is { } item) Follow(() => SetCurrentValue(SelectedItemProperty, item));
             }
         }
+
+        private bool _isModelGiven;
 
         private void Follow(Action change)
         {
@@ -358,7 +380,11 @@ namespace Avalonia.Controls.Primitives
                 FerroAbi.Check(FerroAbi.ferro_selecting_items_control_selected_index(FerroHandle, &index));
                 return index;
             }
-            set => FerroElementBridge.Call(() => FerroAbi.ferro_selecting_items_control_set_selected_index(FerroHandle, value));
+            set
+            {
+                TellItems();
+                FerroElementBridge.Call(() => FerroAbi.ferro_selecting_items_control_set_selected_index(FerroHandle, value));
+            }
         }
 
         internal override bool AdoptNumber(AvaloniaProperty property, int value)
@@ -378,23 +404,6 @@ namespace Avalonia.Controls.Primitives
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext;
 
-        /// <summary>FerroUI waits with the selection while the data changes, too: the items and what is selected of them may come in any order.</summary>
-        protected override void OnDataContextBeginUpdate()
-        {
-            base.OnDataContextBeginUpdate();
-            _updates++;
-        }
-
-        protected override void OnDataContextEndUpdate()
-        {
-            base.OnDataContextEndUpdate();
-            if (_updates == 0 || --_updates > 0) return;
-            var (items, item, value) = TakeWanted();
-            if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
-            else if (item.Is || value.Is) Follow(() => Select(item.Value, value.Value));
-            else Follow(ShowSelectedItem);
-        }
-
         private (bool Items, (bool Is, object? Value) Item, (bool Is, object? Value) Value) TakeWanted()
         {
             var wanted = (_wantsItems, _wantedItem, _wantedValue);
@@ -405,10 +414,40 @@ namespace Avalonia.Controls.Primitives
         public override void BeginInit()
         {
             base.BeginInit();
+            BeginUpdate();
+        }
+
+        /// <summary>The bindings to another data context change one after another: what is selected is decided when all have.</summary>
+        protected override void OnDataContextBeginUpdate()
+        {
+            base.OnDataContextBeginUpdate();
+            BeginUpdate();
+        }
+
+        protected override void OnDataContextEndUpdate()
+        {
+            base.OnDataContextEndUpdate();
+            EndUpdate();
+        }
+
+        protected override void OnInitialized()
+        {
+            base.OnInitialized();
+            if (ItemsSource is null && ItemsView.Count > 0 && FerroHandle != 0 && FerroNative.IsAvailable) FerroElementBridge.Call(() => FerroImports.SelectMarked(FerroHandle));
+        }
+
+        private void BeginUpdate()
+        {
             if (_updates++ == 0) FerroElementBridge.Call(() => FerroImports.SelectingUpdate(EnsureElement(), true));
         }
 
         public override void EndInit()
+        {
+            EndUpdate();
+            base.EndInit();
+        }
+
+        private void EndUpdate()
         {
             if (_updates > 0 && --_updates == 0)
             {
@@ -418,9 +457,8 @@ namespace Avalonia.Controls.Primitives
                 FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false));
                 if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
                 // Without items what is wanted waits for them.
-                if (ItemsSource != null || ItemsView.Count > 0 || !(item.Is || value.Is)) Follow(ShowSelectedItem);
+                if (HasItems || !(item.Is || value.Is)) Follow(ShowSelectedItem);
             }
-            base.EndInit();
         }
 
         internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed)
@@ -428,6 +466,7 @@ namespace Avalonia.Controls.Primitives
             var (selected, deselected) = (new object?[added], new object?[removed]);
             for (int i = 0; i < added; i++) selected[i] = LeavingItems.At(ItemsView, indexes[i]);
             for (int i = 0; i < removed; i++) deselected[i] = LeavingItems.At(ItemsView, indexes[added + i]);
+            Remember(indexes[..added], selected, removed > 0);
             Follow(() =>
             {
                 ShowSelectedItem();
@@ -436,6 +475,38 @@ namespace Avalonia.Controls.Primitives
                 foreach (var item in selected) list.Add(item);
             });
             RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, deselected, selected) { Source = this });
+        }
+
+        /// <summary>The selected items by their indexes, for the time after a reset, when nothing else has them.</summary>
+        private readonly List<object?> _remembered = new();
+        private int _last = -1;
+
+        private void Remember(ReadOnlySpan<int> indexes, object?[] selected, bool isLess)
+        {
+            bool isBehind = !isLess && (indexes.Length == 0 || indexes[0] > _last);
+            for (int i = 1; isBehind && i < indexes.Length; i++) isBehind = indexes[i] > indexes[i - 1];
+            if (isBehind) _remembered.AddRange(selected);
+            else
+            {
+                _remembered.Clear();
+                _remembered.AddRange(Selection.SelectedItems);
+            }
+            _last = _remembered.Count == 0 ? -1 : isBehind ? indexes.Length > 0 ? indexes[^1] : _last : Selection.SelectedIndexes[^1];
+        }
+
+        private protected override unsafe void TellChange(IList? leaving, bool isAll, Action tell)
+        {
+            // Their indexes are others now.
+            if (_remembered.Count > 0) _last = int.MaxValue;
+            if (!isAll || _remembered.Count == 0)
+            {
+                base.TellChange(leaving, isAll, tell);
+                return;
+            }
+            var before = _remembered.ToArray();
+            var places = Array.ConvertAll(before, ItemsView.IndexOf);
+            fixed (int* first = places) FerroImports.ItemsKeep(first, places.Length);
+            base.TellChange(before, isAll, tell);
         }
 
         private void ShowSelectedItem()
@@ -449,7 +520,9 @@ namespace Avalonia.Controls.Primitives
         {
             base.ResetItems(handle);
             // What was wanted before there were items.
-            if (_updates == 0 && (ItemsView.Count > 0 || ItemsSource != null) && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            if (_updates == 0 && HasItems && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            // An index that waited for the items has one now.
+            else if (_updates == 0 && HasItems && SelectedIndex >= 0) Follow(ShowSelectedItem);
         }
 
         private void Select(object? item, object? value)
@@ -475,8 +548,8 @@ namespace Avalonia.Controls.Primitives
                 return;
             }
             if (change.Property == SelectedIndexProperty) Follow(ShowSelectedItem);
-            else if (change.Property == SelectedItemProperty && ItemsView.Count > 0) Follow(() => Select(change.NewValue, null));
-            else if (change.Property == SelectedValueProperty && ItemsView.Count > 0) Follow(() => Select(null, change.NewValue));
+            else if (change.Property == SelectedItemProperty && HasItems) Follow(() => Select(change.NewValue, null));
+            else if (change.Property == SelectedValueProperty && HasItems) Follow(() => Select(null, change.NewValue));
             else if (change.Property == SelectedValueBindingProperty) Follow(ShowSelectedItem);
         }
 
@@ -496,7 +569,7 @@ namespace Avalonia.Controls.Primitives
         {
             get
             {
-                if (_selectedItems is null) HaveSelectedItems(new AvaloniaList<object?>(Selection.SelectedItems));
+                if (_selectedItems is null && !_isModelGiven) HaveSelectedItems(new AvaloniaList<object?>(Selection.SelectedItems));
                 return _selectedItems;
             }
             set
@@ -510,7 +583,7 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        private void HaveSelectedItems(IList list)
+        private void HaveSelectedItems(IList? list)
         {
             if (_selectedItems is INotifyCollectionChanged before) before.CollectionChanged -= OnSelectedItemsChanged;
             _selectedItems = list;

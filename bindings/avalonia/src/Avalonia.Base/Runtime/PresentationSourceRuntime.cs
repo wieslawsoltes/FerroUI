@@ -23,7 +23,7 @@ namespace Avalonia
 
         internal static IPresentationSource SourceOf(Visual root) => root as IPresentationSource ?? s_sources.GetValue(root, static root => new FerroPresentationSource(root));
 
-        internal IReadOnlyList<Visual> TypedVisualChildren => HasVisualChildren ? VisualChildren : Array.Empty<Visual>();
+        internal IReadOnlyList<Visual> TypedVisualChildren => !_isAsked && ShowsUnknown || HasVisualChildren ? VisualChildren : Array.Empty<Visual>();
     }
 }
 
