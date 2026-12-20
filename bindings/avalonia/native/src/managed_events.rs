@@ -7,7 +7,7 @@ use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, Holding
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::input::{DragDrop};
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{TextPresenter};
 use ferroui_controls::primitives::{ScrollBar, Thumb, ToggleButton};
@@ -534,6 +534,7 @@ pub(crate) fn plain_event(owner: &str, name: &str) -> Option<RoutedEvent> {
         ("CommandBar", "Closing") => CommandBar::closing_event().as_routed_event(),
         ("CommandBar", "Opened") => CommandBar::opened_event().as_routed_event(),
         ("CommandBar", "Opening") => CommandBar::opening_event().as_routed_event(),
+        ("Control", "RequestBringIntoView") => Control::request_bring_into_view_event().as_routed_event(),
         ("DrawerPage", "Closed") => DrawerPage::closed_event().as_routed_event(),
         ("DrawerPage", "Closing") => DrawerPage::closing_event().as_routed_event(),
         ("DrawerPage", "Opened") => DrawerPage::opened_event().as_routed_event(),

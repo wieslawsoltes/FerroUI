@@ -15,6 +15,7 @@
   ],
   "classes": {
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
+    "Control": ["ferroui_controls", "Avalonia.Controls"],
     "DateTimePickerPanel": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
     "PickerPresenterBase": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
     "MultiPage": ["ferroui_controls", "Avalonia.Controls"],
@@ -107,6 +108,7 @@
   "plain_events": {
     "AutoCompleteBox": ["TextChanged"],
     "CommandBar": ["Closed", "Closing", "Opened", "Opening"],
+    "Control": ["RequestBringIntoView"],
     "DrawerPage": ["Closed", "Closing", "Opened"],
     "Expander": ["Collapsing", "Expanding"],
     "NotificationCard": ["NotificationClosed"],

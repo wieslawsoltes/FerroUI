@@ -43,7 +43,18 @@ namespace Avalonia.Interactivity
             [typeof(SwipeGestureEndedEventArgs)] = static (_, source, in input) => new SwipeGestureEndedEventArgs(input.Count, new Vector(input.X, input.Y)) { Source = source },
         };
 
-        private delegate RoutedEventArgs PlainArgs(RoutedEvent routedEvent, object? source, in FerroInputEvent input);
+        internal delegate RoutedEventArgs PlainArgs(RoutedEvent routedEvent, object? source, in FerroInputEvent input);
+        internal delegate void PlainValues(RoutedEventArgs e, ref FerroInputEvent input);
+
+        /// <summary>What of the arguments of a plain event .NET raises FerroUI is given, by their class.</summary>
+        private static readonly Dictionary<Type, PlainValues> s_plainValues = new();
+
+        internal static void AddPlainArgs<T>(PlainArgs make, PlainValues values) where T : RoutedEventArgs => (s_plainArgs[typeof(T)], s_plainValues[typeof(T)]) = (make, values);
+
+        internal static void Write(RoutedEventArgs e, ref FerroInputEvent input)
+        {
+            if (s_plainValues.TryGetValue(e.GetType(), out var values)) values(e, ref input);
+        }
 
         internal static void AddPlainArgs<T>(Func<RoutedEvent, object?, T> make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = (routedEvent, source, in _) => make(routedEvent, source);
         internal RoutedEventArgs MakePlainArgs(object? source, in FerroInputEvent input) => s_plainArgs[_eventArgsType](this, source, in input);
@@ -490,6 +501,7 @@ namespace Avalonia.Input
                     break;
                 default:
                     if (kind != FerroInput.ContextCanceled && (int)kind < RoutedEvent.PlainEvents) return false;
+                    RoutedEvent.Write(e!, ref input);
                     break;
             }
             var raised = s_raised ??= new List<RoutedEventArgs?>();

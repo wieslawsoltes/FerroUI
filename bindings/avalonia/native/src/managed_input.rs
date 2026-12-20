@@ -19,7 +19,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_controls::primitives::Thumb;
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, SpinDirection, SpinEventArgs, Spinner, SplitButton};
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, Spinner, SplitButton};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
@@ -230,6 +230,9 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(swipe) = args.downcast_ref::<SwipeGestureEndedEventArgs>() {
         event.count = swipe.id();
         (event.x, event.y) = (swipe.velocity().x, swipe.velocity().y);
+    } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
+        let target = request.target_rect();
+        (event.x, event.y, event.delta_x, event.delta_y) = (target.x, target.y, target.width, target.height);
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
@@ -787,6 +790,11 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
                 Box::new(SwipeGestureEventArgs::new(event.count, delta, velocity))
             } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {
                 Box::new(SwipeGestureEndedEventArgs::new(event.count, velocity))
+            } else if known.event_args_is::<RequestBringIntoViewEventArgs>() {
+                let mut args = RequestBringIntoViewEventArgs::with_event(&known);
+                args.target_object = Some(element.clone().upcast());
+                args.set_target_rect(Rect::new(event.x, event.y, event.delta_x, event.delta_y));
+                Box::new(args)
             } else if known.event_args_is::<CancelRoutedEventArgs>() {
                 Box::new(CancelRoutedEventArgs::with_event(&known))
             } else {

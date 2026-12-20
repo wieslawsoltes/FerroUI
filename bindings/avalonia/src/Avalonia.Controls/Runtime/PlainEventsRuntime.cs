@@ -18,6 +18,16 @@ namespace Avalonia.Controls
                 return new TextChangingEventArgs(routedEvent, source as Interactive);
             });
             RoutedEvent.AddPlainArgs(static (routedEvent, source) => new DrawerClosingEventArgs(routedEvent) { Source = source });
+            RoutedEvent.AddPlainArgs<RequestBringIntoViewEventArgs>(
+                static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs
+                {
+                    RoutedEvent = routedEvent, Source = source, TargetObject = source as Visual, TargetRect = new Rect(input.X, input.Y, input.DeltaX, input.DeltaY),
+                },
+                static (e, ref input) =>
+                {
+                    var target = ((RequestBringIntoViewEventArgs)e).TargetRect;
+                    (input.X, input.Y, input.DeltaX, input.DeltaY) = (target.X, target.Y, target.Width, target.Height);
+                });
         }
     }
 
