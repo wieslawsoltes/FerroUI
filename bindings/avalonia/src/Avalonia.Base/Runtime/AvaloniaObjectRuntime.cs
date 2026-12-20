@@ -733,7 +733,7 @@ namespace Avalonia
             string text => text,
             char letter => letter == 0 ? "" : letter.ToString(),
             Animation.IPageTransition transition => Animation.PageTransitions.TextOf(transition),
-            TextTrimming or Styling.ThemeVariant { Key: string } => value.ToString(),
+            TextTrimming or Input.Cursor or Styling.ThemeVariant { Key: string } => value.ToString(),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),

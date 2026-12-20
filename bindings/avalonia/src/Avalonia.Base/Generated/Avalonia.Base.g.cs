@@ -1503,16 +1503,8 @@ namespace Avalonia.Input
     {
         public ContextRequestedEventArgs() { }
     }
-    public unsafe partial class Cursor : global::System.IDisposable, global::FerroUI.Avalonia.Interop.IFerroOwned
+    public partial class Cursor : global::System.IDisposable
     {
-        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal Cursor(ulong ferro) { _ferro = new(ferro); }
-        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
-        internal ulong FerroHandle => _ferro.Handle;
-        public Cursor(global::Avalonia.Input.StandardCursorType cursorType) { ulong __result; FerroAbi.Check(FerroAbi.ferro_cursor_new((int)cursorType, &__result)); _ferro = new(__result); }
-        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_cursor_dispose(FerroHandle)); global::System.GC.KeepAlive(_ferro); }
-        public static global::Avalonia.Input.Cursor Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); ulong __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckArgument(FerroAbi.ferro_cursor_parse(s_0, s_0_length, &__result)); return (__result == 0 ? default(global::Avalonia.Input.Cursor) : new global::Avalonia.Input.Cursor(__result)); }
-        public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; do __status = FerroAbi.ferro_cursor_to_string(FerroHandle, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.Take(); }
     }
     public enum DataFormatKind : int
     {
@@ -3812,7 +3804,6 @@ namespace Avalonia.Media
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_drawing_image_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected void RaiseInvalidated(global::System.EventArgs e) { }
     }
     public sealed unsafe partial class DropShadowDirectionEffect : global::Avalonia.Media.DropShadowEffectBase, global::Avalonia.Media.IDropShadowEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IMutableEffect
     {
@@ -5228,7 +5219,6 @@ namespace Avalonia.Media
         public TransformGroup() { Children = new(); }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Media.Transforms Children { get => GetValue(ChildrenProperty); set => SetValue(ChildrenProperty, value); }
-        public override global::Avalonia.Matrix Value { get => global::Avalonia.Matrix.Identity; }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public sealed partial class Transforms : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.Transform>

@@ -29,8 +29,6 @@
   "owned": [
     "Avalonia.Media.BoxShadows",
     "Avalonia.Media.FontVariationSettings",
-    "Avalonia.Input.Cursor",
-    "Avalonia.Controls.WindowIcon",
     "Avalonia.Media.UnicodeRange",
     "Avalonia.Media.Transformation.TransformOperations",
     "Avalonia.Media.Transformation.TransformOperations+Builder",
@@ -144,7 +142,8 @@
       "ferro_typeface_font_family",
       "ferro_typeface_with_style",
       "ferro_text_layout_text_lines",
-      "ferro_text_layout_size"
+      "ferro_text_layout_size",
+      "ferro_drawing_image_raise_invalidated"
     ],
     "Avalonia.Controls": [
       "ferro_visual_point_to_client",

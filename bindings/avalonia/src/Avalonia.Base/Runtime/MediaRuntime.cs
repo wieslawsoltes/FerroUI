@@ -12,6 +12,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Collections;
 using Avalonia.Media.Immutable;
 using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media
 {
@@ -159,6 +160,8 @@ namespace Avalonia.Media
 
     public abstract partial class GradientBrush
     {
+        internal GradientBrush() => GradientStops = new GradientStops();
+
         IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
     }
 
@@ -205,6 +208,11 @@ namespace Avalonia.Media
         internal static ImmutableDashStyle? ToImmutable(IDashStyle? style) => style as ImmutableDashStyle ?? (style as DashStyle)?.ToImmutable();
     }
 
+    public sealed partial class TransformGroup
+    {
+        public override Matrix Value => Children?.Aggregate(Matrix.Identity, static (value, child) => value * child.Value) ?? Matrix.Identity;
+    }
+
     // ---- drawings
 
     public abstract unsafe partial class Drawing
@@ -228,6 +236,7 @@ namespace Avalonia.Media
 
     public partial class DrawingImage
     {
+        protected unsafe void RaiseInvalidated(EventArgs e) => FerroNative.Check(FerroAbi.ferro_drawing_image_raise_invalidated(FerroHandle));
         void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
     }
 
