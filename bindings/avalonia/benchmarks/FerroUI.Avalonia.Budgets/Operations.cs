@@ -54,6 +54,9 @@ internal static class Operations
     }
 
     /// <summary>Elements that come into a window whose style gives them values, and leave it.</summary>
+    private static void Follow(Window window)
+        => window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("paint")) } });
+
     private static (Action, Action) Attach(int n, params Setter[] setters)
     {
         var borders = Enumerable.Range(0, n).Select(static _ => new Border()).ToArray();
@@ -98,6 +101,24 @@ internal static class Operations
         new("attach an element, and take it away", static n => Attach(n)),
         new("attach an element a style gives two values, and take it away", static n => Attach(n, new Setter(Layoutable.WidthProperty, 20d), new Setter(Layoutable.HeightProperty, 20d))),
         new("attach an element a style gives a brush, and take it away", static n => Attach(n, new Setter(Border.BackgroundProperty, Brushes.Red))),
+        new("find a resource of the window from an element", static n => InWindow(n, static (window, _, borders) =>
+        {
+            window.Resources["there"] = Brushes.Red;
+            return () => { foreach (var b in borders) if (b.TryFindResource("there", b.ActualThemeVariant, out _)) s_sink++; };
+        })),
+        new("a brush from the variant, at another one", static n => InWindow(n, static (window, _, _) =>
+        {
+            Follow(window);
+            window.Resources.ThemeDictionaries[ThemeVariant.Light] = new ResourceDictionary { ["paint"] = Brushes.White };
+            window.Resources.ThemeDictionaries[ThemeVariant.Dark] = new ResourceDictionary { ["paint"] = Brushes.Black };
+            Dispatcher.UIThread.RunJobs();
+            return () => { s_value++; window.RequestedThemeVariant = (s_value & 1) == 0 ? ThemeVariant.Light : ThemeVariant.Dark; };
+        })),
+        new("a brush that is a resource, replaced", static n => InWindow(n, static (window, _, _) =>
+        {
+            Follow(window);
+            return () => { s_value++; window.Resources["paint"] = (s_value & 1) == 0 ? Brushes.White : Brushes.Black; };
+        })),
         new("a binding to a number, updated", static n => InWindow(n, static (_, _, borders) =>
         {
             var models = borders.Select(static _ => new Model()).ToArray();
