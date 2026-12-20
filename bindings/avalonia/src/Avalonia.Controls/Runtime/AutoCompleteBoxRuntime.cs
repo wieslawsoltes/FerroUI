@@ -45,12 +45,8 @@ namespace Avalonia.Controls
             TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
         }
 
-        private static unsafe bool Matches(int mode, string? search, string? text)
-        {
-            var (first, second) = (search is null ? null : Encoding.UTF8.GetBytes(search), text is null ? null : Encoding.UTF8.GetBytes(text));
-            byte none = 0;
-            fixed (byte* a = first, b = second) return FerroImports.SearchMatches(mode, first is { Length: 0 } ? &none : a, first?.Length ?? 0, second is { Length: 0 } ? &none : b, second?.Length ?? 0);
-        }
+        private static bool Matches(int mode, string? search, string? text)
+            => FerroImports.SearchMatches(mode, search is null ? default(ReadOnlySpan<byte>) : Encoding.UTF8.GetBytes(search), text is null ? default(ReadOnlySpan<byte>) : Encoding.UTF8.GetBytes(text));
 
         protected override void OnNativeHandleCreated(ulong handle)
         {

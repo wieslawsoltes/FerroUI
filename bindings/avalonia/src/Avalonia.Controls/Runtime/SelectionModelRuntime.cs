@@ -484,7 +484,7 @@ namespace Avalonia.Controls.Primitives
             _last = _remembered.Count == 0 ? -1 : isBehind ? indexes.Length > 0 ? indexes[^1] : _last : Selection.SelectedIndexes[^1];
         }
 
-        private protected override unsafe void TellChange(IList? leaving, bool isAll, Action tell)
+        private protected override void TellChange(IList? leaving, bool isAll, Action tell)
         {
             // Their indexes are others now.
             if (_remembered.Count > 0) _last = int.MaxValue;
@@ -494,8 +494,7 @@ namespace Avalonia.Controls.Primitives
                 return;
             }
             var before = _remembered.ToArray();
-            var places = Array.ConvertAll(before, ItemsView.IndexOf);
-            fixed (int* first = places) FerroImports.ItemsKeep(first, places.Length);
+            FerroImports.ItemsKeep(Array.ConvertAll(before, ItemsView.IndexOf));
             base.TellChange(before, isAll, tell);
         }
 

@@ -54,11 +54,11 @@ namespace Avalonia
             if (_isWatched) ReadVisuals();
         }
 
-        private unsafe void ReadVisuals()
+        private void ReadVisuals()
         {
-            int count = ShowsUnknown ? FerroImports.VisualChildren(FerroHandle, null, 0) : 0;
+            int count = ShowsUnknown ? FerroImports.VisualChildren(FerroHandle, default) : 0;
             var handles = new ulong[count];
-            fixed (ulong* first = handles) if (count > 0) FerroImports.VisualChildren(FerroHandle, first, count);
+            if (count > 0) FerroImports.VisualChildren(FerroHandle, handles);
             var shown = Array.ConvertAll(handles, static handle => FerroObjects.Take<Visual>(handle));
             using var adoption = new AdoptionScope();
             var known = KnownVisuals;
