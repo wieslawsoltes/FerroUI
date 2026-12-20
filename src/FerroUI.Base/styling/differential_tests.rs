@@ -448,8 +448,29 @@ impl World {
             world.step(&root);
             world.say_styles();
         }
-        world.log.take()
+        by_element(world.log.take())
     }
+}
+
+/// The log with what is told in a step in the order of the elements, each element's as it came. Between a control and
+/// the parts of its template the engines differ: the one with frames tells in the order in which they began to listen to
+/// the classes of the control, the other one tells the control first (DEVIATIONS.md, Styling).
+fn by_element(log: Vec<String>) -> Vec<String> {
+    let mut sorted = Vec::with_capacity(log.len());
+    let mut told: Vec<(usize, String)> = Vec::new();
+    for line in log {
+        let is_told = line.starts_with("  ") && !line.starts_with("   ");
+        if is_told {
+            let element = line.trim_start().split(['.', ' ']).next().and_then(|at| at.parse().ok()).unwrap_or(0);
+            told.push((element, line));
+            continue;
+        }
+        told.sort_by_key(|(element, _)| *element);
+        sorted.extend(told.drain(..).map(|(_, line)| line));
+        sorted.push(line);
+    }
+    sorted.extend(told.into_iter().map(|(_, line)| line));
+    sorted
 }
 
 fn compare(seed: u64, steps: usize) -> Result<(), String> {

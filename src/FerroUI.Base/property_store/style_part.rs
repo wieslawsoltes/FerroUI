@@ -648,6 +648,10 @@ impl ValueStore {
             let _guard = EvaluatingGuard(self);
             self.look_at_the_rest(owner, None, Some(place), &met);
         }
+        if going.turned {
+            // The rules that turned and did not react yet.
+            self.react(owner, &met);
+        }
         true
     }
 
