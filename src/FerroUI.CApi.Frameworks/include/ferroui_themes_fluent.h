@@ -15,7 +15,7 @@
 #include "ferroui_dialogs.h"
 #include "ferroui_markup_xaml.h"
 
-/* The members of `ferroui_themes_fluent::DensityStyle`. */
+/* ABI-1 compatibility aliases for `ferroui_controls::DensityStyle` (#1330). */
 #define FERRO_THEMES_FLUENT_DENSITY_STYLE_NORMAL 0
 #define FERRO_THEMES_FLUENT_DENSITY_STYLE_COMPACT 1
 
