@@ -99,7 +99,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Performance.StyleWork.an_element_of_a_known_kind_does_not_see_the_theme" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "One more element of a known kind costs its lists and the properties it is told.",
   LawEntry.mk "FerroLean.Performance.StyleWork.one_generation_pays_the_theme_for_each" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "When any change lets go of all sets, elements with lists of their own pay the theme each.",
   LawEntry.mk "FerroLean.Performance.StyleWork.sets_by_list_pay_it_for_each_kind" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "With a set for each list they pay it once for a kind.",
-  LawEntry.mk "FerroLean.Performance.StyleWork.every_element_has_one_of_the_masks" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "The states of a set are bounded by the classes its rules ask for."
+  LawEntry.mk "FerroLean.Performance.StyleWork.every_element_has_one_of_the_masks" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "The states of a set are bounded by the classes its rules ask for.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.one_place_does_not_see_the_children" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "For rules of one place a change of the children costs a panel the same however many there are.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.what_is_not_told_costs_one_look_for_a_rule" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "Beside the children that turn a change costs a panel one look for each rule."
 ]
 
 end FerroLean.Registry.Performance

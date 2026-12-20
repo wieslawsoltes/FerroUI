@@ -88,4 +88,26 @@ theorem every_element_has_one_of_the_masks (asked : List Nat) (has : Nat → Boo
     · exact .inl (by simpa using ih)
     · exact .inr ⟨_, ih, by simp⟩
 
+/-! ## Places among the children
+
+An item comes into a panel whose children have `rules` rules that ask for places. -/
+
+/-- Each child hears of each change, for each rule. -/
+def everyChildAsks (children rules : Nat) : Nat := children * rules
+/-- The panel counts once for each rule, and goes to the children that turn. -/
+def panelCounts (rules turned : Nat) : Nat := rules + turned
+
+/-- For rules of one place (`:first-child`, `:last-child`), where at most two children turn, the panel does not see how many
+    children there are. -/
+theorem one_place_does_not_see_the_children (rules turned : Nat) (few : turned ≤ 2 * rules) : panelCounts rules turned ≤ 3 * rules := by
+  unfold panelCounts; omega
+
+/-- It is never more than one look for each rule more than what has to be told. -/
+theorem what_is_not_told_costs_one_look_for_a_rule (rules turned : Nat) : panelCounts rules turned - turned = rules := by
+  unfold panelCounts; omega
+
+/-- An item in the middle of 1,000 children: with `:first-child` and `:last-child`, and with rows of two colours. -/
+theorem in_the_middle_of_a_thousand :
+    (everyChildAsks 1000 2, panelCounts 2 0) = (2000, 2) ∧ (everyChildAsks 1000 1, panelCounts 1 500) = (1000, 501) := by decide
+
 end FerroLean.Performance.StyleWork

@@ -1,4 +1,4 @@
-import FerroLean.Src.FerroUIBase.StyleSelectors
+import FerroLean.Src.FerroUIBase.StyleCompiled
 
 /-!
   # FerroLean.Src.FerroUIBase.StylePositions
@@ -11,15 +11,7 @@ import FerroLean.Src.FerroUIBase.StyleSelectors
 -/
 
 namespace FerroLean.Src.FerroUIBase.StylePositions
-open FerroLean.Src.FerroUIBase.StyleSelectors
-
-/-- What a rule asks for. -/
-structure Place where
-  step : Int
-  offset : Int
-  fromEnd : Bool
-
-def Place.holds (p : Place) (j n : Nat) : Bool := nthHolds p.step p.offset p.fromEnd j n
+open FerroLean.Src.FerroUIBase.StyleSelectors FerroLean.Src.FerroUIBase.StyleCompiled
 
 /-- The place after `k` items came in at `at_`. -/
 def moved (at_ k j : Nat) : Nat := if at_ ≤ j then j + k else j
@@ -115,6 +107,29 @@ theorem a_whole_number_of_steps_turns_nobody (step offset at_ times n j : Nat) (
     have : j + times * step + 1 - offset = (j + 1 - offset) + times * step := by omega
     simp [this, Nat.add_mul_mod_self_right]
   · simp [Place.holds, nthHolds]
+
+/-- Who turns behind `k` new items, `k` no whole number of steps: the children where the rule held, and those where it holds
+    now. Both are one child in each `step`, so they are found by counting and not by asking every child. -/
+theorem who_turns_is_counted (step offset at_ k n j : Nat) (pos : 0 < step) (begun : offset ≤ j + 1) (behind : at_ ≤ j) (some_ : k % step ≠ 0) :
+    turns ⟨step, offset, false⟩ at_ k n j = (decide ((j + 1 - offset) % step = 0) || decide ((j + k + 1 - offset) % step = 0)) := by
+  simp only [turns, moved, behind, ite_true]
+  rw [every_so_many step offset j n pos begun, every_so_many step offset (j + k) (n + k) pos (by omega)]
+  have apart : ¬ ((j + 1 - offset) % step = 0 ∧ (j + k + 1 - offset) % step = 0) := by
+    rintro ⟨x, y⟩
+    have e : j + k + 1 - offset = (j + 1 - offset) + k := by omega
+    rw [e, Nat.add_mod, x, Nat.zero_add, Nat.mod_mod] at y
+    exact some_ y
+  by_cases x : (j + 1 - offset) % step = 0 <;> by_cases y : (j + k + 1 - offset) % step = 0 <;> simp_all
+
+/-- A rule that counts down, as `-n+3`, holds at the beginning only: nobody behind its offset has to be looked at. -/
+theorem counting_down_holds_at_the_beginning (step offset : Int) (j n : Nat) (down : step < 0) (h : (Place.mk step offset false).holds j n = true) :
+    (j : Int) + 1 ≤ offset := by
+  simp only [Place.holds, nthHolds, Bool.false_eq_true, ite_false, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with h | ⟨h, _⟩
+  · omega
+  · rw [Int.sign_eq_neg_one_of_neg down] at h
+    have := Int.neg_of_sign_eq_neg_one h
+    omega
 
 /-! ## How many -/
 

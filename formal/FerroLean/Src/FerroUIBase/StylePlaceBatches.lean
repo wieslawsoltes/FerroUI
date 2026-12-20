@@ -9,7 +9,7 @@ import FerroLean.Src.FerroUIBase.StylePositions
 -/
 
 namespace FerroLean.Src.FerroUIBase.StylePlaceBatches
-open FerroLean.Src.FerroUIBase.StylePositions
+open FerroLean.Src.FerroUIBase.StyleCompiled FerroLean.Src.FerroUIBase.StylePositions
 
 structure Batch where
   added : List Nat := []
