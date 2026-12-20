@@ -748,7 +748,8 @@ internal static partial class Program
         Assert(target.Text == "A-42", $"MultiBinding INPC live update failed: '{target.Text}'");
         expr.Dispose();
         vm.Count = 99;
-        Assert(target.Text == "A-42", $"Disposed MultiBinding must stop updating: '{target.Text}'");
+        // As upstream, a property without its binding has its default value.
+        Assert(string.IsNullOrEmpty(target.Text), $"Disposed MultiBinding must stop updating: '{target.Text}'");
     }
 
     private sealed class ActionObserver<T>(Action<T> onNext) : IObserver<T>
