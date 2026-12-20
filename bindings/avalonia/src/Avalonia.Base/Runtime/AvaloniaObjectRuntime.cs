@@ -983,6 +983,7 @@ namespace Avalonia
             }
 
             value = property.CoerceAndValidateUntyped(this, value, isSet: true);
+            if (property.IsCoercedFor(this)) Layer(property);
             if (priority == BindingPriority.LocalValue && IsInSlot(property) && !IsAdopted(property)) { property.WriteSlot(this, value, current: false); return null; }
             Layer(property);
 
@@ -1034,6 +1035,7 @@ namespace Avalonia
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
 
+            if (property.IsCoercedFor(this)) Layer(property);
             if (priority == BindingPriority.LocalValue && IsInSlot(property)) { WriteSlot(property, coerced, current: false); return null; }
             Layer(property);
 
@@ -1153,8 +1155,7 @@ namespace Avalonia
             }
             var uncoerced = value;
             var coerced = property.CoerceAndValidateUntyped(this, value, isSet: true);
-            // What it was coerced from is kept, to be coerced again.
-            if (!Equals(uncoerced, coerced)) Layer(property);
+            if (property.IsCoercedFor(this)) Layer(property);
             if (IsInSlot(property)) { property.WriteSlot(this, coerced, current: true); return; }
             var oldValue = GetValueInternal(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
@@ -1183,7 +1184,7 @@ namespace Avalonia
             var coerced = property.CoerceValue(this, value);
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
-            if (!EqualityComparer<T>.Default.Equals(value, coerced)) Layer(property);
+            if (property.IsCoercedFor(this)) Layer(property);
             if (IsInSlot(property)) { WriteSlot(property, coerced, current: true); return; }
             var oldValue = GetValue(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
@@ -1263,14 +1264,9 @@ namespace Avalonia
             var oldValue = GetValueInternal(property);
             if (IsInSlot(property))
             {
-                // FerroUI coerces with the others it knows; what only .NET coerces is the value from now on.
-                var own = property.CoerceAndValidateUntyped(this, oldValue);
-                if (!Equals(oldValue, own))
-                {
-                    if (IsSet(property)) { property.WriteSlot(this, own, current: false); return; }
-                    Layer(property);
-                }
-                else return;
+                // FerroUI coerces its own values.
+                if (!property.IsCoercedFor(this)) return;
+                Layer(property);
             }
             (object? UncoercedValue, object? CoercedValue, BindingPriority AttachedPriority) curOv = default;
             bool hasOverride = _overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out curOv);

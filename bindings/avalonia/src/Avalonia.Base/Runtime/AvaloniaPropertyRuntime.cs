@@ -171,6 +171,8 @@ namespace Avalonia
         /// <summary>The value of an object in its slot, or the default one, as an object.</summary>
         internal virtual object? ReadSlot(AvaloniaObject target, out bool isOwn) { isOwn = false; return null; }
         internal virtual void WriteSlot(AvaloniaObject target, object? value, bool current) { }
+        /// <summary>Whether .NET coerces the values of an object: then it keeps what they were coerced from.</summary>
+        internal virtual bool IsCoercedFor(AvaloniaObject target) => false;
 
         /// <summary>Whether a value can be an element of the tree.</summary>
         internal bool HoldsElement { get; private set; }
@@ -612,6 +614,7 @@ namespace Avalonia
 
         internal override object? ReadSlot(AvaloniaObject target, out bool isOwn) => target.ReadSlot(this, out isOwn);
         internal override void WriteSlot(AvaloniaObject target, object? value, bool current) => target.WriteSlot(this, (TValue)value!, current);
+        internal override bool IsCoercedFor(AvaloniaObject target) => GetMetadata(target).CoerceValue is not null;
 
         /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);
