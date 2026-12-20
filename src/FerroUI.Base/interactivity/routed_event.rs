@@ -87,6 +87,8 @@ struct RaisedEntry {
 /// are built on.
 pub struct RoutedEventObservable {
     handlers: HandlerList<RaisedEntry>,
+    /// The handlers of classes and of interactives together ([`RoutedEvent::listeners`]).
+    listeners: Cell<u32>,
 }
 
 impl RoutedEventObservable {
@@ -102,8 +104,10 @@ impl RoutedEventObservable {
 
     fn add_entry(&'static self, entry: RaisedEntry) -> Subscription {
         let token = self.handlers.add(Rc::new(entry));
+        self.listeners.set(self.listeners.get() + 1);
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
+            self.listeners.set(self.listeners.get().saturating_sub(1));
         }))
     }
 
@@ -246,7 +250,7 @@ fn create_inner<TEventArgs: IRoutedEventArgs>(
         event_args_type_name: std::any::type_name::<TEventArgs>(),
         event_args_is: TEventArgs::is_args_type,
         owner_type,
-        raised: RoutedEventObservable { handlers: HandlerList::new() },
+        raised: RoutedEventObservable { handlers: HandlerList::new(), listeners: Cell::new(0) },
         route_finished: RouteFinishedObservable { handlers: HandlerList::new() },
         instance_handlers: Cell::new(0),
     }))
@@ -343,10 +347,19 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
         self.inner.instance_handlers.get() != 0
     }
 
+    /// How many handlers the event has, of classes and of interactives. It has its address for the
+    /// rest of the program: a host of another language that raises the event itself reads there
+    /// whether anybody listens, and takes off the handler it has for its own listeners.
+    #[inline]
+    pub fn listeners(&self) -> &'static Cell<u32> {
+        &self.inner.raised.listeners
+    }
+
     /// Counts instance handlers of the event that were attached.
     #[inline]
     pub(crate) fn note_instance_handlers_added(&self, count: usize) {
         self.inner.instance_handlers.set(self.inner.instance_handlers.get() + count);
+        self.inner.raised.listeners.set(self.inner.raised.listeners.get() + count as u32);
     }
 
     /// Counts instance handlers of the event that were removed, or dropped
@@ -354,6 +367,7 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     #[inline]
     pub(crate) fn note_instance_handlers_removed(&self, count: usize) {
         self.inner.instance_handlers.set(self.inner.instance_handlers.get().saturating_sub(count));
+        self.inner.raised.listeners.set(self.inner.raised.listeners.get().saturating_sub(count as u32));
     }
 
     /// Notifications of the event being raised on any element.
