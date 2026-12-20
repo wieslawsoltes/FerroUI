@@ -955,7 +955,7 @@ internal static partial class Program
         for (int i = 0; i < 16; i++)
         {
             var obj = new Round4NonNativeObj();
-            Assert(obj.FerroHandle == 0, "Non-native AvaloniaObject keeps FerroHandle == 0");
+            Assert(obj.FerroHandle != 0, "An object of a class FerroUI does not have keeps its values there too");
         }
 
         // 3. Shared-memory ring batching for Thickness (op 33), CornerRadius (op 34), and Clear (op 6)

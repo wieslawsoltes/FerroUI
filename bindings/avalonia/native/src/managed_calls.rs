@@ -94,8 +94,12 @@ pub struct ManagedCallbacks {
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
-    /// The selection of an items control changed: pairs of a first and a last index.
-    pub selection_changed: unsafe extern "C" fn(*mut c_void, ranges: *const i32, count: i32, selected_index: i32, anchor: i32),
+    /// Items joined the selection of an items control, and others left it: their indexes, -1 - n for the
+    /// n-th that leaves the items too.
+    pub selection_changed: unsafe extern "C" fn(*mut c_void, indexes: *const i32, added: i32, removed: i32),
+    /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
+    /// item, that of its control and its index.
+    pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),
     /// FerroUI changed the children of a panel it fills itself (0) the values a template reads of the
@@ -166,7 +170,8 @@ impl ManagedCallbacks {
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false
         }
-        unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32, _: i32) {}
+        unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32) {}
+        unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn find_element(_: *mut c_void, _: *const FerroHandle, _: i32) {}
@@ -201,6 +206,7 @@ impl ManagedCallbacks {
             value_changed,
             coerce,
             selection_changed,
+            tree_selection_changed,
             class_changed,
             made,
             find_element,

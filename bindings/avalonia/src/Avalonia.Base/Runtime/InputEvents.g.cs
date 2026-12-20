@@ -131,7 +131,11 @@ namespace Avalonia
     {
         public static string[]? Of(string type) => type switch
         {
-            "ScrollViewer" => ["IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
+            "SelectingItemsControl" => ["SelectedIndex"],
+            "ScrollViewer" => ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
+            "ScrollContentPresenter" => ["Extent", "Viewport", "Offset"],
+            "TopLevel" => ["ClientSize", "FrameSize"],
+            "Carousel" => ["IsSwiping"],
             "MaskedTextBox" => ["MaskCompleted", "MaskFull"],
             "NavigationPage" => ["CanGoBack", "EffectiveBarHeight", "IsBackButtonEffectivelyVisible", "IsNavigating"],
             "NotificationCard" => ["IsClosing", "IsClosed"],
@@ -149,7 +153,7 @@ namespace Avalonia
             "NumericUpDown" => ["Value", "Text"],
             "ListBoxItem" => ["IsSelected"],
             "TabItem" => ["IsSelected", "TabStripPlacement"],
-            "TreeViewItem" => ["IsSelected", "IsExpanded"],
+            "TreeViewItem" => ["IsSelected", "IsExpanded", "Level"],
             "MenuItem" => ["IsSelected", "IsChecked", "IsSubMenuOpen"],
             "ComboBox" => ["IsDropDownOpen", "Text"],
             "Expander" => ["IsExpanded"],

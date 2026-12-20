@@ -9,12 +9,13 @@
 
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::Source;
+use crate::store::{Source, Takes};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector};
+use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::EnumMembers;
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
@@ -92,6 +93,16 @@ impl<T: Clone + 'static> Values<T> {
     fn give(&self, value: BindingValue<T>) {
         *self.last.borrow_mut() = Some(value.clone());
         self.listeners.on_next(value);
+    }
+}
+
+impl<T: Shared + Clone + 'static> Takes for Values<T> {
+    fn take(&self, value: Option<BindingValue<*const c_void>>) {
+        match value {
+            // SAFETY: the source was opened for this type: the address is that of its form.
+            Some(value) => self.give(value.map(|value| unsafe { taken::<T>(value) })),
+            None => self.listeners.on_completed(),
+        }
     }
 }
 
@@ -184,31 +195,12 @@ macro_rules! kinds {
                 $($number => {
                     let values = Rc::new(Values::<$type>::new());
                     let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
-                    // SAFETY: the caller's.
-                    Some(Source { next: Box::new(move |value| match value {
-                        Some(value) => values.give(value.map(|value| unsafe { taken::<$type>(value) })),
-                        None => values.listeners.on_completed(),
-                    }), lease })
+                    Some(Source { next: values, lease, is_kept: false })
                 })*
                 ENUMERATION => {
                     let members = property.members()?;
-                    let object = object.to_weak();
-                    let lease = Rc::new(EnumerationLease::default());
-                    let held = lease.clone();
-                    Some(Source {
-                        next: Box::new(move |value| {
-                            let (Some(object), Some(value)) = (object.upgrade(), value) else { return };
-                            // SAFETY: the caller's.
-                            let member = value.to_optional().and_then(|value| members.member(unsafe { value.cast::<i64>().read() }));
-                            match member {
-                                Some(member) => held.replace(object.set_value_untyped(property, member, priority)),
-                                None if value.value_type() == BindingValueType::DO_NOTHING => {}
-                                None if priority == BindingPriority::LocalValue => object.clear_value_untyped(property),
-                                None => held.replace(None),
-                            }
-                        }),
-                        lease,
-                    })
+                    let values = Rc::new(EnumerationValues { object: object.to_weak(), property, members, priority, held: RefCell::new(None) });
+                    Some(Source { next: values.clone(), lease: values, is_kept: true })
                 }
                 _ => None,
             }
@@ -315,21 +307,40 @@ kinds! {
     13 => ManagedObject,
 }
 
-/// The value of an enumeration a source has given last, at its priority.
-#[derive(Default)]
-struct EnumerationLease(RefCell<Option<Rc<dyn IDisposable>>>);
+/// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
+struct EnumerationValues {
+    object: WeakRef<FerroObject>,
+    property: &'static FerroProperty,
+    members: &'static EnumMembers,
+    priority: BindingPriority,
+    held: RefCell<Option<Rc<dyn IDisposable>>>,
+}
 
-impl EnumerationLease {
+impl EnumerationValues {
     fn replace(&self, lease: Option<Rc<dyn IDisposable>>) {
         // The new one is there before the old one goes: the property does not change in between.
-        let before = std::mem::replace(&mut *self.0.borrow_mut(), lease);
+        let before = std::mem::replace(&mut *self.held.borrow_mut(), lease);
         if let Some(before) = before {
             before.dispose();
         }
     }
 }
 
-impl IDisposable for EnumerationLease {
+impl Takes for EnumerationValues {
+    fn take(&self, value: Option<BindingValue<*const c_void>>) {
+        let (Some(object), Some(value)) = (self.object.upgrade(), value) else { return };
+        // SAFETY: the source was opened for an enumeration: the address is that of its number.
+        let member = value.to_optional().and_then(|value| self.members.member(unsafe { value.cast::<i64>().read() }));
+        match member {
+            Some(member) => self.replace(object.set_value_untyped(self.property, member, self.priority)),
+            None if value.value_type() == BindingValueType::DO_NOTHING => {}
+            None if self.priority == BindingPriority::LocalValue => object.clear_value_untyped(self.property),
+            None => self.replace(None),
+        }
+    }
+}
+
+impl IDisposable for EnumerationValues {
     fn dispose(&self) {
         self.replace(None);
     }

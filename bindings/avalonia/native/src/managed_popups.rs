@@ -78,14 +78,19 @@ pub extern "C" fn ferro_avalonia_flyout_popup(flyout: FerroHandle) -> FerroHandl
         .unwrap_or_default()
 }
 
-/// Hides a flyout. UI thread only.
+/// Hides a flyout, which may refuse with `can_cancel`. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_flyout_hide(flyout: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_flyout_hide(flyout: FerroHandle, can_cancel: bool) -> FerroStatus {
     let Some(object) = object_of(flyout) else {
         return FERRO_BAD_HANDLE;
     };
     if let Some(menu) = object.downcast_ref::<ContextMenu>() {
         return status_of(|| menu.close());
+    }
+    if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() {
+        return status_of(|| {
+            flyout.hide_core(can_cancel);
+        });
     }
     let Some(flyout) = object.downcast_ref::<FlyoutBase>() else {
         return FERRO_TYPE_MISMATCH;

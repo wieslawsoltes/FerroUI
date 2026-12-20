@@ -45,8 +45,6 @@ namespace Avalonia.Controls
     {
         private List<IResourceHost>? _owners;
 
-        protected override ulong CreateNativeFerroHandle() => 0;
-
         public ResourceProvider() { }
 
         public ResourceProvider(IResourceHost? owner)
@@ -887,8 +885,6 @@ namespace Avalonia.Styling
         private IResourceHost? _owner;
         private IStyle? _parent;
 
-        protected override ulong CreateNativeFerroHandle() => 0;
-
         protected StyleBase()
         {
             _children = new AvaloniaList<IStyle> { ResetBehavior = ResetBehavior.Remove };
@@ -1129,8 +1125,6 @@ namespace Avalonia.Styling
         private readonly AvaloniaList<IStyle> _items;
         private IResourceDictionary? _resources;
         private IResourceHost? _owner;
-
-        protected override ulong CreateNativeFerroHandle() => 0;
 
         public Styles()
         {

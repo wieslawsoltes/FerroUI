@@ -11,14 +11,33 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TemplatedControl
     {
-        /// <summary>Reads the values FerroUI has for the template of this control, and hears of it when they change.</summary>
-        private protected unsafe double[] ReadSettings(bool isFirst)
+        /// <summary>The object with the values FerroUI has for the template of this control: read when it is first asked for, and when they change.</summary>
+        private protected T SettingsOf<T>(ref T? settings, Func<T> make) where T : class
         {
-            if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return [];
-            if (isFirst) FerroImports.WatchTemplateSettings(EnsureElement(handle));
-            var values = new double[FerroImports.TemplateSettings(handle, null, 0)];
-            fixed (double* v = values) FerroImports.TemplateSettings(handle, v, values.Length);
-            return values;
+            if (settings is { } known) return known;
+            settings = make();
+            if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return settings;
+            FerroImports.WatchTemplateSettings(EnsureElement(handle));
+            TakeSettings();
+            return settings;
+        }
+
+        /// <summary>Takes the values, as each control has them in its order.</summary>
+        private protected virtual void SetSettings(ReadOnlySpan<double> values) { }
+
+        private protected unsafe void TakeSettings()
+        {
+            Span<double> room = stackalloc double[32];
+            int count;
+            fixed (double* first = room) count = FerroImports.TemplateSettings(FerroHandle, first, room.Length);
+            if (count > room.Length) fixed (double* first = room = new double[count]) FerroImports.TemplateSettings(FerroHandle, first, count);
+            SetSettings(room[..count]);
+        }
+
+        internal override void OnMade(int what)
+        {
+            base.OnMade(what);
+            if (what == 1) TakeSettings();
         }
     }
 
@@ -72,29 +91,11 @@ namespace Avalonia.Controls
     public partial class SplitView
     {
         private SplitViewTemplateSettings? _settings;
+        public SplitViewTemplateSettings TemplateSettings => SettingsOf(ref _settings, static () => new());
 
-        public SplitViewTemplateSettings TemplateSettings
+        private protected override void SetSettings(ReadOnlySpan<double> values)
         {
-            get
-            {
-                if (_settings is null)
-                {
-                    _settings = new SplitViewTemplateSettings();
-                    Read(isFirst: true);
-                }
-                return _settings;
-            }
-        }
-
-        internal override void OnMade(int what)
-        {
-            base.OnMade(what);
-            if (what == 1) Read(isFirst: false);
-        }
-
-        private void Read(bool isFirst)
-        {
-            if (ReadSettings(isFirst) is not [var width, var height, var column, var columnUnit, var row, var rowUnit]) return;
+            if (values is not [var width, var height, var column, var columnUnit, var row, var rowUnit]) return;
             _settings!.SetCurrentValue(SplitViewTemplateSettings.ClosedPaneWidthProperty, width);
             _settings.SetCurrentValue(SplitViewTemplateSettings.ClosedPaneHeightProperty, height);
             _settings.SetCurrentValue(SplitViewTemplateSettings.PaneColumnGridLengthProperty, new GridLength(column, (GridUnitType)(int)columnUnit));
@@ -105,29 +106,11 @@ namespace Avalonia.Controls
     public partial class ProgressBar
     {
         private ProgressBarTemplateSettings? _settings;
+        public ProgressBarTemplateSettings TemplateSettings => SettingsOf(ref _settings, static () => new());
 
-        public ProgressBarTemplateSettings TemplateSettings
+        private protected override void SetSettings(ReadOnlySpan<double> values)
         {
-            get
-            {
-                if (_settings is null)
-                {
-                    _settings = new ProgressBarTemplateSettings();
-                    Read(isFirst: true);
-                }
-                return _settings;
-            }
-        }
-
-        internal override void OnMade(int what)
-        {
-            base.OnMade(what);
-            if (what == 1) Read(isFirst: false);
-        }
-
-        private void Read(bool isFirst)
-        {
-            if (ReadSettings(isFirst) is not [var width, var width2, var start, var end, var start2, var end2, var from, var to]) return;
+            if (values is not [var width, var width2, var start, var end, var start2, var end2, var from, var to]) return;
             (_settings!.ContainerWidth, _settings.Container2Width) = (width, width2);
             (_settings.ContainerAnimationStartPosition, _settings.ContainerAnimationEndPosition) = (start, end);
             (_settings.Container2AnimationStartPosition, _settings.Container2AnimationEndPosition) = (start2, end2);
@@ -139,37 +122,19 @@ namespace Avalonia.Controls
     public partial class PipsPager
     {
         private PipsPagerTemplateSettings? _settings;
+        public PipsPagerTemplateSettings TemplateSettings => SettingsOf(ref _settings, static () => new());
+
+        private protected override void SetSettings(ReadOnlySpan<double> values)
+        {
+            var pips = _settings!.Pips;
+            while (pips.Count > values.Length) pips.RemoveAt(pips.Count - 1);
+            while (pips.Count < values.Length) pips.Add((int)values[pips.Count]);
+        }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
             if (change.Property == SelectedPageIndexProperty) RaiseEvent(new PipsPagerSelectedIndexChangedEventArgs(change.GetOldValue<int>(), change.GetNewValue<int>()));
-        }
-
-        public PipsPagerTemplateSettings TemplateSettings
-        {
-            get
-            {
-                if (_settings is null)
-                {
-                    _settings = new PipsPagerTemplateSettings();
-                    Read(isFirst: true);
-                }
-                return _settings;
-            }
-        }
-
-        internal override void OnMade(int what)
-        {
-            base.OnMade(what);
-            if (what == 1) Read(isFirst: false);
-        }
-
-        private void Read(bool isFirst)
-        {
-            var pips = ReadSettings(isFirst);
-            while (_settings!.Pips.Count > pips.Length) _settings.Pips.RemoveAt(_settings.Pips.Count - 1);
-            while (_settings.Pips.Count < pips.Length) _settings.Pips.Add((int)pips[_settings.Pips.Count]);
         }
     }
 }

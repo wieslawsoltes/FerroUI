@@ -49,13 +49,7 @@ namespace Avalonia.Input
     {
         protected internal SwipeGestureEndedEventArgs()
             : base(InputElement.SwipeGestureEndedEvent) { }
-
     }
-}
-
-namespace Avalonia.Input.GestureRecognizers
-{
-
 }
 
 namespace Avalonia.Media.TextFormatting.Unicode
@@ -161,8 +155,6 @@ namespace Avalonia.Input.GestureRecognizers
         private IInputElement? _target;
 
         protected GestureRecognizer() { }
-
-        protected override ulong CreateNativeFerroHandle() => 0;
 
         protected internal IInputElement? Target
         {
