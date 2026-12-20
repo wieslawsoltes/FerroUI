@@ -6,6 +6,10 @@ import FerroLean.Src.FerroUIBase.AnimationFilesPart04
 import FerroLean.Src.FerroUIBase.AnimationFilesPart05
 import FerroLean.Src.FerroUIBase.Collections
 import FerroLean.Src.FerroUIBase.CollectionsFiles
+import FerroLean.Src.FerroUIBase.CompactSlotInvariant
+import FerroLean.Src.FerroUIBase.CompactSlotSteps
+import FerroLean.Src.FerroUIBase.CompactSlotStore
+import FerroLean.Src.FerroUIBase.CompactSlotWrites
 import FerroLean.Src.FerroUIBase.CompositorDamageAndCulling
 import FerroLean.Src.FerroUIBase.Controls
 import FerroLean.Src.FerroUIBase.ControlsFiles

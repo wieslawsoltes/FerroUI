@@ -1,6 +1,7 @@
 import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
+import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.OperationLaws
 
@@ -42,9 +43,12 @@ def placesOf : Area → Places
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
         native "store" "tell", interop "FerroSlots" "Find", base "AvaloniaObject" "ValueChanged"]
       tests := ["TestPropertySystem", "TestAuthenticDefaultsAndInheritance", "TestRefusedValues"]
+      laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
+        ``SlotReading.current_value_has_no_slot, ``SlotReading.clearing_an_unseen_property_changes_nothing,
+        ``FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound]
       costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.today_tells_what_nobody_hears,
         ``OperationLaws.planned_unheard_change_never_crosses, ``OperationLaws.frame_crossings]
-      contracts := ["told_back", "write_is_a_call", "read_in_place"] }
+      contracts := ["told_back", "write_is_a_call", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody"] }
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
         interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync"]

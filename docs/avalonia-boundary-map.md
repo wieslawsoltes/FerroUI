@@ -250,7 +250,7 @@ sequenceDiagram
 
 | Boundary | State | Who has it | How it crosses | Why | Breaks |
 | --- | --- | --- | --- | --- | --- |
-| [Values](#values) | Values of properties: numbers, states, structs | FerroUI | read in place, call, call of .NET | the state is elsewhere | a reason to cross, proven |
+| [Values](#values) | Values of properties: numbers, states, structs | FerroUI | read in place, call, call of .NET | the state is elsewhere | a reason to cross |
 | [Object Values](#object-values) | Values that are objects of .NET | FerroUI, .NET | read in place, call, call of .NET | the state is elsewhere | one store, a reason to cross |
 | [Direct Properties](#direct-properties) | Values of direct properties | .NET, FerroUI | call, call of .NET | the state is elsewhere | one store, a reason to cross |
 | [Sources](#sources) | Sources that .NET gives values from | FerroUI | call, call of .NET | code of the application |  |
@@ -293,11 +293,11 @@ An object of FerroUI has eight slots for values of its own. .NET finds the numbe
   - Read a value of the object: 0 crossings, 0 bytes of .NET; planned 0 crossings, 0 bytes of .NET
   - Read a value that is inherited or of a style: 1 crossings, 0 bytes of .NET; planned 1 crossings, 0 bytes of .NET
   - A frame with 100 writes nobody hears in a window of 100,000 elements: 200 crossings, 9,600 bytes of .NET; planned 1 crossings, 0 bytes of .NET
-- **Laws:** [`read_costs_no_call`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`today_tells_what_nobody_hears`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`planned_unheard_change_never_crosses`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`frame_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
+- **Laws:** [`every_read_agrees`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`exact_flag_is_right_and_calls_less`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`slots_may_be_compared_first`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`current_value_has_no_slot`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`clearing_an_unseen_property_changes_nothing`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`every_store_is_sound`](../formal/FerroLean/Src/FerroUIBase/CompactSlotWrites.lean), [`read_costs_no_call`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`today_tells_what_nobody_hears`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`planned_unheard_change_never_crosses`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`frame_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
 - **Code:** [`StoreLayout`](../src/FerroUI.Base/property_store/value_store.rs), [`ferro_avalonia_slot_write`](../bindings/avalonia/native/src/slots.rs), [`tell`](../bindings/avalonia/native/src/store.rs), [`Find`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs), [`ValueChanged`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestPropertySystem`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestAuthenticDefaultsAndInheritance`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestRefusedValues`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `avalonia.values.told_back`, `avalonia.values.write_is_a_call`, `avalonia.values.read_in_place` in [contracts.json](../formal/contracts.json).
-- **Open:** a reason to cross, proven.
+- **Source contracts:** `avalonia.values.told_back`, `avalonia.values.write_is_a_call`, `avalonia.values.read_in_place`, `avalonia.values.filter_then_compare`, `avalonia.values.number_below_unused`, `avalonia.values.last_slot_fills_the_gap`, `avalonia.values.promotion_calls_nobody` in [contracts.json](../formal/contracts.json).
+- **Open:** a reason to cross. Find may ask the flag for rare values in place of the pointer to the block, compare before it looks at the filter, and answer IsSet, IsAnimating, the priority and the base value for what is in a slot; clearing a property without its bit needs no call.
 
 ### Object Values
 
@@ -932,4 +932,4 @@ The steps that pay the debts, by what they save when the wall of tiles is built:
 | 5 | Step 5: layout of closed kinds in columns | 13 ms |  |  | 10 | Layout Results: a reason to cross | 49 against 11 ns for an element in the order of the tree, in Rust alone. |
 | 6 | Types of objects both sides know, so that a value has one property | 11 ms |  |  |  | Object Values: one store, Object Values: a reason to cross, Direct Properties: one store, Direct Properties: a reason to cross | One value that is an object is supposed for each element. |
 | 7 | Handlers lie in the .NET object of the sender |  |  |  |  | Events of FerroUI: no strong handle | Costs no time; a static table keeps what they refer to alive. |
-| 8 | Laws for shared forms that have none |  |  |  |  | Values: proven, Pixels: proven, Start-Up: proven, Signals: proven, Command Ring: proven | Costs no time; the code may then leave checks out. |
+| 8 | Laws for shared forms that have none |  |  |  |  | Pixels: proven, Start-Up: proven, Signals: proven, Command Ring: proven | Costs no time; the code may then leave checks out. |

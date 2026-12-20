@@ -58,6 +58,7 @@ def about : Area → String
 
 /-- What is still open, beside the rules that are broken. -/
 def stillOpen : Area → String
+  | .values => "Find may ask the flag for rare values in place of the pointer to the block, compare before it looks at the filter, and answer IsSet, IsAnimating, the priority and the base value for what is in a slot; clearing a property without its bit needs no call."
   | .sources => "A source of an enumeration whose object is gone waits for the sweep of a full table."
   | .bindings => "Dispose reuses the weak handle at once, while a call of the expression may still run: what that call does next reaches the next binding (law reuse_under_a_running_call_goes_astray). A value that waits for its delay is taken over only when the delay ends; one that is replaced before that stays in .NET."
   | .selection => "Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long."
