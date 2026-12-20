@@ -22,12 +22,17 @@ pub mod managed_events;
 mod managed_culture;
 mod managed_grid;
 mod managed_made;
+pub mod managed_markup;
 pub mod managed_input;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
 mod managed_text;
+#[cfg(feature = "themes-fluent")]
+mod managed_theme;
 mod managed_transfer;
+mod markup_nodes;
+mod markup_types;
 pub mod managed_popups;
 pub mod managed_reports;
 pub mod managed_selection;

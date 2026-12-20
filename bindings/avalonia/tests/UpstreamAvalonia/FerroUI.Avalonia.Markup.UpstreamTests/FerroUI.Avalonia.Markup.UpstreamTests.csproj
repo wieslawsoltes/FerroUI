@@ -3,6 +3,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
+    <!-- The markup of the tests names its types by this assembly. -->
+    <AssemblyName>Avalonia.Markup.Xaml.UnitTests</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -65,5 +67,9 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ThemeDictionariesTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/XamlIlTests.cs" />
   </ItemGroup>
+  <!-- The program keeps the name of the project, as those of the other suites. -->
+  <Target Name="CopyProgram" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)$(AssemblyName)$(_NativeExecutableExtension)" DestinationFiles="$(OutDir)$(MSBuildProjectName)$(_NativeExecutableExtension)" />
+  </Target>
 </Project>
 

@@ -43,6 +43,9 @@ testing = []
 # written for other applications, such as the designer. Applications leave it off, so they do not link
 # the table of built-in names (about 36 KB).
 built-in-type-hints = ["runtime"]
+# The run-time back end over the types of another runtime (`runtime::foreign`): what the bindings of a
+# language with reflection load its markup with. Rust applications leave it off.
+foreign = ["runtime"]
 
 [dependencies]
 xamlx = { workspace = true, features = ["testing"] }

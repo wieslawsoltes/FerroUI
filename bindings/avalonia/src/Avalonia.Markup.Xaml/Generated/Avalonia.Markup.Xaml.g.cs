@@ -6,22 +6,10 @@
 
 namespace Avalonia.Markup.Xaml
 {
-    public static partial class AvaloniaXamlLoader
-    {
-    }
-    public partial class RuntimeXamlLoaderDocument
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Converters
 {
-    public partial class AvaloniaPropertyTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-    }
-    public partial class PointsListTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Diagnostics
@@ -30,19 +18,7 @@ namespace Avalonia.Markup.Xaml.Diagnostics
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
-    public sealed partial class CompiledBindingExtension : global::Avalonia.Data.CompiledBinding
-    {
-    }
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
-    {
-    }
-    public sealed partial class OnFormFactorExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
-    {
-    }
-    public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : global::Avalonia.Metadata.IAddChild<TOn> where TOn : global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>
-    {
-    }
-    public sealed partial class OnFormFactorExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
     }
     public partial class StaticResourceExtension
@@ -56,22 +32,10 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 
 namespace Avalonia.Markup.Xaml.Styling
 {
-    public partial class MergeResourceInclude : global::Avalonia.Markup.Xaml.Styling.ResourceInclude
-    {
-    }
-    public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
-    {
-    }
-    public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Templates
 {
-    public static partial class TemplateContent
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime

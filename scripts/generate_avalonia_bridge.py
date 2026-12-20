@@ -399,7 +399,7 @@ def csharp_imports(table: dict) -> str:
         for found in re.finditer(item + r"pub struct (\w+) \{\n(.*?)^\}", source, re.M | re.S):
             if "#[repr(C)]" not in found[0] or names and found[2] not in names:
                 continue
-            fields = re.findall(r"pub (\w+): ([^,\n]+),", found[3])
+            fields = re.findall(r"^ *pub (\w+): (.+),$", found[3], re.M)
             structs += documentation(found[1], "") + [f"public unsafe struct {found[2]}", "{"]
             structs += [f"    public {imported(rust)} {pascal(field)};" for field, rust in fields] + ["}", ""]
         for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n]+))? \{', source, re.M | re.S):
