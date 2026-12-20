@@ -78,7 +78,9 @@ pub use platform_graphics_external_memory::{
 pub use retained_framebuffer::RetainedFramebuffer;
 pub use surface_orientation::SurfaceOrientation;
 pub use i_share_impl::{IShareImpl, ShareError, ShareRequest, ShareResult, ShareUIOptions, ShareUITheme};
-pub use system_navigation_manager_impl::ISystemNavigationManagerImpl;
+pub use system_navigation_manager_impl::{
+    BackGestureEdge, BackGestureEventArgs, BackGestureHandler, BackGestureTransition, ISystemNavigationManagerImpl,
+};
 
 // --- geometry contracts ---
 
@@ -120,13 +122,16 @@ pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
 pub use i_platform_handle::IPlatformHandle;
-pub use i_platform_settings::IPlatformSettings;
+pub use i_platform_settings::{
+    scaled_font_size, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues,
+};
 pub use i_spell_checker::{
     register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
-    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,
+    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
+    SystemColors,
 };
 pub use platform_handle::PlatformHandle;
 

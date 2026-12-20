@@ -102,6 +102,7 @@ pub(crate) fn register_value_type_table() {
     values::register_value_type_table();
     contracts::register_value_type_table();
     plain::register_value_type_table();
+    classes::register_value_type_table();
     converters::register_value_type_table();
     crate::navigation::register_value_type_table();
     crate::navigation_view_events::register_value_type_table();
