@@ -8,10 +8,10 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, Matrix, PixelPoint, Point};
+use ferroui_base::{BoxedValue, Matrix, PixelPoint, Point, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
-    ferro_set_handle, ferro_set_i64, ferro_set_str16, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
+    call, ferro_set_handle, ferro_set_i64, ferro_set_str16, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
     FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::opaque;
@@ -28,6 +28,13 @@ fn set_made(object: FerroHandle, property: i64, make: impl FnOnce(TypeId) -> Opt
         owner.set_value_untyped(property, (*made).as_any(), BindingPriority::LocalValue);
         FERRO_OK
     }))
+}
+
+/// Sets a property that has values of the type of `value`.
+pub(crate) fn give<T: StyledValue>(object: FerroHandle, property: i64, value: T) -> FerroStatus {
+    let Some(owner) = object_of(object) else { return FERRO_BAD_HANDLE };
+    let Some(property) = property_of(&owner, property).and_then(|property| property.as_styled::<T>()) else { return FERRO_TYPE_MISMATCH };
+    call(|| owner.set_value(property, value))
 }
 
 fn boxed<T: PartialEq + 'static>(value: T) -> Option<BoxedValue> {

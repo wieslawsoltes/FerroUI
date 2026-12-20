@@ -22,13 +22,19 @@ public static unsafe class FerroCulture
         fixed (byte* text = bytes) FerroImports.SetCulture(text, bytes.Length);
     }
 
-    /// <summary>The values in the order <c>managed_culture.rs</c> reads them.</summary>
-    private static string Describe(CultureInfo formatting, CultureInfo language)
+    /// <summary>Gives a property of an object the conventions for numbers.</summary>
+    public static void Give(ulong target, long property, NumberFormatInfo numbers)
     {
-        var (n, d) = (formatting.NumberFormat, formatting.DateTimeFormat);
-        static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+        var bytes = Encoding.UTF8.GetBytes(string.Join(Values, Numbers(numbers)));
+        fixed (byte* text = bytes) FerroNative.Check(FerroImports.SetNumberFormat(target, property, text, bytes.Length));
+    }
+
+    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string[] Numbers(NumberFormatInfo n)
+    {
         static string Several(params int[] values) => string.Join(Parts, values.Select(Text));
-        string[] numbers =
+        return
         [
             n.CurrencyDecimalSeparator, n.CurrencyGroupSeparator, n.CurrencySymbol, n.NaNSymbol, n.NegativeInfinitySymbol, n.NegativeSign,
             n.NumberDecimalSeparator, n.NumberGroupSeparator, n.PercentDecimalSeparator, n.PercentGroupSeparator, n.PercentSymbol,
@@ -37,6 +43,12 @@ public static unsafe class FerroCulture
             Text(n.NumberNegativePattern), Text(n.PercentDecimalDigits), Text(n.PercentNegativePattern), Text(n.PercentPositivePattern),
             Several(n.CurrencyGroupSizes), Several(n.NumberGroupSizes), Several(n.PercentGroupSizes),
         ];
+    }
+
+    /// <summary>The values in the order <c>managed_culture.rs</c> reads them.</summary>
+    private static string Describe(CultureInfo formatting, CultureInfo language)
+    {
+        var d = formatting.DateTimeFormat;
         string[] dates = d.Calendar is not GregorianCalendar ? ["0"] :
         [
             "1", d.ShortDatePattern, d.LongDatePattern, d.ShortTimePattern, d.LongTimePattern, d.MonthDayPattern, d.YearMonthPattern,
@@ -47,6 +59,6 @@ public static unsafe class FerroCulture
                 d.AbbreviatedMonthGenitiveNames,
             }.Select(static names => string.Join(Parts, names)),
         ];
-        return string.Join(Values, [formatting.Name, language.Name, .. numbers, .. dates]);
+        return string.Join(Values, [formatting.Name, language.Name, .. Numbers(formatting.NumberFormat), .. dates]);
     }
 }

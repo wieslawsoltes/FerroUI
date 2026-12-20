@@ -5,11 +5,16 @@ namespace FerroUI.Avalonia.Generated
     internal static class Avalonia_Base_Classes
     {
         [global::System.Runtime.CompilerServices.ModuleInitializer]
-        internal static void Add() => global::Avalonia.FerroObjects.Filling += static classes =>
+        internal static void Add()
+        {
+            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Animation.KeyFrame)]);
+            global::Avalonia.FerroObjects.Filling += Fill;
+        }
+
+        private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
         {
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Animatable] = static () => new global::Avalonia.Animation.Animatable();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Animation] = static () => new global::Avalonia.Animation.Animation();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.KeyFrame] = static () => new global::Avalonia.Animation.KeyFrame();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.KeySpline] = static () => new global::Avalonia.Animation.KeySpline();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary] = static () => new global::Avalonia.Controls.ResourceDictionary();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollGestureRecognizer] = static () => new global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer();
@@ -70,6 +75,6 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Style] = static () => new global::Avalonia.Styling.Style();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Styles] = static () => new global::Avalonia.Styling.Styles();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Visual] = static () => new global::Avalonia.Visual();
-        };
+        }
     }
 }

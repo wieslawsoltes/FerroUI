@@ -66,7 +66,7 @@ namespace Avalonia.Input
         private static IInputElement? Hovered(InputElement? at)
         {
             if (at is not { IsPointerOver: true }) return null;
-            foreach (var child in at.VisualChildren)
+            foreach (var child in at.KnownVisuals)
                 if (child is InputElement { IsPointerOver: true } inner) return Hovered(inner);
             return at;
         }
@@ -113,9 +113,6 @@ namespace Avalonia.Data.Core
         private protected virtual object? Current => _value;
         public object? GetValue() => Current;
         public object? GetValueOrDefault() => ReferenceEquals(Current, AvaloniaProperty.UnsetValue) ? null : Current;
-
-        /// <summary>Writes a value to the source without the target.</summary>
-        internal virtual bool WriteValueToSource(object? value) => false;
 
         AvaloniaProperty PropertyStore.IValueEntry.Property => TargetProperty;
         bool PropertyStore.IValueEntry.HasValue() => !ReferenceEquals(Current, AvaloniaProperty.UnsetValue);

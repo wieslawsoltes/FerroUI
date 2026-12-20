@@ -282,11 +282,12 @@ public unsafe struct BindingCalls
 {
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Open;
     public delegate* unmanaged[Cdecl]<void*, int, void> Close;
-    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
-    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
+    public delegate* unmanaged[Cdecl]<void*, int, int> Write;
+    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, int> Truth;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, void*, BindingFailure*, int> Shape;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, byte> Instance;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, ManagedItem*, int, ManagedItem*, BindingFailure*, void> Convert;
 }
 
 /// <summary>An expression for the store: it, and the object of .NET it goes with, which the target
@@ -707,11 +708,22 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions")]
     public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int count);
 
+    /// <summary>Writes the columns of a grid, or with <c>rows</c> its rows, as handles .NET releases: how
+    /// many there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions_of")]
+    public static partial int GridDefinitionsOf(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int capacity);
+
     /// <summary>Writes the sizes of the columns of a grid, or with <c>rows</c> of its rows, and their units
     /// (0 automatic, 1 pixels, 2 a share), as a splitter leaves them: how many there are; without room for
     /// them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
     public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
+
+    /// <summary>Where the selected items of a control are after the change
+    /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
+    /// for one that is gone. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_items_keep")]
+    public static partial void ItemsKeep(int* places, int count);
 
     /// <summary>Takes <c>removed</c> elements at <c>index</c> out of a list of a control, and puts
     /// <c>count</c> others there. The lists by number: 0 the commands of a command bar, 1 its secondary
@@ -754,10 +766,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selecting_update")]
     public static partial int SelectingUpdate(ulong control, [MarshalAs(UnmanagedType.U1)] bool begins);
 
-    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. UI thread
-    /// only.</summary>
+    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. In a box
+    /// that completes what is typed, -2 is an item that is not among those it has. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_item")]
     public static partial int SelectItem(ulong control, int index);
+
+    /// <summary>Selects the items of a control that are marked as selected, where nothing is: for items .NET
+    /// adds itself, which have no containers before they are shown. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_marked")]
+    public static partial int SelectMarked(ulong control);
 
     /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
@@ -789,6 +806,40 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_set")]
     public static partial int ModelSet(ulong model, int* ranges, int count, int selectedIndex, int anchor);
 
+    /// <summary>Tells .NET the events of a box. Once for each; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_connect")]
+    public static partial int SearchConnect(ulong control);
+
+    /// <summary>Has a box use a function of .NET, by its number in <c>search</c> (0 to 4), or no longer. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_function")]
+    public static partial int SearchFunction(ulong control, int function, [MarshalAs(UnmanagedType.U1)] bool has);
+
+    /// <summary>The <c>AsyncPopulator</c> of a box has found what it looked for, or failed. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_populated")]
+    public static partial int SearchPopulated(ulong control);
+
+    /// <summary>Whether a text matches what is searched for, as a filter of FerroUI (<c>mode</c>) compares
+    /// them.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_matches")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool SearchMatches(int mode, byte* search, int searchLength, byte* text, int textLength);
+
+    /// <summary>Gives a box the list of a template of .NET, or takes it away. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list")]
+    public static partial int SearchList(ulong control, [MarshalAs(UnmanagedType.U1)] bool has);
+
+    /// <summary>Tells a box what happened in its list of .NET: 0, another item is selected; 1, it is taken;
+    /// 2, the selection is given up. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list_event")]
+    public static partial int SearchListEvent(ulong control, int @event);
+
+    /// <summary>Gives a property of FerroUI the conventions for numbers in <c>text</c> (UTF-8). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_number_format")]
+    public static partial int SetNumberFormat(ulong @object, long property, byte* text, long length);
+
     /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
     /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
@@ -801,6 +852,16 @@ public static unsafe partial class FerroImports
     /// there are; without room for them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_made_children")]
     public static partial int MadeChildren(ulong panel, ulong* handles, int* classes, int capacity);
+
+    /// <summary>Writes what an element shows as handles, each with one more reference, and returns how many
+    /// there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_children")]
+    public static partial int VisualChildren(ulong visual, ulong* handles, int capacity);
+
+    /// <summary>Has FerroUI tell .NET when an element shows others (<c>made</c>, 5). Once for an element; UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_visuals")]
+    public static partial int WatchVisuals(ulong visual);
 
     /// <summary>Has FerroUI tell .NET when the children of a panel change (<c>made</c>, 0). Once for a
     /// panel; UI thread only.</summary>
@@ -943,11 +1004,15 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool BindingPathStep(void* path, int index, BindingStepInfo* info);
 
+    /// <summary>Gives a property of FerroUI a converter of .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_converter")]
+    public static partial int SetConverter(ulong @object, long property, FerroObjectForm* converter);
+
     /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
     /// <c>mode</c> is the <c>BindingMode</c>, <c>trigger</c> the <c>UpdateSourceTrigger</c>; <c>flags</c>
-    /// are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
-    /// With a property the expression is for the store, which gives the property its values; without, it
-    /// publishes them to .NET.</summary>
+    /// are 1 for the validation of data, 2 for values of the store only .NET makes, 4 for a source that is a
+    /// data context. With a property the expression is for the store, which gives the property its values;
+    /// without, it publishes them to .NET.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_new")]
     public static partial void* BindingNew(void* target, void* path, int mode, int trigger, int flags, int delay, void* property, ManagedItem* fallback);
 
@@ -969,7 +1034,7 @@ public static unsafe partial class FerroImports
     /// Whether it was written.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_write")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool BindingWrite(void* binding, ManagedItem* given, [MarshalAs(UnmanagedType.U1)] bool atOnce);
+    public static partial bool BindingWrite(void* binding, [MarshalAs(UnmanagedType.U1)] bool atOnce);
 
     /// <summary>Reads the source again and gives the target its value.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_update")]

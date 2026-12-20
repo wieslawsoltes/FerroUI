@@ -49,22 +49,35 @@ namespace Avalonia.UnitTests
     [Collection("Scoped Not Parallel")]
     public class ScopedTestBase : IDisposable
     {
+        private readonly IDisposable _scope = AvaloniaLocator.EnterScope();
+
         public ScopedTestBase()
         {
+            // The session the tests run in has an application; a test of upstream starts without one.
+            AvaloniaLocator.CurrentMutable.Bind<Application>().ToConstant<Application>(null!);
             if (GetType().IsDefined(typeof(OwnDispatcherAttribute)))
             {
                 Dispatcher.ResetBeforeUnitTests();
                 SynchronizationContext.SetSynchronizationContext(null);
                 return;
             }
-            if (FerroNative.IsAvailable)
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
+            if (!FerroNative.IsAvailable) return;
+            FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+            UseTheme(false);
+        }
+
+        /// <summary>A test has a theme where it asks for one, as in Avalonia.</summary>
+        internal static void UseTheme(bool has)
+        {
+            var theme = has ? FerroThemeKind.Simple : FerroThemeKind.None;
+            if (FerroBackendHost.ActiveTheme != theme) FerroBackendHost.SetTheme(theme);
         }
 
         public virtual void Dispose()
         {
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
+            _scope.Dispose();
         }
     }
 
@@ -182,7 +195,6 @@ namespace Avalonia.UnitTests
 
     public class UnitTestApplication : Application
     {
-        private static UnitTestApplication? s_currentUnitTestApp;
         private readonly TestServices _services;
 
         public UnitTestApplication() : this(null) { }
@@ -190,22 +202,22 @@ namespace Avalonia.UnitTests
         public UnitTestApplication(TestServices? services)
         {
             _services = services ?? new TestServices();
-            s_currentUnitTestApp = this;
+            AvaloniaLocator.CurrentMutable.BindToSelf<Application>(this);
             if (FerroNative.IsAvailable)
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
 
+            if (FerroNative.IsAvailable) ScopedTestBase.UseTheme(_services.Theme != null);
             var theme = _services.Theme?.Invoke();
             if (theme != null)
                 Styles.Add(theme);
         }
 
-        public static new UnitTestApplication Current => s_currentUnitTestApp ?? new UnitTestApplication();
+        public static new UnitTestApplication Current => (UnitTestApplication)Application.Current!;
 
         public TestServices Services => _services;
 
         public static IDisposable Start(TestServices? services = null)
         {
-            var prev = s_currentUnitTestApp;
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(app.Services.GlobalClock is MockGlobalClock));
@@ -217,12 +229,11 @@ namespace Avalonia.UnitTests
                 if (FerroNative.IsAvailable)
                     FerroHandleRegistry.DrainPendingReleases();
                 locatorScope.Dispose();
-                s_currentUnitTestApp = prev;
             });
         }
     }
 
-    public class TestRoot : Decorator, IFocusScope, ILayoutRoot, IStyleHost, ILogicalRoot
+    public class TestRoot : Decorator, IFocusScope, ILayoutRoot, IStyleHost, ILogicalRoot, IInputRoot
     {
         private FocusManager? _focusManager;
 
@@ -232,12 +243,18 @@ namespace Avalonia.UnitTests
             IsVisible = true;
             if (FerroNative.IsAvailable)
             {
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
+                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+                // A root has the styles of the application where it is told to.
+                ScopedTestBase.UseTheme(false);
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // In a canvas, which gives the root the size it wants. The window is larger than any root of the
                 // tests, and the root clips, so that the viewport is that of the root.
                 var canvas = FerroNative.Create(FerroIds.Types.Canvas);
-                FerroNative.SetHandle(_host, FerroIds.Properties.Content, canvas);
+                // The layers are those of the template of a window, which is there with a theme only.
+                var layers = FerroNative.Create(FerroIds.Types.VisualLayerManager);
+                FerroNative.SetHandle(layers, FerroIds.Properties.Child, canvas);
+                FerroNative.SetHandle(_host, FerroIds.Properties.Content, layers);
+                FerroHandleRegistry.ScheduleRelease(layers);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);
@@ -280,7 +297,10 @@ namespace Avalonia.UnitTests
         public TestRoot(bool useGlobalStyles, Control? child) : this()
         {
             if (useGlobalStyles)
+            {
                 StylingParent = UnitTestApplication.Current;
+                if (FerroNative.IsAvailable) ScopedTestBase.UseTheme(UnitTestApplication.Current.Services.Theme != null);
+            }
             Child = child;
         }
 

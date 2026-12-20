@@ -443,6 +443,16 @@
     <Linked Include="Avalonia.Controls/Selection/SelectionModelSelectionChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/SelectionChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/SizeChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/IHeadered.cs" />
+    <Linked Include="Avalonia.Controls/TableView.cs" />
+    <Linked Include="Avalonia.Controls/TableViewCell.cs" />
+    <Linked Include="Avalonia.Controls/TableViewColumn.cs" />
+    <Linked Include="Avalonia.Controls/TableViewColumnHeader.cs" />
+    <Linked Include="Avalonia.Controls/TableViewRow.cs" />
+    <Linked Include="Avalonia.Controls/Presenters/TableViewCellsPresenter.cs" />
+    <Linked Include="Avalonia.Controls/Presenters/TableViewColumnHeadersPresenter.cs" />
+    <Linked Include="Avalonia.Controls/Presenters/TableViewLayoutHelper.cs" />
+    <Linked Include="Avalonia.Controls/Automation/Peers/TableViewRowAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate`2.cs" />
@@ -461,6 +471,8 @@
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
     <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
+    <Linked Include="Avalonia.Controls/Utils/ISelectionAdapter.cs" />
+    <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />
@@ -620,6 +632,10 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Fluent'">
     <LinkedResource Include="Avalonia.Themes.Fluent/Controls/ContentPage.xaml" LogicalName="Theme.ContentPage.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableView.xaml" LogicalName="Theme.TableView.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewCell.xaml" LogicalName="Theme.TableViewCell.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewColumnHeader.xaml" LogicalName="Theme.TableViewColumnHeader.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewRow.xaml" LogicalName="Theme.TableViewRow.xaml" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Simple'">
@@ -630,6 +646,10 @@
     <LinkedResource Include="Avalonia.Themes.Simple/Controls/PipsPager.xaml" LogicalName="Theme.PipsPager.xaml" />
     <LinkedResource Include="Avalonia.Themes.Simple/Controls/TreeView.xaml" LogicalName="Theme.TreeView.xaml" />
     <LinkedResource Include="Avalonia.Themes.Simple/Controls/TreeViewItem.xaml" LogicalName="Theme.TreeViewItem.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableView.xaml" LogicalName="Theme.TableView.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewCell.xaml" LogicalName="Theme.TableViewCell.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewColumnHeader.xaml" LogicalName="Theme.TableViewColumnHeader.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewRow.xaml" LogicalName="Theme.TableViewRow.xaml" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">

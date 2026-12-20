@@ -5,6 +5,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
@@ -33,12 +34,13 @@ namespace Avalonia.Controls
             base.OnPropertyChanged(change);
             if (change.Property == SelectedItemProperty) ShowInBox(change.NewValue);
             else if (change.Property == ItemTemplateProperty || change.Property == DisplayMemberBindingProperty) CoerceValue(SelectionBoxItemTemplateProperty);
+            else if (change.Property == SelectionBoxItemTemplateProperty) ShowInBox(SelectedItem);
         }
 
         private void ShowInBox(object? item)
         {
-            if (item is ContentControl container) item = container.Content;
-            if (item is Control control)
+            if (item is IContentControl container) item = container.Content;
+            if (SelectionBoxItemTemplate is null && item is Control control)
             {
                 // A control is in the list: the box has a picture of it.
                 if (VisualRoot is null) return;
@@ -46,15 +48,9 @@ namespace Avalonia.Controls
                 SelectionBoxItem = new Rectangle
                 {
                     Width = control.DesiredSize.Width, Height = control.DesiredSize.Height,
+                    FlowDirection = control.GetVisualParent()?.FlowDirection ?? FlowDirection.LeftToRight,
                     Fill = new VisualBrush { Visual = control, Stretch = Stretch.None, AlignmentX = AlignmentX.Left },
                 };
-                return;
-            }
-            if (item != null && ItemTemplate is null && SelectionBoxItemTemplate is null && DisplayMemberBinding is { } member)
-            {
-                var text = new TextBlock { DataContext = item };
-                text.Bind(TextBlock.TextProperty, member);
-                SelectionBoxItem = text;
                 return;
             }
             SelectionBoxItem = item;

@@ -13,6 +13,7 @@ const CHILDREN: i32 = 0;
 const SETTINGS: i32 = 1;
 const CONTENT: i32 = 2;
 const TOOL_TIP: i32 = 3;
+const VISUALS: i32 = 5;
 
 /// Tells .NET that what it was made changed.
 fn tell(object: &FerroObject, what: i32) {
@@ -60,6 +61,43 @@ pub unsafe extern "C" fn ferro_avalonia_made_children(panel: FerroHandle, handle
         }
     }
     count as i32
+}
+
+/// Writes what an element shows as handles, each with one more reference, and returns how many there are; without room for them
+/// nothing is written. UI thread only.
+///
+/// # Safety
+/// `handles` has room for `capacity` values.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_visual_children(visual: FerroHandle, handles: *mut FerroHandle, capacity: i32) -> i32 {
+    let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()) else {
+        return 0;
+    };
+    let Some(children) = visual.visual_children_snapshot() else {
+        return 0;
+    };
+    if usize::try_from(capacity).is_ok_and(|capacity| capacity >= children.len()) && !handles.is_null() {
+        for (at, child) in children.iter().enumerate() {
+            // SAFETY: the caller's.
+            unsafe { handles.add(at).write(handle_of(child.clone().upcast()).unwrap_or_default()) };
+        }
+    }
+    children.len() as i32
+}
+
+/// Has FerroUI tell .NET when an element shows others (`made`, 5). Once for an element; UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_watch_visuals(visual: FerroHandle) -> FerroStatus {
+    let Some(object) = object_of(visual) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(visual) = object.downcast_ref::<Visual>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    let weak = object.downgrade();
+    status_of(|| {
+        visual.visual_children().add_collection_changed(Rc::new(move |_| if let Some(object) = weak.upgrade() { tell(&object, VISUALS) }));
+    })
 }
 
 /// Has FerroUI tell .NET when the children of a panel change (`made`, 0). Once for a panel; UI thread only.

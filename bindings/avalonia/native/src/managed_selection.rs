@@ -6,14 +6,14 @@
 use crate::managed::{callbacks, change_items, forget_items, items_of, leaving_items, new_items, status_of, ManagedItem};
 use crate::managed_input::data_of;
 use ferroui_base::collections::FerroList;
-use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutingStrategies};
+use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, Ref, TypeInfo, Upcast};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER};
 use ferroui_capi_base::opaque;
 use ferroui_controls::primitives::SelectingItemsControl;
 use ferroui_controls::selection::{ISelectionModel, SelectionModel};
-use ferroui_controls::{ItemsSource, SelectionChangedEventArgs, TreeView};
+use ferroui_controls::{AutoCompleteBox, ItemsSource, SelectionChangedEventArgs, TreeView};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -21,6 +21,7 @@ use std::rc::Rc;
 
 ferroui_base::ferro_thread_local! {
     static LISTENING: Cell<bool> = const { Cell::new(false) };
+    static LISTENING_TO_BOX: Cell<bool> = const { Cell::new(false) };
     /// What .NET hears of a model ends with its object there, by the address of that.
     static WATCHED: RefCell<HashMap<usize, Vec<Rc<dyn IDisposable>>>> = RefCell::new(HashMap::new());
 }
@@ -33,30 +34,39 @@ pub(crate) fn listen(object: &FerroObject) {
     if !(object.is::<SelectingItemsControl>() || object.is::<TreeView>()) || LISTENING.with(|listening| listening.replace(true)) {
         return;
     }
-    let listen_to = |class: &'static TypeInfo, report: fn(&FerroObject, &SelectionChangedEventArgs)| {
-        SelectingItemsControl::selection_changed_event()
-            .add_class_handler_untyped(
-                class,
-                move |target: &Interactive, args: &dyn IRoutedEventArgs| {
-                    let object: &FerroObject = target.upcast();
-                    if known_handle(object).is_some() && args.as_routed_event_args().is_source(object) {
-                        if let Some(changed) = args.downcast_ref::<SelectionChangedEventArgs>() {
-                            report(object, changed);
-                        }
+    listen_to(SelectingItemsControl::TYPE, SelectingItemsControl::selection_changed_event(), report);
+    listen_to(TreeView::TYPE, SelectingItemsControl::selection_changed_event(), report_tree);
+}
+
+/// Tells .NET the selections of a box that completes what is typed from now on.
+pub(crate) fn listen_to_box() {
+    if LISTENING_TO_BOX.with(|listening| listening.replace(true)) {
+        return;
+    }
+    listen_to(AutoCompleteBox::TYPE, AutoCompleteBox::selection_changed_event(), report);
+}
+
+fn listen_to(class: &'static TypeInfo, event: &RoutedEvent<SelectionChangedEventArgs>, report: fn(&FerroObject, &SelectionChangedEventArgs)) {
+    event
+        .add_class_handler_untyped(
+            class,
+            move |target: &Interactive, args: &dyn IRoutedEventArgs| {
+                let object: &FerroObject = target.upcast();
+                if known_handle(object).is_some() && args.as_routed_event_args().is_source(object) {
+                    if let Some(changed) = args.downcast_ref::<SelectionChangedEventArgs>() {
+                        report(object, changed);
                     }
-                },
-                RoutingStrategies::DIRECT.union(RoutingStrategies::BUBBLE),
-                true,
-            )
-            .detach();
-    };
-    listen_to(SelectingItemsControl::TYPE, report);
-    listen_to(TreeView::TYPE, report_tree);
+                }
+            },
+            RoutingStrategies::DIRECT.union(RoutingStrategies::BUBBLE),
+            true,
+        )
+        .detach();
 }
 
 /// The indexes of items of the control or the model at `owner`, as a change of its selection tells them. `likely` has indexes of items that
 /// are selected: the numbers of items that came together go up with their indexes, so one known place gives those around it.
-fn indexes_of(owner: usize, items: &[Option<BoxedValue>], likely: &[i32], out: &mut Vec<i32>) {
+pub(crate) fn indexes_of(owner: usize, items: &[Option<BoxedValue>], likely: &[i32], out: &mut Vec<i32>) {
     if items.is_empty() {
         return;
     }
@@ -265,17 +275,30 @@ pub extern "C" fn ferro_avalonia_selecting_update(control: FerroHandle, begins: 
     status_of(|| if begins { control.begin_init() } else { control.end_init() })
 }
 
-/// Selects the item at `index` as the one a control was told, or none for -1. UI thread only.
+/// Selects the item at `index` as the one a control was told, or none for -1. In a box that completes what is typed, -2 is an item that
+/// is not among those it has. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_select_item(control: FerroHandle, index: i32) -> FerroStatus {
+    let Some(owner) = object_of(control) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let items = items_of(&*owner as *const FerroObject as usize).map(|items| items.snapshot());
+    let item = usize::try_from(index).ok().and_then(|index| items?.get(index).cloned());
+    if let Some(control) = owner.downcast_ref::<AutoCompleteBox>() {
+        return status_of(|| crate::managed_search::select(control, item, index));
+    }
+    let Some(control) = owner.cast::<SelectingItemsControl>() else { return FERRO_BAD_HANDLE };
+    status_of(|| control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue)))
+}
+
+/// Selects the items of a control that are marked as selected, where nothing is: for items .NET adds itself, which have no
+/// containers before they are shown. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_select_marked(control: FerroHandle) -> FerroStatus {
     let Some(control) = control_of(control) else {
         return FERRO_BAD_HANDLE;
     };
-    let owner: Ref<FerroObject> = control.upcast();
-    let items = items_of(&*owner as *const FerroObject as usize).map(|items| items.snapshot());
-    let item = usize::try_from(index).ok().and_then(|index| items?.get(index).cloned());
-    let Some(control) = owner.cast::<SelectingItemsControl>() else { return FERRO_BAD_HANDLE };
-    status_of(|| control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue)))
+    status_of(|| control.select_items_marked_as_selected())
 }
 
 /// Ends what an object of .NET hears of its model. UI thread only.
