@@ -376,8 +376,11 @@ internal static partial class Program
         alone.Close();
     }
 
-    [System.Runtime.InteropServices.DllImport(FerroUI.Avalonia.Interop.FerroNative.LibraryName, EntryPoint = "ferro_avalonia_alive")]
-    private static extern unsafe int Alive(long* numbers, int capacity);
+    private static unsafe int Alive(long* numbers, int capacity)
+    {
+        var library = System.Runtime.InteropServices.NativeLibrary.Load(FerroUI.Avalonia.Interop.FerroNative.LoadedLibraryPath!);
+        return ((delegate* unmanaged[Cdecl]<long*, int, int>)System.Runtime.InteropServices.NativeLibrary.GetExport(library, "ferro_avalonia_alive"))(numbers, capacity);
+    }
 
     private static void TestTextsAreReleased()
     {
