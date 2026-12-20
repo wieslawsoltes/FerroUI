@@ -119,13 +119,17 @@ struct Going {
     from: Option<StateRef>,
     turned: bool,
     told: Cell<usize>,
+    /// The place of the change that is told.
+    at: Cell<Place>,
     /// What has met the rules so far, once a handler changed the state on the way.
     met: RefCell<Option<Rc<Met>>>,
+    /// The frames and the set when it began: with others every look begins anew.
+    frames: Cell<(u32, *const StyleSet)>,
 }
 
 impl Going {
     fn new(owner: &ValueStore, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> Self {
-        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), met: RefCell::default() }
+        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()) }
     }
 
     fn edge(&self) -> Rc<Edge> {
@@ -156,6 +160,22 @@ impl Met {
     fn all(state: &StyleState) -> Self {
         let met = state.on.iter().map(|_| u64::MAX).collect();
         Self { set: state.set_rc(), met: RefCell::new(met), told: RefCell::new(state.on.clone()), seen: RefCell::new(state.on.clone()) }
+    }
+
+    /// What is known of the rules that are in another set too, after a handler changed the set.
+    fn carried(&self, to: &StyleState) -> Self {
+        let met = Self::all(to);
+        for rule in 0..met.set.rules.len() {
+            match self.set.rules.iter().position(|known| Rc::ptr_eq(known, &met.set.rules[rule])) {
+                Some(known) => {
+                    for (from, to) in [(&self.met, &met.met), (&self.told, &met.told), (&self.seen, &met.seen)] {
+                        set_on(&mut to.borrow_mut(), rule, is_on(&from.borrow(), known));
+                    }
+                }
+                None => met.is_new(rule),
+            }
+        }
+        met
     }
 
     /// The rule is new, and no look came to it yet: the one that does finds it turned. A frame that elements share is
@@ -632,13 +652,15 @@ impl ValueStore {
         let mut waiting: SmallVec<[(Place, usize); 4]> = SmallVec::new();
         for (index, change) in edge.changes.iter().enumerate() {
             while let Some(next) = waiting.iter().position(|(place, _)| *place < change.place) {
-                let (_, next) = waiting.remove(next);
+                let (place, next) = waiting.remove(next);
+                going.at.set(place);
                 self.tell(owner, &edge.changes[next]);
-                if self.was_diverted(owner, &going, edge.changes[next].place) {
+                if self.was_diverted(owner, &going, edge.changes[next].property, place) {
                     return;
                 }
             }
             going.told.set(index + 1);
+            going.at.set(change.place);
             match self.place_without_value(owner, change) {
                 Some(place) => {
                     if self.get_rare_effective_value(change.property).is_none() {
@@ -650,15 +672,16 @@ impl ValueStore {
                 None => {
                     self.tell(owner, change);
                     let place = if index < edge.all_from { Place::Here } else { change.place };
-                    if self.was_diverted(owner, &going, place) {
+                    if self.was_diverted(owner, &going, change.property, place) {
                         return;
                     }
                 }
             }
         }
         for (place, index) in waiting {
+            going.at.set(place);
             self.tell(owner, &edge.changes[index]);
-            if self.was_diverted(owner, &going, place) {
+            if self.was_diverted(owner, &going, edge.changes[index].property, place) {
                 return;
             }
         }
@@ -674,9 +697,17 @@ impl ValueStore {
 
     /// Whether a handler changed the state of the element while the change at `place` was told. What is left of a look
     /// at all properties goes on from there, with the state as it is now.
-    fn was_diverted(&self, owner: &FerroObject, going: &Going, place: Place) -> bool {
+    fn was_diverted(&self, owner: &FerroObject, going: &Going, property: &'static FerroProperty, place: Place) -> bool {
         let Some(met) = going.met.borrow().clone() else { return false };
-        if place != Place::Here {
+        if self.change_of_frames() != going.frames.get() {
+            // Frames or styles came or went: the look begins anew.
+            if place == Place::Here {
+                let current = self.get_or_promote_effective_value(owner, property);
+                self.reevaluate_effective_value(owner, property, current, None, false);
+            } else {
+                self.reevaluate_effective_values(owner, None);
+            }
+        } else if place != Place::Here {
             self.set_is_evaluating_count(self.is_evaluating_count() + 1);
             let _guard = EvaluatingGuard(self);
             self.look_at_the_rest(owner, None, Some(place), &met);
@@ -691,14 +722,22 @@ impl ValueStore {
     /// The changes that are left are told by looks from here on: the values become effective values, and what the look
     /// did not come to yet waits for it. What the element knows of its rules.
     fn divert(&self, owner: &FerroObject, going: &Going) -> Option<Rc<Met>> {
-        let state = self.rare.state()?;
+        let Some(state) = self.rare.state() else {
+            // Nothing is left but values that end.
+            self.keep_style_winners(owner);
+            let edge = going.edge();
+            for change in edge.changes.get(going.told.get()..).unwrap_or_default() {
+                self.get_rare_effective_value(change.property).iter().for_each(|value| value.begin_reevaluation(false, false));
+            }
+            return going.from.as_ref().map(|from| Rc::new(Met::all(from)));
+        };
         let state = &state;
         let met = Met::all(state);
         self.keep_style_winners(owner);
         let (told, edge) = (going.told.get(), going.edge());
         if told > edge.all_from || edge.all_from == 0 {
-            let place = told.checked_sub(1).and_then(|last| edge.changes.get(last)).map_or(Place::Here, |change| change.place);
-            self.wait_for_look(state, place);
+            let place = going.at.get();
+            self.wait_for_look(owner, state, place);
             if !going.turned {
                 for rule in 0..state.set().rules.len() {
                     let is_new = !from_rules(&going.from, &state.set().rules[rule]);
@@ -722,22 +761,24 @@ impl ValueStore {
         Some(Rc::new(met))
     }
 
-    /// A handler set a value over that of a style (`set_current_value`) while changes are told: the look at all that is
-    /// going on may come to it again.
+    /// A handler sets or clears a value while changes are told: the looks that go on may come to it again, or not to it
+    /// any more.
+    #[inline(always)]
+    pub(super) fn value_changes(&self, owner: &FerroObject) {
+        if self.flag(FLAG_STYLE_GOING) {
+            self.value_changes_on_the_way(owner);
+        }
+    }
+
     #[cold]
     #[inline(never)]
-    pub(super) fn current_value_on_the_way(&self, owner: &FerroObject) {
+    fn value_changes_on_the_way(&self, owner: &FerroObject) {
         let Some(going) = self.going() else { return };
         if going.met.borrow().is_none() {
             let met = self.divert(owner, &going);
             going.by_looks(self.rare.state().as_ref(), met);
             self.rebuild_bloom_mask();
         }
-    }
-
-    #[inline]
-    pub(super) fn is_on_the_way(&self) -> bool {
-        self.flag(FLAG_STYLE_GOING)
     }
 
     /// A handler gives the element another state while the changes to the last one are told.
@@ -752,7 +793,8 @@ impl ValueStore {
         let same = to.as_ref().is_some_and(|to| met.as_ref().is_some_and(|met| std::ptr::eq(&*met.set, to.set())));
         let met = match (same && turned, met, &to) {
             (true, Some(met), _) => met,
-            (_, _, Some(to)) => Rc::new(Met::all(to)),
+            (_, Some(met), Some(to)) => Rc::new(met.carried(to)),
+            (_, None, Some(to)) => Rc::new(Met::all(to)),
             (_, _, None) => {
                 going.by_looks(None, from.as_ref().map(|from| Rc::new(Met::all(from))));
                 self.rebuild_bloom_mask();
@@ -769,11 +811,15 @@ impl ValueStore {
     }
 
     /// The values that a look at all did not come to yet, beyond `place`, are evaluated anew when it does.
-    fn wait_for_look(&self, state: &StyleState, place: Place) {
+    fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place) {
         let Some(rare) = self.rare.get() else { return };
-        for (id, value) in rare.effective_values.borrow().iter() {
-            let at = state.on_for(*id).next().map_or(Place::Lost(u32::MAX - id), |(rule, entry)| Place::of(state, rule, entry));
-            if at > place {
+        let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().clone();
+        for (id, value) in values.iter() {
+            let at = state.on_for(*id).map(|(rule, entry)| (rule, entry, Place::of(state, rule, entry))).find(|(rule, entry, at)| {
+                // One that the look came to and that has no value did not give it.
+                *at > place || self.rule_entry(owner, state, *rule, *entry).is_some_and(|entry| entry.has_value())
+            });
+            if at.map_or(Place::Lost(u32::MAX - id), |(_, _, at)| at) > place {
                 value.begin_reevaluation(false, false);
             }
         }
@@ -855,7 +901,9 @@ impl ValueStore {
         let known = self.get_rare_effective_value(change.property);
         if change.is_kept || known.is_some() {
             let known = known.or_else(|| change.old.as_ref().map(|old| self.keep_winner(owner, old)));
-            self.reevaluate_effective_value(owner, change.property, known, None, false);
+            if !self.tell_kept(owner, change, known.as_ref()) {
+                self.reevaluate_effective_value(owner, change.property, known, None, false);
+            }
         } else if change.is_other {
             self.set_is_evaluating_count(self.is_evaluating_count() + 1);
             let _guard = EvaluatingGuard(self);
@@ -867,6 +915,39 @@ impl ValueStore {
                 true,
             );
         }
+    }
+
+    /// Tells a change of a property with an effective value that is a part of a look at all: the setter at its place gives
+    /// the value, and weaker ones are not asked before their turn. Whether it was told.
+    fn tell_kept(&self, owner: &FerroObject, change: &engine::Change, known: Option<&EffectiveValueRef>) -> bool {
+        let (Place::Of(..), Some(state)) = (change.place, self.rare.state()) else { return false };
+        if self.has_frames() {
+            return false;
+        }
+        let id = change.property.id();
+        let Some((rule, place)) = state.on_for(id).next() else { return false };
+        let priority = state.set().rules[rule as usize].priority;
+        let Some(entry) = self.rule_entry(owner, &state, rule, place).filter(|_| Place::of(&state, rule, place) == change.place) else {
+            return false;
+        };
+        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+        let _guard = EvaluatingGuard(self);
+        if let Some(known) = known {
+            known.begin_reevaluation(false, false);
+        }
+        if !Self::has_higher_priority(&entry, priority, known.map(|known| &**known), None) || !entry.has_value() {
+            return false;
+        }
+        match known {
+            Some(known) => known.set_and_raise(owner, &entry, priority),
+            None => self.add_effective_value_and_raise(owner, change.property, &entry, priority),
+        }
+        // A handler that had the rest told by looks has the values ended by them.
+        let is_diverted = self.going().is_some_and(|going| going.met.borrow().is_some());
+        if let Some(value) = self.get_rare_effective_value(change.property).filter(|_| !is_diverted) {
+            self.end_evaluation_of(owner, change.property, &value);
+        }
+        true
     }
 
     /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, and
@@ -920,8 +1001,8 @@ impl ValueStore {
 
     /// Makes every value of the state an effective value.
     pub(super) fn keep_style_winners(&self, owner: &FerroObject) {
-        let Some(state) = self.rare.state() else { return };
-        let mut winners: Vec<Winner> = state.winners().to_vec();
+        let state = self.rare.state();
+        let mut winners: Vec<Winner> = state.as_ref().map_or(Vec::new(), |state| state.winners().to_vec());
         if self.flag(FLAG_STYLE_GOING) {
             if let Some(going) = self.going() {
                 let edge = going.edge();
@@ -1142,7 +1223,7 @@ impl ValueStore {
         let generation = self.change_of_frames();
         for (rank, giver) in self.givers(None, true).into_iter().rev() {
             let priority = rank.to_binding_priority();
-            let Some(state) = self.rare.state() else { return self.reevaluate_effective_values(owner, changed_value_entry) };
+            let Some(state) = self.rare.state() else { break };
             if generation != self.change_of_frames() || !std::ptr::eq(state.set(), &*met.set) {
                 // Frames came or went, and the look at all that this caused is done.
                 return self.reevaluate_all_with_style(owner, changed_value_entry);

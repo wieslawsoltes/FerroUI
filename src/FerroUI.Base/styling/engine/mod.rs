@@ -666,7 +666,10 @@ fn rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_sh
         return Ok(None);
     }
     let place = (style as *const StyleBase as usize, type_ as u8);
-    let known = with_engine(|engine| engine.rules.get(&place)?.iter().filter_map(Weak::upgrade).find(|rule| rule.when == when));
+    let known = with_engine(|engine| engine.rules.get(&place)?.iter().filter_map(Weak::upgrade).find(|rule| {
+        // The style may have been given other setters while elements have those from before.
+        rule.when == when && Rc::ptr_eq(&rule.setters, &style.setters().snapshot())
+    }));
     if known.is_some() {
         return Ok(known);
     }
@@ -728,6 +731,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
         rank: FramePriority::new(priority, type_),
         when,
         entries: entries.into(),
+        setters,
         shared: instance,
     })
 }

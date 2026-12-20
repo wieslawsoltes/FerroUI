@@ -4,7 +4,7 @@ use super::compile::{ClassTest, When};
 use super::names::Mask;
 use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType, IValueEntry};
-use crate::styling::{Setter, StyleBase, StyleInstance};
+use crate::styling::{Setter, SetterBase, StyleBase, StyleInstance};
 use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -45,6 +45,8 @@ pub(crate) struct Rule {
     pub rank: FramePriority,
     pub when: Option<When>,
     pub entries: Box<[RuleEntry]>,
+    /// The setters of the style when the rule was made.
+    pub setters: Rc<Vec<Rc<dyn SetterBase>>>,
     /// The instance that the style gives every element it always matches.
     pub shared: Option<Rc<StyleInstance>>,
 }

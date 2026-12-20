@@ -1106,6 +1106,7 @@ impl ValueStore {
     }
 
     pub fn clear_value(&self, owner: &FerroObject, property: &'static FerroProperty) {
+        self.value_changes(owner);
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(property);
         let id = property.id();
@@ -1139,6 +1140,7 @@ impl ValueStore {
     }
 
     pub fn clear_local_value(&self, owner: &FerroObject, property: &'static FerroProperty) {
+        self.value_changes(owner);
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(property);
         let id = property.id();
@@ -1261,9 +1263,7 @@ impl ValueStore {
     ) {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_current_write(property);
-        if self.is_on_the_way() {
-            self.current_value_on_the_way(owner);
-        }
+        self.value_changes(owner);
         let effective = self.get_or_add_effective_value(owner, property);
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
@@ -1305,6 +1305,8 @@ impl ValueStore {
     ) {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(prop);
+
+        self.value_changes(owner);
 
         let id = prop.id();
         let bit = bloom_bit(id);

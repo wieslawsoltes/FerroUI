@@ -1939,6 +1939,33 @@ fn a_setter_with_another_value_gives_it_to_the_next_element() {
     }
 }
 
+/// A style whose setters come from a source is given others while an element has the first.
+#[test]
+fn a_style_with_other_setters_gives_them_to_the_next_element() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for selector in [Selectors::of_type::<Class1>(), Selectors::of_type::<Class1>().class("on")] {
+            let style = Style::with_setters(selector, Vec::new());
+            let gives = |value: &'static str| {
+                style.clear_setters();
+                style.set_setters_source(Rc::new(move |style| style.add_setter(foo_setter(value))));
+            };
+            gives("one");
+            let root = TestRoot::new();
+            root.styles().add(style.clone());
+            let (first, second) = (Class1::new(), Class1::new());
+            first.classes().add("on");
+            second.classes().add("on");
+            set_child(&root, &first);
+            assert_eq!(first.foo().as_str(), "one");
+            gives("two");
+            assert_eq!(first.foo().as_str(), "one");
+            set_child(&root, &second);
+            assert_eq!(second.foo().as_str(), "two");
+        }
+    }
+}
+
 #[test]
 fn a_setter_that_becomes_a_binding_is_instanced_for_each_element() {
     let setter = foo_setter("Plain");
