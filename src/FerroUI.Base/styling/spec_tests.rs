@@ -1,6 +1,7 @@
 //! Replays the vectors of the specification of styles (`formal/style_vectors.txt`, written from
 //! `formal/FerroLean/Src/FerroUIBase/StyleCases.lean`): trees, styles and what happens to them, with the value and the
-//! priority of every property after each event and the changes that are told.
+//! priority of every property after each event and the changes that are told. `formal/style_handler_vectors.txt` is the same
+//! with handlers that change the element while a change is told (`StyleHandlerCases.lean`).
 //!
 //! `FERROUI_STYLE_VECTORS` names another file, `FERROUI_STYLE_CASE` one case of it, which is then told step by step.
 
@@ -105,12 +106,30 @@ fn class_of(key: usize) -> &'static TypeInfo {
     [Class1::TYPE, Class2::TYPE, TestPanel::TYPE, Class3::TYPE][key]
 }
 
+/// What happens when a property of an element is told to have a value, once.
+type Handlers = Rc<RefCell<Vec<(usize, usize, i32, String)>>>;
+
+/// An event that is about one element alone.
+fn change(element: &Layoutable, what: &str, words: &mut Words) {
+    match what {
+        "class+" => element.classes().add(&format!("c{}", words.index())),
+        "class-" => {
+            element.classes().remove(&format!("c{}", words.index()));
+        }
+        "set" => element.set_value(properties()[words.index()], words.number()),
+        "current" => element.set_current_value(properties()[words.index()], words.number()),
+        "clear" => element.clear_value(properties()[words.index()]),
+        _ => panic!("the event {what}"),
+    }
+}
+
 struct Case {
     elements: Vec<Ref<Layoutable>>,
     parents: Vec<Option<usize>>,
     sources: Vec<Rc<Source>>,
     themes: HashMap<usize, Ref<ControlTheme>>,
     told: Rc<RefCell<Vec<(usize, usize, i32)>>>,
+    handlers: Handlers,
 }
 
 impl Case {
@@ -249,13 +268,22 @@ impl Case {
             Container::set_query_provider_size(&element, f64::from(words.number()), f64::from(words.number()), sizing);
         }
         words.numbers().iter().for_each(|class| element.classes().add(&format!("c{class}")));
-        let told = self.told.clone();
+        let (told, handlers) = (self.told.clone(), self.handlers.clone());
         let ids = properties().map(|property| property.as_property().id());
         element
             .property_changed(move |change| {
                 if let Some(property) = ids.iter().position(|id| *id == change.property().id()) {
                     if change.is_effective_value_change() {
-                        told.borrow_mut().push((at, property, change.get_new_value::<i32>()));
+                        let value = change.get_new_value::<i32>();
+                        told.borrow_mut().push((at, property, value));
+                        let known = handlers.borrow().iter().position(|(element, of, to, _)| (*element, *of, *to) == (at, property, value));
+                        let event = known.map(|known| handlers.borrow_mut().remove(known).3);
+                        if let Some(event) = event {
+                            let mut words = Words::of(&event);
+                            let what = words.word();
+                            assert_eq!(words.index(), at, "a handler changes the element it hears");
+                            self::change(change.sender().downcast_ref::<Layoutable>().expect("an element"), what, &mut words);
+                        }
                     }
                 }
             })
@@ -297,13 +325,6 @@ impl Case {
                 let parent = child.parent().expect("a parent").downcast::<TestPanel>().ok().expect("a panel");
                 parent.remove_child(child);
             }
-            "class+" => self.elements[words.index()].classes().add(&format!("c{}", words.index())),
-            "class-" => {
-                self.elements[words.index()].classes().remove(&format!("c{}", words.index()));
-            }
-            "set" => self.elements[words.index()].set_value(properties()[words.index()], words.number()),
-            "current" => self.elements[words.index()].set_current_value(properties()[words.index()], words.number()),
-            "clear" => self.elements[words.index()].clear_value(properties()[words.index()]),
             "size" => {
                 let element = &self.elements[words.index()];
                 let sizing = Container::get_sizing(element);
@@ -321,7 +342,7 @@ impl Case {
             }
             "style-" => self.elements[words.index()].styles().remove_at(words.index()),
             "apply" => Self::apply(&self.elements[words.index()]),
-            _ => panic!("the event {what}"),
+            _ => change(&self.elements[words.index()], what, words),
         }
     }
 
@@ -347,6 +368,7 @@ fn replay(lines: &[&str], tells: bool) -> Result<(), String> {
         sources: Vec::new(),
         themes: HashMap::new(),
         told: Rc::default(),
+        handlers: Rc::default(),
     };
     let mut at = 1;
     while !lines[at].starts_with('>') {
@@ -378,6 +400,11 @@ fn replay(lines: &[&str], tells: bool) -> Result<(), String> {
                 let host = words.index();
                 let styles = case.document(&mut words);
                 case.elements[host].styles().add_range(styles);
+            }
+            "when" => {
+                let of = (words.index(), words.index(), words.number());
+                let event = words.0.by_ref().collect::<Vec<_>>().join(" ");
+                case.handlers.borrow_mut().push((of.0, of.1, of.2, event));
             }
             word => panic!("the line {word}"),
         }
@@ -425,7 +452,15 @@ fn replay(lines: &[&str], tells: bool) -> Result<(), String> {
 
 #[test]
 fn styles_are_what_the_specification_says() {
-    let known = concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_vectors.txt");
+    replay_all(concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_vectors.txt"));
+}
+
+#[test]
+fn handlers_that_change_the_element_are_what_the_specification_says() {
+    replay_all(concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_handler_vectors.txt"));
+}
+
+fn replay_all(known: &str) {
     let file = std::env::var("FERROUI_STYLE_VECTORS").unwrap_or_else(|_| known.to_string());
     let only = std::env::var("FERROUI_STYLE_CASE").ok();
     let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{file}: {error}"));

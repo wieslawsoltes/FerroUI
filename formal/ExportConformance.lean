@@ -1,6 +1,6 @@
 import FerroLean.Bindings.Avalonia.BoundaryPage
 import FerroLean.Performance.WorkloadPage
-import FerroLean.Src.FerroUIBase.StyleCases
+import FerroLean.Src.FerroUIBase.StyleHandlerCases
 import FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 import FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
@@ -190,7 +190,8 @@ private def avaloniaFiles : List (String × String) := [
   ("docs/avalonia-boundary-map.md", FerroLean.Bindings.Avalonia.BoundaryPage.page),
   ("docs/performance-map.md", FerroLean.Performance.WorkloadPage.page),
   ("formal/avalonia_budgets.json", FerroLean.Bindings.Avalonia.Operations.budgets),
-  ("formal/style_vectors.txt", FerroLean.Src.FerroUIBase.StyleCases.vectors 0 200)]
+  ("formal/style_vectors.txt", FerroLean.Src.FerroUIBase.StyleCases.vectors 0 200),
+  ("formal/style_handler_vectors.txt", FerroLean.Src.FerroUIBase.StyleHandlerCases.vectors 0 300 3)]
 
 def main (args : List String) : IO UInt32 := do
   let payload := formatJson
@@ -211,6 +212,9 @@ def main (args : List String) : IO UInt32 := do
   | ["--styles", first, count] =>
     IO.print (FerroLean.Src.FerroUIBase.StyleCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0))
     return 0
+  | ["--style-handlers", first, count] =>
+    IO.print (FerroLean.Src.FerroUIBase.StyleHandlerCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0) 3)
+    return 0
   | ["--avalonia-places"] =>
     IO.print FerroLean.Bindings.Avalonia.BoundaryPage.places
     return 0
@@ -218,5 +222,5 @@ def main (args : List String) : IO UInt32 := do
     IO.print payload
     return 0
   | _ =>
-    IO.eprintln "Usage: export_conformance [--write <output-path> | --avalonia <root> | --avalonia-file <path> | --styles <first> <count> | --avalonia-places]"
+    IO.eprintln "Usage: export_conformance [--write <output-path> | --avalonia <root> | --avalonia-file <path> | --styles <first> <count> | --style-handlers <first> <count> | --avalonia-places]"
     return 1
