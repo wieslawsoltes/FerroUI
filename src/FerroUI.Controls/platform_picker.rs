@@ -2,6 +2,7 @@
 //! picker controls (docs/porting/native-os-integration.md, #1852). Not in the original: there the
 //! picker controls always open their own flyouts.
 
+use crate::flyouts::FlyoutBase;
 use crate::{Control, DropDownButton, Flyout, MenuFlyout, MenuItem, MenuItemToggleType, Separator, TopLevel};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::interactivity::RoutedEventArgs;
@@ -147,10 +148,22 @@ impl PlatformPicker {
         Some((Self::platform_pickers(host)?, choice))
     }
 
+    /// Shows the picker of the platform in place of a `MenuFlyout` or `Flyout` opened by a
+    /// `DropDownButton` or `SplitButton`. Returns whether it is shown; the flyout then does not
+    /// open. Called from `DropDownButton::open_flyout` and `SplitButton::open_flyout`.
+    pub(crate) fn try_show_for_button_flyout(host: &Control, flyout: &FlyoutBase) -> bool {
+        if let Some(menu) = flyout.downcast_ref::<MenuFlyout>() {
+            return Self::try_show_for_menu_flyout(host, menu);
+        }
+        if let Some(flyout) = flyout.downcast_ref::<Flyout>() {
+            return Self::try_show_for_flyout(host, flyout);
+        }
+        false
+    }
+
     /// Shows the item picker of the platform in place of a `MenuFlyout` shown at `host` (the
     /// flyout of a `DropDownButton` or a `SplitButton`) when the menu holds radio items of one
-    /// group. Returns whether it is shown; the menu then does not open. Called from
-    /// `MenuFlyout::show_at`.
+    /// group. Returns whether it is shown; the menu then does not open.
     pub(crate) fn try_show_for_menu_flyout(host: &Control, menu: &MenuFlyout) -> bool {
         let Some((pickers, choice)) = Self::pickers_for_flyout(host) else {
             return false;
@@ -161,7 +174,7 @@ impl PlatformPicker {
     /// Shows the picker of the platform in place of a `Flyout` shown at `host` (the flyout of a
     /// `DropDownButton` or a `SplitButton`) when its content (or, for a `DropDownButton`, the
     /// templated parent of the button) is a registered drawn picker. Returns whether it is shown;
-    /// the flyout then does not open. Called from `Flyout::show_at`.
+    /// the flyout then does not open.
     pub(crate) fn try_show_for_flyout(host: &Control, flyout: &Flyout) -> bool {
         let Some((pickers, choice)) = Self::pickers_for_flyout(host) else {
             return false;
