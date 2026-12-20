@@ -399,7 +399,7 @@ public static unsafe class FerroHandleRegistry
             while (n < 64 && s_pendingRelease.TryDequeue(out var entry))
                 (handles[n], peers[n++]) = entry;
             if (n == 0) return count;
-            FerroNative.Api->BatchRelease(handles, n);
+            FerroNative.Api->BatchRelease(handles, peers, n);
             // What went with them names their weak handles, which are freed next.
             FerroFreed.Take();
             for (int i = 0; i < n; i++)

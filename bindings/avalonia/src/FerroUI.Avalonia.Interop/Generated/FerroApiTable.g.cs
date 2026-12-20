@@ -85,7 +85,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> ElementArrange;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> SkiaApiTable;
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, void*, void*, void*, int> CtxDrawCustom;
-    public delegate* unmanaged[Cdecl]<ulong*, long, long> BatchRelease;
+    public delegate* unmanaged[Cdecl]<ulong*, nint*, long, long> BatchRelease;
     public delegate* unmanaged[Cdecl]<ulong, int> ElementUpdateLayout;
     internal delegate* unmanaged[Cdecl]<FerroManagedCallbacks*, int> ManagedCallbacks;
     public delegate* unmanaged[Cdecl]<ulong, void*, uint, int> ManagedAttach;

@@ -160,7 +160,7 @@ namespace Avalonia.Media
 
     public abstract partial class GradientBrush
     {
-        internal GradientBrush() => GradientStops = new GradientStops();
+        internal GradientBrush() { if (!FerroObjects.IsTaking) GradientStops = new GradientStops(); }
 
         IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
     }
@@ -310,7 +310,8 @@ namespace Avalonia.Media
 
     public partial class PolylineGeometry
     {
-        public FillRule FillRule { get; }
+        public FillRule FillRule { get; private set; }
+        public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule) => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
 

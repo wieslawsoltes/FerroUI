@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 813] = [
+static TABLE: [Bound; 815] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -91,7 +91,6 @@ static TABLE: [Bound; 813] = [
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_scroll_size as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_scroll_up as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_viewport as *const ()),
-    Bound(ferroui_capi_controls::ferro_design_is_design_mode as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_frame_set_continue as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_frame_with_exit_when_requested as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_has_jobs_with_priority as *const ()),
@@ -203,6 +202,7 @@ static TABLE: [Bound; 813] = [
     Bound(ferroui_capi_base::ferro_geometry_get_render_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_widened_geometry as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_invalidate_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_transform as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_baseline_origin as *const ()),
@@ -356,6 +356,7 @@ static TABLE: [Bound; 813] = [
     Bound(ferroui_capi_base::ferro_matrix_to_radians as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_transform as *const ()),
+    Bound(ferroui_capi_base::ferro_matrix_transform_matrix as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_decompose_transform as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_invert as *const ()),
     Bound(ferroui_capi_base::ferro_media_extensions_calculate_scaling as *const ()),
@@ -500,6 +501,7 @@ static TABLE: [Bound; 813] = [
     Bound(ferroui_capi_base::ferro_pointer_point_properties_none as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state_and_contact_rect as *const ()),
+    Bound(ferroui_capi_base::ferro_polyline_geometry_fill_rule as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_close as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_inside_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_pointer_over_popup as *const ()),
@@ -827,7 +829,7 @@ static TABLE: [Bound; 813] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 16429241781522991973 {
+    if fingerprint == 12295711048855792011 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

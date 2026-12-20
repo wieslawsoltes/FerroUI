@@ -151,6 +151,22 @@ public unsafe struct FerroScreenRow
     public int IsPrimary;
 }
 
+/// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
+/// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
+/// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
+/// page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// 10 popped from there. <c>page</c> and <c>before</c> are the .NET objects of other pages.</summary>
+public unsafe struct FerroPageEvent
+{
+    public int What;
+    public int Kind;
+    public void* Page;
+    public void* Before;
+    public long Question;
+    public ulong ParameterNumber;
+    public ulong ParameterSerial;
+}
+
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
 /// and for a text, with its address in <c>bits</c>; 1 is an object, 100 a type, 101 a member of the
 /// enumeration <c>type_id</c>, 102 a member of a type. In a binding 103 is an object by its place
@@ -243,6 +259,16 @@ public unsafe struct BindingCalls
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
+    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, void*, BindingFailure*, int> Shape;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, bool> Instance;
+}
+
+/// <summary>An expression for the store: it, and the object of .NET it goes with, which the target
+/// keeps.</summary>
+public unsafe struct BindingInstance
+{
+    public void* Binding;
+    public FerroObjectForm Keeper;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -608,6 +634,38 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part")]
     public static partial ulong Part(ulong control, byte* name, long length);
 
+    /// <summary>Sets what runs the transitions applications write: <c>start</c> gets the weak handle of one,
+    /// the .NET objects of the elements that go and come, 1 for forwards, and the number .NET answers with
+    /// (<c>ferro_avalonia_page_answer</c>) where it returns 2; <c>cancel</c> gets that number. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
+    public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel);
+
+    /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
+    /// that stays, and 2 for one that answers later. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_watch")]
+    public static partial int PageWatch(ulong page, void* data, delegate* unmanaged[Cdecl]<void*, FerroPageEvent*, int> @event);
+
+    /// <summary>Answers a question of <c>FerroPageEvent</c>: whether the page stays. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_answer")]
+    public static partial void PageAnswer(long question, [MarshalAs(UnmanagedType.U1)] bool stays);
+
+    /// <summary>Navigates. <c>what</c>: 0 pushes <c>page</c>, 1 pops, 2 pops to the root, 3 pops to
+    /// <c>page</c>, 4 pushes <c>page</c> over all, 5 pops the top one from there, 6 pops all from there, 7
+    /// replaces the top by <c>page</c>, 8 inserts <c>page</c> before <c>before</c>, 9 removes <c>page</c>.
+    /// With <c>animates</c> the transition is the one of <c>text</c> (the lines of
+    /// <c>ferro_avalonia_set_transition</c>), none for an empty one; else it is that of the owner.
+    /// <c>done</c> gets <c>state</c>, the .NET object of the page that was popped, what failed (0 nothing, 1
+    /// the navigation, 2 an argument), and the text of that. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
+    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
+
+    /// <summary>Writes the .NET objects of the pages of a stack, with <c>over</c> of those over all: how
+    /// many there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_stack")]
+    public static partial int PageStack(ulong owner, [MarshalAs(UnmanagedType.U1)] bool over, void** pages, int capacity);
+
     /// <summary>Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_host")]
@@ -638,7 +696,8 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool MarkupProblem(int index, MarkupProblem* problem);
 
-    /// <summary>Releases a group, or content that was left for later, by its number. Any thread.</summary>
+    /// <summary>Releases a group, or content that was left for later, by its number. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_free")]
     public static partial void MarkupFree(long id);
 
@@ -673,14 +732,22 @@ public static unsafe partial class FerroImports
     public static partial bool BindingPathStep(void* path, int index, BindingStepInfo* info);
 
     /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
-    /// <c>mode</c> is the <c>BindingMode</c>; <c>flags</c> are 1 for the validation of data, 2 for values
-    /// .NET converts, 4 for a source that is a data context; <c>fallback</c> is kept by .NET.</summary>
+    /// <c>mode</c> is the <c>BindingMode</c>, <c>trigger</c> the <c>UpdateSourceTrigger</c>; <c>flags</c>
+    /// are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
+    /// With a property the expression is for the store, which gives the property its values; without, it
+    /// publishes them to .NET.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_new")]
-    public static partial void* BindingNew(void* target, void* path, int mode, int flags, int delay, ManagedItem* fallback);
+    public static partial void* BindingNew(void* target, void* path, int mode, int trigger, int flags, int delay, void* property, ManagedItem* fallback);
 
     /// <summary>Starts an expression with its source, or gives a running one another source.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_source")]
     public static partial void BindingSource(void* binding, ManagedItem* source);
+
+    /// <summary>Makes the data of an object the source of an expression: the value of <c>property</c>,
+    /// whenever it changes. With <c>of_parent</c> it is the data the object would have without its
+    /// own.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_data")]
+    public static partial void BindingData(void* binding, ulong @object, void* property, [MarshalAs(UnmanagedType.U1)] bool ofParent);
 
     /// <summary>Tells an expression that a step has another value, or failed.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_changed")]
@@ -699,6 +766,11 @@ public static unsafe partial class FerroImports
     /// <summary>Stops an expression and releases it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_release")]
     public static partial void BindingRelease(void* binding);
+
+    /// <summary>Gives the store of an object an expression made for one of its properties. <c>keeper</c> is
+    /// the expression of .NET, which goes with it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_attach")]
+    public static partial int BindingAttach(void* binding, ulong target, int priority, FerroObjectForm* keeper);
 
     /// <summary>Binds the property <c>to</c> of <c>target</c> to <c>from</c> of <c>source</c>, when both
     /// have numbers, truths or plain structs of the same type; null otherwise. UI thread only.</summary>

@@ -98,9 +98,6 @@ namespace Avalonia
             set => SetValue(DataContextProperty, value);
         }
 
-        /// <summary>The element whose data this one has without its own.</summary>
-        internal StyledElement? DataContextParent => InheritanceParent as StyledElement ?? _parent ?? (this as Visual)?.VisualParent as StyledElement;
-
         public StyledElement? Parent => _parent;
         ILogical? ILogical.LogicalParent => _parent;
         IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => LogicalChildren;
@@ -161,12 +158,6 @@ namespace Avalonia
         {
             add => Extra.DataContextChanged += value;
             remove { if (_extra != null) _extra.DataContextChanged -= value; }
-        }
-        /// <summary>For the bindings, which take the data after those who hear of it.</summary>
-        internal event EventHandler? DataContextSet
-        {
-            add => Extra.DataContextSet += value;
-            remove { if (_extra != null) _extra.DataContextSet -= value; }
         }
         public event EventHandler? ActualThemeVariantChanged
         {
@@ -433,7 +424,6 @@ namespace Avalonia
             for (int i = 0; i < targets.Count; i++)
             {
                 targets[i].OnDataContextChanged(EventArgs.Empty);
-                targets[i]._extra?.DataContextSet?.Invoke(targets[i], EventArgs.Empty);
             }
             for (int i = targets.Count - 1; i >= 0; i--)
                 targets[i].OnDataContextEndUpdate();
@@ -879,28 +869,15 @@ namespace Avalonia
         private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
 
         /// <summary>The members of the layout and of the drawing a class of an application overrides.</summary>
-        private static FerroHooks HooksOf(Type type) => s_hooks.GetOrAdd(type, static t =>
+        private FerroHooks HooksOf(Type type)
         {
-            if (OwnAssemblies.Contains(t)) return FerroHooks.None;
-            var hooks = FerroHooks.None;
-            if (Overrides(t, "MeasureOverride", typeof(Size))) hooks |= FerroHooks.Measure;
-            if (Overrides(t, "ArrangeOverride", typeof(Size))) hooks |= FerroHooks.Arrange;
-            if (Overrides(t, "Render", typeof(DrawingContext))) hooks |= FerroHooks.Render;
-            if (Overrides(t, "OnMeasureInvalidated")) hooks |= FerroHooks.MeasureInvalidated;
-            if (Overrides(t, "OnApplyTemplate", null)) hooks |= FerroHooks.Template;
-            if (Overrides(t, "OnPropertyChanged", typeof(AvaloniaPropertyChangedEventArgs)) || Overrides(t, "OnSizeChanged", null)) hooks |= FerroHooks.Bounds;
-            if (Avalonia.Input.InputElement.OverridesInput(t)) hooks |= FerroHooks.Input;
-            for (var owner = t.BaseType; owner != null && owner != typeof(Visual); owner = owner.BaseType)
-                if (ElementMembers.Of(owner.Name) is { } members && Array.Exists(members, name => Overrides(t, name))) hooks |= FerroHooks.Members;
+            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OwnAssemblies.Contains(type) ? FerroHooks.None : OverriddenMembers();
             return hooks;
-        });
-
-        private protected static bool Overrides(Type type, string member, params Type[]? parameters)
-        {
-            const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            var method = parameters is null ? type.GetMethod(member, Flags) : type.GetMethod(member, Flags, null, parameters, null);
-            return method?.DeclaringType is { } declaring && !OwnAssemblies.Contains(declaring);
         }
+
+        /// <summary>Asks this object, the first one of its class, which members the application overrides.</summary>
+        private protected virtual FerroHooks OverriddenMembers()
+            => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -911,8 +888,10 @@ namespace Avalonia
             {
                 s_reporting[type] = reports = ReportProperties(type);
                 if (!OwnAssemblies.Contains(type)) FerroClasses.SetStyleKey(type, StyleKey);
+                FerroClasses.SetHooks(type, hooks);
             }
             AvaloniaProperty.SendDefaults(this, type);
+            if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks, true);
             if (BoundsProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Bounds;
             if (hooks != FerroHooks.None || reports) RequestHooks(handle, hooks);
         }

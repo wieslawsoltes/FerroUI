@@ -6,22 +6,25 @@
 
 use crate::managed_markup::{item, text_of, value, ManagedItem};
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::priority_of;
+use crate::managed::managed_of;
+use crate::slots::{kind_of, take};
+use crate::store::{number_of, priority_of};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::expression_nodes::{ExpressionNode, ISettableNode, NodeSource, NodeState, SourceNode};
 use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
 use ferroui_base::data::core::{BindingExpression, BindingExpressionOptions, ObservableSink, UntypedBindingExpression, ValueType};
-use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations, BindingPriority};
+use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, BindingBase, BindingExpressionBase, BindingMode, BindingNotification, BindingOperations, BindingPriority, UpdateSourceTrigger};
 use ferroui_base::metadata::MarkupValue;
-use ferroui_base::reactive::{IDisposable, IObservable, IObserver, Subscription};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::media::Color;
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroProperty, Point, Rect, Size, StyledValue, Thickness, Vector};
-use ferroui_capi::{call, object_of, FerroHandle};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
+use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::rc::Rc;
+use std::any::Any;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::time::Duration;
 
@@ -68,6 +71,27 @@ pub struct BindingCalls {
     pub convert: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut ManagedItem, *mut BindingFailure),
     /// Gives the target a value.
     pub publish: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *const BindingFailure),
+    /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value.
+    pub shape: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
+    /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
+    pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> bool,
+}
+
+/// An expression for the store: it, and the object of .NET it goes with, which the target keeps.
+#[repr(C)]
+pub struct BindingInstance {
+    pub binding: *const Binding,
+    pub keeper: Form,
+}
+
+/// The expression of .NET: null once it is released, as another gets its handle.
+#[derive(Clone)]
+struct Owner(Rc<Cell<*mut c_void>>);
+
+impl Owner {
+    fn get(&self) -> Option<*mut c_void> {
+        Some(self.0.get()).filter(|expression| !expression.is_null())
+    }
 }
 
 static CALLS: AtomicPtr<BindingCalls> = AtomicPtr::new(std::ptr::null_mut());
@@ -121,6 +145,9 @@ const FIRST_SOURCE: i32 = 5;
 const LAST_SOURCE: i32 = 7;
 const CAST: i32 = 8;
 const ITSELF: i32 = 9;
+
+/// The step that is closed when the store drops an expression.
+const ENDED: i32 = -1;
 
 impl Step {
     fn new(kind: i32, name: String) -> Self {
@@ -256,8 +283,21 @@ pub unsafe extern "C" fn ferro_avalonia_binding_path_step(path: *const BindingPa
 /// Where a path begins: .NET gives it the source, which can change.
 struct Root {
     state: NodeState,
-    first: RefCell<MarkupValue>,
+    /// `None` until .NET knows a source.
+    first: RefCell<Option<MarkupValue>>,
     is_data_context: bool,
+    owner: Owner,
+    /// The expression of .NET, when the store has this one: both go together.
+    keeper: RefCell<Option<ManagedObject>>,
+}
+
+impl Drop for Root {
+    fn drop(&mut self) {
+        if let (Some(_), Some(owner)) = (self.keeper.get_mut(), self.owner.get()) {
+            // SAFETY: .NET gave the function, and the expression is not released.
+            unsafe { (calls().close)(owner, ENDED) };
+        }
+    }
 }
 
 /// What an expression starts with; the root has the source itself.
@@ -270,7 +310,10 @@ impl ExpressionNode for Root {
     }
     fn on_source_changed(&self, source: Option<&BoxedValue>, error: Option<&BindingError>) {
         let is_start = source.is_some_and(|source| source.is::<Started>());
-        self.state.set_value(if is_start { self.first.borrow().clone() } else { source.cloned() }, error);
+        let first = if is_start { self.first.borrow().clone() } else { Some(source.cloned()) };
+        if let Some(value) = first {
+            self.state.set_value(value, error);
+        }
     }
     fn is_data_context_node(&self) -> bool {
         self.is_data_context
@@ -285,7 +328,7 @@ impl SourceNode for Root {}
 /// A step .NET reads.
 struct Member {
     state: NodeState,
-    expression: *mut c_void,
+    owner: Owner,
     step: i32,
     text: String,
     accepts_null: bool,
@@ -328,14 +371,17 @@ impl ExpressionNode for Member {
         if !self.state.validate_non_null_source(source) {
             return;
         }
+        let Some(owner) = self.owner.get() else { return };
         let (mut read, mut failure) = (ManagedItem::default(), BindingFailure::none());
-        // SAFETY: the expression of .NET lives while it has this one.
-        unsafe { (calls().open)(self.expression, self.step, &item(&source.cloned()), &mut read, &mut failure) };
+        // SAFETY: .NET gave the function, and its expression is not released.
+        unsafe { (calls().open)(owner, self.step, &item(&source.cloned()), &mut read, &mut failure) };
         self.take(&read, &failure);
     }
     fn unsubscribe(&self, _: &BoxedValue) {
-        // SAFETY: as above.
-        unsafe { (calls().close)(self.expression, self.step) };
+        if let Some(owner) = self.owner.get() {
+            // SAFETY: as above.
+            unsafe { (calls().close)(owner, self.step) };
+        }
     }
     fn as_settable(&self) -> Option<&dyn ISettableNode> {
         Some(self)
@@ -347,15 +393,21 @@ impl ISettableNode for Member {
         self.state.source().map(|_| ValueType::object())
     }
     fn write_value_to_source(&self, value: Option<&BoxedValue>, _: &[Rc<dyn ExpressionNode>]) -> Result<bool, BindingError> {
+        let Some(owner) = self.owner.get() else { return Ok(false) };
+        let given = match value {
+            // .NET has the target, and takes its value as it is there.
+            Some(value) if value.is::<OfTarget>() => ManagedItem { kind: 202, ..Default::default() },
+            _ => item(&value.cloned()),
+        };
         // SAFETY: as above.
-        Ok(unsafe { (calls().write)(self.expression, self.step, &item(&value.cloned())) } != 0)
+        Ok(unsafe { (calls().write)(owner, self.step, &given) } != 0)
     }
 }
 
 /// The opposite of a truth.
 struct Opposite {
     state: NodeState,
-    expression: *mut c_void,
+    owner: Owner,
 }
 
 impl Opposite {
@@ -367,8 +419,8 @@ impl Opposite {
             3..=12 => Some(given.bits == 0),
             _ => {
                 let (mut truth, mut failure) = (ManagedItem::default(), BindingFailure::none());
-                // SAFETY: the expression of .NET lives while it has this one.
-                unsafe { (calls().convert)(self.expression, 2, &given, &mut truth, &mut failure) };
+                // SAFETY: .NET gave the function, and its expression is not released.
+                unsafe { (calls().convert)(self.owner.get()?, 2, &given, &mut truth, &mut failure) };
                 (truth.kind == 3).then_some(truth.bits == 0)
             }
         }
@@ -402,6 +454,9 @@ impl ISettableNode for Opposite {
     }
     fn write_value_to_source(&self, value: Option<&BoxedValue>, nodes: &[Rc<dyn ExpressionNode>]) -> Result<bool, BindingError> {
         let before = self.state.index().checked_sub(1).and_then(|before| nodes[before].as_settable());
+        if let (Some(before), Some(value)) = (before, value.filter(|value| value.is::<OfTarget>())) {
+            return before.write_value_to_source(Some(value), nodes);
+        }
         match (before, self.of(value)) {
             (Some(before), Some(opposite)) => before.write_value_to_source(Some(&(Rc::new(opposite) as BoxedValue)), nodes),
             _ => Ok(false),
@@ -411,19 +466,65 @@ impl ISettableNode for Opposite {
 
 // ---- expressions ----------------------------------------------------------------------------------------------------
 
+/// The value the target has, for a step that writes it.
+#[derive(PartialEq)]
+struct OfTarget;
+
 /// The converter of .NET, its format, and its value for null: in one call.
-struct Conversion(*mut c_void);
+struct Conversion(Owner);
 
 impl Conversion {
     fn call(&self, back: i32, from: Option<&BoxedValue>) -> Result<MarkupValue, BindingError> {
+        let Some(owner) = self.0.get() else { return Ok(Some(BindingOperations::do_nothing())) };
         let (mut made, mut failure) = (ManagedItem::default(), BindingFailure::none());
-        // SAFETY: the expression of .NET lives while it has this one.
-        unsafe { (calls().convert)(self.0, back, &item(&from.cloned()), &mut made, &mut failure) };
-        let value = value(made);
-        match failure.error() {
-            Some(error) => Ok(Some(Rc::new(BindingNotification::with_error_and_fallback(error, BindingErrorType::Error, value)))),
-            None => Ok(value),
+        // SAFETY: .NET gave the function, and its expression is not released.
+        unsafe { (calls().convert)(owner, back, &item(&from.cloned()), &mut made, &mut failure) };
+        given(value(made), &failure)
+    }
+}
+
+/// A value with the error there was, if there was one.
+fn given(value: MarkupValue, failure: &BindingFailure) -> Result<MarkupValue, BindingError> {
+    Ok(match failure.error() {
+        Some(error) => Some(Rc::new(BindingNotification::with_error_and_fallback(error, BindingErrorType::Error, value))),
+        None => value,
+    })
+}
+
+/// Makes a value what the property has in the store. .NET does it, but for a number that is one already.
+struct Shape {
+    owner: Owner,
+    property: &'static FerroProperty,
+    /// Whether nothing but the type of a value matters.
+    is_plain: bool,
+}
+
+impl Shape {
+    fn of(&self, from: Option<&BoxedValue>) -> Result<MarkupValue, BindingError> {
+        if let Some(value) = from.filter(|value| self.is_plain && (***value).type_id() == self.property.property_type() && !value.is::<ManagedObject>()) {
+            return Ok(Some(value.clone()));
         }
+        let Some(owner) = self.owner.get() else { return Ok(Some(BindingOperations::do_nothing())) };
+        let (mut room, mut failure) = ([0u64; 4], BindingFailure::none());
+        let at = room.as_mut_ptr().cast::<c_void>();
+        // SAFETY: .NET gave the function, its expression is not released, and the room takes a value of every kind.
+        let state = unsafe { (calls().shape)(owner, &item(&from.cloned()), at, &mut failure) };
+        let made = match state {
+            // SAFETY: .NET wrote a value of the kind of the property.
+            2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.unwrap_or_else(FerroProperty::unset_value)),
+            1 => Some(BindingOperations::do_nothing()),
+            _ => Some(FerroProperty::unset_value()),
+        };
+        given(made, &failure)
+    }
+}
+
+impl IValueConverter for Shape {
+    fn convert(&self, value: Option<&BoxedValue>, _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
+        self.of(value)
+    }
+    fn convert_back(&self, _: Option<&BoxedValue>, _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
+        Ok(Some(Rc::new(OfTarget)))
     }
 }
 
@@ -437,7 +538,7 @@ impl IValueConverter for Conversion {
 }
 
 /// Gives .NET the values of an expression.
-struct Target(*mut c_void);
+struct Target(Owner);
 
 impl IObserver<MarkupValue> for Target {
     fn on_next(&self, published: MarkupValue) {
@@ -462,76 +563,124 @@ impl IObserver<MarkupValue> for Target {
         (failure.text, failure.text_length) = (text.as_ptr(), text.len() as i64);
         (failure.expression, failure.expression_length) = (expression.as_ptr(), expression.len() as i64);
         (failure.point, failure.point_length) = (point.as_ptr(), point.len() as i64);
-        // SAFETY: the expression of .NET lives while it has this one; the texts live through the call.
-        unsafe { (calls().publish)(self.0, &item(&given), &failure) };
+        if let Some(owner) = self.0.get() {
+            // SAFETY: .NET gave the function, and its expression is not released; the texts live through the call.
+            unsafe { (calls().publish)(owner, &item(&given), &failure) };
+        }
     }
 }
 
-/// An expression .NET has.
+/// An expression .NET has: one that publishes its values to .NET, or one the store has.
 pub struct Binding {
-    expression: Rc<BindingExpression>,
-    members: Vec<Option<Rc<Member>>>,
-    root: Rc<Root>,
-    subject: Rc<ObservableSink>,
-    target: *mut c_void,
+    expression: Weak<BindingExpression>,
+    /// The expression, while it publishes or until the store takes it.
+    own: RefCell<Option<Rc<BindingExpression>>>,
+    members: Vec<Option<Weak<Member>>>,
+    root: Weak<Root>,
+    /// What gives .NET the values; none for one in the store.
+    subject: Option<Rc<ObservableSink>>,
+    owner: Owner,
     running: RefCell<Option<Rc<dyn IDisposable>>>,
+    /// The element whose data is the source.
+    data: RefCell<Option<Subscription>>,
     delay: Duration,
     timer: RefCell<Option<(Rc<DispatcherTimer>, Subscription)>>,
     awaiting: RefCell<MarkupValue>,
 }
 
-/// Makes an expression over a path, for the one of .NET with the weak handle `target`. `mode` is the `BindingMode`; `flags` are 1 for the
-/// validation of data, 2 for values .NET converts, 4 for a source that is a data context; `fallback` is kept by .NET.
+/// Makes an expression over a path, for the one of .NET with the weak handle `target`. `mode` is the `BindingMode`, `trigger` the
+/// `UpdateSourceTrigger`; `flags` are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
+/// With a property the expression is for the store, which gives the property its values; without, it publishes them to .NET.
 ///
 /// # Safety
-/// `path` is a path, and `fallback` a value.
+/// `path` is a path, `property` null or the address of a property, and `fallback` a value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *const BindingPath, mode: i32, flags: i32, delay: i32, fallback: *const ManagedItem) -> *const Binding {
-    let root = Rc::new(Root { state: NodeState::new(), first: RefCell::new(None), is_data_context: flags & 4 != 0 });
+pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *const BindingPath, mode: i32, trigger: i32, flags: i32, delay: i32, property: *const FerroProperty, fallback: *const ManagedItem) -> *const Binding {
+    let owner = Owner(Rc::new(Cell::new(target)));
+    let root = Rc::new(Root { state: NodeState::new(), first: RefCell::new(None), is_data_context: flags & 4 != 0, owner: owner.clone(), keeper: RefCell::new(None) });
     let mut nodes: Vec<Rc<dyn ExpressionNode>> = vec![root.clone()];
     let mut members = Vec::new();
-    // SAFETY: the caller's.
-    let steps = unsafe { &*path }.0.borrow();
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (steps, property, fallback) = unsafe { ((*path).0.borrow(), property.as_ref(), value(*fallback)) };
     for (index, step) in steps.iter().enumerate() {
         // .NET finds the source, and a truth is turned after the path.
         let is_member = step.kind != NOT && step.kind != ITSELF && !(FIRST_SOURCE..=LAST_SOURCE).contains(&step.kind);
-        members.push(is_member.then(|| {
+        let member = is_member.then(|| {
             let mut text = String::new();
             step.write(&mut text);
-            Rc::new(Member { state: NodeState::new(), expression: target, step: index as i32, text, accepts_null: step.accepts_null, is_cast: step.kind == CAST })
-        }));
-        nodes.extend(members[index].clone().map(|member| member as Rc<dyn ExpressionNode>));
+            Rc::new(Member { state: NodeState::new(), owner: owner.clone(), step: index as i32, text, accepts_null: step.accepts_null, is_cast: step.kind == CAST })
+        });
+        members.push(member.as_ref().map(Rc::downgrade));
+        nodes.extend(member.map(|member| member as Rc<dyn ExpressionNode>));
     }
-    nodes.extend(steps.iter().filter(|step| step.kind == NOT).map(|_| Rc::new(Opposite { state: NodeState::new(), expression: target }) as Rc<dyn ExpressionNode>));
+    nodes.extend(steps.iter().filter(|step| step.kind == NOT).map(|_| Rc::new(Opposite { state: NodeState::new(), owner: owner.clone() }) as Rc<dyn ExpressionNode>));
+    let shape = property.map(|property| Shape { owner: owner.clone(), property, is_plain: flags & 2 == 0 });
+    let fallback = match &shape {
+        // In the store it has the form of the property, as each value.
+        Some(shape) if !BindingOperations::is_unset(fallback.as_ref()) => shape.of(fallback.as_ref()).unwrap_or_else(|_| Some(FerroProperty::unset_value())),
+        _ => fallback,
+    };
+    let converter = match shape {
+        Some(shape) => Some(Rc::new(shape) as Rc<dyn IValueConverter>),
+        None => (flags & 2 != 0).then(|| Rc::new(Conversion(owner.clone())) as Rc<dyn IValueConverter>),
+    };
     let expression = BindingExpression::new(
         Some(Rc::new(Started)),
         nodes,
         BindingExpressionOptions {
-            // SAFETY: the caller's.
-            fallback_value: value(unsafe { *fallback }),
-            converter: (flags & 2 != 0).then(|| Rc::new(Conversion(target)) as Rc<dyn IValueConverter>),
-            enable_data_validation: flags & 1 != 0,
+            fallback_value: fallback,
+            converter,
+            // .NET hears of what it publishes; the store has its own way to tell it.
+            enable_data_validation: flags & 1 != 0 && property.is_none(),
             mode: match mode {
                 2 => BindingMode::TwoWay,
                 3 => BindingMode::OneTime,
                 4 => BindingMode::OneWayToSource,
                 _ => BindingMode::OneWay,
             },
+            delay: if property.is_some() { delay } else { 0 },
+            update_source_trigger: match trigger {
+                2 if property.is_some() => UpdateSourceTrigger::LostFocus,
+                3 if property.is_some() => UpdateSourceTrigger::Explicit,
+                _ => UpdateSourceTrigger::PropertyChanged,
+            },
+            target_property: property,
             ..BindingExpressionOptions::default()
         },
     );
-    let subject = expression.to_observable(None);
+    let subject = property.is_none().then(|| expression.to_observable(None));
     Rc::into_raw(Rc::new(Binding {
-        expression,
+        expression: Rc::downgrade(&expression),
+        own: RefCell::new(Some(expression)),
         members,
-        root,
+        root: Rc::downgrade(&root),
         subject,
-        target,
+        owner,
         running: RefCell::new(None),
+        data: RefCell::new(None),
         delay: Duration::from_millis(u64::try_from(delay).unwrap_or_default()),
         timer: RefCell::new(None),
         awaiting: RefCell::default(),
     }))
+}
+
+impl Binding {
+    /// Starts with a source, or goes on with another one.
+    fn give(&self, source: MarkupValue) {
+        let (Some(root), Some(expression)) = (self.root.upgrade(), self.expression.upgrade()) else { return };
+        *root.first.borrow_mut() = Some(source.clone());
+        if UntypedBindingExpression::base(&*expression).is_running() {
+            let root: Rc<dyn ExpressionNode> = root;
+            root.set_source(NodeSource::Value(source), None);
+        } else if let Some(subject) = &self.subject {
+            let running = subject.subscribe(Rc::new(Target(self.owner.clone())));
+            *self.running.borrow_mut() = Some(running);
+        }
+    }
+
+    fn write(&self, given: MarkupValue) -> bool {
+        self.expression.upgrade().is_some_and(|expression| expression.write_value_to_source(given))
+    }
 }
 
 /// The expression behind a pointer, kept for the time of a call: what it calls may release it.
@@ -554,14 +703,32 @@ unsafe fn held(binding: *const Binding) -> Rc<Binding> {
 pub unsafe extern "C" fn ferro_avalonia_binding_source(binding: *const Binding, source: *const ManagedItem) {
     // SAFETY: the caller's.
     let (binding, source) = unsafe { (held(binding), value(*source)) };
-    if binding.running.borrow().is_some() {
-        let root: Rc<dyn ExpressionNode> = binding.root.clone();
-        root.set_source(NodeSource::Value(source), None);
-        return;
-    }
-    *binding.root.first.borrow_mut() = source;
-    let running = binding.subject.subscribe(Rc::new(Target(binding.target)));
-    *binding.running.borrow_mut() = Some(running);
+    binding.data.borrow_mut().take();
+    binding.give(source);
+}
+
+/// Makes the data of an object the source of an expression: the value of `property`, whenever it changes. With `of_parent` it is the data
+/// the object would have without its own.
+///
+/// # Safety
+/// `binding` is an expression, and `property` the address of a property.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_binding_data(binding: *const Binding, object: FerroHandle, property: *const FerroProperty, of_parent: bool) {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (binding, property) = unsafe { (held(binding), &*property) };
+    let object = object_of(object);
+    let object = if of_parent { object.and_then(|object| object.inheritance_parent()) } else { object };
+    let read = move |object: &FerroObject| Some(object.get_value_untyped(property)).filter(|data| data.downcast_ref::<ManagedObject>().is_none_or(|data| data.form().number != 0));
+    let weak = Rc::downgrade(&binding);
+    let hears = object.as_ref().map(|object| {
+        object.property_changed_for(property.id(), move |change| {
+            if let Some(binding) = weak.upgrade() {
+                binding.give(read(change.sender()));
+            }
+        })
+    });
+    *binding.data.borrow_mut() = hears;
+    binding.give(object.and_then(|object| read(&object)));
 }
 
 /// Tells an expression that a step has another value, or failed.
@@ -572,7 +739,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_source(binding: *const Binding, 
 pub unsafe extern "C" fn ferro_avalonia_binding_changed(binding: *const Binding, step: i32, read: *const ManagedItem, failure: *const BindingFailure) {
     // SAFETY: the caller's.
     let (binding, read, failure) = unsafe { (held(binding), &*read, &*failure) };
-    if let Some(Some(member)) = usize::try_from(step).ok().and_then(|step| binding.members.get(step)) {
+    if let Some(member) = usize::try_from(step).ok().and_then(|step| binding.members.get(step)?.as_ref()?.upgrade()) {
         member.take(read, failure);
     }
 }
@@ -589,7 +756,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, g
         if let Some((timer, _)) = &*binding.timer.borrow() {
             timer.stop();
         }
-        return binding.expression.write_value_to_source(given);
+        return binding.write(given);
     }
     *binding.awaiting.borrow_mut() = given;
     if let Some((timer, _)) = &*binding.timer.borrow() {
@@ -605,7 +772,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, g
                 timer.stop();
             }
             let awaiting = binding.awaiting.borrow_mut().take();
-            binding.expression.write_value_to_source(awaiting);
+            binding.write(awaiting);
         }
     });
     timer.start();
@@ -621,7 +788,9 @@ pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, g
 pub unsafe extern "C" fn ferro_avalonia_binding_update(binding: *const Binding) {
     // SAFETY: the caller's.
     let binding = unsafe { held(binding) };
-    UntypedBindingExpression::update_target_core(&*binding.expression);
+    if let Some(expression) = binding.expression.upgrade() {
+        UntypedBindingExpression::update_target_core(&*expression);
+    }
 }
 
 /// Stops an expression and releases it. UI thread only.
@@ -632,12 +801,77 @@ pub unsafe extern "C" fn ferro_avalonia_binding_update(binding: *const Binding) 
 pub unsafe extern "C" fn ferro_avalonia_binding_release(binding: *const Binding) {
     // SAFETY: the caller's; the pointer came from `Rc::into_raw`.
     let binding = unsafe { Rc::from_raw(binding) };
+    binding.data.borrow_mut().take();
     if let Some((timer, _)) = binding.timer.borrow_mut().take() {
         timer.stop();
     }
     let running = binding.running.borrow_mut().take();
     if let Some(running) = running {
         running.dispose();
+    }
+    // The store may have the expression still: it ends there, and asks nobody from now on.
+    binding.owner.0.set(std::ptr::null_mut());
+    if let Some(expression) = binding.expression.upgrade().filter(|_| binding.subject.is_none()) {
+        call(|| expression.dispose());
+    }
+}
+
+// ---- bindings for the store ------------------------------------------------------------------------------------------
+
+/// An expression that is made already, as a binding.
+struct Made(RefCell<Option<Rc<BindingExpression>>>);
+
+impl BindingBase for Made {
+    fn create_instance(&self, _: &FerroObject, _: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+        self.0.borrow_mut().take().expect("an expression is attached once")
+    }
+}
+
+/// Gives the store of an object an expression made for one of its properties. `keeper` is the expression of .NET, which goes with it.
+///
+/// # Safety
+/// `binding` is an expression made with a property, and `keeper` a form.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_binding_attach(binding: *const Binding, target: FerroHandle, priority: i32, keeper: *const Form) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (binding, keeper) = unsafe { (held(binding), ManagedObject::new(*keeper)) };
+    let (Some(target), Some(priority)) = (object_of(target), priority_of(priority)) else { return FERRO_INVALID_ARGUMENT };
+    let (own, root) = (binding.own.borrow_mut().take(), binding.root.upgrade());
+    let (Some(expression), Some(root)) = (own, root) else { return FERRO_INVALID_ARGUMENT };
+    let Some(property) = UntypedBindingExpression::base(&*expression).target_property() else { return FERRO_INVALID_ARGUMENT };
+    *root.keeper.borrow_mut() = Some(keeper);
+    call(|| {
+        target.bind_binding_with_priority(property, &Made(RefCell::new(Some(expression))), priority, None);
+    })
+}
+
+/// A binding of .NET as one of FerroUI: for the setters of styles, and wherever FerroUI makes an expression for each of its objects.
+/// The holder of the object of .NET (a setter) keeps it.
+pub struct ManagedBinding(pub ManagedObject);
+
+impl BindingBase for ManagedBinding {
+    fn create_instance(&self, target: &FerroObject, property: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+        let mut made = BindingInstance { binding: std::ptr::null(), keeper: Form::default() };
+        let number = property.map_or(0, number_of);
+        // SAFETY: .NET gave the function and the object, and the rest lives through the call.
+        let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&self.0.form(), data, number, &mut made) });
+        if is_made {
+            // SAFETY: .NET gave back what `ferro_avalonia_binding_new` made.
+            let binding = unsafe { held(made.binding) };
+            let (own, root) = (binding.own.borrow_mut().take(), binding.root.upgrade());
+            if let (Some(expression), Some(root)) = (own, root) {
+                *root.keeper.borrow_mut() = Some(ManagedObject::new(made.keeper));
+                return expression;
+            }
+        }
+        // For an object or a property .NET does not know there is nothing to give.
+        let owner = Owner(Rc::new(Cell::new(std::ptr::null_mut())));
+        let root = Root { state: NodeState::new(), first: RefCell::new(None), is_data_context: false, owner, keeper: RefCell::new(None) };
+        BindingExpression::new(Some(Rc::new(Started)), vec![Rc::new(root)], BindingExpressionOptions { target_property: property, ..Default::default() })
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 }
 
@@ -651,34 +885,25 @@ pub struct Link {
     _back: Option<Subscription>,
 }
 
-/// The values of the source, and whether the target is being given one.
-struct Given<T> {
-    values: Rc<dyn IObservable<T>>,
+/// The values of the source, and whether the target is being given one. Only this property of the source is heard, so that .NET
+/// goes on writing the others without a call.
+struct Given<T: StyledValue> {
+    source: WeakRef<FerroObject>,
+    from: &'static StyledProperty<T>,
     is_busy: Rc<Cell<bool>>,
 }
 
-struct Giving<T> {
-    to: Rc<dyn IObserver<T>>,
-    is_busy: Rc<Cell<bool>>,
-}
-
-impl<T: 'static> IObservable<T> for Given<T> {
+impl<T: StyledValue> IObservable<T> for Given<T> {
     fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
-        self.values.subscribe(Rc::new(Giving { to: observer, is_busy: self.is_busy.clone() }))
-    }
-}
-
-impl<T: 'static> IObserver<T> for Giving<T> {
-    fn on_next(&self, value: T) {
-        let outer = self.is_busy.replace(true);
-        self.to.on_next(value);
-        self.is_busy.set(outer);
-    }
-    fn on_completed(&self) {
-        self.to.on_completed();
-    }
-    fn on_error(&self, error: Rc<dyn std::error::Error>) {
-        self.to.on_error(error);
+        let Some(source) = self.source.upgrade() else { return Disposable::empty() };
+        let (from, is_busy) = (self.from, self.is_busy.clone());
+        let give = move |source: &FerroObject| {
+            let outer = is_busy.replace(true);
+            observer.on_next(source.get_value(from));
+            is_busy.set(outer);
+        };
+        give(&source);
+        source.property_changed_for(from.as_property().id(), move |change| give(change.sender())).detach()
     }
 }
 
@@ -693,7 +918,7 @@ fn link<T: StyledValue>(
 ) -> Option<Link> {
     let (from, styled) = (from.as_styled::<T>()?, to.as_styled::<T>()?);
     let is_busy = Rc::new(Cell::new(false));
-    let lease = target.bind(styled, Rc::new(Given { values: source.get_observable(from), is_busy: is_busy.clone() }), priority);
+    let lease = target.bind(styled, Rc::new(Given { source: source.to_weak(), from, is_busy: is_busy.clone() }), priority);
     let source = source.to_weak();
     let back = is_two_way.then(|| {
         target.property_changed_for(to.id(), move |change| {

@@ -4,6 +4,7 @@
 use crate::backend::cached_solid_brush;
 use crate::custom_draw::{begin_drawing, end_drawing, solid_pen};
 use crate::managed_input::with_press;
+use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
 use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, PageSlide, SignedDuration, SlideAxis};
@@ -434,10 +435,13 @@ pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
 }
 
 /// A transition from a line: the kind (`fade`, `slide`), the milliseconds, `1` for a vertical one, and the curves that come in
-/// and go out, with spaces between.
+/// and go out, with spaces between. `own` and a number is one an application wrote.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut values = line.split(' ');
     let kind = values.next()?;
+    if kind == "own" {
+        return Some(Rc::new(ManagedTransition(values.next()?.parse().ok()?)));
+    }
     let duration = SignedDuration::from_milliseconds(values.next()?.parse().ok()?);
     let is_vertical = values.next()? == "1";
     let mut curve = || values.next().and_then(easing_of);
@@ -457,6 +461,15 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
         }
         _ => None,
     }
+}
+
+/// The transition of the lines of [`transitions_of`].
+///
+/// # Safety
+/// `text` has `length` bytes.
+pub(crate) unsafe fn transition_from(text: *const u8, length: i64) -> Option<Rc<dyn IPageTransition>> {
+    // SAFETY: the caller's.
+    std::str::from_utf8(unsafe { slice(text, length) }).ok().and_then(transitions_of)
 }
 
 // ---- geometries ---------------------------------------------------------------------------------

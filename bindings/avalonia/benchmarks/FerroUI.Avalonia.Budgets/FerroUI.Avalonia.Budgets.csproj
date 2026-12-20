@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
+    <!-- The lives once more as an application is published: run.sh <library> aot. -->
+    <PublishAot Condition="'$(Aot)' == 'true'">true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />

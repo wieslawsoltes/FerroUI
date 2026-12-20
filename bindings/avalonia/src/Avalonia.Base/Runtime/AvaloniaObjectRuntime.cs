@@ -55,13 +55,10 @@ namespace Avalonia
         }
 
         /// <summary>
-        /// Owns the element of FerroUI. It is an object of its own because a finalizer keeps everything its object
-        /// refers to for one more collection: on a control that is the whole tree around it.
+        /// Owns the element of FerroUI.
         /// </summary>
-        private sealed class NativeElement(ulong handle)
+        private sealed class NativeElement(ulong handle) : FerroOwner
         {
-            /// <summary>The weak handle FerroUI knows the .NET object by, freed after the element is released.</summary>
-            internal IntPtr Peer;
             private bool _left;
 
             internal void SetLeft(bool left)
@@ -69,10 +66,10 @@ namespace Avalonia
                 if (_left != left) FerroHandleRegistry.ElementLeft(_left = left);
             }
 
-            ~NativeElement()
+            protected override void Release()
             {
                 SetLeft(false);
-                FerroHandleRegistry.ScheduleRelease(handle, Peer);
+                FerroHandleRegistry.ScheduleRelease(handle, Weak);
             }
         }
 
@@ -144,7 +141,7 @@ namespace Avalonia
             ulong handle = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
             if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
             _ferroHandle = handle;
-            _native = new NativeElement(handle) { Peer = GCHandle.ToIntPtr(_weak) };
+            _native = new NativeElement(handle) { Weak = GCHandle.ToIntPtr(_weak) };
             if (_address == 0) _address = FerroSlots.AddressOf(handle);
             OnNativeObjectCreated(handle);
             OnNativeHandleCreated(handle);
@@ -153,6 +150,9 @@ namespace Avalonia
         /// <summary>The handle for a property of FerroUI that takes what this object is there; 0 for one FerroUI keeps values for only.</summary>
         internal ulong Counterpart => IsCounterpart ? _ferroHandle : 0;
         private protected virtual bool IsCounterpart => FerroClasses.Of(GetType()) != FerroClasses.Of(typeof(AvaloniaObject));
+
+        /// <summary>FerroUI knew what the class overrides when it made the object.</summary>
+        private protected unsafe bool IsMadeKnown => _record != 0 && ((FerroRecord*)_record)->IsKnown;
 
         /// <summary>FerroUI initializes the element: what waits for that, as the coercion of a range, is done.</summary>
         private protected void InitializeInFerro()
@@ -232,7 +232,8 @@ namespace Avalonia
         /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
         private unsafe void Hear(ulong properties)
         {
-            if (_record != 0) ((FerroRecord*)_record)->Watch |= properties;
+            // From any thread: FerroUI adds to it on its own.
+            if (_record != 0) System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
@@ -492,6 +493,9 @@ namespace Avalonia
         {
             if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
+            // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
+            if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
+                && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerro(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority) { IsEffectiveValueChange = isEffective };
@@ -653,6 +657,12 @@ namespace Avalonia
             // An element the control did not take as its child is shown where FerroUI puts it.
             if (property.HoldsElement && args.NewValue is Visual { VisualParent: null } element) element.WatchAttachment();
         }
+
+        /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
+        private protected static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
+
+        /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
+        internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
 
         protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change) { }
         protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }
@@ -824,7 +834,7 @@ namespace Avalonia
             var error = notification?.Error;
             if (notification is not null) value = notification.HasValue ? notification.Value : AvaloniaProperty.UnsetValue;
             object? converted = null;
-            bool hasValue = !ReferenceEquals(value, AvaloniaProperty.UnsetValue) && (property.IsValidValue(converted = value) || Utilities.TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out converted) && property.IsValidValue(converted));
+            bool hasValue = !ReferenceEquals(value, AvaloniaProperty.UnsetValue) && TryConvert(value, property, out converted);
             if (!hasValue && type == BindingValueType.Value)
                 (type, error) = ReferenceEquals(value, AvaloniaProperty.UnsetValue) ? (BindingValueType.UnsetValue, null)
                     : (BindingValueType.BindingError, new InvalidCastException($"Unable to convert '{value ?? "(null)"}' to '{property.PropertyType.Name}'."));
