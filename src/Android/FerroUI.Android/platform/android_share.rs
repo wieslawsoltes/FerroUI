@@ -247,7 +247,6 @@ mod tests {
     // Not from the reference, which has no share UI.
     use super::*;
     use ferroui_base::platform::ShareUIOptions;
-    use std::future::Future;
     use std::task::{Context, Poll, Waker};
     use url::Url;
 
