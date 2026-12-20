@@ -1443,13 +1443,7 @@ impl FerroObject {
 
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         crate::perf_count!(PropertyChangesRaised);
-        #[cfg(feature = "language-binding")]
-        let is_heard = !e.property().is_foreign() || crate::language_binding::starts_transitions(self);
-        #[cfg(not(feature = "language-binding"))]
-        let is_heard = true;
-        if is_heard {
-            self.on_property_changed_core(e);
-        }
+        self.on_property_changed_core(e);
 
         if e.is_effective_value_change() {
             crate::perf_count!(PropertyChangesEffective);

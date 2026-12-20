@@ -58,35 +58,28 @@ namespace Avalonia.Layout
 
         public Layoutable() { }
 
-        private FerroLayoutInfo Info
-        {
-            get
-            {
-                var h = FerroHandle;
-                return h != 0 && FerroNative.IsAvailable ? FerroElementBridge.LayoutInfo(h) : default;
-            }
-        }
-
         internal Rect? PreviousArrange
         {
             get
             {
-                var r = Info.PreviousArrange;
-                return double.IsNaN(r.X) ? null : new Rect(r.X, r.Y, r.Width, r.Height);
+                var r = FerroLayout.PreviousArrange(Address);
+                return double.IsNaN(r.Width) ? null : new Rect(r.X, r.Y, r.Width, r.Height);
             }
         }
+
+        internal Size? PreviousMeasure => FerroLayout.PreviousMeasure(Address) is var (width, height) && !double.IsNaN(width) ? new Size(width, height) : null;
 
         public Size DesiredSize
         {
             get
             {
-                var info = Info;
-                return new Size(info.DesiredWidth, info.DesiredHeight);
+                var (width, height) = FerroLayout.DesiredSize(Address);
+                return new Size(width, height);
             }
         }
 
-        public bool IsMeasureValid => Info.IsMeasureValid;
-        public bool IsArrangeValid => Info.IsArrangeValid;
+        public bool IsMeasureValid => FerroLayout.IsMeasureValid(Address);
+        public bool IsArrangeValid => FerroLayout.IsArrangeValid(Address);
 
         public event EventHandler? LayoutUpdated
         {
