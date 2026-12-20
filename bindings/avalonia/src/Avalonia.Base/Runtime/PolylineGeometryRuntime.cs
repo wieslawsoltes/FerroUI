@@ -10,10 +10,16 @@ namespace Avalonia.Animation
         /// <summary>Gives a property of FerroUI the transition it has of the same kind. One an application makes itself runs in .NET only.</summary>
         internal static unsafe void Send(ulong handle, long property, IPageTransition transition)
         {
-            var text = new System.Text.StringBuilder();
-            Describe(transition, text);
-            var bytes = System.Text.Encoding.UTF8.GetBytes(text.ToString());
+            var bytes = Of(transition);
             fixed (byte* first = bytes) FerroUI.Avalonia.Interop.FerroImports.SetTransition(handle, property, first, bytes.Length);
+        }
+
+        /// <summary>A transition as the text FerroUI reads (<c>ferro_avalonia_set_transition</c>).</summary>
+        internal static byte[] Of(IPageTransition? transition)
+        {
+            var text = new System.Text.StringBuilder();
+            if (transition != null) Describe(transition, text);
+            return System.Text.Encoding.UTF8.GetBytes(text.ToString());
         }
 
         private static void Describe(IPageTransition transition, System.Text.StringBuilder text)

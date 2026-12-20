@@ -501,6 +501,26 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     }
 }
 
+fn transition_of_lines(text: &str) -> Option<Rc<dyn IPageTransition>> {
+    let mut transitions: Vec<_> = text.lines().filter_map(transition_of).collect();
+    if transitions.len() > 1 {
+        let all = CompositePageTransition::new();
+        all.set_page_transitions(transitions);
+        Some(Rc::new(all))
+    } else {
+        transitions.pop()
+    }
+}
+
+/// The transition of the lines of [`ferro_avalonia_set_transition`].
+///
+/// # Safety
+/// `text` has `length` bytes.
+pub(crate) unsafe fn transition_from(text: *const u8, length: i64) -> Option<Rc<dyn IPageTransition>> {
+    // SAFETY: the caller's.
+    std::str::from_utf8(unsafe { slice(text, length) }).ok().and_then(transition_of_lines)
+}
+
 /// Gives a property its transition between pages: one on each line of `text` (UTF-8), several run together, none clear it. A
 /// line is the kind (`fade`, `slide`), the milliseconds, `1` for a vertical one, and the curves that come in and go out, with
 /// spaces between.
@@ -517,14 +537,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_transition(owner: FerroHandle, prope
         return FERRO_INVALID_ARGUMENT;
     };
     guarded(FERRO_INVALID_VALUE, || {
-        let mut transitions: Vec<_> = text.lines().filter_map(transition_of).collect();
-        let transition: Option<Rc<dyn IPageTransition>> = if transitions.len() > 1 {
-            let all = CompositePageTransition::new();
-            all.set_page_transitions(transitions);
-            Some(Rc::new(all))
-        } else {
-            transitions.pop()
-        };
+        let transition = transition_of_lines(text);
         owner.set_value_untyped(property, &transition, BindingPriority::LocalValue);
         FERRO_OK
     })

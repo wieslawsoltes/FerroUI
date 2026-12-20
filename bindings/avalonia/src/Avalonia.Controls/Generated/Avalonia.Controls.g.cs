@@ -2385,9 +2385,7 @@ namespace Avalonia.Controls
         public bool IsBackButtonVisible { get => GetValue(IsBackButtonVisibleProperty); set => SetValue(IsBackButtonVisibleProperty, value); }
         public bool IsGestureEnabled { get => GetValue(IsGestureEnabledProperty); set => SetValue(IsGestureEnabledProperty, value); }
         public bool IsNavigating { get => GetValue(IsNavigatingProperty); }
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Page> ModalStack { get => default!; }
         public global::Avalonia.Animation.IPageTransition ModalTransition { get => GetValue(ModalTransitionProperty); set => SetValue(ModalTransitionProperty, value); }
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Page> NavigationStack { get => default!; }
         public global::Avalonia.Animation.IPageTransition PageTransition { get => GetValue(PageTransitionProperty); set => SetValue(PageTransitionProperty, value); }
         unsafe public int StackDepth { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_navigation_page_stack_depth(__object0, &__result)); return __result; } }
         protected override global::System.Type StyleKeyOverride { get => typeof(global::Avalonia.Controls.NavigationPage); }
@@ -2404,10 +2402,8 @@ namespace Avalonia.Controls
         public static global::Avalonia.Controls.Control GetBottomCommandBar(global::Avalonia.Controls.Page page) => page.GetValue(BottomCommandBarProperty);
         public static bool GetHasBackButton(global::Avalonia.Controls.Page page) => page.GetValue(HasBackButtonProperty);
         public static bool GetHasNavigationBar(global::Avalonia.Controls.Page page) => page.GetValue(HasNavigationBarProperty);
-        public static object GetHeader(global::Avalonia.Controls.Page page) { return default!; }
         public static bool GetIsBackButtonEnabled(global::Avalonia.Controls.Page page) => page.GetValue(IsBackButtonEnabledProperty);
         public static global::Avalonia.Controls.Control GetTopCommandBar(global::Avalonia.Controls.Page page) => page.GetValue(TopCommandBarProperty);
-        public void InsertPage(global::Avalonia.Controls.Page page, global::Avalonia.Controls.Page before) { }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
@@ -2415,33 +2411,12 @@ namespace Avalonia.Controls
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        public global::System.Threading.Tasks.Task PopAllModalsAsync() { return default!; }
-        public global::System.Threading.Tasks.Task PopAllModalsAsync(global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopAsync() { return default!; }
-        public global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopAsync(global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopModalAsync() { return default!; }
-        public global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopModalAsync(global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task PopToPageAsync(global::Avalonia.Controls.Page page) { return default!; }
-        public global::System.Threading.Tasks.Task PopToPageAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task PopToRootAsync() { return default!; }
-        public global::System.Threading.Tasks.Task PopToRootAsync(global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task PushAsync(global::Avalonia.Controls.Page page) { return default!; }
-        public global::System.Threading.Tasks.Task PushAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task PushAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition, object parameter) { return default!; }
-        public global::System.Threading.Tasks.Task PushModalAsync(global::Avalonia.Controls.Page page) { return default!; }
-        public global::System.Threading.Tasks.Task PushModalAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task PushModalAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition, object parameter) { return default!; }
-        public void RemovePage(global::Avalonia.Controls.Page page) { }
-        public global::System.Threading.Tasks.Task ReplaceAsync(global::Avalonia.Controls.Page page) { return default!; }
-        public global::System.Threading.Tasks.Task ReplaceAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition) { return default!; }
-        public global::System.Threading.Tasks.Task ReplaceAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition, object parameter) { return default!; }
         public static void SetBackButtonContent(global::Avalonia.Controls.Page page, object content) => page.SetValue(BackButtonContentProperty, content);
         public static void SetBarHeightOverride(global::Avalonia.Controls.Page page, global::System.Nullable<double> value) => page.SetValue(BarHeightOverrideProperty, value);
         public static void SetBarLayoutBehavior(global::Avalonia.Controls.Page page, global::System.Nullable<global::Avalonia.Controls.BarLayoutBehavior> value) => page.SetValue(BarLayoutBehaviorProperty, value);
         public static void SetBottomCommandBar(global::Avalonia.Controls.Page page, global::Avalonia.Controls.Control commandBar) => page.SetValue(BottomCommandBarProperty, commandBar);
         public static void SetHasBackButton(global::Avalonia.Controls.Page page, bool value) => page.SetValue(HasBackButtonProperty, value);
         public static void SetHasNavigationBar(global::Avalonia.Controls.Page page, bool value) => page.SetValue(HasNavigationBarProperty, value);
-        public static void SetHeader(global::Avalonia.Controls.Page page, object header) { }
         public static void SetIsBackButtonEnabled(global::Avalonia.Controls.Page page, bool value) => page.SetValue(IsBackButtonEnabledProperty, value);
         public static void SetTopCommandBar(global::Avalonia.Controls.Page page, global::Avalonia.Controls.Control commandBar) => page.SetValue(TopCommandBarProperty, commandBar);
         protected override void UpdateActivePage(global::Avalonia.Controls.NavigationType navigationType) { base.UpdateActivePage(navigationType); }

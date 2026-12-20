@@ -213,6 +213,21 @@ public unsafe struct FerroScreenRow
     public int IsPrimary;
 }
 
+/// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
+/// tells whether it stays), 2 it was left, 3 its navigation is another; for a page that navigates: 4 pushed,
+/// 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all, 10 popped from there.
+/// <c>page</c> and <c>before</c> are the .NET objects of other pages.</summary>
+public unsafe struct FerroPageEvent
+{
+    public int What;
+    public int Kind;
+    public void* Page;
+    public void* Before;
+    public long Question;
+    public ulong ParameterNumber;
+    public ulong ParameterSerial;
+}
+
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
 /// and for a text, with its address in <c>bits</c>; 1 is an object, 100 a type, 101 a member of the
 /// enumeration <c>type_id</c>, 102 a member of a type. In a binding 103 is an object by its place
@@ -802,6 +817,31 @@ public static unsafe partial class FerroImports
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part")]
     public static partial ulong Part(ulong control, byte* name, long length);
+
+    /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
+    /// that stays, and 2 for one that answers later. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_watch")]
+    public static partial int PageWatch(ulong page, void* data, delegate* unmanaged[Cdecl]<void*, FerroPageEvent*, int> @event);
+
+    /// <summary>Answers a question of <c>FerroPageEvent</c>: whether the page stays. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_answer")]
+    public static partial void PageAnswer(long question, [MarshalAs(UnmanagedType.U1)] bool stays);
+
+    /// <summary>Navigates. <c>what</c>: 0 pushes <c>page</c>, 1 pops, 2 pops to the root, 3 pops to
+    /// <c>page</c>, 4 pushes <c>page</c> over all, 5 pops the top one from there, 6 pops all from there, 7
+    /// replaces the top by <c>page</c>, 8 inserts <c>page</c> before <c>before</c>, 9 removes <c>page</c>.
+    /// With <c>animates</c> the transition is the one of <c>text</c> (the lines of
+    /// <c>ferro_avalonia_set_transition</c>), none for an empty one; else it is that of the owner.
+    /// <c>done</c> gets <c>state</c>, the .NET object of the page that was popped, and the text of an error.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
+    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte*, long, void> done);
+
+    /// <summary>Writes the .NET objects of the pages of a stack, with <c>over</c> of those over all: how
+    /// many there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_stack")]
+    public static partial int PageStack(ulong owner, [MarshalAs(UnmanagedType.U1)] bool over, void** pages, int capacity);
 
     /// <summary>Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any
     /// thread.</summary>

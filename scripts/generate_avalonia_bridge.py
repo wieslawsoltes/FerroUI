@@ -404,7 +404,7 @@ def csharp_imports(table: dict) -> str:
             fields = re.findall(r"^ *pub (\w+): (.+),$", found[3], re.M)
             structs += documentation(found[1], "") + [f"public unsafe struct {found[2]}", "{"]
             structs += [f"    public {imported(rust)} {pascal(field)};" for field, rust in fields] + ["}", ""]
-        for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n]+))? \{', source, re.M | re.S):
+        for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n)]+))? \{', source, re.M | re.S):
             if names and found[2] not in names:
                 continue
             arguments = []
