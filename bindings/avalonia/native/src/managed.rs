@@ -671,6 +671,18 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     ready
 }
 
+/// An element has all its first values: it is initialized, as by the end of its markup. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) -> FerroStatus {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object };
+    let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
+    status_of(|| element.initialize_if_needed())
+}
+
 /// Forgets the .NET object of an element: called when .NET releases its handle.
 pub(crate) fn forget(object: &FerroObject) {
     let address = address_of(object);

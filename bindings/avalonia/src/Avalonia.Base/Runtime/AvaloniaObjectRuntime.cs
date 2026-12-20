@@ -211,12 +211,9 @@ namespace Avalonia
 
         public BindingBase this[IndexerDescriptor binding]
         {
-            get => new ReflectionBinding(binding?.Property?.Name ?? string.Empty)
-            {
-                Source = this,
-                Mode = binding?.Mode ?? BindingMode.Default,
-                Priority = binding?.Priority ?? BindingPriority.LocalValue,
-            };
+            get => binding?.Property is { } property
+                ? new CompiledBinding(new CompiledBindingPathBuilder().Property(property, PropertyAccessor.Of).Build()) { Source = this, Mode = binding.Mode, Priority = binding.Priority }
+                : throw new ArgumentException("The IndexerDescriptor has no property.");
             set
             {
                 if (binding?.Property != null && value != null)
