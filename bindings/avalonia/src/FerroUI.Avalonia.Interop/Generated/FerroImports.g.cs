@@ -568,6 +568,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_of")]
     public static partial int ModelOf(ulong control, void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
 
+    /// <summary>Begins or ends a group of changes of a control: what is to be selected is decided at the
+    /// end, as for the initialization of a control of FerroUI. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selecting_update")]
+    public static partial int SelectingUpdate(ulong control, [MarshalAs(UnmanagedType.U1)] bool begins);
+
+    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_item")]
+    public static partial int SelectItem(ulong control, int index);
+
     /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
     public static partial void ModelForget(void* data);

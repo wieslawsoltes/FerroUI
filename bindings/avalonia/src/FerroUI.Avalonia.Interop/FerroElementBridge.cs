@@ -129,7 +129,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Makes a call that may run code of .NET, and throws what that threw.</summary>
-    internal static void Call(Func<int> call)
+    public static void Call(Func<int> call)
     {
         Enter();
         try { FerroNative.Check(call()); }
