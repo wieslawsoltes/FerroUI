@@ -287,6 +287,7 @@ public unsafe struct BindingCalls
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, void*, BindingFailure*, int> Shape;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, byte> Instance;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, ManagedItem*, int, ManagedItem*, BindingFailure*, void> Convert;
 }
 
 /// <summary>An expression for the store: it, and the object of .NET it goes with, which the target
@@ -747,6 +748,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list_event")]
     public static partial int SearchListEvent(ulong control, int @event);
 
+    /// <summary>Gives a property of FerroUI the conventions for numbers in <c>text</c> (UTF-8). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_number_format")]
+    public static partial int SetNumberFormat(ulong @object, long property, byte* text, long length);
+
     /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
     /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
@@ -910,6 +916,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_path_step")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool BindingPathStep(void* path, int index, BindingStepInfo* info);
+
+    /// <summary>Gives a property of FerroUI a converter of .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_converter")]
+    public static partial int SetConverter(ulong @object, long property, FerroObjectForm* converter);
 
     /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
     /// <c>mode</c> is the <c>BindingMode</c>, <c>trigger</c> the <c>UpdateSourceTrigger</c>; <c>flags</c>

@@ -18,7 +18,7 @@ use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, Bind
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::utilities::{CultureInfo, Decimal};
 use ferroui_base::media::Color;
 use ferroui_base::{AnyValue, BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
@@ -77,6 +77,9 @@ pub struct BindingCalls {
     pub shape: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
     /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
     pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> u8,
+    /// Has a converter of .NET convert a value, or convert it back, to the type with the number of .NET: 18 for a text, 15 for a decimal
+    /// or none, 1 for an object. What it gives is a value or a text (18), which lives until the next call.
+    pub convert: unsafe extern "C" fn(*const Form, i32, *const ManagedItem, i32, *mut ManagedItem, *mut BindingFailure),
 }
 
 /// An expression for the store: it, and the object of .NET it goes with, which the target keeps.
@@ -524,6 +527,49 @@ impl IValueConverter for Shape {
     }
 }
 
+/// A converter of .NET, which a control of FerroUI calls.
+struct ManagedConverter(ManagedObject);
+
+impl ManagedConverter {
+    fn ask(&self, value: Option<&BoxedValue>, to: ValueType, is_back: bool) -> Result<MarkupValue, BindingError> {
+        let (mut made, mut failure) = (ManagedItem::default(), BindingFailure::none());
+        let to = if to == ValueType::of::<String>() {
+            18
+        } else if to == ValueType::of::<Option<Decimal>>() {
+            15
+        } else {
+            1
+        };
+        // SAFETY: .NET gave the function; the value and its text live through the call.
+        unsafe { (calls().convert)(&self.0.form(), i32::from(is_back), &item(&value.cloned()), to, &mut made, &mut failure) };
+        if let Some(error) = failure.error() {
+            return Err(error);
+        }
+        // SAFETY: the text lives until .NET is called again.
+        Ok(if made.kind == 18 { unsafe { text_of(made.bits as *const u8, made.length) }.map(|text| Rc::new(text) as BoxedValue) } else { crate::managed_markup::value(made) })
+    }
+}
+
+impl IValueConverter for ManagedConverter {
+    fn convert(&self, value: Option<&BoxedValue>, to: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
+        self.ask(value, to, false)
+    }
+    fn convert_back(&self, value: Option<&BoxedValue>, to: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
+        self.ask(value, to, true)
+    }
+}
+
+/// Gives a property of FerroUI a converter of .NET. UI thread only.
+///
+/// # Safety
+/// `converter` is the place of an object of .NET, which is this side's from now on.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_converter(object: FerroHandle, property: i64, converter: *const Form) -> FerroStatus {
+    // SAFETY: the caller's.
+    let converter = Rc::new(ManagedConverter(ManagedObject::new(unsafe { converter.read() }))) as Rc<dyn IValueConverter>;
+    crate::values::give(object, property, Some(converter))
+}
+
 /// Gives .NET the values of an expression.
 struct Target(Owner);
 
@@ -967,7 +1013,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_link(source: FerroHandle, from: 
         ($($type:ty),*) => { None$(.or_else(|| link::<$type>(&source, from, &target, to, priority, is_two_way)))* };
     }
     let mut made = None;
-    call(|| made = first!(f64, bool, i32, Thickness, CornerRadius, Rect, Point, Size, Vector, Color));
+    call(|| made = first!(f64, bool, i32, Thickness, CornerRadius, Rect, Point, Size, Vector, Color, Decimal, Option<Decimal>));
     made.map_or(std::ptr::null(), |link| Box::into_raw(Box::new(link)).cast_const())
 }
 

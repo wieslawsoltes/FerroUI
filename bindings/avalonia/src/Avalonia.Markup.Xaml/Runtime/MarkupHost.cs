@@ -288,6 +288,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 12 => (ulong)item.Bits,
                 13 => (float)BitConverter.Int64BitsToDouble(item.Bits),
                 14 => BitConverter.Int64BitsToDouble(item.Bits),
+                15 => Unsafe.ReadUnaligned<decimal>(in Unsafe.As<long, byte>(ref Unsafe.AsRef(in item.Bits))),
                 18 => Encoding.UTF8.GetString((byte*)item.Bits, (int)item.Length),
                 101 => Enum.ToObject(TypeAt(item.TypeId), item.Bits),
                 _ => Known(item.TypeId),

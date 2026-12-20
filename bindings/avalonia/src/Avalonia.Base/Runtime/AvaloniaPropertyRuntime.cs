@@ -74,7 +74,12 @@ namespace Avalonia
 
         private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
 
-        public static bool Contains(Type type) => s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
+        private static readonly HashSet<Type> s_linked = new();
+
+        /// <summary>Takes the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
+        public static void Linked(Type[] types) => s_linked.UnionWith(types);
+
+        public static bool Contains(Type type) => !s_linked.Contains(type) && s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
     }
 
     public abstract partial class AvaloniaProperty
@@ -539,13 +544,15 @@ namespace Avalonia
             2 => typeof(TValue) == typeof(double), 3 => typeof(TValue) == typeof(bool), 4 => typeof(TValue) == typeof(int),
             5 => typeof(TValue) == typeof(Thickness), 6 => typeof(TValue) == typeof(CornerRadius), 7 => typeof(TValue) == typeof(Rect),
             8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
-            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true, _ => false,
+            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true,
+            14 => typeof(TValue) == typeof(decimal), 15 => typeof(TValue) == typeof(decimal?), _ => false,
         };
 
         private static uint KindOfValues => typeof(TValue) == typeof(double) ? 2u : typeof(TValue) == typeof(bool) ? 3u : typeof(TValue) == typeof(int) ? 4u
             : typeof(TValue) == typeof(Thickness) ? 5u : typeof(TValue) == typeof(CornerRadius) ? 6u : typeof(TValue) == typeof(Rect) ? 7u
             : typeof(TValue) == typeof(Point) ? 8u : typeof(TValue) == typeof(Size) ? 9u : typeof(TValue) == typeof(Vector) ? 10u
-            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u : FerroSlots.Object;
+            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u
+            : typeof(TValue) == typeof(decimal) ? 14u : typeof(TValue) == typeof(decimal?) ? 15u : FerroSlots.Object;
 
         /// <summary>Whether a value is an object to FerroUI, which has its place: what has no form both sides know.</summary>
         internal static bool HasObjects
