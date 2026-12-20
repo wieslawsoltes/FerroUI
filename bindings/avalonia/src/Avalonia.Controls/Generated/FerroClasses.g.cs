@@ -5,7 +5,13 @@ namespace FerroUI.Avalonia.Generated
     internal static class Avalonia_Controls_Classes
     {
         [global::System.Runtime.CompilerServices.ModuleInitializer]
-        internal static void Add() => global::Avalonia.FerroObjects.Filling += static classes =>
+        internal static void Add()
+        {
+            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Controls.NativeMenu), typeof(global::Avalonia.Controls.NativeMenuItem), typeof(global::Avalonia.Controls.NativeMenuItemBase), typeof(global::Avalonia.Controls.NativeMenuItemSeparator), typeof(global::Avalonia.Controls.Presenters.TableViewCellsPresenter), typeof(global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter), typeof(global::Avalonia.Controls.TableView), typeof(global::Avalonia.Controls.TableViewCell), typeof(global::Avalonia.Controls.TableViewColumn), typeof(global::Avalonia.Controls.TableViewColumnHeader), typeof(global::Avalonia.Controls.TableViewRow)]);
+            global::Avalonia.FerroObjects.Filling += Fill;
+        }
+
+        private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
         {
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Application] = static () => new global::Avalonia.Application();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AutoCompleteBox] = static () => new global::Avalonia.Controls.AutoCompleteBox();
@@ -68,10 +74,7 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyoutPresenter] = static () => new global::Avalonia.Controls.MenuFlyoutPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuItem] = static () => new global::Avalonia.Controls.MenuItem();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeControlHost] = static () => new global::Avalonia.Controls.NativeControlHost();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenu] = static () => new global::Avalonia.Controls.NativeMenu();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuBar] = static () => new global::Avalonia.Controls.NativeMenuBar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItem] = static () => new global::Avalonia.Controls.NativeMenuItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemSeparator] = static () => new global::Avalonia.Controls.NativeMenuItemSeparator();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NavigationPage] = static () => new global::Avalonia.Controls.NavigationPage();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NotificationCard] = static () => new global::Avalonia.Controls.Notifications.NotificationCard();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowNotificationManager] = static () => new global::Avalonia.Controls.Notifications.WindowNotificationManager();
@@ -83,8 +86,6 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ContentPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ItemsPresenter] = static () => new global::Avalonia.Controls.Presenters.ItemsPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ScrollContentPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCellsPresenter] = static () => new global::Avalonia.Controls.Presenters.TableViewCellsPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeadersPresenter] = static () => new global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextPresenter] = static () => new global::Avalonia.Controls.Presenters.TextPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AccessText] = static () => new global::Avalonia.Controls.Primitives.AccessText();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarButton] = static () => new global::Avalonia.Controls.Primitives.CalendarButton();
@@ -133,11 +134,6 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabControl] = static () => new global::Avalonia.Controls.TabControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabItem] = static () => new global::Avalonia.Controls.TabItem();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabbedPage] = static () => new global::Avalonia.Controls.TabbedPage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableView] = static () => new global::Avalonia.Controls.TableView();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCell] = static () => new global::Avalonia.Controls.TableViewCell();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumn] = static () => new global::Avalonia.Controls.TableViewColumn();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeader] = static () => new global::Avalonia.Controls.TableViewColumnHeader();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewRow] = static () => new global::Avalonia.Controls.TableViewRow();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBlock] = static () => new global::Avalonia.Controls.TextBlock();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBox] = static () => new global::Avalonia.Controls.TextBox();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ThemeVariantScope] = static () => new global::Avalonia.Controls.ThemeVariantScope();
@@ -157,6 +153,6 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.VirtualizingStackPanel] = static () => new global::Avalonia.Controls.VirtualizingStackPanel();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Window] = static () => new global::Avalonia.Controls.Window();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WrapPanel] = static () => new global::Avalonia.Controls.WrapPanel();
-        };
+        }
     }
 }

@@ -74,7 +74,12 @@ namespace Avalonia
 
         private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
 
-        public static bool Contains(Type type) => s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
+        private static readonly HashSet<Type> s_linked = new();
+
+        /// <summary>Takes the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
+        public static void Linked(Type[] types) => s_linked.UnionWith(types);
+
+        public static bool Contains(Type type) => !s_linked.Contains(type) && s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
     }
 
     public abstract partial class AvaloniaProperty
