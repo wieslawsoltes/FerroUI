@@ -132,24 +132,21 @@ namespace Avalonia.Data
             AvaloniaProperty targetProperty,
             BindingPriority? priorityOverride = null,
             Action<object?>? valueSink = null)
-            => new ObservableBindingExpression<T>(target, targetProperty, source, priorityOverride ?? BindingPriority.LocalValue, valueSink);
+            => valueSink == null ? base.CreateExpression(target, targetProperty, priorityOverride) : new ObservableBindingExpression<T>(targetProperty, source, priorityOverride ?? BindingPriority.LocalValue, valueSink);
     }
 
     internal sealed class ObservableBindingExpression<T> : BindingExpressionBase
     {
-        private readonly AvaloniaObject _target;
-        private readonly Action<object?>? _valueSink;
+        private readonly Action<object?> _valueSink;
         private IDisposable? _sub;
         private bool _disposed;
 
         public ObservableBindingExpression(
-            AvaloniaObject target,
             AvaloniaProperty targetProperty,
             IObservable<T> source,
             BindingPriority priority,
-            Action<object?>? valueSink)
+            Action<object?> valueSink)
         {
-            _target = target;
             _targetProperty = targetProperty;
             _priority = priority;
             _valueSink = valueSink;
@@ -159,12 +156,7 @@ namespace Avalonia.Data
         private void OnNext(T value)
         {
             if (_disposed || _targetProperty == null) return;
-            object? boxed = value;
-            if (ReferenceEquals(boxed, BindingOperations.DoNothing)) return;
-            if (_valueSink != null)
-                _valueSink(boxed);
-            else
-                _target.ApplyUntypedBindingValueInternal(_targetProperty, boxed, _priority);
+            _valueSink(value);
         }
 
         public override void Dispose()
@@ -491,7 +483,7 @@ namespace Avalonia.Data
             AvaloniaProperty targetProperty,
             BindingPriority? priorityOverride = null,
             Action<object?>? valueSink = null)
-            => new FerroMultiBindingExpression(target, targetProperty, this, priorityOverride, valueSink);
+            => valueSink == null ? base.CreateExpression(target, targetProperty, priorityOverride ?? Priority) : new FerroMultiBindingExpression(target, targetProperty, this, priorityOverride ?? Priority, valueSink);
     }
 
     public abstract partial class BindingExpressionBase
@@ -509,16 +501,14 @@ namespace Avalonia.Data
     internal sealed class FerroMultiBindingExpression : BindingExpressionBase
     {
         private static readonly object s_awaited = new();
-        private readonly AvaloniaObject _target;
         private readonly MultiBinding _multi;
         private readonly Action<object?> _sink;
         private readonly object?[] _values;
         private BindingExpressionBase[]? _parts;
 
-        public FerroMultiBindingExpression(AvaloniaObject target, AvaloniaProperty targetProperty, MultiBinding multi, BindingPriority? priority = null, Action<object?>? sink = null)
+        public FerroMultiBindingExpression(AvaloniaObject target, AvaloniaProperty targetProperty, MultiBinding multi, BindingPriority priority, Action<object?> sink)
         {
-            (_target, _targetProperty, _multi, _priority) = (target, targetProperty, multi, priority ?? multi.Priority);
-            _sink = sink ?? (value => _target.ApplyExpressionValue(_targetProperty, value, _priority));
+            (_targetProperty, _multi, _priority, _sink) = (targetProperty, multi, priority, sink);
             _values = new object?[multi.Bindings.Count];
             Array.Fill(_values, s_awaited);
             _parts = multi.Bindings.Select((binding, index) => binding.CreateExpression(target, targetProperty, _priority, value => Take(index, value))).ToArray();

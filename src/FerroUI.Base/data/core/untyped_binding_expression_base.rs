@@ -149,7 +149,9 @@ impl UntypedBindingExpressionBase {
             .unwrap_or(BindingErrorType::None)
     }
 
-    pub(crate) fn error(&self) -> Option<ExpressionError> {
+    /// The error the expression has now, if any.
+    #[doc(hidden)]
+    pub fn error(&self) -> Option<ExpressionError> {
         self.read_rare(|rare| rare.and_then(|rare| rare.error.clone()))
     }
 
