@@ -197,6 +197,7 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_render_target_browser_surface_is_valid(0, std::ptr::null_mut()) } < 0, "ferro_render_target_browser_surface_is_valid");
     assert!(unsafe { ferro_render_target_browser_surface_size_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_render_target_browser_surface_size_changed");
     assert!(unsafe { ferro_render_target_browser_surface_scaling_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_render_target_browser_surface_scaling_changed");
+    assert!(unsafe { ferro_render_target_browser_surface_get_render_surfaces(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_render_target_browser_surface_get_render_surfaces");
     assert!(unsafe { ferro_render_target_browser_surface_shared(0, std::ptr::null_mut()) } < 0, "ferro_render_target_browser_surface_shared");
     assert!(ferro_render_target_browser_surface_on_size_changed(0, 0.0, 0.0, 0.0) < 0, "ferro_render_target_browser_surface_on_size_changed");
     assert!(ferro_render_target_browser_surface_dispose(0) < 0, "ferro_render_target_browser_surface_dispose");
@@ -217,11 +218,11 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_browser_launcher_new(std::ptr::null_mut()) } < 0, "ferro_browser_launcher_new");
     assert!(unsafe { ferro_browser_storage_provider_new(std::ptr::null_mut()) } < 0, "ferro_browser_storage_provider_new");
     assert!(unsafe { ferro_writeable_stream_can_read(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_read");
-    assert!(unsafe { ferro_writeable_stream_can_seek(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_seek");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_writeable_stream_can_seek(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_seek");
     assert!(unsafe { ferro_writeable_stream_can_write(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_write");
     assert!(unsafe { ferro_writeable_stream_length(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_length");
     assert!(unsafe { ferro_writeable_stream_position(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_position");
@@ -287,11 +288,11 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_browser_element_is_held(0, std::ptr::null_mut()) } < 0, "ferro_browser_element_is_held");
     assert!(unsafe { ferro_browser_element_set_value(0, std::ptr::null(), 1) } < 0, "ferro_browser_element_set_value");
     assert!(unsafe { ferro_browser_element_set_attribute(0, std::ptr::null(), 1, false, std::ptr::null(), 0) } < 0, "ferro_browser_element_set_attribute");
-    assert!(ferro_browser_element_update_placement(0) < 0, "ferro_browser_element_update_placement");
 }
 
 #[test]
 fn generated_functions_4() {
+    assert!(ferro_browser_element_update_placement(0) < 0, "ferro_browser_element_update_placement");
     assert!(ferro_browser_element_cancel(0) < 0, "ferro_browser_element_cancel");
     assert!(unsafe { ferro_browser_input_handler_text_input_method(0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_text_input_method");
     assert!(unsafe { ferro_browser_input_handler_input_pane(0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_input_pane");
@@ -356,11 +357,11 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_browser_window_host_kind_as_i32(-1, std::ptr::null_mut()) } < 0, "ferro_browser_window_host_kind_as_i32");
     assert!(unsafe { ferro_browser_window_host_kind_from_i32(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_host_kind_from_i32");
     assert!(unsafe { ferro_browser_window_impl_new(std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_new");
-    assert!(unsafe { ferro_browser_window_impl_try_get_window(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_try_get_window");
 }
 
 #[test]
 fn generated_functions_5() {
+    assert!(unsafe { ferro_browser_window_impl_try_get_window(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_try_get_window");
     assert!(unsafe { ferro_browser_window_impl_window_id(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_window_id");
     assert!(unsafe { ferro_browser_window_impl_host_kind(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_host_kind");
     assert!(unsafe { ferro_browser_window_impl_is_popup_open(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_is_popup_open");

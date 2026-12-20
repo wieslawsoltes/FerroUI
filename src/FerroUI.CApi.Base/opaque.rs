@@ -918,6 +918,13 @@ pub fn optional_with_mut_dyn<T: ?Sized + 'static, R>(
     }
 }
 
+/// How many opaque values this thread and the table of no thread have: for tests that look for what is never released.
+pub fn live_values() -> usize {
+    let own = OPAQUES.with_borrow(|table| table.slots.iter().filter(|slot| slot.value.is_some()).count());
+    let shared = VALUES.read().unwrap_or_else(PoisonError::into_inner);
+    own + shared.slots.iter().filter(|slot| slot.value.is_some()).count()
+}
+
 /// Counts one more reference to an opaque handle issued by a generated area function. On the
 /// thread that created the handle, or on any when its value belongs to no thread.
 #[no_mangle]

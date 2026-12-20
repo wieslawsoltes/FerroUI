@@ -430,3 +430,5 @@
 429	static_method ferroui_markup_xaml::FerroXamlLoader::try_load_with_service_provider
 430	constructor ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri
 431	constructor ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri_and_root_instance
+432	trait_method ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlParentStackProvider::parents
+433	trait_method ferroui_markup_xaml::xamlx_runtime::IXamlParentStackProviderV1::parents

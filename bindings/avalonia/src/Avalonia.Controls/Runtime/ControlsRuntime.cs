@@ -1258,7 +1258,25 @@ namespace Avalonia.Controls.Documents
             CollectionChanged += OnInlinesChanged;
         }
 
-        public void Add(string text) => Add(new Run(text));
+        /// <summary>The block whose text is all it shows.</summary>
+        private TextBlock? Simple => Count == 0 ? _host as TextBlock : null;
+
+        public override void Add(Inline inline)
+        {
+            if (Simple is { Text: { Length: > 0 } text } block)
+            {
+                block.SetCurrentValue(TextBlock.TextProperty, null!);
+                base.Add(new Run(text));
+            }
+            base.Add(inline);
+        }
+
+        public void Add(string text)
+        {
+            if (Simple is { } block) block.Text += text;
+            else Add(new Run(text));
+        }
+
         public void Add(Control control) => Add(new InlineUIContainer(control));
         public string? Text => Count == 0 ? null : string.Concat(this.Select(TextOf));
 

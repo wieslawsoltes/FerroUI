@@ -137,7 +137,7 @@ internal sealed partial class AbiModel
     public static string Snake(string name)
     {
         if (name.Contains('_') || name.Length > 1 && name.All(static c => char.IsUpper(c) || char.IsDigit(c))) return name.ToLowerInvariant();
-        name = name.Replace("UInt", "Uint", StringComparison.Ordinal);
+        name = name.Replace("UInt", "Uint", StringComparison.Ordinal).Replace("BiDi", "Bidi", StringComparison.Ordinal).Replace("biDi", "bidi", StringComparison.Ordinal);
         var sb = new StringBuilder(name.Length + 8);
         for (int i = 0; i < name.Length; i++)
         {

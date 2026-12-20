@@ -1893,6 +1893,10 @@ FerroStatus ferro_controls_class(char* buffer, int64_t capacity, int64_t* length
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_popup_host_provider_popup_host(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides::surfaces`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_offscreen_top_level_impl_overrides_surfaces(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides::mouse_device`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_offscreen_top_level_impl_overrides_mouse_device(FerroHandle this, FerroHandle* out);
@@ -2276,6 +2280,10 @@ FerroStatus ferro_i_top_level_impl_client_size(FerroHandle this, FerroBaseSize* 
 // Calls `ferroui_controls::platform::ITopLevelImpl::render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_top_level_impl_render_scaling(FerroHandle this, double* out);
+
+// Calls `ferroui_controls::platform::ITopLevelImpl::surfaces`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_top_level_impl_surfaces(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_controls::platform::ITopLevelImpl::compositor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -4462,6 +4470,10 @@ FerroStatus ferro_controlled_application_lifetime_exit_event_args_set_applicatio
 // Calls `ferroui_controls::application_lifetimes::FileActivatedEventArgs::kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_file_activated_event_args_kind(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_controls::application_lifetimes::FileActivatedEventArgs::files`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_file_activated_event_args_files(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -7755,6 +7767,14 @@ FerroStatus ferro_text_presenter_font_family(FerroHandle object, FerroHandle* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_font_family(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_controls::presenters::TextPresenter::font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_presenter_font_features(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::presenters::TextPresenter::set_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_presenter_set_font_features(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::presenters::TextPresenter::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_font_size(FerroHandle object, double* out);
@@ -8601,6 +8621,14 @@ FerroStatus ferro_templated_control_font_family(FerroHandle object, FerroHandle*
 // Calls `ferroui_controls::primitives::TemplatedControl::set_font_family`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_font_family(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::primitives::TemplatedControl::font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_font_features(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::primitives::TemplatedControl::set_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_set_font_features(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::primitives::TemplatedControl::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -9700,6 +9728,10 @@ FerroStatus ferro_remote_server_top_level_impl_mouse_device(FerroHandle this, Fe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_remote_server_top_level_impl_keyboard_device(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls::remote::server::RemoteServerTopLevelImpl::surfaces`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_server_top_level_impl_surfaces(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_controls::remote::server::RemoteServerTopLevelImpl::request_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_remote_server_top_level_impl_request_frame(FerroHandle this, int64_t* out);
@@ -9764,6 +9796,14 @@ FerroStatus ferro_path_data(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polygon_new(FerroHandle* out);
 
+// Calls `ferroui_controls::shapes::Polygon::points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_polygon_points(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::shapes::Polygon::set_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_polygon_set_points(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::shapes::Polygon::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polygon_fill_rule(FerroHandle object, int32_t* out);
@@ -9775,6 +9815,14 @@ FerroStatus ferro_polygon_set_fill_rule(FerroHandle object, int32_t value);
 // Calls `ferroui_controls::shapes::Polyline::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_new(FerroHandle* out);
+
+// Calls `ferroui_controls::shapes::Polyline::points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_polyline_points(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::shapes::Polyline::set_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_polyline_set_points(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::shapes::Polyline::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17371,6 +17419,14 @@ FerroStatus ferro_hyperlink_key_up(FerroHandle object, int32_t key, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_is_link_navigation_key(int32_t key, bool* out);
 
+// Calls `ferroui_controls::documents::Inline::text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inline_text_decorations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::Inline::set_text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inline_set_text_decorations(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::documents::Inline::baseline_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_baseline_alignment(FerroHandle object, int32_t* out);
@@ -17378,6 +17434,14 @@ FerroStatus ferro_inline_baseline_alignment(FerroHandle object, int32_t* out);
 // Calls `ferroui_controls::documents::Inline::set_baseline_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_set_baseline_alignment(FerroHandle object, int32_t value);
+
+// Calls `ferroui_controls::documents::Inline::get_text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inline_get_text_decorations(FerroHandle control, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::Inline::set_text_decorations_on`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inline_set_text_decorations_on(FerroHandle control, FerroHandle value);
 
 // Calls `ferroui_controls::documents::Inline::create_text_run_properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17699,9 +17763,25 @@ FerroStatus ferro_span_add_child_text(FerroHandle object, const char* text, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_find_name(FerroHandle object, const char* name, int64_t name_length, FerroHandle* out);
 
+// Calls `ferroui_controls::documents::TextElement::language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_language(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls::documents::TextElement::set_language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_set_language(FerroHandle object, const char* value, int64_t value_length_);
+
+// Calls `ferroui_controls::documents::TextElement::resolved_language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_resolved_language(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::documents::TextElement::has_language`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_has_language(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::documents::TextElement::run_culture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_run_culture(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
 // Calls `ferroui_controls::documents::TextElement::background`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17718,6 +17798,14 @@ FerroStatus ferro_text_element_font_family(FerroHandle object, FerroHandle* out)
 // Calls `ferroui_controls::documents::TextElement::set_font_family`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_family(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::documents::TextElement::font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_font_features(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::TextElement::set_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_set_font_features(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::documents::TextElement::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17782,6 +17870,14 @@ FerroStatus ferro_text_element_get_font_family(FerroHandle control, FerroHandle*
 // Calls `ferroui_controls::documents::TextElement::set_font_family_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_family_on(FerroHandle control, FerroHandle value);
+
+// Calls `ferroui_controls::documents::TextElement::get_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_get_font_features(FerroHandle control, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::TextElement::set_font_features_on`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_set_font_features_on(FerroHandle control, FerroHandle value);
 
 // Calls `ferroui_controls::documents::TextElement::get_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -18463,6 +18559,10 @@ FerroStatus ferro_typography_get_variants(FerroHandle element, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_typography_set_variants(FerroHandle element, int32_t value);
 
+// Calls `ferroui_controls::documents::Typography::effective_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_typography_effective_font_features(FerroHandle element, FerroHandle* out);
+
 // Calls `ferroui_controls::documents::TypographyFormat::from_object`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_typography_format_from_object(FerroHandle element, FerroHandle* out);
@@ -18486,6 +18586,10 @@ FerroStatus ferro_typography_format_overlay(FerroHandle this, FerroHandle patch,
 // Calls `ferroui_controls::documents::TypographyFormat::apply_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_typography_format_apply_to(FerroHandle this, FerroHandle element);
+
+// Calls `ferroui_controls::documents::TypographyFormat::to_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_typography_format_to_font_features(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_controls::documents::Underline::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -18711,6 +18815,22 @@ FerroStatus ferro_text_block_text_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_alignment(FerroHandle object, int32_t value);
 
+// Calls `ferroui_controls::TextBlock::text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_text_decorations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::TextBlock::set_text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_set_text_decorations(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::TextBlock::font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_font_features(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::TextBlock::set_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_set_font_features(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::TextBlock::inlines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_inlines(FerroHandle object, FerroHandle* out);
@@ -18838,6 +18958,10 @@ FerroStatus ferro_text_block_invalidate_text_layout(FerroHandle object);
 // Calls `ferroui_controls::TextBlock::ensure_text_runs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_ensure_text_runs(FerroHandle object);
+
+// Calls `ferroui_controls::SimpleTextSource::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simple_text_source_new(const uint16_t* text, int64_t text_count, FerroHandle default_properties, FerroHandle* out);
 
 // Calls `ferroui_controls::IsTextTrimmedChangedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -19091,6 +19215,22 @@ FerroStatus ferro_rich_text_block_font_stretch(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_set_font_stretch(FerroHandle object, int32_t value);
 
+// Calls `ferroui_controls::RichTextBlock::font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_font_features(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::RichTextBlock::language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_language(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls::RichTextBlock::set_language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_set_language(FerroHandle object, const char* value, int64_t value_length_);
+
+// Calls `ferroui_controls::RichTextBlock::set_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_set_font_features(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::RichTextBlock::foreground`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_foreground(FerroHandle object, FerroHandle* out);
@@ -19154,6 +19294,14 @@ FerroStatus ferro_rich_text_block_text_line_bounds(FerroHandle object, int32_t* 
 // Calls `ferroui_controls::RichTextBlock::set_text_line_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_set_text_line_bounds(FerroHandle object, int32_t value);
+
+// Calls `ferroui_controls::RichTextBlock::text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_text_decorations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::RichTextBlock::set_text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_set_text_decorations(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::RichTextBlock::text_trimming`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -20093,6 +20241,14 @@ FerroStatus ferro_rich_edit_box_set_caret_brush(FerroHandle object, FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_letter_spacing(FerroHandle object, double* out);
 
+// Calls `ferroui_controls::RichEditBox::language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_language(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls::RichEditBox::set_language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_set_language(FerroHandle object, const char* value, int64_t value_length_);
+
 // Calls `ferroui_controls::RichEditBox::set_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_set_letter_spacing(FerroHandle object, double value);
@@ -20136,6 +20292,14 @@ FerroStatus ferro_rich_edit_box_line_stacking_strategy(FerroHandle object, int32
 // Calls `ferroui_controls::RichEditBox::set_line_stacking_strategy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_set_line_stacking_strategy(FerroHandle object, int32_t value);
+
+// Calls `ferroui_controls::RichEditBox::text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_text_decorations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::RichEditBox::set_text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_set_text_decorations(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::RichEditBox::cursor_rectangle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -22709,6 +22873,10 @@ FerroStatus ferro_command_bar_element_collection_is_empty(FerroHandle this, bool
 // ferro_last_error(). Any thread.
 FerroStatus ferro_command_bar_element_collection_get(FerroHandle this, int64_t index, FerroHandle* out);
 
+// Calls `ferroui_controls::CommandBarElementCollection::to_vec`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_command_bar_element_collection_to_vec(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_controls::CommandBarElementCollection::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_command_bar_element_collection_contains(FerroHandle this, FerroHandle element, bool* out);
@@ -23506,6 +23674,14 @@ FerroStatus ferro_calendar_calendar_identifier(FerroHandle object, char* buffer,
 // Calls `ferroui_controls::Calendar::set_calendar_identifier`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_calendar_identifier(FerroHandle object, const char* value, int64_t value_length_);
+
+// Calls `ferroui_controls::Calendar::language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_language(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls::Calendar::set_language`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_set_language(FerroHandle object, const char* value, int64_t value_length_);
 
 // Calls `ferroui_controls::Calendar::is_out_of_scope_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

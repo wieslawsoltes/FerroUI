@@ -376,6 +376,70 @@ internal static partial class Program
         alone.Close();
     }
 
+    private static unsafe int Alive(long* numbers, int capacity)
+    {
+        var library = System.Runtime.InteropServices.NativeLibrary.Load(FerroUI.Avalonia.Interop.FerroNative.LoadedLibraryPath!);
+        return ((delegate* unmanaged[Cdecl]<long*, int, int>)System.Runtime.InteropServices.NativeLibrary.GetExport(library, "ferro_avalonia_alive"))(numbers, capacity);
+    }
+
+    private static void TestTextsAreReleased()
+    {
+        // The texts FerroUI has, as `ferro_avalonia_alive` counts them: the last of its numbers.
+        static unsafe long Texts()
+        {
+            long* numbers = stackalloc long[32];
+            return numbers[Alive(numbers, 32) - 1];
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Make(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var text = new FormattedText("text " + i, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 12, Brushes.Black);
+                var layout = new global::Avalonia.Media.TextFormatting.TextLayout("lines of text", Typeface.Default, 12, Brushes.Black, maxWidth: 40, textWrapping: TextWrapping.Wrap);
+                Assert(text.Width > 0 && layout.TextLines.Count > 1 && layout.TextLines[0].Width > 0, "The texts are measured");
+            }
+        }
+
+        static void Collect()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+
+        Make(1);
+        Collect();
+        long before = Texts();
+        Make(50);
+        long made = Texts();
+        Collect();
+        long after = Texts();
+        Assert(made >= before + 100, $"The texts are counted: {before}, {made}");
+        Assert(after <= before, $"The texts nobody has are released: {before}, {made}, {after}");
+    }
+
+    private static void TestTextOfInlines()
+    {
+        // Texts are added to the text of a simple block; the first element makes runs of it.
+        var block = new TextBlock { Text = "a" };
+        block.Inlines!.Add("b");
+        Assert(block.Text == "ab" && block.Inlines.Count == 0, $"A text is added to the text: '{block.Text}', {block.Inlines.Count}");
+        block.Inlines.Add(new Run("c"));
+        Assert(string.IsNullOrEmpty(block.Text) && block.Inlines.Count == 2 && block.Inlines.Text == "abc", $"The text is a run before others: '{block.Text}', {block.Inlines.Count}, '{block.Inlines.Text}'");
+        block.Inlines.Add("d");
+        Assert(block.Inlines.Count == 3 && block.Inlines.Text == "abcd", $"A text beside runs is a run: {block.Inlines.Count}, '{block.Inlines.Text}'");
+        var window = new Window { Width = 200, Height = 100, Content = block };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(block.DesiredSize.Width > 0, "The runs are measured");
+        window.Close();
+    }
+
     private static void TestBuiltPartsLive()
     {
         // FerroUI asks a template for the frame of the focus and alone has it in its tree.

@@ -15,16 +15,18 @@ use ferroui_base::media::imaging::{
     RenderTargetBitmap, WriteableBitmap,
 };
 use ferroui_base::media::{
-    BaselinePixelAlignment, BoxShadow, BoxShadows, Color, DashStyle, Drawing, DrawingGroup, EdgeMode, FillRule, FontManager, Geometry, GeometryGroup,
-    GradientBrush, IBrush, IEffect, IImage, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathMarkupParser, PathSegments,
+    BaselinePixelAlignment, BoxShadow, BoxShadows, Color, DashStyle, Drawing, DrawingGroup, EdgeMode, FillRule, FontFamily, FontManager, Geometry, GeometryGroup,
+    GradientBrush, IBrush, IEffect, IImage, IPen, ITransform, MediaCollection, PathFigure, PathFigures, PathGeometry, PathMarkupParser, PathSegments,
     RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
+use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::platform::{AlphaFormat, IGeometryContext, PixelFormat, PixelFormats};
 use ferroui_base::{BoxedValue, ObjectType, PixelPoint, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Vector, Visual};
 use ferroui_capi::images::{bitmap_of_handle as bitmap_of, invalidate_bitmap, issue_bitmap, issue_writeable};
 use ferroui_capi::{
-    handle_of, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
+    ferro_set_handle, handle_of, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
+use ferroui_capi_base::opaque;
 use ferroui_controls::shapes::Shape;
 use ferroui_controls::{Window, WindowEdge, WindowIcon};
 use std::cell::RefCell;
@@ -1171,5 +1173,40 @@ pub extern "C" fn ferro_avalonia_window_drag(window: FerroHandle, edge: i32) -> 
             None => window.begin_move_drag(pressed),
         });
         if dragged.is_some() { FERRO_OK } else { FERRO_INVALID_ARGUMENT }
+    })
+}
+
+// ---- values of properties -----------------------------------------------------------------------
+
+/// The value a property takes of an opaque handle .NET owns: shadows, the families of a font, or the operations of a
+/// transform. `None` for the handle of an object, which is its own value, and for one nothing has as a property.
+pub(crate) fn property_value(handle: FerroHandle) -> Option<BoxedValue> {
+    if !opaque::is_opaque(handle) {
+        return None;
+    }
+    if let Ok(shadows) = opaque::clone_value::<BoxShadows>(handle) {
+        return Some(Rc::new(shadows));
+    }
+    if let Ok(family) = opaque::clone_value::<FontFamily>(handle) {
+        return Some(Rc::new(family));
+    }
+    let operations = opaque::get_rc_value::<TransformOperations>(handle).ok()?;
+    Some(Rc::new(operations as Rc<dyn ITransform>))
+}
+
+/// [`ferro_set_handle`] that takes the opaque handle of a value too.
+pub(crate) fn set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
+    let Some(made) = property_value(value) else {
+        return ferro_set_handle(object, property, value);
+    };
+    let Some(owner) = object_of(object) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(property) = property_of(&owner, property) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    guarded(FERRO_INVALID_VALUE, || {
+        owner.set_value_untyped(property, &made, BindingPriority::LocalValue);
+        FERRO_OK
     })
 }

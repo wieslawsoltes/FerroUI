@@ -51,25 +51,25 @@ def flow (direction : String) (boxes : List Box) (arrows : List Arrow) : List St
 def wholeBoxes : List Box := [
   ⟨"app", "Application and libraries", .outside⟩, ⟨"api", "Public API<br/>that of the official packages", .net⟩,
   ⟨"calls", "Generated calls", .net⟩, ⟨"objects", "Objects of the application<br/>handlers, data, overrides", .net⟩,
-  ⟨"slots", "Values, pixels, signals<br/>read where they are", .shared⟩, ⟨"abi", "C ABI", .rust⟩,
+  ⟨"slots", "Values, records, pixels, signals<br/>used where they are", .shared⟩, ⟨"abi", "C ABI", .rust⟩,
   ⟨"store", "Property store, bindings, markup", .rust⟩, ⟨"engine", "Tree, styles, layout, input, text", .rust⟩,
   ⟨"recording", "Recording of a frame", .rust⟩, ⟨"render", "Renderer, its own thread", .rust⟩, ⟨"gpu", "GPU", .outside⟩]
 def wholeArrows : List Arrow := [
-  ⟨"app", "api", "members, unchanged", false⟩, ⟨"api", "slots", "read in place", false⟩, ⟨"api", "calls", "everything else", false⟩,
+  ⟨"app", "api", "members, unchanged", false⟩, ⟨"api", "slots", "read and written in place", false⟩, ⟨"api", "calls", "everything else", false⟩,
   ⟨"calls", "abi", "call", false⟩, ⟨"abi", "store", "", false⟩, ⟨"abi", "engine", "", false⟩, ⟨"store", "slots", "written in place", false⟩,
-  ⟨"engine", "objects", "call of .NET, where a class overrides or listens", false⟩, ⟨"store", "objects", "call of .NET, for each change", false⟩,
+  ⟨"engine", "objects", "call of .NET, where a class overrides or listens", false⟩, ⟨"store", "objects", "call of .NET, for a change somebody hears", false⟩,
   ⟨"engine", "recording", "draws", false⟩, ⟨"recording", "render", "handed over", false⟩, ⟨"render", "gpu", "commands", false⟩]
 
 def frameBoxes : List Box := [
-  ⟨"write", "A property is set", .net⟩, ⟨"slot", "Its slot", .shared⟩, ⟨"sets", "Sets of changed records<br/>planned", .shared⟩,
-  ⟨"notify", "Notification for each write<br/>today", .rust⟩, ⟨"take", "The frame begins:<br/>sets are taken once", .rust⟩,
+  ⟨"write", "A property is set", .net⟩, ⟨"slot", "Its slot", .shared⟩, ⟨"list", "List of changed records", .shared⟩,
+  ⟨"notify", "Notification", .rust⟩, ⟨"handlers", "Handlers, overrides", .net⟩, ⟨"take", "Before a pass:<br/>the list is taken once", .rust⟩,
   ⟨"styles", "Styles", .rust⟩, ⟨"layout", "Measure and arrange<br/>what is marked", .rust⟩, ⟨"overrides", "Overrides of the application", .net⟩,
   ⟨"record", "Recording of what changed", .rust⟩, ⟨"render", "Renderer, its own thread", .rust⟩, ⟨"pixels", "Pixels", .outside⟩]
 def frameArrows : List Arrow := [
-  ⟨"write", "slot", "planned: in place, today: call", false⟩, ⟨"write", "sets", "planned: one bit", true⟩, ⟨"slot", "notify", "today", true⟩,
-  ⟨"notify", "take", "today: marks the element", true⟩, ⟨"sets", "take", "planned", true⟩, ⟨"take", "styles", "", false⟩,
-  ⟨"styles", "layout", "", false⟩, ⟨"layout", "overrides", "call of .NET", false⟩, ⟨"layout", "record", "", false⟩,
-  ⟨"record", "render", "handed over", false⟩, ⟨"render", "pixels", "GPU", false⟩]
+  ⟨"write", "slot", "nobody hears it: in place", false⟩, ⟨"write", "list", "what it has an effect on", false⟩, ⟨"write", "notify", "somebody hears it: call", false⟩,
+  ⟨"notify", "handlers", "call of .NET", false⟩, ⟨"notify", "take", "marks the element", false⟩, ⟨"list", "take", "", false⟩, ⟨"take", "styles", "", false⟩,
+  ⟨"styles", "layout", "", false⟩, ⟨"layout", "overrides", "call of .NET", false⟩, ⟨"overrides", "list", "what they write, taken when they return", false⟩,
+  ⟨"layout", "record", "", false⟩, ⟨"record", "render", "handed over", false⟩, ⟨"render", "pixels", "GPU", false⟩]
 
 /-- The boundaries in three groups: shared memory, what FerroUI has alone, what .NET has alone, and what both have. -/
 def owned (map : List Boundary) : List String :=
@@ -106,33 +106,28 @@ structure Story where
   today : List Message
   planned : List Message
 
+/-- Without messages for the plan, it is the same there. -/
 def unheard : Story := ⟨"A Value Nobody Listens To",
-  [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Ferro", "writes the value", 1⟩, ⟨"Ferro", "Memory", "stores it, marks the layout", 0⟩,
-   ⟨"Ferro", "Net", "the value changed", 1⟩, ⟨"Net", "Net", "makes the arguments, nobody takes them", 0⟩],
-  [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "no watch bit, so the value goes into its slot", 0⟩, ⟨"Net", "Memory", "marks the record in the set of changes", 0⟩,
-   ⟨"Ferro", "Memory", "takes the set when the frame begins", 0⟩]⟩
+  [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "no watch bit, so the value goes into its slot", 0⟩, ⟨"Net", "Memory", "notes the effect, and the record in the list", 0⟩,
+   ⟨"Ferro", "Memory", "takes the list before it lays out", 0⟩], []⟩
 def heard : Story := ⟨"A Value Somebody Listens To",
-  [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Ferro", "writes the value", 1⟩, ⟨"Ferro", "Memory", "stores it, marks the layout", 0⟩,
-   ⟨"Ferro", "Net", "the value changed, with the old one", 1⟩, ⟨"Net", "App", "calls the handlers", 0⟩],
   [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "finds the watch bit set", 0⟩, ⟨"Net", "Ferro", "writes the value", 1⟩,
-   ⟨"Ferro", "Net", "the value changed, with the old one", 1⟩, ⟨"Net", "App", "calls the handlers", 0⟩]⟩
+   ⟨"Ferro", "Net", "the value changed, with the old one", 1⟩, ⟨"Net", "App", "calls the handlers", 0⟩], []⟩
 def bound_ : Story := ⟨"The Source of a Binding Changes",
   [⟨"App", "Net", "a member changed", 0⟩, ⟨"Net", "Ferro", "the step has this value", 1⟩, ⟨"Ferro", "Ferro", "runs the steps after it", 0⟩,
-   ⟨"Ferro", "Net", "publishes the result", 1⟩, ⟨"Net", "Ferro", "gives it to the source of the property", 1⟩, ⟨"Ferro", "Net", "the value changed", 1⟩],
-  [⟨"App", "Net", "a member changed", 0⟩, ⟨"Net", "Ferro", "the step has this value", 1⟩, ⟨"Ferro", "Ferro", "runs the steps after it", 0⟩,
-   ⟨"Ferro", "Memory", "writes the property itself", 0⟩]⟩
+   ⟨"Ferro", "Memory", "writes the property itself", 0⟩], []⟩
 def classed : Story := ⟨"A Class Turns Three Values of a Style On",
   [⟨"App", "Net", "adds a class", 0⟩, ⟨"Net", "Ferro", "the class as a text", 1⟩, ⟨"Net", "Net", "matches its styles", 0⟩,
-   ⟨"Net", "Ferro", "a source with the value of a setter", 3⟩, ⟨"Ferro", "Net", "the value changed", 3⟩],
+   ⟨"Net", "Ferro", "a source with the value of a setter", 3⟩],
   [⟨"App", "Net", "adds a class", 0⟩, ⟨"Net", "Ferro", "the number of the class", 1⟩, ⟨"Ferro", "Ferro", "matches the styles, shares the frame", 0⟩,
    ⟨"Ferro", "Memory", "the values of the frame count", 0⟩]⟩
 def stories : List Story := [unheard, heard, bound_, classed]
 
 /-- What is drawn crosses as often as the model of the costs says. -/
 theorem stories_cross_as_often_as_they_cost :
-    crossings unheard.today = (OperationCosts.today.setValue false).crossings ∧ crossings unheard.planned = (OperationCosts.planned.setValue false).crossings ∧
-    crossings heard.today = (OperationCosts.today.setValue true).crossings ∧ crossings heard.planned = (OperationCosts.planned.setValue true).crossings ∧
-    crossings bound_.today = OperationCosts.today.updateBinding.crossings ∧ crossings bound_.planned = OperationCosts.planned.updateBinding.crossings ∧
+    crossings unheard.today = (OperationCosts.today.setValue false).crossings ∧
+    crossings heard.today = (OperationCosts.today.setValue true).crossings ∧
+    crossings bound_.today = OperationCosts.today.updateBinding.crossings ∧
     crossings classed.today = (OperationCosts.today.changeClass 1 3 0).crossings ∧
     crossings classed.planned = (OperationCosts.planned.changeClass 1 3 0).crossings := by decide
 

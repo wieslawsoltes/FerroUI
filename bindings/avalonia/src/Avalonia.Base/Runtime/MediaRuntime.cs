@@ -29,6 +29,8 @@ namespace Avalonia.Media
             null => 0,
             AvaloniaObject known => known.Counterpart,
             Bitmap bitmap => bitmap.FerroHandle,
+            BoxShadows shadows => shadows.FerroHandle,
+            Transformation.TransformOperations operations => operations.FerroHandle,
             IBrush or IPen or IDashStyle or IEffect or ITransform => TwinOf(value)?.FerroHandle ?? 0,
             _ => 0,
         };

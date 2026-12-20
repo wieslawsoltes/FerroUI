@@ -209,3 +209,4 @@
 208	method ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies
 209	method ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies
 210	method ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies
+211	static_method ferroui_xaml_interactivity::Interaction::execute_actions

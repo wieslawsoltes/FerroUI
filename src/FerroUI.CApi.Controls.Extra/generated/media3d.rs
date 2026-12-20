@@ -812,6 +812,29 @@ pub unsafe extern "C" fn ferro_mesh_geometry3_d_version(object: FerroHandle, out
     })
 }
 
+/// Calls `ferroui_media3d::MeshGeometry3D::texture_coordinates` (generated; see `include/ferroui_media3d.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mesh_geometry3_d_texture_coordinates(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_media3d::MeshGeometry3D>(object)?;
+        let result = ::ferroui_media3d::MeshGeometry3D::texture_coordinates(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::MeshGeometry3D::set_texture_coordinates` (generated; see `include/ferroui_media3d.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_mesh_geometry3_d_set_texture_coordinates(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_media3d::MeshGeometry3D>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_media3d::MeshGeometry3D::set_texture_coordinates(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::MeshGeometry3D::mesh_data` (generated; see `include/ferroui_media3d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_mesh_geometry3_d_mesh_data(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

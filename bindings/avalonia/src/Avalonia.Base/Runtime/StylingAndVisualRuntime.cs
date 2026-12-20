@@ -864,6 +864,7 @@ namespace Avalonia
             if (_initCount == 0 && !_isInitialized)
             {
                 _isInitialized = true;
+                InitializeInFerro();
                 OnInitialized();
             }
         }
@@ -2176,12 +2177,13 @@ namespace Avalonia.Media
         internal virtual void DrawNativeImage(ulong image, Rect source, Rect destination) { }
 
         /// <summary>Draws a text of FerroUI, and says how many runs in it an application draws itself.</summary>
-        internal virtual unsafe int DrawNativeText(long text, Point origin, FerroPaint* foreground) => 0;
+        internal virtual unsafe int DrawNativeText(ulong text, Point origin, FerroPaint* foreground) => 0;
 
         public virtual void DrawText(FormattedText text, Point origin)
         {
             ArgumentNullException.ThrowIfNull(text);
-            text.Draw(this, origin);
+            unsafe { DrawNativeText(text.FerroHandle, origin, null); }
+            GC.KeepAlive(text);
         }
 
         public partial struct PushedState
@@ -2314,9 +2316,14 @@ namespace Avalonia.Media
             FerroImports.DrawImage(_ctx, image, rects);
         }
 
-        public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun) => glyphRun.Native.Draw(this, default, foreground);
+        public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun)
+        {
+            var paint = NativeMedia.Paint(foreground);
+            DrawNativeText(glyphRun.FerroHandle, default, &paint);
+            GC.KeepAlive(glyphRun);
+        }
 
-        internal override int DrawNativeText(long text, Point origin, FerroPaint* foreground)
+        internal override int DrawNativeText(ulong text, Point origin, FerroPaint* foreground)
         {
             if (!FerroNative.IsAvailable) return 0;
             FlushRingIfPending();
