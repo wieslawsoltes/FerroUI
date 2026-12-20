@@ -226,16 +226,20 @@ export class FerroDOM {
             const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
             const reducedMotionMedia = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
 
-            colorSchemeMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroDOM.themeSyncHook?.(args.matches);
-                FerroExports.DomHelper?.DarkModeChanged(args.matches, prefersContrastMedia.matches || forcedColorsMedia.matches);
-            });
-            prefersContrastMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(colorSchemeMedia.matches, args.matches || forcedColorsMedia.matches);
-            });
-            forcedColorsMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(colorSchemeMedia.matches, prefersContrastMedia.matches || args.matches);
-            });
+            // Differs from the original, where `prefers-contrast: more` is high contrast as well: the
+            // high contrast of a theme is forced colours, and more contrast is reported on its own
+            // (#1833). Each change reports all three, read when it happens.
+            const report = () => {
+                FerroDOM.themeSyncHook?.(colorSchemeMedia.matches);
+                FerroExports.DomHelper?.ContrastChanged(
+                    colorSchemeMedia.matches, forcedColorsMedia.matches, prefersContrastMedia.matches);
+            };
+            colorSchemeMedia.addEventListener("change", report);
+            prefersContrastMedia.addEventListener("change", report);
+            forcedColorsMedia.addEventListener("change", report);
+
+            // A change of reduced motion updates the cached setting of the animations and is an
+            // accessibility change (not in the original, #1833).
             reducedMotionMedia.addEventListener("change", (args: MediaQueryListEvent) => {
                 FerroExports.DomHelper?.AnimationsEnabledChanged?.(!args.matches);
             });
@@ -298,15 +302,18 @@ export class FerroDOM {
         return [left, top, right, bottom];
     }
 
+    // Dark mode, forced colours and (not in the original, #1833) `prefers-contrast: more`, which
+    // the original counts as forced colours.
     public static getDarkMode(globalThis: Window): number[] {
-        if (globalThis.matchMedia === undefined) return [0, 0];
+        if (globalThis.matchMedia === undefined) return [0, 0, 0];
 
         const colorSchemeMedia = globalThis.matchMedia("(prefers-color-scheme: dark)");
         const prefersContrastMedia = globalThis.matchMedia("(prefers-contrast: more)");
         const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
         return [
             colorSchemeMedia.matches ? 1 : 0,
-            prefersContrastMedia.matches || forcedColorsMedia.matches ? 1 : 0
+            forcedColorsMedia.matches ? 1 : 0,
+            prefersContrastMedia.matches ? 1 : 0
         ];
     }
 
