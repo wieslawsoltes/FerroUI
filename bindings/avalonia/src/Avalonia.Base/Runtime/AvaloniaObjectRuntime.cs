@@ -164,6 +164,9 @@ namespace Avalonia
         internal ulong Counterpart => IsCounterpart ? _ferroHandle : 0;
         private protected virtual bool IsCounterpart => FerroClasses.Of(GetType()) != FerroClasses.Of(typeof(AvaloniaObject));
 
+        /// <summary>FerroUI knew what the class overrides when it made the object.</summary>
+        private protected unsafe bool IsMadeKnown => _record != 0 && ((FerroRecord*)_record)->IsKnown;
+
         /// <summary>FerroUI initializes the element: what waits for that, as the coercion of a range, is done.</summary>
         private protected void InitializeInFerro()
         {

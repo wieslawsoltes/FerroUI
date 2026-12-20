@@ -16,6 +16,8 @@ public struct FerroRecord
     [FieldOffset(16)] public ulong Watch;
     /// <summary>The effects of what was written and not taken yet.</summary>
     [FieldOffset(24)] public uint Dirty;
+    /// <summary>FerroUI tells the object what happens to it: it was made after its class was told (<see cref="FerroClasses.SetHooks"/>).</summary>
+    [FieldOffset(48)] public bool IsKnown;
     /// <summary>The number of the class in .NET (<see cref="FerroClasses"/>).</summary>
     [FieldOffset(52)] public int Class;
 }
