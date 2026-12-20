@@ -2340,15 +2340,6 @@ namespace Avalonia.Input
         public double Scale { get; }
         public global::Avalonia.Point ScaleOrigin { get; }
     }
-    public partial class PinchGestureRecognizer : global::Avalonia.Input.GestureRecognizers.GestureRecognizer
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PinchGestureRecognizer;
-        public PinchGestureRecognizer() { }
-        protected override void PointerCaptureLost(global::Avalonia.Input.IPointer pointer) { }
-        protected override void PointerMoved(global::Avalonia.Input.PointerEventArgs e) { }
-        protected override void PointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) { }
-        protected override void PointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { }
-    }
     public partial class Pointer : global::Avalonia.Input.IPointer, global::System.IDisposable
     {
         public int Id { get; }
@@ -2473,40 +2464,6 @@ namespace Avalonia.Input
         public PointerWheelEventArgs(object source, global::Avalonia.Input.IPointer pointer, global::Avalonia.Visual rootVisual, global::Avalonia.Point rootVisualPosition, ulong timestamp, global::Avalonia.Input.PointerPointProperties properties, global::Avalonia.Input.KeyModifiers modifiers, global::Avalonia.Vector delta) : base(global::Avalonia.Input.InputElement.PointerWheelChangedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) { this.Delta = delta; }
         protected internal PointerWheelEventArgs() : base((global::Avalonia.Interactivity.RoutedEvent)default!, (object)default!, (global::Avalonia.Input.IPointer)default!, (global::Avalonia.Visual)default!, (global::Avalonia.Point)default!, (ulong)default!, (global::Avalonia.Input.PointerPointProperties)default!, (global::Avalonia.Input.KeyModifiers)default!) { }
         public global::Avalonia.Vector Delta { get; }
-    }
-    public enum PullDirection : int
-    {
-        TopToBottom = unchecked((int)0),
-        BottomToTop = unchecked((int)1),
-        LeftToRight = unchecked((int)2),
-        RightToLeft = unchecked((int)3),
-    }
-    public partial class PullGestureEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
-    {
-        public PullGestureEndedEventArgs(int id, global::Avalonia.Input.PullDirection pullDirection) : base(global::Avalonia.Input.InputElement.PullGestureEndedEvent) { this.Id = id; this.PullDirection = pullDirection; }
-        protected internal PullGestureEndedEventArgs() { }
-        public int Id { get; }
-        public global::Avalonia.Input.PullDirection PullDirection { get; }
-    }
-    public partial class PullGestureEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
-    {
-        public PullGestureEventArgs(int id, global::Avalonia.Vector delta, global::Avalonia.Input.PullDirection pullDirection) : base(global::Avalonia.Input.InputElement.PullGestureEvent) { this.Id = id; this.Delta = delta; this.PullDirection = pullDirection; }
-        protected internal PullGestureEventArgs() { }
-        public global::Avalonia.Vector Delta { get; }
-        public int Id { get; }
-        public global::Avalonia.Input.PullDirection PullDirection { get; }
-    }
-    public partial class PullGestureRecognizer : global::Avalonia.Input.GestureRecognizers.GestureRecognizer
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PullGestureRecognizer;
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Input.PullDirection> PullDirectionProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Input.PullGestureRecognizer, global::Avalonia.Input.PullDirection>("PullDirection");
-        public PullGestureRecognizer() { }
-        public PullGestureRecognizer(global::Avalonia.Input.PullDirection pullDirection) { PullDirection = pullDirection; }
-        public global::Avalonia.Input.PullDirection PullDirection { get => GetValue(PullDirectionProperty); set => SetValue(PullDirectionProperty, value); }
-        protected override void PointerCaptureLost(global::Avalonia.Input.IPointer pointer) { }
-        protected override void PointerMoved(global::Avalonia.Input.PointerEventArgs e) { }
-        protected override void PointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) { }
-        protected override void PointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { }
     }
     [global::System.Flags]
     public enum RawInputModifiers : int
@@ -2700,20 +2657,6 @@ namespace Avalonia.Input.GestureRecognizers
         protected override void PointerMoved(global::Avalonia.Input.PointerEventArgs e) { }
         protected override void PointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) { }
         protected override void PointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { }
-    }
-    public partial class SwipeGestureRecognizer : global::Avalonia.Input.GestureRecognizers.GestureRecognizer
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.SwipeGestureRecognizer;
-        public static readonly global::Avalonia.StyledProperty<bool> CanHorizontallySwipeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer, bool>("CanHorizontallySwipe");
-        public static readonly global::Avalonia.StyledProperty<bool> CanVerticallySwipeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer, bool>("CanVerticallySwipe");
-        public static readonly global::Avalonia.StyledProperty<bool> IsEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer, bool>("IsEnabled", defaultValue: true);
-        public static readonly global::Avalonia.StyledProperty<bool> IsMouseEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer, bool>("IsMouseEnabled");
-        public static readonly global::Avalonia.StyledProperty<double> ThresholdProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer, double>("Threshold");
-        public bool CanHorizontallySwipe { get => GetValue(CanHorizontallySwipeProperty); set => SetValue(CanHorizontallySwipeProperty, value); }
-        public bool CanVerticallySwipe { get => GetValue(CanVerticallySwipeProperty); set => SetValue(CanVerticallySwipeProperty, value); }
-        public bool IsEnabled { get => GetValue(IsEnabledProperty); set => SetValue(IsEnabledProperty, value); }
-        public bool IsMouseEnabled { get => GetValue(IsMouseEnabledProperty); set => SetValue(IsMouseEnabledProperty, value); }
-        public double Threshold { get => GetValue(ThresholdProperty); set => SetValue(ThresholdProperty, value); }
     }
 }
 

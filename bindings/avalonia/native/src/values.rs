@@ -130,9 +130,9 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         let known = (*known).as_any();
         let is_there = guarded(true, || {
             if let Some(Some(list)) = known.downcast_ref::<Option<MediaCollection<f64>>>() {
-                list.replace_all(numbers.iter().copied());
+                list.list().replace_all(numbers.iter().copied());
             } else if let Some(Some(list)) = known.downcast_ref::<Option<Points>>() {
-                list.replace_all(points());
+                list.list().replace_all(points());
             } else if let Some(Some(list)) = known.downcast_ref::<Option<TickList>>() {
                 list.replace_all(numbers.iter().copied());
             } else {
