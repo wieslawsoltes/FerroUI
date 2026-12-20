@@ -30,6 +30,8 @@ namespace Avalonia.Input
             HoldingEvent,
             ContextRequestedEvent,
             ContextCanceledEvent,
+            SwipeGestureEvent,
+            SwipeGestureEndedEvent,
         ];
 
         /// <summary>Whether the class is one of an application that overrides a member of the input.</summary>

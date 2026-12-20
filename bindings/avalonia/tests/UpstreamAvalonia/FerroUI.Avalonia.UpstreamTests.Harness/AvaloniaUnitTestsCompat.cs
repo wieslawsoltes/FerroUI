@@ -95,7 +95,7 @@ namespace Avalonia.UnitTests
             Func<object?>? keyboardNavigation = null,
             Func<object?>? mouseDevice = null,
             IRuntimePlatform? platform = null,
-            IPlatformRenderInterface? renderInterface = null,
+            object? renderInterface = null,
             IPlatformSettings? platformSettings = null,
             ICursorFactory? standardCursorFactory = null,
             Func<IStyle>? theme = null,
@@ -112,7 +112,7 @@ namespace Avalonia.UnitTests
             KeyboardNavigation = keyboardNavigation;
             MouseDevice = mouseDevice;
             Platform = platform;
-            RenderInterface = renderInterface;
+            RenderInterface = renderInterface as IPlatformRenderInterface;
             PlatformSettings = platformSettings;
             StandardCursorFactory = standardCursorFactory;
             Theme = theme;
@@ -149,7 +149,7 @@ namespace Avalonia.UnitTests
             Func<object?>? keyboardNavigation = null,
             Func<object?>? mouseDevice = null,
             IRuntimePlatform? platform = null,
-            IPlatformRenderInterface? renderInterface = null,
+            object? renderInterface = null,
             IPlatformSettings? platformSettings = null,
             IRenderTimer? renderLoop = null,
             IScheduler? scheduler = null,

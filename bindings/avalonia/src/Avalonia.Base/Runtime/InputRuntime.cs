@@ -433,6 +433,7 @@ namespace Avalonia.Input
 
         /// <summary>The arguments of a spin, a class of the controls.</summary>
         internal static Func<int, bool, RoutedEventArgs>? SpinArgs { get; set; }
+        internal static Func<RoutedEventArgs, (int Direction, int Wheel)> SpinOf { get; set; } = static _ => default;
 
         private static IPointer PointerOf(in FerroInputEvent input) => Pointer.Of(input.Pointer, (PointerType)input.PointerType, input.IsPrimary != 0);
 
@@ -483,6 +484,9 @@ namespace Avalonia.Input
                     break;
                 case VectorEventArgs vector when kind is FerroInput.DragStarted or FerroInput.DragDelta or FerroInput.DragCompleted:
                     (input.X, input.Y) = (vector.Vector.X, vector.Vector.Y);
+                    break;
+                case not null when kind == FerroInput.Spin:
+                    (input.Count, input.Button) = SpinOf(e);
                     break;
                 default:
                     if (kind != FerroInput.ContextCanceled && (int)kind < RoutedEvent.PlainEvents) return false;
@@ -756,7 +760,7 @@ namespace Avalonia
         internal override void Adopt(AvaloniaObject target, in FerroValue value, nint old)
         {
             if (!TryRead<TValue>(in value, out var result)) return;
-            if (result is bool state && target.AdoptState(this, state)) return;
+            if (result is bool state && target.AdoptState(this, state) || result is int number && target.AdoptNumber(this, number)) return;
             if (EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
             if (IsReadOnly) { target.AdoptReadOnly(this, result); return; }
             using (target.Adopting(this)) target.SetValue(this, result);
@@ -809,6 +813,9 @@ namespace Avalonia
         }
 
         private protected virtual bool AdoptState(AvaloniaProperty property, bool value) => false;
+
+        /// <summary>FerroUI has another number, which the object reads there itself: whether it is told here.</summary>
+        internal virtual bool AdoptNumber(AvaloniaProperty property, int value) => false;
 
         internal bool AdoptState<T>(DirectPropertyBase<T> property, bool value) => AdoptState((AvaloniaProperty)property, value);
 

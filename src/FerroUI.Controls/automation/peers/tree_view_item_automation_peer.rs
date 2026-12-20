@@ -90,7 +90,7 @@ impl TreeViewItemAutomationPeer {
             if let Some(tree_view) = item.tree_view_owner() {
                 tree_view.selected_items().clear();
             }
-            item.set_is_selected(true);
+            item.set_current_value(TreeViewItem::is_selected_property(), true);
         }
 
         Ok(())
@@ -102,7 +102,7 @@ impl TreeViewItemAutomationPeer {
         self.ensure_enabled()?;
 
         if let Some(item) = self.owner().cast::<TreeViewItem>() {
-            item.set_is_selected(true);
+            item.set_current_value(TreeViewItem::is_selected_property(), true);
         }
 
         Ok(())
@@ -112,7 +112,7 @@ impl TreeViewItemAutomationPeer {
         self.ensure_enabled()?;
 
         if let Some(item) = self.owner().cast::<TreeViewItem>() {
-            item.set_is_selected(false);
+            item.set_current_value(TreeViewItem::is_selected_property(), false);
         }
 
         Ok(())
