@@ -80,6 +80,17 @@ def growthTable : List String :=
     let times (n : Nat) := s!"{n / 100}.{n / 10 % 10} times"
     row [g.what, times g.instructions, times g.time, if g.time > 460 then "grows faster than its work" else ""])
 
+/-- The grid of rows and cells, step by step. -/
+def gridTables : List String :=
+  let more (g : WorkloadCatalogPart03.GridStep) :=
+    if g.ours > g.official then s!"{(g.ours - g.official) * 100 / g.official} % slower" else s!"{g.official / g.ours}.{g.official * 10 / g.ours % 10} times as fast"
+  head ["Step of the grid", "Elements that come into view", "FerroUI.Avalonia", "The official packages", ""] ++ WorkloadCatalogPart03.steps.map (fun g =>
+    row [g.what, if g.elements = 0 then "" else toString g.elements, timeText g.ours, timeText g.official, more g]) ++
+  [""] ++ head ["Where a run goes that makes a grid", "FerroUI.Avalonia", "The official packages"] ++ WorkloadCatalogPart03.shares.map (fun s =>
+    row [s.what, timeText (s.ours * WorkloadCatalogPart03.loopOurs / 1000), timeText (s.official * WorkloadCatalogPart03.loopOfficial / 1000)]) ++
+  [""] ++ head ["What the design takes away", "Of a run", "From", "State"] ++ WorkloadCatalogPart03.savings.map (fun s =>
+    row [remedyText s.remedy, s!"{s.share / 10}.{s.share % 10} %", s.what, s.evidence])
+
 def page : String := String.intercalate "\n" ([
   "# The Map of Performance", "",
   "Every benchmark of the repository as a workload: what happens how often in each phase, what the weights predict, what was measured, which thread sets the time, and what would change it. Where the model explains less than was measured there is work that nobody has accounted for, and that is where to look next.", "",
@@ -90,6 +101,8 @@ def page : String := String.intercalate "\n" ([
   "What a user waits for, by what is lost against the best that is known. A step is worth doing where it shortens the thread that sets the time; elsewhere it is not seen.", ""] ++ summary ++
   ["", "## What Is Worth Doing", ""] ++ remedyTable ++
   ["", "## How Steps Grow", "", "The gate checks that the instructions of a step grow no faster than the size. The time of steps that walk a tree grows faster. That the memory of the larger tree does not fit the caches is a supposition; misses counted at both sizes would decide it.", ""] ++ growthTable ++
+  ["", "## The Grid of Rows and Cells", "",
+    s!"TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages. It costs what is in view: a window of {WorkloadCatalogPart03.created.height} pixels shows {WorkloadCatalogPart03.realizedRows WorkloadCatalogPart03.created} rows with {WorkloadCatalogPart03.realizedColumns WorkloadCatalogPart03.created} cells, {WorkloadCatalogPart03.elements WorkloadCatalogPart03.created} elements, whatever the source has. One element that comes into view takes {timeText (WorkloadCatalogPart03.each (·.ours))} here and {timeText (WorkloadCatalogPart03.each (·.official))} with the official packages, and that is most of what is lost; what does not depend on the elements is faster here. The reason is the work FerroUI does for an element that comes and goes, and not the collector, the calls or the values.", ""] ++ gridTables ++
   ["", "## Workloads", ""] ++ all.flatMap section_)
 
 theorem page_names_every_workload : summary.length = attack.length + partsOfOthers.length + 2 ∧ growthTable.length = growths.length + 2 := by

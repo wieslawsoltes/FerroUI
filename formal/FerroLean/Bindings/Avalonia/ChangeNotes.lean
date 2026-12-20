@@ -140,8 +140,8 @@ theorem a_round_takes_one_away (s : Notes) (some_ : s.list ≠ []) :
   | nil => exact absurd eq some_
   | cons a rest => simp [step, takeFirst, eq]
 
-/-- `Note` when the list is full and making room fails: `TakeAll` throws, after `failed` rounds. Marked first, as the code
-    is, the record has effects and is in no list. -/
+/-- `Note` when the list is full and making room fails: `TakeAll` throws, after `failed` rounds. Marked first, the
+    record has effects and is in no list. -/
 def failedNote (s : Notes) (failed : Nat) (markFirst : Bool) (r : Nat) (e : Effects) : Notes :=
   let s := if markFirst then { s with dirty := put s.dirty r e, owed := put s.owed r e } else s
   (List.replicate failed Step.takeOne).foldl step s

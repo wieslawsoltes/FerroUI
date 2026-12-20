@@ -147,9 +147,11 @@ namespace Avalonia.Data
         private IPropertyAccessor?[] _accessors => _native.Accessors;
         private int _opening = -1;
         private object? _opened, _root;
+        /// <summary>What the store got last, as an object.</summary>
+        private object? _made;
         /// <summary>The expression of a binding that finds its values itself, for the store.</summary>
         private readonly BindingExpressionBase? _inner;
-        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached;
+        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached, _hasMade;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => _native.Weak;
@@ -188,14 +190,14 @@ namespace Avalonia.Data
                     _anchor = of.DefaultAnchor?.Target as StyledElement;
                     break;
                 case TemplateBinding of:
-                    if (of.Property != null) _path = new BindingSteps([new BindingStep { Kind = StepKind.Property, Name = of.Property.Name, Info = of.Property, Accessors = PropertyAccessor.Of }]);
+                    if (of.Property != null) _path = of.Property.Path.Built;
                     _relative = new RelativeSource(RelativeSourceMode.TemplatedParent);
                     (_converter, _parameter, _culture, _format) = (of.Converter, of.ConverterParameter, of.ConverterCulture, of.StringFormat);
                     (mode, _priority) = (of.Mode == BindingMode.Default ? BindingMode.OneWay : of.Mode, priority ?? BindingPriority.Template);
                     break;
                 default:
                     // It finds its values itself.
-                    _isGiven = true;
+                    (_isGiven, _priority) = (true, priority ?? BindingPriority.LocalValue);
                     break;
             }
             foreach (var step in _path.Steps)
@@ -212,15 +214,16 @@ namespace Avalonia.Data
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
             _converts = converts;
-            // Where .NET takes the values it hears of errors too: validation, a setter of .NET, and who asked for them.
-            _isInStore = inStore || sink == null && !property.IsDirect && !_validates;
+            // The values of a direct property are in .NET, and who asks for the values of a binding gets them here.
+            _isInStore = sink == null && !property.IsDirect;
             _isLinkable = !inStore && !converts && !_validates && _sink == null && Delay == 0 && _trigger is UpdateSourceTrigger.Default or UpdateSourceTrigger.PropertyChanged
                 && _mode is BindingMode.OneWay or BindingMode.TwoWay && IsLinked(property) && Array.FindAll(_path.Steps, static step => step.Kind is not (StepKind.Self or StepKind.Name or StepKind.Ancestor)).Length == 1;
             Hear(true);
             _isOfSetter = inStore;
-            if (inStore) Make();
-            if (!inStore || binding is ReflectionBinding or CompiledBinding or TemplateBinding) Find();
-            else _inner = binding.CreateExpression(target, property, BindingPriority.Style, Take);
+            bool findsItself = binding is not (ReflectionBinding or CompiledBinding or TemplateBinding);
+            if (inStore || findsItself) Make();
+            if (!findsItself) Find();
+            else _inner = binding.CreateExpression(target, property, _priority, Take);
         }
 
         private protected override object? Current => _link != 0 || _isInStore ? _target.GetValue(_targetProperty!) : _value;
@@ -394,6 +397,11 @@ namespace Avalonia.Data
                 while (made is BindingNotification told) made = told.HasValue ? told.Value : AvaloniaProperty.UnsetValue;
                 if (ReferenceEquals(made, AvaloniaProperty.UnsetValue)) return 0;
                 if (ReferenceEquals(made, BindingOperations.DoNothing)) return 1;
+                if (isOfSource != 0)
+                {
+                    if (me._hasMade && TypeUtilities.IdentityEquals(made, me._made, me._targetProperty!.PropertyType)) return 3;
+                    (me._made, me._hasMade) = (made, true);
+                }
                 me._targetProperty!.WriteForm(me._target, made, room);
                 return 2;
             }
@@ -451,7 +459,7 @@ namespace Avalonia.Data
         private static void Publish(void* self, ManagedItem* given, BindingFailure* failure)
         {
             if (Of(self) is not { } me) return;
-            var value = me.ValueOf(*given);
+            var value = given->Kind == 202 ? s_ofTarget : me.ValueOf(*given);
             if (failure->Kind == 0) { me.Publish(value, null, BindingErrorType.None); return; }
             var text = BindingItems.Text(failure->Text, failure->TextLength);
             var error = failure->Exception != 0 ? me._held.Read(new FerroObjectForm(failure->Exception, failure->ExceptionSerial), me.Self) as Exception : null;
@@ -459,21 +467,31 @@ namespace Avalonia.Data
             me.Publish(value, error, failure->Kind == 2 ? BindingErrorType.DataValidationError : BindingErrorType.Error);
         }
 
+        /// <summary>Stands for a value the store has given the target already.</summary>
+        private static readonly object s_ofTarget = new();
+
         private void Publish(object? value, Exception? error, BindingErrorType type)
         {
             // A method of an object is a command where one is wanted.
             if (value is Delegate method && _targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand)) value = new MethodToCommandConverter(method);
-            (_value, _error, _errorType) = (value, error, type);
+            bool isInStore = ReferenceEquals(value, s_ofTarget);
+            (_error, _errorType) = (error, type);
+            if (!isInStore) _value = value;
             // Before there is a source nobody misses its values.
             if (type == BindingErrorType.Error && error is BindingChainException chain && (_root ?? (ReadsDataContext ? (Host ?? _target).GetValue(StyledElement.DataContextProperty) : null)) != null)
                 Logging.Logger.TryGet(Logging.LogEventLevel.Warning, Logging.LogArea.Binding)?.Log(_target, "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}", _targetProperty, chain.Expression, chain.ExpressionErrorPoint, chain.Message);
+            if (isInStore)
+            {
+                if (_validates) _target.Validate(_targetProperty!, type.ToBindingValueType(), error);
+                return;
+            }
             var given = error == null ? value : ReferenceEquals(value, AvaloniaProperty.UnsetValue) ? new BindingNotification(error, type) : new BindingNotification(error, type, value);
             bool outer = _isPublishing;
             _isPublishing = true;
             try
             {
                 if (_sink != null) _sink(given);
-                else _target.ApplyExpressionValue(_targetProperty!, given, _priority);
+                else _target.ApplyUntypedBindingValueInternal(_targetProperty!, given, _priority);
             }
             finally { _isPublishing = outer; }
         }
@@ -609,6 +627,7 @@ namespace Avalonia.Data
         private void Take(object? value)
         {
             if (_isEnded || ReferenceEquals(value, BindingOperations.DoNothing)) return;
+            _isStarted = true;
             Give(value is BindingNotification told ? told.HasValue ? told.Value : AvaloniaProperty.UnsetValue : value);
         }
 
@@ -715,6 +734,7 @@ namespace Avalonia.Data
             _isEnded = true;
             Hear(false);
             _inner?.Dispose();
+            if (_validates && _isInStore) _target.Validate(_targetProperty!, BindingValueType.UnsetValue, null);
             _native.Dispose();
         }
 
@@ -900,6 +920,8 @@ namespace Avalonia
         /// <summary>Makes a value one the property takes, with the converters of both types.</summary>
         internal static bool TryConvert(object? value, AvaloniaProperty property, out object? converted)
             => property.IsValidValue(converted = value) || TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out converted) && property.IsValidValue(converted);
+
+        internal void Validate(AvaloniaProperty property, Data.BindingValueType state, Exception? error) => NotifyDataValidation(property, state, error);
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, Holder);

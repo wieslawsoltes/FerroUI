@@ -34,7 +34,7 @@ def changed : List Boundary := [
   { area := .layoutResults, state := "Bounds, sizes and their validity", owners := [.rust], writers := [.rust],
     form := "columns of the record", ways := [.readInPlace, .changeSet], reason := .batch, alive := .owner },
   { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.net],
-    form := "number of the island and the place in it, in the element", netBytes := 58, ways := [.writeInPlace], reason := .noCall,
+    form := "the same record, with the island and the place in it; who names an element names its record", netBytes := 58, ways := [.writeInPlace], reason := .noCall,
     alive := .weakHandle },
   { area := .release, state := "Trees that .NET gives back", owners := [.net], writers := [.net],
     form := "one number for an island", ways := [.call], reason := .batch, thread := .any, alive := .process } ]

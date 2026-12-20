@@ -119,7 +119,7 @@ namespace Avalonia
         }
 
         public Visual AttachmentPoint => _attachmentPoint!;
-        public IPresentationSource PresentationSource => _presentationSource!;
+        public IPresentationSource PresentationSource => _presentationSource ?? Visual.SourceOf(RootVisual);
         public Visual RootVisual { get => _rootVisual!; set => _rootVisual = value; }
     }
 }

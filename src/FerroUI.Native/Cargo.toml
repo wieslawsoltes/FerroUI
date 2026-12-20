@@ -39,6 +39,12 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# The haptic feedback of the Force Touch trackpad for the controls (`IPlatformFeedback`, #1837):
+# MacPlatformFeedback, the IFrnHapticFeedback of the top-level (FRN_HAPTICS) and the feature arm.
+# Off by default, so an application that plays no haptic feedback links none of it; it turns the
+# feature on through the crate it depends on (`ferroui-desktop/haptics`, `ferroui/haptics`). Without
+# it the controls play no haptic feedback on macOS.
+haptics = []
 # The scroll gestures of a trackpad (#1842): the view sends the wheel events with the phases of the
 # contact and of the momentum (FrnView.mm, `IFrnTopLevelScrollPhaseEvents`), and the wheel events
 # carry the gesture (`ferroui-base/trackpad-scroll`) that the scroll viewers scroll and rubber-band
