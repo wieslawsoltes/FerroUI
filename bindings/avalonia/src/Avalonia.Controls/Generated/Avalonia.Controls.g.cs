@@ -557,7 +557,6 @@ namespace Avalonia.Controls
     }
     public partial class CalendarDateChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
-        protected internal CalendarDateChangedEventArgs() { }
         public global::System.Nullable<global::System.DateTime> AddedDate { get; }
         public global::System.Nullable<global::System.DateTime> RemovedDate { get; }
     }
@@ -1075,7 +1074,6 @@ namespace Avalonia.Controls
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.DatePickerAutomationPeer(this);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected virtual void OnSelectedDateChanged(object sender, global::Avalonia.Controls.DatePickerSelectedValueChangedEventArgs e) { }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AcceptButton", typeof(global::Avalonia.Controls.Button), IsRequired = true)]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_DayDownButton", typeof(global::Avalonia.Controls.Button))]
@@ -1827,7 +1825,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Input.KeyGesture InputGesture { get => GetValue(InputGestureProperty); set => SetValue(InputGestureProperty, value); }
         public bool IsChecked { get => GetValue(IsCheckedProperty); set => SetValue(IsCheckedProperty, value); }
         protected override bool IsEnabledCore { get => base.IsEnabledCore; }
-        public bool IsSelected { get; set; }
+        unsafe public bool IsSelected { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_menu_item_is_selected(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_menu_item_set_is_selected(__object0, (byte)(value ? 1 : 0))); } }
         public bool IsSubMenuOpen { get => GetValue(IsSubMenuOpenProperty); set => SetValue(IsSubMenuOpenProperty, value); }
         unsafe public bool IsTopLevel { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_menu_item_is_top_level(__object0, &__result)); return __result != 0; } }
         public bool StaysOpenOnClick { get => GetValue(StaysOpenOnClickProperty); set => SetValue(StaysOpenOnClickProperty, value); }
@@ -3091,7 +3089,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Media.IBrush PlaceholderForeground { get => GetValue(PlaceholderForegroundProperty); set => SetValue(PlaceholderForegroundProperty, value); }
         public string PlaceholderText { get => GetValue(PlaceholderTextProperty); set => SetValue(PlaceholderTextProperty, value); }
         public bool RevealPassword { get => GetValue(RevealPasswordProperty); set => SetValue(RevealPasswordProperty, value); }
-        public string SelectedText { get; set; } = "";
+        unsafe public string SelectedText { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; do __status = FerroAbi.ferro_text_box_selected_text(__object0, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.Check(FerroAbi.ferro_text_box_set_selected_text(__object0, (byte)(value != null ? 1 : 0), value_0, value_0_length)); } }
         public global::Avalonia.Media.IBrush SelectionBrush { get => GetValue(SelectionBrushProperty); set => SetValue(SelectionBrushProperty, value); }
         public int SelectionEnd { get => GetValue(SelectionEndProperty); set => SetValue(SelectionEndProperty, value); }
         public global::Avalonia.Media.IBrush SelectionForegroundBrush { get => GetValue(SelectionForegroundBrushProperty); set => SetValue(SelectionForegroundBrushProperty, value); }
@@ -3212,7 +3210,6 @@ namespace Avalonia.Controls
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TimePickerAutomationPeer(this);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected virtual void OnSelectedTimeChanged(global::System.Nullable<global::System.TimeSpan> oldTime, global::System.Nullable<global::System.TimeSpan> newTime) { }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AcceptButton", typeof(global::Avalonia.Controls.Button), IsRequired = true)]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_DismissButton", typeof(global::Avalonia.Controls.Button))]
@@ -4050,7 +4047,7 @@ namespace Avalonia.Controls.Embedding
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.EmbeddableControlRoot;
         public EmbeddableControlRoot() : base((global::Avalonia.Platform.ITopLevelImpl)default!) { }
         public EmbeddableControlRoot(global::Avalonia.Platform.ITopLevelImpl impl) : base(impl) { }
-        protected bool EnforceClientSize { get; set; }
+        unsafe protected bool EnforceClientSize { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_embeddable_control_root_enforce_client_size(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_embeddable_control_root_set_enforce_client_size(__object0, (byte)(value ? 1 : 0))); } }
         protected override global::System.Type StyleKeyOverride { get => typeof(global::Avalonia.Controls.Embedding.EmbeddableControlRoot); }
         public void Dispose() { }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
@@ -4469,13 +4466,13 @@ namespace Avalonia.Controls.Presenters
         public global::Avalonia.Media.IBrush CaretBrush { get => GetValue(CaretBrushProperty); set => SetValue(CaretBrushProperty, value); }
         public int CaretIndex { get => GetValue(CaretIndexProperty); set => SetValue(CaretIndexProperty, value); }
         unsafe public global::Avalonia.Rect CursorRectangle { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_text_presenter_cursor_rectangle(__object0, &__result)); return __result; } }
-        public global::Avalonia.Media.FontFamily FontFamily { get; set; }
+        unsafe public global::Avalonia.Media.FontFamily FontFamily { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_text_presenter_font_family(__object0, &__result)); return (__result == 0 ? default(global::Avalonia.Media.FontFamily) : new global::Avalonia.Media.FontFamily(__result)); } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_text_presenter_set_font_family(__object0, FerroBound.NotNull(value).FerroHandle)); global::System.GC.KeepAlive(value); } }
         public global::Avalonia.Media.FontFeatureCollection FontFeatures { get; set; }
-        public double FontSize { get; set; } = 12d;
-        public global::Avalonia.Media.FontStretch FontStretch { get; set; } = global::Avalonia.Media.FontStretch.Normal;
-        public global::Avalonia.Media.FontStyle FontStyle { get; set; }
+        unsafe public double FontSize { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); double __result; FerroAbi.Check(FerroAbi.ferro_text_presenter_font_size(__object0, &__result)); return __result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_text_presenter_set_font_size(__object0, value)); } }
+        unsafe public global::Avalonia.Media.FontStretch FontStretch { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_text_presenter_font_stretch(__object0, &__result)); return (global::Avalonia.Media.FontStretch)__result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_text_presenter_set_font_stretch(__object0, (int)value)); } }
+        unsafe public global::Avalonia.Media.FontStyle FontStyle { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_text_presenter_font_style(__object0, &__result)); return (global::Avalonia.Media.FontStyle)__result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_text_presenter_set_font_style(__object0, (int)value)); } }
         public global::Avalonia.Media.FontVariationSettings FontVariations { get; set; }
-        public global::Avalonia.Media.FontWeight FontWeight { get; set; } = global::Avalonia.Media.FontWeight.Normal;
+        unsafe public global::Avalonia.Media.FontWeight FontWeight { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_text_presenter_font_weight(__object0, &__result)); return (global::Avalonia.Media.FontWeight)__result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_text_presenter_set_font_weight(__object0, (int)value)); } }
         public global::Avalonia.Media.IBrush Foreground { get; set; } = new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u);
         public double LetterSpacing { get => GetValue(LetterSpacingProperty); set => SetValue(LetterSpacingProperty, value); }
         public double LineHeight { get => GetValue(LineHeightProperty); set => SetValue(LineHeightProperty, value); }
@@ -4603,20 +4600,20 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.DateTimePickerPanelType> PanelTypeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.DateTimePickerPanel, global::Avalonia.Controls.Primitives.DateTimePickerPanelType>("PanelType");
         public static readonly global::Avalonia.StyledProperty<bool> ShouldLoopProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.DateTimePickerPanel, bool>("ShouldLoop");
         public DateTimePickerPanel() { }
-        public bool CanHorizontallyScroll { get; set; }
-        public bool CanVerticallyScroll { get; set; } = true;
+        unsafe public bool CanHorizontallyScroll { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_can_horizontally_scroll(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_can_horizontally_scroll(__object0, (byte)(value ? 1 : 0))); } }
+        unsafe public bool CanVerticallyScroll { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_can_vertically_scroll(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_can_vertically_scroll(__object0, (byte)(value ? 1 : 0))); } }
         unsafe public global::Avalonia.Size Extent { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_extent(__object0, &__result)); return __result; } }
-        public int Increment { get; set; } = 1;
+        unsafe public int Increment { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_increment(__object0, &__result)); return __result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_increment(__object0, value)); } }
         public bool IsLogicalScrollEnabled { get => true; }
         public string ItemFormat { get => GetValue(ItemFormatProperty); set => SetValue(ItemFormatProperty, value); }
         public double ItemHeight { get => GetValue(ItemHeightProperty); set => SetValue(ItemHeightProperty, value); }
-        public int MaximumValue { get; set; } = 2;
-        public int MinimumValue { get; set; } = 1;
-        public global::Avalonia.Vector Offset { get; set; }
+        unsafe public int MaximumValue { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_maximum_value(__object0, &__result)); return __result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_maximum_value(__object0, value)); } }
+        unsafe public int MinimumValue { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_minimum_value(__object0, &__result)); return __result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_minimum_value(__object0, value)); } }
+        unsafe public global::Avalonia.Vector Offset { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.Vector __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_offset(__object0, &__result)); return __result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_offset(__object0, value)); } }
         unsafe public global::Avalonia.Size PageScrollSize { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_page_scroll_size(__object0, &__result)); return __result; } }
         public global::Avalonia.Controls.Primitives.DateTimePickerPanelType PanelType { get => GetValue(PanelTypeProperty); set => SetValue(PanelTypeProperty, value); }
         unsafe public global::Avalonia.Size ScrollSize { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_scroll_size(__object0, &__result)); return __result; } }
-        public int SelectedValue { get; set; } = 1;
+        unsafe public int SelectedValue { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_selected_value(__object0, &__result)); return __result; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_set_selected_value(__object0, value)); } }
         public bool ShouldLoop { get => GetValue(ShouldLoopProperty); set => SetValue(ShouldLoopProperty, value); }
         unsafe public global::Avalonia.Size Viewport { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_date_time_picker_panel_viewport(__object0, &__result)); return __result; } }
         public event global::System.EventHandler ScrollInvalidated;
@@ -4742,8 +4739,6 @@ namespace Avalonia.Controls.Primitives
         protected PickerPresenterBase() { }
         public event global::System.EventHandler Confirmed;
         public event global::System.EventHandler Dismissed;
-        protected virtual void OnConfirmed() { }
-        protected virtual void OnDismiss() { }
     }
     public partial class PipsPagerTemplateSettings : global::Avalonia.AvaloniaObject
     {
@@ -5192,9 +5187,9 @@ namespace Avalonia.Controls.Primitives
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.VisualLayerManager;
         public VisualLayerManager() { }
-        public bool EnableAdornerLayer { get; set; } = true;
-        public bool EnableOverlayLayer { get; set; }
-        public bool EnableTextSelectorLayer { get; set; }
+        unsafe public bool EnableAdornerLayer { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_enable_adorner_layer(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_set_enable_adorner_layer(__object0, (byte)(value ? 1 : 0))); } }
+        unsafe public bool EnableOverlayLayer { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_enable_overlay_layer(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_set_enable_overlay_layer(__object0, (byte)(value ? 1 : 0))); } }
+        unsafe public bool EnableTextSelectorLayer { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_enable_text_selector_layer(__object0, &__result)); return __result != 0; } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_visual_layer_manager_set_enable_text_selector_layer(__object0, (byte)(value ? 1 : 0))); } }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
         protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }

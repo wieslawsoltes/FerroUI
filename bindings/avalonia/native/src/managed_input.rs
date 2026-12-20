@@ -515,6 +515,16 @@ pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
     true
 }
 
+/// Tells .NET an event without arguments of an object, by its number in `members`.
+pub(crate) fn signal(object: &Ref<FerroObject>, member: i32) -> impl Fn() + 'static {
+    let weak = object.downgrade();
+    move || {
+        if let Some(object) = weak.upgrade() {
+            overridden_member(&object, member);
+        }
+    }
+}
+
 /// `base.` of an override of one of `members`, or the member itself where nothing overrides it. UI thread
 /// only.
 #[no_mangle]

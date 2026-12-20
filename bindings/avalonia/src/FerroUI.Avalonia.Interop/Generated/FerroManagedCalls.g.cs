@@ -31,6 +31,8 @@ public enum FerroHooks : uint
     Input = 1 << 8,
     /// <summary>The class overrides one of <c>members</c> (one with <c>call</c> is only called).</summary>
     Members = 1 << 9,
+    /// <summary>FerroUI raises events of the class that have no arguments (<c>signal</c> in <c>members</c>).</summary>
+    Signals = 1 << 10,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>

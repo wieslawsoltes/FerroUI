@@ -5,9 +5,10 @@ use crate::managed::{original, InputTable};
 use crate::managed_input::{overridden, overridden_member, route_finished, route_step};
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
-use ferroui_base::{FerroObject, ObjectType, Upcast};
+use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::input::{DragDrop};
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, DatePicker, DrawerPage, Expander, MenuItem, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
+use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{TextPresenter};
 use ferroui_controls::primitives::{ScrollBar, Thumb, ToggleButton};
 use std::ffi::c_void;
@@ -599,6 +600,15 @@ pub const MEMBER_SCROLL_BAR_PAGE_UP: i32 = 45;
 pub const MEMBER_SCROLL_BAR_SCROLL_HERE: i32 = 46;
 pub const MEMBER_SCROLL_BAR_SCROLL_TO_END: i32 = 47;
 pub const MEMBER_SCROLL_BAR_SCROLL_TO_HOME: i32 = 48;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 49;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 50;
+pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 51;
+pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 52;
+pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 53;
+pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 54;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 55;
+pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 56;
+pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 57;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -710,5 +720,30 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_TO_END => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_end()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
         _ => false,
+    }
+}
+
+/// Has FerroUI tell .NET the events of an object that have no arguments (`signal` in `members`).
+pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
+    if let Some(this) = object.downcast_ref::<CalendarDatePicker>() {
+        this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED)).detach();
+        this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<MultiPage>() {
+        this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<WindowBase>() {
+        this.activated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_ACTIVATED)).detach();
+        this.deactivated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_DEACTIVATED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<TextPresenter>() {
+        this.caret_bounds_changed(crate::managed_input::signal(object, MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<DateTimePickerPanel>() {
+        this.selection_changed(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<PickerPresenterBase>() {
+        this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED)).detach();
+        this.dismissed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_DISMISSED)).detach();
     }
 }

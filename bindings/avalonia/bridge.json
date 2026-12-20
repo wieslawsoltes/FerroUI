@@ -10,10 +10,14 @@
     ["Items", "The items of the items control are objects of .NET."],
     ["Scroll", "The object implements `ILogicalScrollable`."],
     ["Input", "The class overrides an `On…` member of the input."],
-    ["Members", "The class overrides one of `members` (one with `call` is only called)."]
+    ["Members", "The class overrides one of `members` (one with `call` is only called)."],
+    ["Signals", "FerroUI raises events of the class that have no arguments (`signal` in `members`)."]
   ],
   "classes": {
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
+    "DateTimePickerPanel": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
+    "PickerPresenterBase": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
+    "MultiPage": ["ferroui_controls", "Avalonia.Controls"],
     "Button": ["ferroui_controls", "Avalonia.Controls"],
     "CalendarDatePicker": ["ferroui_controls", "Avalonia.Controls"],
     "ComboBox": ["ferroui_controls", "Avalonia.Controls"],
@@ -89,7 +93,16 @@
     {"class": "ScrollBar", "slot": "page_up", "name": "PageUp", "call": true},
     {"class": "ScrollBar", "slot": "scroll_here", "name": "ScrollHere", "call": true},
     {"class": "ScrollBar", "slot": "scroll_to_end", "name": "ScrollToEnd", "call": true},
-    {"class": "ScrollBar", "slot": "scroll_to_home", "name": "ScrollToHome", "call": true}
+    {"class": "ScrollBar", "slot": "scroll_to_home", "name": "ScrollToHome", "call": true},
+    {"class": "CalendarDatePicker", "slot": "calendar_opened", "name": "CalendarOpened", "signal": true},
+    {"class": "CalendarDatePicker", "slot": "calendar_closed", "name": "CalendarClosed", "signal": true},
+    {"class": "MultiPage", "slot": "current_page_changed", "name": "CurrentPageChanged", "signal": true},
+    {"class": "WindowBase", "slot": "activated", "name": "Activated", "signal": true},
+    {"class": "WindowBase", "slot": "deactivated", "name": "Deactivated", "signal": true},
+    {"class": "TextPresenter", "slot": "caret_bounds_changed", "name": "CaretBoundsChanged", "signal": true},
+    {"class": "DateTimePickerPanel", "slot": "selection_changed", "name": "SelectionChanged", "signal": true},
+    {"class": "PickerPresenterBase", "slot": "confirmed", "name": "Confirmed", "signal": "OnConfirmed"},
+    {"class": "PickerPresenterBase", "slot": "dismissed", "name": "Dismissed", "signal": "OnDismiss"}
   ],
   "plain_events": {
     "AutoCompleteBox": ["TextChanged"],

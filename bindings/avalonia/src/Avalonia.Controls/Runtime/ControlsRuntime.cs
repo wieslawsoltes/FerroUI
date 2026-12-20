@@ -535,7 +535,7 @@ namespace Avalonia.Controls
         {
             get
             {
-                if (_columns is null) Have(ref _columns, new ColumnDefinitions());
+                if (_columns is null || TemplatedParent != null) ReadList(ref _columns, rows: false);
                 return _columns!;
             }
             set
@@ -548,13 +548,27 @@ namespace Avalonia.Controls
         {
             get
             {
-                if (_rows is null) Have(ref _rows, new RowDefinitions());
+                if (_rows is null || TemplatedParent != null) ReadList(ref _rows, rows: true);
                 return _rows!;
             }
             set
             {
                 if (Have(ref _rows, value)) SendDefinitions(value);
             }
+        }
+
+        /// <summary>The list of FerroUI, where it is not the one of .NET: a control fills that of a grid in its template.</summary>
+        private unsafe void ReadList<TList>(ref TList? known, bool rows) where TList : class, System.Collections.IList, INotifyCollectionChanged, new()
+        {
+            int count = FerroHandle == 0 || !FerroNative.IsAvailable ? 0 : FerroImports.GridDefinitionsOf(FerroHandle, rows, null, 0);
+            if (count == 0 && known is { Count: 0 }) return;
+            Span<ulong> handles = count <= 32 ? stackalloc ulong[count] : new ulong[count];
+            fixed (ulong* first = handles) if (count > 0) FerroImports.GridDefinitionsOf(FerroHandle, rows, first, count);
+            var list = new TList();
+            foreach (var handle in handles) list.Add(rows ? FerroObjects.Take<RowDefinition>(handle) : FerroObjects.Take<ColumnDefinition>(handle));
+            bool isKnown = known?.Count == count;
+            for (int i = 0; isKnown && i < count; i++) isKnown = ReferenceEquals(known![i], list[i]);
+            if (!isKnown) Have(ref known, list);
         }
 
         private bool Have<T>(ref T? current, T? value) where T : class, INotifyCollectionChanged

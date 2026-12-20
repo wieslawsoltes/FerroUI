@@ -784,6 +784,9 @@ fn connect(object: &Ref<FerroObject>) {
         tab.leave_indicator_to_theme();
     }
     crate::managed_popups::connect(object);
+    if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
+        crate::managed_events::connect_signals(object);
+    }
 }
 
 /// Tells .NET when a window closes, whoever closes it.

@@ -540,6 +540,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions")]
     public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int count);
 
+    /// <summary>Writes the columns of a grid, or with <c>rows</c> its rows, as handles .NET releases: how
+    /// many there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions_of")]
+    public static partial int GridDefinitionsOf(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int capacity);
+
     /// <summary>Writes the sizes of the columns of a grid, or with <c>rows</c> of its rows, and their units
     /// (0 automatic, 1 pixels, 2 a share), as a splitter leaves them: how many there are; without room for
     /// them nothing is written. UI thread only.</summary>
