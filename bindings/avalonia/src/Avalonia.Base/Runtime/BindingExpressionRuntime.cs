@@ -98,6 +98,7 @@ namespace Avalonia.Data
         public static bool Write(object value, ManagedItem* item)
         {
             var type = value.GetType();
+            if (value is decimal amount) { item->Kind = (int)TypeCode.Decimal; *(decimal*)&item->Bits = amount; return true; }
             if (!type.IsPrimitive) return false;
             var code = Type.GetTypeCode(type);
             if (code is < TypeCode.Boolean or > TypeCode.Double) return false;
@@ -115,6 +116,7 @@ namespace Avalonia.Data
             3 => item.Bits != 0 ? BooleanBoxes.True : BooleanBoxes.False,
             4 => (char)item.Bits, 5 => (sbyte)item.Bits, 6 => (byte)item.Bits, 7 => (short)item.Bits, 8 => (ushort)item.Bits, 9 => (int)item.Bits,
             10 => (uint)item.Bits, 11 => item.Bits, 12 => (ulong)item.Bits, 13 => (float)BitConverter.Int64BitsToDouble(item.Bits), 14 => BitConverter.Int64BitsToDouble(item.Bits),
+            15 => Unsafe.ReadUnaligned<decimal>(in Unsafe.As<long, byte>(ref Unsafe.AsRef(in item.Bits))),
             200 => AvaloniaProperty.UnsetValue, 201 => BindingOperations.DoNothing, _ => null,
         };
     }
@@ -159,7 +161,7 @@ namespace Avalonia.Data
 
         static FerroBindingExpression()
         {
-            var calls = new BindingCalls { Open = &Open, Close = &Close, Write = &Write, Truth = &Truth, Publish = &Publish, Shape = &Shape, Instance = &Instance };
+            var calls = new BindingCalls { Open = &Open, Close = &Close, Write = &Write, Truth = &Truth, Publish = &Publish, Shape = &Shape, Instance = &Instance, Convert = &Convert };
             FerroImports.BindingCalls(&calls);
         }
 
@@ -259,10 +261,17 @@ namespace Avalonia.Data
 
         [ThreadStatic] private static byte[]? s_text;
 
+        /// <summary>A text where FerroUI can read it.</summary>
+        private static byte[] Pinned(string text)
+        {
+            var bytes = GC.AllocateUninitializedArray<byte>(Encoding.UTF8.GetByteCount(text), pinned: true);
+            Encoding.UTF8.GetBytes(text, bytes);
+            return bytes;
+        }
+
         private static void Say(BindingFailure* failure, int kind, string text)
         {
-            s_text = GC.AllocateUninitializedArray<byte>(Encoding.UTF8.GetByteCount(text), pinned: true);
-            Encoding.UTF8.GetBytes(text, s_text);
+            s_text = Pinned(text);
             failure->Kind = kind;
             failure->Text = (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(s_text));
             failure->TextLength = s_text.Length;
@@ -388,6 +397,33 @@ namespace Avalonia.Data
                 return 2;
             }
             catch (Exception) { Say(failure, 1, me.NoConversion(value)); return 0; }
+        }
+
+        /// <summary>Gives a property of FerroUI a converter, which FerroUI calls.</summary>
+        internal static void Give(AvaloniaObject target, long property, IValueConverter converter)
+        {
+            var kept = target.KeepValue(converter);
+            FerroNative.Check(FerroImports.SetConverter(target.FerroHandle, property, &kept));
+            FerroFreed.Take();
+        }
+
+        [ThreadStatic] private static byte[]? s_converted;
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Convert(FerroObjectForm* converter, int isBack, ManagedItem* given, int to, ManagedItem* made, BindingFailure* failure)
+        {
+            try
+            {
+                var known = (IValueConverter)default(FerroHeld).Read(in *converter, 0)!;
+                var value = given->Kind == 18 ? BindingItems.Text((byte*)given->Bits, given->Length) : BindingItems.Read(*given);
+                var type = to switch { 18 => typeof(string), 15 => typeof(decimal?), _ => typeof(object) };
+                var answer = isBack != 0 ? known.ConvertBack(value, type, null, CultureInfo.CurrentCulture) : known.Convert(value, type, null, CultureInfo.CurrentCulture);
+                *made = default;
+                if (answer is null || to != 18 && BindingItems.Write(answer, made) || answer.ToString() is not { } text) return;
+                s_converted = Pinned(text);
+                (made->Kind, made->Bits, made->Length) = (18, (long)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(s_converted)), s_converted.Length);
+            }
+            catch (Exception e) { Say(failure, 1, e.Message); }
         }
 
         private string NoConversion(object? value)
@@ -649,7 +685,7 @@ namespace Avalonia.Data
             GC.KeepAlive(_path);
         }
 
-        private static readonly HashSet<Type> s_linked = [typeof(double), typeof(bool), typeof(int), typeof(Thickness), typeof(CornerRadius), typeof(Rect), typeof(Point), typeof(Size), typeof(Vector), typeof(Media.Color)];
+        private static readonly HashSet<Type> s_linked = [typeof(double), typeof(bool), typeof(int), typeof(Thickness), typeof(CornerRadius), typeof(Rect), typeof(Point), typeof(Size), typeof(Vector), typeof(Media.Color), typeof(decimal), typeof(decimal?)];
 
         /// <summary>Whether a property has values FerroUI can hand from one object to another, and takes each: those of its own it validates itself.</summary>
         private static bool IsLinked(AvaloniaProperty? property) => property is { IsDirect: false } && s_linked.Contains(property.PropertyType)

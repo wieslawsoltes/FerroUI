@@ -17,6 +17,7 @@ use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSub
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_base::utilities::Decimal;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -31,12 +32,54 @@ const _: () = {
     assert!(size_of::<Thickness>() == 32 && offset_of!(Thickness, left) == 0 && offset_of!(Thickness, bottom) == 24);
     assert!(size_of::<CornerRadius>() == 32 && offset_of!(CornerRadius, top_left) == 0 && offset_of!(CornerRadius, bottom_left) == 24);
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
+    assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
     assert!(size_of::<Point>() == 16 && size_of::<Size>() == 16 && size_of::<Vector>() == 16 && size_of::<Color>() == 4);
 };
+
+/// A decimal as .NET has it: the flags, the high 32 bits, the low 64.
+#[repr(C, align(8))]
+#[derive(Clone, Copy, Default)]
+pub(crate) struct ManagedDecimal {
+    flags: u32,
+    high: u32,
+    low: u64,
+}
+
+impl ManagedDecimal {
+    const NEGATIVE: u32 = 1 << 31;
+
+    pub(crate) fn of(value: &Decimal) -> Self {
+        let (bits, sign) = (value.mantissa(), if value.is_sign_negative() { Self::NEGATIVE } else { 0 });
+        Self { flags: u32::from(value.scale()) << 16 | sign, high: (bits >> 64) as u32, low: bits as u64 }
+    }
+
+    pub(crate) fn value(self) -> Decimal {
+        Decimal::from_parts(u128::from(self.high) << 64 | u128::from(self.low), (self.flags >> 16) as u8, self.flags & Self::NEGATIVE != 0)
+    }
+
+    /// The two halves, as numbers.
+    pub(crate) fn halves(self) -> (i64, i64) {
+        ((u64::from(self.high) << 32 | u64::from(self.flags)) as i64, self.low as i64)
+    }
+
+    pub(crate) fn of_halves(first: i64, second: i64) -> Self {
+        Self { flags: first as u32, high: (first as u64 >> 32) as u32, low: second as u64 }
+    }
+}
+
+/// A decimal of .NET, or none.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct MaybeDecimal {
+    has: u8,
+    value: ManagedDecimal,
+}
 
 /// A type of values that cross: the form they have on the way.
 trait Shared: Sized {
     type Form: Copy;
+    /// Whether the value of a slot is in its form: .NET reads and writes it there.
+    const IS_FORM: bool = true;
     fn of(form: Self::Form) -> Self;
     fn form(&self) -> Self::Form;
 }
@@ -59,8 +102,32 @@ macro_rules! plain {
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
 
+impl Shared for Decimal {
+    type Form = ManagedDecimal;
+    const IS_FORM: bool = false;
+    fn of(form: ManagedDecimal) -> Self {
+        form.value()
+    }
+    fn form(&self) -> ManagedDecimal {
+        ManagedDecimal::of(self)
+    }
+}
+
+impl Shared for Option<Decimal> {
+    type Form = MaybeDecimal;
+    const IS_FORM: bool = false;
+    fn of(form: MaybeDecimal) -> Self {
+        (form.has != 0).then(|| form.value.value())
+    }
+    fn form(&self) -> MaybeDecimal {
+        MaybeDecimal { has: u8::from(self.is_some()), value: self.as_ref().map(ManagedDecimal::of).unwrap_or_default() }
+    }
+}
+
 impl Shared for ManagedObject {
     type Form = Form;
+    /// The place of an object of .NET is counted by its holder: each change is a call.
+    const IS_FORM: bool = false;
     fn of(form: Form) -> Self {
         Self::new(form)
     }
@@ -192,12 +259,11 @@ macro_rules! kinds {
         /// `object`, and the meta word of a slot for it, where .NET may make one, and whether FerroUI refuses some values.
         pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<(u8, Option<u16>, bool)> {
             use ferroui_base::language_binding::{effects_on, is_validated, slot_meta};
-            // The place of an object of .NET is counted by its holder: each change is a call.
-            if kind == 13 {
-                return None;
-            }
             match kind {
                 $($number => {
+                    if !<$type as Shared>::IS_FORM {
+                        return None;
+                    }
                     let property = property.as_styled::<$type>()?;
                     Some((effects_on(object, property, crate::managed::is_managed)?, slot_meta(property), is_validated(property)))
                 })*
@@ -369,6 +435,8 @@ kinds! {
     12 => i64,
     // The place of an object of .NET.
     13 => ManagedObject,
+    14 => Decimal,
+    15 => Option<Decimal>,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
