@@ -115,6 +115,21 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 5. **Path 5 — Shared-Memory Pixel Framebuffer & Headless Verification (`FerroFramebuffer`)**:
    - `ferro_avalonia_headless_render_lock(window, &fb)` renders the FerroUI window through the active rendering backend (Skia / Vello / ProGPU / Software) and exposes the live BGRA8888 pixel memory directly as `FerroPixelBuffer { data: *const u8, len, width, height, stride, generation }` -> zero-copy `ReadOnlySpan<byte>` / `ReadOnlySpan<uint>` in .NET 11 (**1.205 ms / 800×600 frame = 830 FPS**), with `ferro_avalonia_headless_save_png` and `ferro_avalonia_headless_pixel_stats` for deterministic visual validation.
 
+### 3.3 One Engine, One Tree, One Queue
+
+FerroUI is the engine. The .NET side has the public types, the property system, data binding, styles and XAML, and no second implementation of what FerroUI does. The rules:
+
+1. **An object of .NET and an element of FerroUI are one thing.** Each element .NET makes has an element in FerroUI from its constructor on. The .NET object counts one reference of the element; FerroUI knows the object by a weak handle, so neither keeps the other alive forever. What .NET builds for FerroUI alone, as the panel of an items presenter or the frame of the focus, is kept by the control whose template built it.
+2. **FerroUI calls .NET only where a class overrides something.** A class that overrides `MeasureOverride`, `Render` or a member of the input asks for its *hook*. Elements without hooks are laid out, drawn and hit by FerroUI alone.
+3. **A value has one owner.** .NET sends the values applications, styles and bindings set. Properties FerroUI changes itself (`reports` in the bridge table) are sent back, without an echo. A state FerroUI refuses, as a pane whose closing is canceled, stays in .NET too, and nobody hears of a change.
+4. **What FerroUI makes gets an object on demand.** For the days of a calendar or the window around a popup, .NET makes the object when somebody can see it: in the tree, in a style or in an event.
+5. **One queue of jobs.** A job of `Dispatcher.UIThread` gets its place in the dispatcher of FerroUI at its own priority, and runs when its turn comes. `RunJobs`, nested frames and the main loop run the jobs of both sides. An exception of a job ends the loop and is thrown where the caller of the loop can catch it.
+6. **The culture is that of .NET.** FerroUI has the conventions for numbers and dates of `CultureInfo.CurrentCulture`, changes of the user included, before the first control is used.
+
+### 3.4 Drawing Stays on the GPU
+
+Nothing in the binding draws with the CPU where FerroUI draws with the GPU. A custom draw operation gets the canvas of the frame (`Avalonia.Skia` over `FerroUI.SkiaSharp`); bitmaps and pictures of .NET are objects of FerroUI and are drawn by handle.
+
 ---
 
 ## 4. Automatic 100% API Shim Generation Pipeline
@@ -161,6 +176,24 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
    - **Non-abstract generated `override` methods**: forward cleanly to `base.<Method>(...)` (matching exact virtual base slots) so derived controls (`Border`, `Window`, `ScrollViewer`, etc.) never swallow Runtime Kernel hooks (`OnPropertyChanged`, `OnClick`, `MeasureOverride`, `ArrangeOverride`).
    - **Control constructors**: automatically bind `FerroTypeId` from `ferroui-api.json`, creating the real Rust FerroUI object handle in `libferroui_avalonia`!
    - **Enums, Delegates, Interfaces, Attributes, Value Types, EventArgs**: generated with exact binary layout, underlying types, enum constant values, generic variance, constraints, and custom attributes!
+
+### 4.3 The Bridge Table
+
+`bindings/avalonia/bridge.json` is the one description of the calls between the two sides. `scripts/generate_avalonia_bridge.py` writes the Rust and the C# from it; `--check` fails when a file is out of date, and CI runs it.
+
+| Section | What it says |
+|---|---|
+| `hooks` | What an object can be asked about (layout, rendering, templates, items, scrolling, input, members) |
+| `members` | Members of FerroUI classes a .NET class can override or call |
+| `events`, `plain_events` | Events FerroUI raises for .NET: with their arguments, or that say only that something happens |
+| `input_event` | The fields an event of the input has in both languages |
+| `reports` | Properties FerroUI changes itself |
+| `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
+| `calls` | The functions .NET gives FerroUI |
+
+### 4.4 Recorded Facts
+
+Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
 
 ---
 
@@ -256,6 +289,7 @@ This implementation is explicitly designed to harmonize with all active C ABI tr
 3. **Performance Gates**:
    - Rust `ferroui-capi` `call_overhead` (`CALL_OVERHEAD_GATE=1`) baseline + `ferroui-avalonia-native` unit tests
    - .NET 11 `FerroUI.Avalonia.Benchmarks` (emitting `CAPI {...}` lines) comparing direct Rust, C ABI, `FerroUI.Avalonia` shim, `FerroSharedSignals`, `FerroSharedRing`, `FerroSharedFrameBuffer`, single-dispatcher events, XAML materialization, and headless Vello layout+render+zero-copy pixel capture
-4. **ControlCatalog End-to-End Validation Gate**:
+4. **Window on a Desktop** (`bindings/avalonia/tests/FerroUI.Avalonia.DesktopTest`, run by hand): jobs, `await`, nested loops, transitions, exceptions and the exit code of an application. Headless tests run the jobs themselves and cannot show that nobody else does.
+5. **ControlCatalog End-to-End Validation Gate**:
    - Full Avalonia ControlCatalog built against packed `FerroUI.Avalonia.*` NuGet packages from a clean local feed on `.NET 11.0.101`
    - Automated headless + rendered framebuffer verification (`23/23` checks passing across 7 `.axaml` pages, all 5 themes, Light/Dark, and 6 non-blank Vello pixel-verified renders).

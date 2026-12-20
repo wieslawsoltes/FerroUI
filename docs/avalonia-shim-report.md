@@ -1,6 +1,6 @@
 # FerroUI.Avalonia (.NET 11) — Implementation, Full Review, Cranpose Benchmarks & Validation Report
 
-> **Status:** Complete — All Mandatory Requirements (MR-01..MR-09) Implemented, Rounds 1–4 Full-Stack Quality, API Parity & Performance Optimization Passes Completed, **Round 5 Multi-Platform Granular Native Dependencies Build System & NuGet Shipping Pipeline (11 RIDs × 6 OS Groups × 6 Renderer Flavors, 7/7 Zero-Build `.NET 11` Consumer Tests)** Completed, `FerroUI.SkiaSharp` Shared-Memory C ABI Integrated (Zero `libSkiaSharp.so`), Upstream Avalonia Tests at **97.64%** (`2,605 / 2,668`), All **19 / 19** FerroUI & CI Gates Passing, Head-to-Head Cranpose & Skia Benchmarked, Packaged & Validated
+> **Status:** Round 8 made FerroUI the only engine; section 14 has its results, the failing upstream tests with their reasons, and what has no behaviour yet. Sections 1 to 13 describe the rounds before it and the results they had.
 > **Branch:** `feat/avalonia-shim-net11`
 > **Toolchain:** `.NET SDK 11.0.101` (`.NET 11.0.1` GA), `rustc 1.100.0`, `cargo 1.100.0`
 > **Target Compatibility:** Upstream Avalonia `12.2.1` (`PublicKeyToken=c8d484a7012f9a8b`, `7ecde292c616a9f3` for `Avalonia.Remote.Protocol`) + `SkiaSharp 3.119.4` (`PublicKeyToken=0738eb9f132ed756`)
@@ -208,6 +208,8 @@ Built reproducibly via `scripts/pack_avalonia_shim.sh` (which also packs `FerroU
 - **Shared Test Harness:** `bindings/avalonia/tests/UpstreamAvalonia/FerroUI.Avalonia.UpstreamTests.Harness` provides `UnitTestApplication`, `TestServices`, `ScopedTestBase`, `TestRoot`, and headless session helpers backed by `FerroUI.Avalonia`.
 
 ### 6.2 Final Verified Results Across All 5 Source-Linked Suites (Round 4)
+
+The results after round 8, with the reason for each failing test, are in section 14.
 
 Executed in Release on `.NET 11.0.1` (`xUnit.net v3 In-Process Runner v3.2.2`, `release-unwind` + `--features all-linux` `libferroui_avalonia.so`):
 
@@ -508,3 +510,90 @@ Full architecture and complete 19-workload benchmark breakdowns are in [`docs/sk
 - **`README.md` NuGet Packages Table:** Added the auto-generated `### NuGet packages (.NET 11 Avalonia & SkiaSharp shims)` section directly below `<!-- crates-table:end -->` covering all **91 NuGet packages** (14 managed Avalonia shims, dual-track `FerroUI.SkiaSharp`, 18 native umbrellas & OS meta-packages, 22 granular per-RID leaves across 11 platforms, and 36 slim zero-Skia flavors) with matching NuGet version/download/docs badges, plus updated `Repository layout` and `Documentation` sections.
 - **Full Documentation in FerroUI Org Docs (`FerroUI/docs`):** Authored 6 dedicated documentation pages under `docs/content/next/dotnet/` (`overview.md`, `architecture.md`, `avalonia-shim.md`, `skiasharp-shim.md`, `packages-and-native.md`, `benchmarks-and-verification.md`), wired the `.NET 11 Avalonia & SkiaSharp shims` group into `topicsFor('next')` and `primaryNav` in `docs/site/src/data/navigation.ts` (preserving `0.6.0` isolation), and cross-linked from `interop/languages.md`, `interop/c-abi.md`, and `memory/from-dotnet.md` (published on `wieslawsoltes/FerroUI-docs:docs/dotnet-avalonia-skiasharp-shims` ready to open/merge into `FerroUI/docs:main`).
 - **Sync with `origin/main` & Formal Verification Alignment:** Merged latest `origin/main` (+646 commits cleanly with 0 conflicts), updated `third_party/ProGPU`, added live source contracts in `formal/contracts.json` anchoring the `FlexPanel` and `RelativePanel` safety guards in `src/FerroUI.Controls/`, and verified all Rust/C#/packaging/CI gates prior to merging PR #2264 into `main`.
+
+---
+
+## 14. Round 8 — One Engine: FerroUI Does the Work, .NET Has the API
+
+Rounds 1 to 7 implemented much of the framework twice: once in Rust, and once in C# so that the upstream tests pass. Layout, panels, scrolling, virtualization, text measuring and input routing ran in .NET first, and FerroUI got the results. An application paid for both, and the two could disagree. In this round the C# duplicates are removed. FerroUI is the only engine, and the .NET side has the types, the property system, bindings, styles and XAML.
+
+Where an upstream test and this rule disagree, the rule wins and the test is listed in section 14.4. The results in sections 1 and 6 are those of round 4, before this change.
+
+### 14.1 What Changed
+
+| Area | Before | Now |
+|---|---|---|
+| Layout | A layout manager and all panels in C# | FerroUI measures and arranges; a class that overrides `MeasureOverride` or `ArrangeOverride` is called from its pass |
+| Items | Containers, recycling and virtualization in C# | FerroUI asks .NET for a container, gives it an item and takes it back |
+| Scrolling | `ScrollViewer` and `ScrollContentPresenter` in C#, offsets copied | One scroll position, in FerroUI; `ILogicalScrollable` of an application is called |
+| Input | Two routes through two trees | One route: FerroUI finds the target and calls the handlers of .NET at their place in it |
+| Text | Text measured by approximation | `FormattedText`, `TextLayout`, lines, glyph runs and typefaces are those of FerroUI |
+| Popups, flyouts, menus, tool tips | A .NET visual tree that only looked open | FerroUI opens and places them |
+| Jobs | Two queues; a job posted from the UI thread ran only when another thread posted one | One queue: each job of .NET has its place among those of FerroUI, by priority |
+| Platform services | Clipboard, pickers, drag and drop, launcher and notifications did nothing | Implemented with the services of FerroUI |
+| Culture | FerroUI wrote numbers and dates by its own data | It has the conventions of the .NET culture, those of the user included |
+
+Handwritten C# went from 44,566 to 43,959 lines: 12,506 lines were removed and 11,900 written, the latter mostly for behaviour that was missing.
+
+### 14.2 What Is Generated
+
+- **The bridge.** `bindings/avalonia/bridge.json` lists the calls between the two sides: the members FerroUI calls, the properties it reports, the events it raises, the functions .NET calls. `scripts/generate_avalonia_bridge.py` writes the Rust and the C# of it, and CI checks that both are current.
+- **Facts about the API.** The generator reads what metadata does not say from the official assemblies, by running them: default values, inherited and attached properties, binding modes, the routes of events, values of new objects and, for each property, the values it refuses. They are kept in `bindings/avalonia/model/avalonia-properties.json`. Building does not need the official assemblies' code.
+
+### 14.3 Upstream Tests
+
+| Suite | Round 4 | Now | Failed now |
+|---|---:|---:|---:|
+| Headless | 85 / 85 | 75 / 85 | 10 |
+| Themes and extras | 25 / 25 | 23 / 25 | 2 |
+| Base | 979 / 980 | 966 / 980 | 14 |
+| Markup | 291 / 296 | 292 / 296 | 4 |
+| Controls | 1,225 / 1,282 | 1,165 / 1,282 | 117 |
+| **Total** | **2,605 / 2,668** | **2,521 / 2,668 (94.5%)** | **147** |
+
+The own tests (`FerroUI.Avalonia.Tests`) went from 22 to 36. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
+
+Two comparisons with the official packages cover what unit tests do not. A gallery of 54 controls and 57 scenes of a large drawing application, built unchanged against both, are rendered and compared. 53 of the 54 controls have no difference, and the last has 0.10% of its pixels (a rotated text). In 56 of the 57 scenes at most 0.4% of the pixels differ, and in the last, 1.2%, the official rendering shows a ruler that is out of date.
+
+### 14.4 Failing Upstream Tests and Their Reasons
+
+**The test replaces or observes a part that is now in FerroUI.** An application is not affected.
+
+| Tests | Count | Reason |
+|---|---:|---|
+| `LayoutableTests` | 7 | A mock layout manager of .NET waits for calls; FerroUI has the layout manager |
+| `VirtualizingCarouselPanelTests` (all classes) | 25 | They drive the swipe recognizer and the transition of the .NET panel and look at its children; the panel is FerroUI's |
+| `PopupTests`, `MouseDeviceTests` | 10 | They read the desktop position of popup windows from the headless platform; FerroUI shows popups of a headless window over the window |
+| `NumericUpDownTests` | 14 | The control is tested in a window that is never shown; FerroUI writes its text when it is. In a shown window the same steps pass (own test 32) |
+| `PipsPagerTests` | 6 | They look for the buttons and the size of the .NET template, which FerroUI sets on its own parts |
+| `LayoutTransformControlTests` | 6 | They read `TransformRoot.RenderTransform`, which FerroUI sets without telling .NET |
+| `FluentButtonSpinnerTests`, `SliderTests` | 4 | They look for parts by type in the template of FerroUI |
+| `ScrollViewerTests_ILogicalScrollable`, `ScrollContentPresenterTests_ILogicalScrollable` | 3 | The presenter is tested without a window, or asked for the arrangement FerroUI does |
+| `LayoutableTests_EffectiveViewportChanged`, `FullLayoutTests` | 3 | The scroll bar of the default theme takes 18 units of the viewport |
+
+**The behaviour differs.** An application may notice.
+
+| Tests | Count | Difference |
+|---|---:|---|
+| `DrawerPageTests`, `PageNavigationHostTests` | 23 | Pages: the drawer and the content of a `DrawerPage` are no logical children, and it does not raise `NavigatedTo` and `NavigatedFrom` |
+| `ListBoxVirtualizationTests` | 7 | Other containers than expected are realized after a scroll to an item out of view or with a focused item. Not analysed further; what such lists show is the same in both comparisons above |
+| `CommandBarOverflowKeyboardTests`, `CommandBarItemWidthTests` | 7 | The bar does not decide again which commands overflow when the visibility of one changes |
+| `TableViewTests` | 6 | `TableViewColumn.ActualWidth` is not a number until the table is shown, and does not follow later changes |
+| `SelectingItemsControlTests_AutoSelect` | 4 | The selected item of a list that becomes visible is scrolled to another place in the viewport; a selection changed inside `SelectionChanged` while one is required falls back to the first item |
+| `ScrollBarTests` | 3 | `ScrollBar.Scroll` is not raised |
+| `AutoCompleteBoxAutomationPeerTests`, `ToggleSplitButtonAutomationPeerTests` | 4 | Expanding through the automation peer of .NET does not reach the control |
+| `InputPaneTests`, `TreeViewBringIntoViewTests` | 4 | `InputPaneAwareDecorator` does not resize; bringing a nested item of a tree into view does not reach it |
+| XAML (`XamlSourceInfoTests`, `BasicTests`, `OptionsMarkupExtensionTests`, `AvaloniaIntrinsicsTests`) | 4 | Details of the loader at run time: source information of nested dictionaries, the order of `EndInit`, lists in an options extension, the type of an error |
+| `ListBoxTests_Multiple`, `ListBoxTests_Single`, `TemplatedControlTests`, `InputElement_Enabled`, `LoggingTests`, `StyledElementTests_Theming` | 6 | One detail each: a second range with two modifiers, a pen press, inherited letter spacing, an overridden `IsEnabledCore`, a log message, the moment a theme is applied |
+| `MathUtilitiesTests` | 1 | The last bit of `Math.Round` in this .NET version; also failed before |
+
+### 14.5 Members Without Behaviour
+
+These exist for binary compatibility and do nothing yet, or return nothing:
+
+- Animations and custom visuals of the compositor (`Compositor.Create…Animation`, `CompositionCustomVisual`)
+- `Calendar.SelectedDates` and `Calendar.BlackoutDates`
+- The stacks of `NavigationPage`, `CarouselPage` and `TabbedPage`
+- `NativeMenu.Items` and the menu bar of the system
+- Transitions between pages that an application implements itself (`IPageTransition`); `PageSlide`, `CrossFade` and combinations of them run in FerroUI
+- Container queries, the managed file chooser, and drawing with OpenGL
