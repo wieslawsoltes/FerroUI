@@ -59,14 +59,13 @@ inductive Step where
 
 /-- What breaks a rule today. An entry goes when its step is done. -/
 def debts : List ((Area × Rule) × Step) := [
-  ((.values, .reasonToCross), .writeSlots), ((.values, .proven), .law),
+  ((.values, .reasonToCross), .writeSlots),
   ((.objectValues, .oneStore), .oneStore), ((.objectValues, .reasonToCross), .oneStore),
   ((.directProperties, .oneStore), .oneStore), ((.directProperties, .reasonToCross), .oneStore),
   ((.styles, .oneStore), .oneStyleEngine), ((.styles, .light), .oneStyleEngine),
   ((.styles, .reasonToCross), .oneStyleEngine),
   ((.classes, .oneStore), .oneStyleEngine), ((.classes, .reasonToCross), .oneStyleEngine),
   ((.tree, .oneStore), .birthBlocks), ((.tree, .reasonToCross), .birthBlocks),
-  ((.selection, .oneStore), .oneStore), ((.selection, .reasonToCross), .oneStore),
   ((.nativeEvents, .noStrongHandle), .handlersAtSender),
   ((.layoutResults, .reasonToCross), .columns),
   ((.pixels, .proven), .law),
@@ -75,7 +74,7 @@ def debts : List ((Area × Rule) × Step) := [
 
 /-- The shared forms of the plan that have no law yet: they are proven before or with their code. -/
 def toProve : List Area :=
-  [.values, .changes, .classes, .markup, .tree, .selection, .layoutResults, .peers, .pixels, .startUp, .signals, .commandRing]
+  [.changes, .classes, .markup, .tree, .selection, .layoutResults, .peers, .pixels, .startUp, .signals, .commandRing]
 
 /-- Every breach of today is a debt that is named, and every named debt is still there. -/
 theorem breaches_are_the_named_debts : breaches today = debts.map (·.1) := by decide

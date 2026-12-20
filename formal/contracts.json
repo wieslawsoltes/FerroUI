@@ -60870,7 +60870,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "FerroSlots\\.Write\\(_address, slot\\.Address, slot\\.Kind, StyledProperty<T>\\.ToSlot\\(value, slot\\.Kind, room\\), current\\)",
+      "pattern": "FerroSlots\\.Write\\(Address, slot\\.Address, slot\\.Kind, StyledProperty<T>\\.ToSlot\\(value, slot\\.Kind, room\\), current\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.frame_crossings"
     },
     {
@@ -60888,7 +60888,7 @@
     {
       "id": "avalonia.object_of_an_element.weak_handle",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "_weak = GCHandle\\.Alloc\\(this, GCHandleType\\.Weak\\);",
+      "pattern": "_weak = FerroWeak\\.For\\(this\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.kept_memory_of_elements"
     },
     {
@@ -60948,8 +60948,8 @@
     {
       "id": "avalonia.object_values.list_then_handle",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "BatchRelease\\(handles, n\\);\\s*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < n; i\\+\\+\\)\\s*if \\(peers\\[i\\] != 0\\) GCHandle\\.FromIntPtr\\(peers\\[i\\]\\)\\.Free\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaces.element_frees_a_handle_a_copy_names"
+      "pattern": "BatchRelease\\(handles, n\\);\\s*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < n; i\\+\\+\\)\\s*FerroWeak\\.Release\\(peers\\[i\\]\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
       "id": "avalonia.object_values.second_property",
@@ -60992,12 +60992,6 @@
       "file": "bindings/avalonia/native/src/managed.rs",
       "pattern": "\\(calls\\.needs_container\\)\\(peer\\.data, index, &mut key\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
-    },
-    {
-      "id": "avalonia.selection.told_as_ranges",
-      "file": "bindings/avalonia/native/src/managed_selection.rs",
-      "pattern": "\\(calls\\.selection_changed\\)\\(data, ranges\\.as_ptr\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
       "id": "avalonia.input.only_for_handlers",
@@ -61082,6 +61076,96 @@
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/runtime/foreign.rs",
       "pattern": "name: document\\.name\\.unwrap_or_else\\(\\|\\| format!\\(\\\"runtimexaml\\{index\\}\\\"\\)\\)",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ForeignDocuments.foreign_group_finds_each_document_at_its_index"
+    },
+    {
+      "id": "avalonia.selection.told_as_indexes",
+      "file": "bindings/avalonia/native/src/managed_selection.rs",
+      "pattern": "\\(calls\\.selection_changed\\)\\(data, indexes\\.as_ptr\\(\\), added as i32",
+      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.sources.number_has_uses",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "self\\.all\\.get_mut\\(at\\)\\.filter\\(\\|\\(uses, _\\)\\| i64::from\\(\\*uses\\) == number >> 32\\)",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
+    },
+    {
+      "id": "avalonia.sources.swept_when_full",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if self\\.free\\.is_empty\\(\\) && self\\.all\\.len\\(\\) == self\\.all\\.capacity\\(\\) \\{",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.full_table_is_swept_for_each_add"
+    },
+    {
+      "id": "avalonia.object_values.handles_are_never_given_back",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs",
+      "pattern": "Forget\\(handle\\);\\s*lock \\(s_unused\\) s_unused\\.Push\\(handle\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
+    },
+    {
+      "id": "avalonia.sources.grows_when_little_is_found",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if self\\.free\\.len\\(\\) < self\\.all\\.len\\(\\) / 4 \\{\\s*self\\.all\\.reserve\\(self\\.all\\.len\\(\\)\\.max\\(16\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.table_that_grows_is_swept_rarely"
+    },
+    {
+      "id": "avalonia.sources.refused_value_is_emptied",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "pattern": "if \\(status == 1\\) \\{ if \\(state == 2 && StyledProperty<T>\\.HasObjects\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\); \\}",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
+    },
+    {
+      "id": "avalonia.bindings.handle_is_reused_at_dispose",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs",
+      "pattern": "FerroImports\\.BindingRelease\\(\\(void\\*\\)binding\\);\\s*GC\\.SuppressFinalize\\(this\\);\\s*FerroWeak\\.Release\\(Self\\);",
+      "law": "FerroLean.Bindings.Avalonia.BareHandles.reuse_under_a_running_call_goes_astray"
+    },
+    {
+      "id": "avalonia.values.filter_then_compare",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
+      "pattern": "& 1UL << \\(int\\)\\(id & 63\\)\\) == 0\\) return null;\\s*uint hits = Vector128\\.Equals\\(",
+      "law": "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees"
+    },
+    {
+      "id": "avalonia.values.number_below_unused",
+      "file": "bindings/avalonia/native/src/slots.rs",
+      "pattern": "property\\.is_direct\\(\\) \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
+      "law": "FerroLean.Bindings.Avalonia.SlotReading.number_of_unused_lanes_is_found"
+    },
+    {
+      "id": "avalonia.values.last_slot_fills_the_gap",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "ids\\[idx\\] = ids\\[last\\];\\s*metas\\[idx\\] = metas\\[last\\];\\s*payloads\\[idx\\] = payloads\\[last\\];\\s*\\}\\s*ids\\[last\\] = u16::MAX;",
+      "law": "FerroLean.Src.FerroUIBase.CompactSlotSteps.take_lane_is_sound"
+    },
+    {
+      "id": "avalonia.values.promotion_calls_nobody",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "let mut slot = self\\.take_inline_slot_at\\(idx\\);\\s*let vtable = vtable_for\\(slot\\.vtable_idx\\)\\.expect\\(\"inline slot has a valid vtable\"\\);\\s*let effective = unsafe \\{ \\(vtable\\.promote\\)\\(&mut slot, owner, property\\) \\};\\s*self\\.insert_rare_effective_value\\(owner, property, effective\\.clone\\(\\), false\\);",
+      "law": "FerroLean.Bindings.Avalonia.SlotReading.promotion_has_a_gap"
+    },
+    {
+      "id": "avalonia.styles.equal_frames_in_order",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "rare\\.frames\\.borrow\\(\\)\\.partition_point\\(\\|f\\| priority <= f\\.base\\(\\)\\.frame_priority\\(\\)\\)",
+      "law": "FerroLean.Bindings.Avalonia.StyleFrames.last_of_equals_wins"
+    },
+    {
+      "id": "avalonia.styles.current_value_yields",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
+      "law": "FerroLean.Bindings.Avalonia.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
+    },
+    {
+      "id": "avalonia.styles.shared_without_an_activator",
+      "file": "src/FerroUI.Base/styling/style_base.rs",
+      "pattern": "can_share_instance &= activator\\.is_none\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.StyleSharing.shared_bit_reaches_other_elements"
+    },
+    {
+      "id": "avalonia.styles.appended_when_added",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
+      "pattern": "if \\(_stylesApplied\\)\\s*AttachAdditionalStyles\\(styles\\);",
+      "law": "FerroLean.Bindings.Avalonia.StyleSharing.order_of_time_is_not_the_order_of_the_document"
     }
   ]
 }

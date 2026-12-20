@@ -139,7 +139,7 @@ namespace Avalonia
             if (_handleInitialized) return;
             _handleInitialized = true;
             if (!FerroNative.IsAvailable) return;
-            _weak = GCHandle.Alloc(this, GCHandleType.Weak);
+            _weak = FerroWeak.For(this);
             ulong handle = s_existing != 0 ? System.Threading.Interlocked.Exchange(ref s_existing, 0) : CreateNativeFerroHandle();
             if (handle == 0) throw new InvalidOperationException($"FerroUI has no object for {GetType()}.");
             _ferroHandle = handle;
@@ -329,10 +329,10 @@ namespace Avalonia
 
         internal object? GetBaseValueBoxed(AvaloniaProperty property) => property.RouteGetBaseValue(this);
 
-        /// <summary>The priority of a value, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
+        /// <summary>The priority of a value and 1, or 255 for none, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
         private int StateOf(AvaloniaProperty property) => FerroSlots.State(Address, property.Slot.Address);
         internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
-            => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Animation : (BindingPriority)priority;
+            => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Unset : (BindingPriority)(priority - 1);
 
         public bool IsSet(AvaloniaProperty property)
         {
@@ -536,7 +536,9 @@ namespace Avalonia
                 if (_number == 0) return;
                 if (!_owner.TryGetTarget(out var owner)) { Dispose(); return; }
                 ulong* room = stackalloc ulong[4];
-                FerroNative.Check(FerroSlots.Next(_number, state, state == 2 ? ToForm(owner, _property.Allowed(owner, value), room) : room));
+                int status = FerroSlots.Next(_number, state, state == 2 ? ToForm(owner, _property.Allowed(owner, value), room) : room);
+                if (status == 1) { if (state == 2 && StyledProperty<T>.HasObjects) owner._held.Empty(*(FerroObjectForm*)room); }
+                else FerroNative.Check(status);
                 FerroFreed.Take();
             }
 
@@ -548,7 +550,7 @@ namespace Avalonia
             public void OnCompleted()
             {
                 _subscription = null;
-                if (_number != 0) FerroNative.Check(FerroSlots.Next(_number, 3, null));
+                if (_number != 0) FerroSlots.Next(_number, 3, null);
                 Validated(BindingValueType.UnsetValue, null);
             }
 

@@ -54,7 +54,7 @@ public unsafe struct FerroHeld
 
     private readonly object? At(in FerroObjectForm form) => _places is { } places && form.Place <= places.Length && places[form.Place - 1] is var (value, serial) && serial == form.Serial ? value : null;
 
-    internal readonly void Empty(in FerroObjectForm form)
+    public readonly void Empty(in FerroObjectForm form)
     {
         if (_places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default;
     }

@@ -5,8 +5,7 @@ import FerroLean.Bindings.Avalonia.ObjectPlaceInvariant
 
   What follows for `managed_object.rs` and `FerroHeld.cs`, for every history and every rule: a copy finds its object or
   nothing, the list empties the places of its own forms only, and an object whose last copy went is let go when the list
-  is taken. The rule for freeing a weak handle decides one thing: whether .NET is asked for the `Target` of a handle
-  that is not given out.
+  is taken. Whether weak handles are given back to the runtime decides one thing: if .NET asks one it no longer has.
 -/
 
 namespace FerroLean.Bindings.Avalonia.ObjectPlaceLaws
@@ -167,14 +166,10 @@ theorem step_is_sound (h : Sound s) (rule : Rule) (op : Op) : Sound (step rule s
   | copy t => exact copy_is_sound h rule t
   | drop t => exact drop_is_sound h rule t
   | takeOne => exact take_is_sound h rule
-  | collect handle => exact fewer_targets_are_sound h _ _ (fewer handle)
-  | freeHandle handle =>
-    simp only [step]
-    split
-    · exact fewer_targets_are_sound h _ _ (fewer handle)
-    · exact h
+  | collect handle => exact fewer_targets_are_sound h _ _ _ (fewer handle)
+  | release handle => exact fewer_targets_are_sound h _ _ _ (fewer handle)
 
-/-- Every history, with every rule for freeing handles. -/
+/-- Every history, whether handles are given back or reused. -/
 theorem every_history_is_sound (rule : Rule) (ops : List Op) : Sound (run rule ops) := by
   suffices ∀ s, Sound s → Sound (ops.foldl (step rule) s) from this _ start_is_sound
   induction ops with

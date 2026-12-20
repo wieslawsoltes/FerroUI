@@ -197,7 +197,7 @@ namespace Avalonia.Data
             _mode = mode != BindingMode.Default ? mode : defaults.DefaultBindingMode is BindingMode.Default ? BindingMode.OneWay : defaults.DefaultBindingMode;
             _validates = defaults.EnableDataValidation == true;
             _accessors = new IPropertyAccessor?[_path.Steps.Length];
-            _self = GCHandle.Alloc(this, GCHandleType.Weak);
+            _self = FerroWeak.For(this);
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
             _converts = converts;
@@ -628,7 +628,10 @@ namespace Avalonia.Data
             foreach (var accessor in _accessors) accessor?.Dispose();
             if (binding != 0) FerroImports.BindingRelease((void*)binding);
             GC.SuppressFinalize(this);
-            _self.Free();
+            // A call of FerroUI may still be on its way: it finds nothing, and no other binding gets the handle before it is over.
+            var self = Self;
+            FerroWeak.Forget(self);
+            FerroNative.PostToUiThread(() => FerroWeak.Release(self));
         }
 
         ~FerroBindingExpression()
@@ -640,7 +643,7 @@ namespace Avalonia.Data
                 foreach (var accessor in accessors) accessor?.Dispose();
                 if (link != 0) FerroImports.BindingUnlink((void*)link);
                 if (binding != 0) FerroImports.BindingRelease((void*)binding);
-                self.Free();
+                FerroWeak.Release(GCHandle.ToIntPtr(self));
             });
         }
     }

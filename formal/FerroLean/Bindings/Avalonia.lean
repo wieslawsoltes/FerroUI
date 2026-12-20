@@ -1,3 +1,4 @@
+import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.BoundaryDiagrams
 import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.BoundaryPage
@@ -17,3 +18,7 @@ import FerroLean.Bindings.Avalonia.ObjectPlaces
 import FerroLean.Bindings.Avalonia.OperationCosts
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Bindings.Avalonia.Operations
+import FerroLean.Bindings.Avalonia.SlotReading
+import FerroLean.Bindings.Avalonia.SourceTable
+import FerroLean.Bindings.Avalonia.StyleFrames
+import FerroLean.Bindings.Avalonia.StyleSharing

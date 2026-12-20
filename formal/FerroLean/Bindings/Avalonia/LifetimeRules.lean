@@ -43,7 +43,7 @@ def breaches (lives : List Life) : List (Kind × Rule) :=
 
 /-- What breaks a rule today. -/
 def debts : List (Kind × Rule) :=
-  [(.weakHandle, .freedOnlyUnheld), (.source, .endsByItself), (.template, .freedOnlyUnheld), (.text, .endsByItself)]
+  [(.enumSource, .endsByItself), (.text, .endsByItself)]
 
 theorem lifetime_breaches_are_the_named_debts : breaches today = debts := by decide
 

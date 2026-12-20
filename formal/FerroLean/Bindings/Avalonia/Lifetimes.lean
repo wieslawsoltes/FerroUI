@@ -12,7 +12,7 @@ namespace FerroLean.Bindings.Avalonia.Lifetimes
 open FerroLean.Bindings.Avalonia.BoundaryMap FerroLean.Bindings.Avalonia.BoundaryPlaces
 
 inductive Kind where
-  | element | netObject | weakHandle | place | source | subscription | template | binding | styleFrame | text | bitmap
+  | element | netObject | weakHandle | place | source | enumSource | subscription | template | binding | styleFrame | text | bitmap
   | drawing | island | record
   deriving DecidableEq, Repr
 
@@ -69,26 +69,32 @@ def today : List Life := [
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
     turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "StylingAndVisual" "OnVisualChildrenChanged"⟩,
       ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "InitializeNativeHandle"⟩] },
-  { kind := .weakHandle, title := "Weak handle of an element", holders := "FerroUI, the forms of objects the element kept", bytes := "8 in the runtime"
-    stages := [⟨"stands for the object", true⟩, ⟨"element released, the list taken", true⟩, gone]
-    turns := [⟨0, 1, .dispatcher, "the element is released", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩,
-      ⟨1, 2, .atOnce, "freed, though a copy of a form may be left elsewhere", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
+  { kind := .weakHandle, title := "Weak handle", holders := "FerroUI, the forms of objects its object kept", bytes := "8 in the runtime, for ever"
+    stages := [⟨"stands for the object", true⟩, ⟨"stands for nothing; forms may name it", false⟩, ⟨"freed", false⟩]
+    turns := [⟨0, 1, .asked, "the object is released", .any, interop "FerroWeak" "Release"⟩,
+      ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .any, interop "FerroWeak" "For"⟩] },
   { kind := .place, title := "Place of an object that is a value", holders := "the copies of its form in FerroUI", bytes := "16 in .NET, 24 in FerroUI"
     stages := [⟨"copies in FerroUI", true⟩, ⟨"form in the list", false⟩, gone]
     turns := [⟨0, 0, .asked, "copied, or a copy dropped", .ui, native "managed_object" "ManagedObject"⟩,
       ⟨0, 1, .asked, "the last copy goes", .ui, native "managed_object" "free"⟩,
       ⟨1, 2, .dispatcher, "the list is taken", .ui, interop "FerroHeld" "TakeAll"⟩] },
-  { kind := .source, title := "Source of values", holders := "a table of FerroUI, the one who may end it", bytes := "not counted"
-    stages := [⟨"gives values", true⟩, ⟨"its object is gone, or the result was thrown away", false⟩, gone]
+  { kind := .source, title := "Source of values", holders := "the store of its object", bytes := "not counted"
+    stages := [⟨"in the store", true⟩, ⟨"store or object dropped it", false⟩, gone]
+    turns := [⟨0, 1, .asked, "ended, or its object is gone", .ui, native "store" "ferro_avalonia_store_end"⟩,
+      ⟨1, 2, .atOnce, "freed; its number waits for the next sweep", .ui, native "store" "is_gone"⟩] },
+  { kind := .enumSource, title := "Source of values of an enumeration", holders := "the table of the sources", bytes := "not counted"
+    stages := [⟨"in the table", true⟩, ⟨"its object is gone, or nobody can end it", false⟩, gone]
     turns := [⟨0, 2, .asked, "ended", .ui, native "store" "ferro_avalonia_store_end"⟩,
-      ⟨0, 1, .collector, "nobody can end it any more", .any, base "AvaloniaObject" "ValueSource"⟩] },
+      ⟨0, 1, .collector, "the .NET side is collected", .any, base "AvaloniaObject" "ValueSource"⟩,
+      ⟨1, 2, .nextOne, "swept when the table is full", .ui, native "store" "is_over"⟩] },
   { kind := .subscription, title := "Handler of an event of FerroUI", holders := "a static table of .NET", bytes := "16 in .NET"
     stages := [⟨"in the table", true⟩, ⟨"taken out, its number reserved", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩,
       ⟨1, 2, .dispatcher, "FerroUI forgets it, the number is free", .ui, interop "FerroFrameAndDispatcher" "CompleteUnsubscribeOnUi"⟩] },
-  { kind := .template, title := "Template of .NET", holders := "a table of FerroUI, the controls that use it", bytes := "not counted"
-    stages := [⟨"used by controls", true⟩, gone]
-    turns := [⟨0, 1, .collector, "its weak handle is freed, though a control may have the template", .any, interop "FerroElementBridge" "Template"⟩] },
+  { kind := .template, title := "Template of .NET", holders := "the .NET object; FerroUI has a number, controls a weak handle", bytes := "8 of its handle for ever"
+    stages := [⟨"used", true⟩, ⟨"job waits", false⟩, gone]
+    turns := [⟨0, 1, .collector, "the finalizer posts a job", .any, interop "FerroElementBridge" "Template"⟩,
+      ⟨1, 2, .dispatcher, "forgotten; a control that still has it builds nothing", .ui, interop "FerroWeak" "Forget"⟩] },
   { kind := .binding, title := "Binding expression", holders := "its target", bytes := "not counted"
     stages := [⟨"runs", true⟩, ⟨"nobody refers to it", false⟩, ⟨"job waits", false⟩, gone]
     turns := [⟨0, 3, .asked, "disposed", .ui, base "BindingExpression" "Dispose"⟩,
