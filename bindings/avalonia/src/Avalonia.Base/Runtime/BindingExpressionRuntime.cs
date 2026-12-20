@@ -938,7 +938,7 @@ namespace Avalonia
         internal override unsafe void WriteForm(AvaloniaObject owner, object? value, void* room)
         {
             var allowed = Allowed(owner, value is TValue typed ? typed : default!);
-            if (HasObjects) *(FerroObjectForm*)room = owner.KeepValue(allowed);
+            if (HasObjects) *(FerroObjectForm*)room = FormOf(owner, allowed);
             else ToSlot(allowed, Slot.Kind, (ulong*)room);
         }
     }

@@ -42,6 +42,61 @@ internal static partial class Program
         }
     }
 
+    /// <summary>The child of a decorator is one value that both sides have: it is written once, and read as the object it is.</summary>
+    private static void TestAChildIsOneValue()
+    {
+        var (first, second) = (new Border { Width = 10, Height = 10 }, new TextBlock { Text = "second" });
+        var holder = new Border { Child = first };
+        var told = new List<(object?, object?)>();
+        holder.PropertyChanged += (_, e) => { if (e.Property == Decorator.ChildProperty) told.Add((e.OldValue, e.NewValue)); };
+        var window = new Window { Width = 100, Height = 100, Content = holder };
+        window.Show();
+        Assert(ReferenceEquals(holder.Child, first) && first.Parent == holder && first.GetVisualParent() == holder && first.Bounds.Width == 10, $"The child is there: {holder.Child}, {first.Bounds}");
+        holder.Child = second;
+        window.UpdateLayout();
+        Assert(ReferenceEquals(holder.Child, second) && first.Parent == null && first.GetVisualParent() == null && second.IsEffectivelyVisible, "Another child takes its place");
+        holder.SetCurrentValue(Decorator.ChildProperty, first);
+        holder.Child = null;
+        Assert(holder.Child is null && first.Parent == null && !holder.GetVisualChildren().GetEnumerator().MoveNext(), "No child is there any more");
+        Assert(told.Count == 3 && told[0] == (first, second) && told[1] == (second, first) && told[2] == (first, null), $"Each change is told once: {told.Count}");
+
+        // It goes to another one after the first let it go.
+        var other = new Viewbox { Child = second };
+        window.Content = other;
+        window.UpdateLayout();
+        Assert(ReferenceEquals(other.Child, second) && ReferenceEquals(other.GetValue(Viewbox.ChildProperty), second) && second.Bounds.Height > 0, $"A view box has it: {second.Bounds}");
+
+        // A weaker value that is hidden is the same object later, whatever the collector did meanwhile.
+        Hide(holder);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Dispatcher.UIThread.RunJobs();
+        Assert(holder.Child is TextBlock { Text: "seen" }, $"The stronger value is seen: {holder.Child}");
+        holder.ClearValue(Decorator.ChildProperty);
+        Assert(holder.Child is TextBlock { Text: "hidden", Tag: "kept" } hidden && hidden.Parent == holder, $"The weaker one comes back: {holder.Child}");
+
+        // Bound to a value of another object, and in a popup.
+        var source = new ContentControl { Tag = first };
+        var bound = new Border();
+        bound.Bind(Decorator.ChildProperty, new Binding("Tag") { Source = source });
+        Assert(ReferenceEquals(bound.Child, first) && first.Parent == bound, $"The child comes from a binding: {bound.Child}");
+        source.Tag = null;
+        Assert(bound.Child is null && first.Parent == null, $"And goes with it: {bound.Child}");
+        var popup = new Avalonia.Controls.Primitives.Popup { Child = first };
+        Assert(ReferenceEquals(popup.Child, first) && first.Parent == popup, $"A popup has its child: {popup.Child}, {first.Parent}");
+        popup.Child = null;
+        Assert(first.Parent == null, "And lets it go");
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Hide(Border holder)
+        {
+            holder.SetValue(Decorator.ChildProperty, new TextBlock { Text = "hidden", Tag = "kept" }, BindingPriority.Style);
+            holder.Child = new TextBlock { Text = "seen" };
+        }
+    }
+
     /// <summary>.NET writes values nobody hears into the memory of FerroUI. Nothing about them may differ from a value that was set by a call.</summary>
     private static void TestQuietWrites()
     {

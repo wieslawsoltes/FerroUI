@@ -14,9 +14,10 @@ use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::{Ref, Upcast, BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_controls::Control;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -66,6 +67,28 @@ impl Shared for ManagedObject {
     }
     fn form(&self) -> Form {
         ManagedObject::form(self)
+    }
+}
+
+/// An element that is the value of a property, as the child of a decorator: the same on both sides.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(crate) struct ElementForm {
+    object: *const FerroObject,
+    /// The weak handle of its object of .NET, for who reads the value; null where .NET knows none.
+    peer: *mut c_void,
+}
+
+impl Shared for Option<Ref<Control>> {
+    type Form = ElementForm;
+    fn of(form: ElementForm) -> Self {
+        // SAFETY: .NET gives the address of an element it holds.
+        unsafe { form.object.as_ref() }.and_then(|object| object.to_ref().cast::<Control>())
+    }
+    fn form(&self) -> ElementForm {
+        let Some(control) = self else { return ElementForm { object: std::ptr::null(), peer: std::ptr::null_mut() } };
+        let object: &FerroObject = (**control).upcast();
+        ElementForm { object, peer: managed_of(object).map_or(std::ptr::null_mut(), |(data, _)| data) }
     }
 }
 
@@ -192,8 +215,8 @@ macro_rules! kinds {
         /// `object`, and the meta word of a slot for it, where .NET may make one, and whether FerroUI refuses some values.
         pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<(u8, Option<u16>, bool)> {
             use ferroui_base::language_binding::{effects_on, is_validated, slot_meta};
-            // The place of an object of .NET is counted by its holder: each change is a call.
-            if kind == 13 {
+            // The place of an object of .NET is counted by its holder, and an element comes into the tree: each change is a call.
+            if matches!(kind, 13 | 14) {
                 return None;
             }
             match kind {
@@ -357,6 +380,7 @@ kinds! {
     12 => i64,
     // The place of an object of .NET.
     13 => ManagedObject,
+    14 => Option<Ref<Control>>,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

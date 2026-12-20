@@ -25,6 +25,8 @@ public static unsafe partial class FerroSlots
 {
     /// <summary>The kind of the values that are objects of .NET: FerroUI has the place of one (<see cref="FerroHeld"/>).</summary>
     public const uint Object = 13;
+    /// <summary>The kind of the values that are elements both sides know, as the child of a decorator.</summary>
+    public const uint Element = 14;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit, InitCount; }

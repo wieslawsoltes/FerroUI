@@ -137,12 +137,20 @@ namespace Avalonia
             }
             if (slot.Address == 0) throw new InvalidOperationException($"FerroUI has no place for the values of {this}.");
             _slot = slot;
+            IsElement = slot.Kind == FerroSlots.Element;
             TakeNumber();
             FerroSlots.Name(slot.Address, Id);
             SendCoercion(_ownerType);
             foreach (var type in _metadataByType.Keys) SendCoercion(type);
             foreach (var type in s_defaults.Keys) SendDefault(type);
         }
+
+        /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
+        internal bool IsElement { get; private set; }
+
+        /// <summary>A value that is an object in the form FerroUI has it. <paramref name="holder"/> keeps it, unless it is a child.</summary>
+        internal FerroObjectForm FormOf(AvaloniaObject holder, object? value)
+            => IsElement ? new((ulong)((value as AvaloniaObject)?.NativeAddress ?? 0), 0) : holder.KeepValue(value);
 
         private protected virtual FerroSlotProperty RegisterSlot() => default;
 
@@ -539,7 +547,9 @@ namespace Avalonia
             2 => typeof(TValue) == typeof(double), 3 => typeof(TValue) == typeof(bool), 4 => typeof(TValue) == typeof(int),
             5 => typeof(TValue) == typeof(Thickness), 6 => typeof(TValue) == typeof(CornerRadius), 7 => typeof(TValue) == typeof(Rect),
             8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
-            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true, _ => false,
+            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true,
+            // .NET keeps these as children. Another property with an element would have to keep it alive.
+            FerroSlots.Element => _name == "Child" && _ownerType.Name is "Decorator" or "Popup", _ => false,
         };
 
         private static uint KindOfValues => typeof(TValue) == typeof(double) ? 2u : typeof(TValue) == typeof(bool) ? 3u : typeof(TValue) == typeof(int) ? 4u
@@ -590,7 +600,7 @@ namespace Avalonia
 
         internal override unsafe void SendDefault(Type type)
         {
-            if (Slot.Kind is 0 or 1 or FerroSlots.Object || FerroClasses.Of(type) is not (not 0 and var known) || !s_defaults.TryGetValue(type, out var own) || !own.Contains(this)) return;
+            if (Slot.Kind is 0 or 1 or FerroSlots.Object or FerroSlots.Element || FerroClasses.Of(type) is not (not 0 and var known) || !s_defaults.TryGetValue(type, out var own) || !own.Contains(this)) return;
             ulong* room = stackalloc ulong[4];
             FerroSlots.SetDefault(Slot.Address, known, Slot.Kind, ToSlot(GetDefaultValue(type), Slot.Kind, room));
         }
@@ -619,7 +629,7 @@ namespace Avalonia
         {
             var typed = (TValue)Taken(value)!;
             if (_validate?.Invoke(typed) == false) throw new ArgumentException($"{value} is not a valid value for '{Name}.");
-            if (HasObjects) *(FerroObjectForm*)room = holder.KeepValue(typed);
+            if (HasObjects) *(FerroObjectForm*)room = FormOf(holder, typed);
             else ToSlot(typed, Slot.Kind, (ulong*)room);
             return Slot.Kind;
         }

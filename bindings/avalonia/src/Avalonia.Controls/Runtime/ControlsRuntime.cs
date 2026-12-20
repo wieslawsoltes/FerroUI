@@ -75,8 +75,8 @@ namespace Avalonia.Controls
             if (child.VisualParent == this) using (new AdoptionScope()) VisualChildren.Remove(child);
         }
 
-        /// <summary>A property of this control has another element, which is its child in both trees and the value of <paramref name="id"/> in FerroUI.</summary>
-        private protected void ChangeChild(AvaloniaPropertyChangedEventArgs change, long id = 0)
+        /// <summary>A property of this control has another element, which is its child in both trees.</summary>
+        private protected void ChangeChild(AvaloniaPropertyChangedEventArgs change)
         {
             if (change.OldValue is Control before)
             {
@@ -88,9 +88,6 @@ namespace Avalonia.Controls
                 AdoptLogicalChild(now);
                 AttachVisualChild(now);
             }
-            if (id == 0 || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
-            ulong child = (change.NewValue as Control)?.FerroHandle ?? 0;
-            FerroNative.SetHandle(handle, id, child);
         }
 
         /// <summary>A header that is an element is a logical child.</summary>
@@ -150,7 +147,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty) ChangeChild(change, FerroIds.Properties.Child);
+            if (change.Property == ChildProperty) ChangeChild(change);
         }
     }
 
@@ -163,7 +160,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty) ChangeChild(change, FerroIds.Properties.Child);
+            if (change.Property == ChildProperty) ChangeChild(change);
         }
     }
 
