@@ -655,6 +655,47 @@ internal static partial class Program
         }
     }
 
+    /// <summary>What .NET sets of the media FerroUI has, and what changes there .NET is told.</summary>
+    private static void TestMediaInFerro()
+    {
+        int changes = 0;
+        var group = new TransformGroup();
+        group.Changed += (_, _) => changes++;
+        var move = new TranslateTransform(1, 2);
+        group.Children.Add(move);
+        move.X = 5;
+        Assert(changes == 2 && group.Value == Matrix.CreateTranslation(5, 2), $"A part of a group of transforms changes the group: {changes} changes");
+
+        var geometries = new GeometryGroup();
+        var box = new RectangleGeometry(new Rect(0, 0, 10, 10));
+        geometries.Children.Add(box);
+        box.Rect = new Rect(0, 0, 20, 20);
+        Assert(geometries.Bounds == new Rect(0, 0, 20, 20), $"A group of geometries has the bounds of its parts: {geometries.Bounds}");
+        var line = new PolylineGeometry([new Point(0, 0), new Point(5, 5)], isFilled: false);
+        line.Points.Add(new Point(20, 2));
+        Assert(line.Bounds == new Rect(0, 0, 20, 5), $"A point that is added is one of the geometry: {line.Bounds}");
+
+        var child = new Border { Width = 20, Height = 20, Background = Brushes.Red, RenderTransformOrigin = RelativePoint.TopLeft, RenderTransform = new MatrixTransform(Matrix.CreateTranslation(30, 40)) };
+        var window = new Window { Width = 100, Height = 100, Content = new Canvas { Children = { child } } };
+        window.Show();
+        Assert(child.TranslatePoint(default, window) == new Point(30, 40), $"A matrix moves an element: {child.TranslatePoint(default, window)}");
+        Assert(window.GetVisualsAt(new Point(35, 45)).Contains(child), "An element is found where its transform puts it");
+        window.Close();
+
+        using var target = new RenderTargetBitmap(new PixelSize(40, 40));
+        using (var context = target.CreateDrawingContext())
+        {
+            context.DrawRectangle(Brushes.Red, null, new Rect(0, 0, 20, 20));
+            using (context.PushTransform(Matrix.CreateTranslation(20, 20))) context.DrawRectangle(Brushes.Blue, null, new RoundedRect(new Rect(0, 0, 20, 20), 8, 8, 0, 0));
+            using (context.PushClip(new Rect(0, 20, 10, 10))) context.DrawGeometry(Brushes.Lime, null, new RectangleGeometry(new Rect(0, 20, 20, 20)));
+        }
+        var pixels = new byte[40 * 40 * 4];
+        unsafe { fixed (byte* first = pixels) target.CopyPixels(new PixelRect(0, 0, 40, 40), (nint)first, pixels.Length, 160); }
+        bool IsSet(int x, int y) => pixels[(y * 40 + x) * 4 + 3] != 0;
+        Assert(IsSet(10, 10) && IsSet(30, 30) && IsSet(21, 38) && !IsSet(20, 20) && !IsSet(30, 10), "The shapes of a drawing: two corners are round, two are not");
+        Assert(IsSet(5, 25) && !IsSet(15, 25) && !IsSet(5, 35), "A clip ends with its scope and cuts a geometry");
+    }
+
     private static void TestConverters()
     {
         var culture = CultureInfo.InvariantCulture;

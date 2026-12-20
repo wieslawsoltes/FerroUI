@@ -6,11 +6,13 @@
 use crate::managed::callbacks;
 use crate::managed_input::data_of;
 use crate::slots::{give, kind_of, Room};
+use ferroui_base::media::ITransform;
 use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
-    ferro_get_value, ferro_release, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
+    ferro_get_value, ferro_release, handle_of, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
     FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_HANDLE, FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
 };
+use std::any::TypeId;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -127,12 +129,36 @@ fn same_class(one: Option<&'static TypeInfo>, other: Option<&'static TypeInfo>) 
     }
 }
 
+/// Reads a transform as the object it is; `None` for a property of another type.
+///
+/// # Safety
+/// `value` is writable.
+unsafe fn read_transform(handle: FerroHandle, id: i64, value: *mut FerroValue) -> Option<FerroStatus> {
+    let owner = object_of(handle)?;
+    let property = property_of(&owner, id).filter(|property| property.property_type() == TypeId::of::<Option<Rc<dyn ITransform>>>())?;
+    let known = owner.get_value_untyped(property);
+    let (kind, handle) = match (*known).as_any().downcast_ref::<Option<Rc<dyn ITransform>>>()? {
+        None => (FERRO_VALUE_NULL, 0),
+        Some(transform) => match transform.as_object().and_then(|object| handle_of(object.to_ref())) {
+            Some(handle) => (FERRO_VALUE_HANDLE, handle),
+            None => return Some(FERRO_NOT_SUPPORTED),
+        },
+    };
+    // SAFETY: the caller's.
+    unsafe { value.write(FerroValue { kind, reserved: 0, data: FerroValueData { handle } }) };
+    Some(FERRO_OK)
+}
+
 /// Reads a property in the kind of its value, or as text where it has none, as a decimal or a date.
 ///
 /// # Safety
 /// `value` is writable.
 unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> FerroStatus {
     // SAFETY: the caller's.
+    if let Some(status) = unsafe { read_transform(handle, id, value) } {
+        return status;
+    }
+    // SAFETY: as above.
     match unsafe { ferro_get_value(handle, id, FERRO_VALUE_NULL, value) } {
         FERRO_NOT_SUPPORTED => unsafe { ferro_get_value(handle, id, FERRO_VALUE_TEXT, value) },
         status => status,
