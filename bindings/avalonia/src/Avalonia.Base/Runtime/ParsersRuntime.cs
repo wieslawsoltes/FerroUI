@@ -35,17 +35,6 @@ namespace Avalonia.Utilities
 
 namespace Avalonia.Animation
 {
-    public partial class IterationCountTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, static text => IterationCount.Parse(text));
-    }
-
-    public partial class KeySplineTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, static text => KeySpline.Parse(text, CultureInfo.InvariantCulture));
-    }
 
     public sealed partial class KeySpline
     {
@@ -64,11 +53,6 @@ namespace Avalonia.Animation
 
 namespace Avalonia.Animation.Easings
 {
-    public partial class EasingTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, Easing.Parse);
-    }
 
     public abstract partial class Easing
     {
@@ -131,23 +115,6 @@ namespace Avalonia.Data
 
 namespace Avalonia.Media
 {
-    public partial class BrushConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, Brush.Parse);
-    }
-
-    public partial class EffectConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, Effect.Parse);
-    }
-
-    public partial class TransformConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, TransformOperations.Parse);
-    }
 
     public abstract partial class Transform
     {

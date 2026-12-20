@@ -1546,6 +1546,17 @@ pub unsafe extern "C" fn ferro_item_template_slot_can_copy_inline(this: FerroHan
     })
 }
 
+/// Calls `ferroui_designer_tools::component_palette::PaletteLayer::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_palette_layer_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_tools::component_palette::PaletteLayer::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_tools::enums::palette_layer_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_tools::component_palette::PaletteLayer::title` (generated; see `include/ferroui_designer_tools.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_palette_layer_title(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1867,6 +1878,17 @@ pub unsafe extern "C" fn ferro_layout_helper_scene_label(this: FerroHandle, posi
     })
 }
 
+/// Calls `ferroui_designer_tools::WrapKind::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wrap_kind_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_tools::WrapKind::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_tools::enums::wrap_kind_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_tools::WrapKind::label` (generated; see `include/ferroui_designer_tools.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wrap_kind_label(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -2137,6 +2159,17 @@ pub extern "C" fn ferro_selection_prune(this: FerroHandle, document: FerroHandle
             })?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_tools::theme_variants::HighContrastProvider::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_high_contrast_provider_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_tools::theme_variants::HighContrastProvider::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_tools::enums::high_contrast_provider_to))?;
         Ok(())
     })
 }

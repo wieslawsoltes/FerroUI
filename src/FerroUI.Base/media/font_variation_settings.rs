@@ -156,6 +156,38 @@ impl FontVariationSettings {
         self.variations.iter().find(|variation| variation.tag == tag).map(|variation| variation.value)
     }
 
+    /// Interpolates between two settings: axis by axis when both name the same axes, otherwise
+    /// `from` before the middle and `to` from there on.
+    pub fn interpolate(
+        from: Option<&FontVariationSettings>,
+        to: Option<&FontVariationSettings>,
+        progress: f64,
+    ) -> Option<FontVariationSettings> {
+        let nearest = if progress < 0.5 { from } else { to };
+        let (Some(from), Some(to)) = (from, to) else {
+            return nearest.cloned();
+        };
+
+        let same_axes = !from.is_empty()
+            && from.variations.iter().map(|axis| axis.tag).eq(to.variations.iter().map(|axis| axis.tag));
+        if !same_axes {
+            return nearest.cloned();
+        }
+
+        Some(Self::from_sorted(
+            from.variations
+                .iter()
+                .zip(to.variations.iter())
+                .map(|(a, b)| {
+                    let value = a.value + (b.value - a.value) * progress;
+                    // Between two infinities there is no number.
+                    let value = if value.is_nan() { if progress < 0.5 { a.value } else { b.value } } else { value };
+                    FontVariation::new(a.tag, value)
+                })
+                .collect(),
+        ))
+    }
+
     /// Parses a comma-separated list of `tag=value` pairs, e.g.
     /// `"wght=650,wdth=85"`. Values use the invariant culture.
     pub fn parse(s: &str) -> Result<FontVariationSettings, FormatError> {

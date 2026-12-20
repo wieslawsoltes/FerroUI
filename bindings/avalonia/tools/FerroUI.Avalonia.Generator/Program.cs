@@ -186,11 +186,13 @@ internal static class Program
         var resolver = new PathAssemblyResolver(coreDlls.Concat(upstreamDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));
         using var mlc = new MetadataLoadContext(resolver, "System.Private.CoreLib");
 
+        PlainCode.Context = mlc;
         var abi = fullModel != null ? AbiModel.Load(fullModel, repoRoot, BindReport.Crates) : null;
         var binders = new List<(string Assembly, string Directory, AbiBinder Binder)>();
         var bindTable = BindTable.Load(Path.Combine(avaloniaRoot, "bind.json"));
-        if (reportOnly) return BindReport.Run(abi!, TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
+        if (reportOnly) return BindReport.Run(abi!, repoRoot, TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
 
+        var guesses = new List<string>();
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -207,7 +209,7 @@ internal static class Program
 
             var asm = mlc.LoadFromAssemblyPath(dllPath);
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts);
+            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable);
             if (abi != null) emitter.Binder = new AbiBinder(abi, emitter.FormatType, bindTable);
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
@@ -219,13 +221,18 @@ internal static class Program
             if (emitter.EmitDefaultOverrides() is { } overrides)
                 WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
 
+            emitter.Binder?.Used.UnionWith(bindTable.Calls.GetValueOrDefault(asmName, []));
             if (emitter.Binder is { Used.Count: > 0 } binder) binders.Add((asmName, genDir, binder));
             totalAssemblies++;
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
+            guesses.AddRange(emitter.Guessed);
+            if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }
 
+        // For those who look for handwritten members the generator has by now.
+        if (Environment.GetEnvironmentVariable("GUESSED") is { } guessed) File.WriteAllLines(guessed, guesses);
         if (binders.Count > 0)
         {
             var kernelBinder = new AbiBinder(abi!, static t => t.FullName!, bindTable);
@@ -269,7 +276,7 @@ internal static class Program
         var ferroModel = FerroApiModel.Load(modelPath);
 
         var asm = mlc.LoadFromAssemblyPath(skiaDll);
-        var emitter = new ShimEmitter("SkiaSharp", ferroModel, kernel, new PropertyFacts());
+        var emitter = new ShimEmitter("SkiaSharp", ferroModel, kernel, new PropertyFacts(), new BindTable());
         var typesCode = emitter.EmitAssemblyTypes(asm);
 
         var attrSb = new System.Text.StringBuilder();

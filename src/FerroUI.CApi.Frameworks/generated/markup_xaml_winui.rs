@@ -93,6 +93,28 @@ pub unsafe extern "C" fn ferro_markup_xaml_winui_winui_presentation_namespace(bu
     })
 }
 
+/// Calls `ferroui_markup_xaml_winui::load_winui` (generated; see `include/ferroui_markup_xaml_winui.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_markup_xaml_winui_load_winui(xaml: *const c_char, xaml_length: i64, local_assembly: FerroHandle, root_instance: FerroHandle, has_uri: bool, uri: *const c_char, uri_length: i64, design_mode: bool, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let xaml = unsafe { shim::text(xaml, xaml_length) }?;
+        let local_assembly = ::ferroui_capi_base::opaque::optional_get_static::<::ferroui_base::metadata::MarkupAssembly>(local_assembly)?;
+        let root_instance = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(root_instance)?;
+        let uri = if has_uri { Some(shim::parsed(unsafe { shim::text(uri, uri_length) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_winui::WinUIXamlOptions, _>(options, |options| {
+            let result = match ::ferroui_markup_xaml_winui::load_winui(xaml, local_assembly, root_instance, uri, design_mode, options) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml_winui::parse_winui` (generated; see `include/ferroui_markup_xaml_winui.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_markup_xaml_winui_parse_winui(xaml: *const c_char, xaml_length: i64, local_assembly: FerroHandle, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

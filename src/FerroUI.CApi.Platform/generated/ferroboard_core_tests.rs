@@ -1077,5 +1077,44 @@ fn generated_functions_15() {
     assert!(unsafe { ferro_prediction_list_buffer_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_prediction_list_buffer_new");
     assert!(ferro_prediction_list_buffer_push(0, 0) < 0, "ferro_prediction_list_buffer_push");
     assert!(ferro_prediction_list_buffer_push_nullable(0, 0) < 0, "ferro_prediction_list_buffer_push_nullable");
+    assert!(unsafe { ferro_input_attributes_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_input_attributes_value_equals");
+    assert!(unsafe { ferro_input_attributes_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_input_attributes_value_hash");
+    assert!(unsafe { ferro_input_attributes_value_default(std::ptr::null_mut()) } < 0, "ferro_input_attributes_value_default");
+    assert!(unsafe { ferro_subtype_layout_map_values_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_subtype_layout_map_values_value_equals");
+    assert!(unsafe { ferro_subtype_layout_map_values_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_subtype_layout_map_values_value_hash");
+    assert!(unsafe { ferro_subtype_layout_map_values_value_default(std::ptr::null_mut()) } < 0, "ferro_subtype_layout_map_values_value_default");
+    assert!(unsafe { ferro_subtype_layout_map_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_subtype_layout_map_value_equals");
+    assert!(unsafe { ferro_subtype_layout_map_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_subtype_layout_map_value_hash");
+    assert!(unsafe { ferro_subtype_layout_map_value_default(std::ptr::null_mut()) } < 0, "ferro_subtype_layout_map_value_default");
+    assert!(unsafe { ferro_subtype_values_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_subtype_values_value_equals");
+    assert!(unsafe { ferro_subtype_values_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_subtype_values_value_hash");
+    assert!(unsafe { ferro_subtype_values_value_default(std::ptr::null_mut()) } < 0, "ferro_subtype_values_value_default");
+    assert!(unsafe { ferro_subtype_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_subtype_value_equals");
+    assert!(unsafe { ferro_subtype_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_subtype_value_hash");
+    assert!(unsafe { ferro_subtype_value_default(std::ptr::null_mut()) } < 0, "ferro_subtype_value_default");
+    assert!(unsafe { ferro_component_name_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_component_name_value_equals");
+    assert!(unsafe { ferro_component_name_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_component_name_value_hash");
+    assert!(unsafe { ferro_component_name_value_default(std::ptr::null_mut()) } < 0, "ferro_component_name_value_default");
+    assert!(unsafe { ferro_keyboard_geometry_options_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_keyboard_geometry_options_value_equals");
+    assert!(unsafe { ferro_keyboard_geometry_options_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_keyboard_geometry_options_value_hash");
+    assert!(unsafe { ferro_keyboard_geometry_options_value_default(std::ptr::null_mut()) } < 0, "ferro_keyboard_geometry_options_value_default");
+    assert!(unsafe { ferro_utf16_text_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_utf16_text_value_equals");
+    assert!(unsafe { ferro_utf16_text_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_utf16_text_value_hash");
+    assert!(unsafe { ferro_utf16_text_value_default(std::ptr::null_mut()) } < 0, "ferro_utf16_text_value_default");
+}
+
+#[test]
+fn generated_functions_16() {
+    assert!(unsafe { ferro_text_culture_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_text_culture_value_equals");
+    assert!(unsafe { ferro_text_culture_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_text_culture_value_hash");
+    assert!(unsafe { ferro_ferroboard_core_ordinal_key_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_ferroboard_core_ordinal_key_value_equals");
+    assert!(unsafe { ferro_ferroboard_core_ordinal_key_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_ferroboard_core_ordinal_key_value_hash");
+    assert!(unsafe { ferro_user_dictionary_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_user_dictionary_value_equals");
+    assert!(unsafe { ferro_user_dictionary_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_user_dictionary_value_hash");
+    assert!(unsafe { ferro_user_dictionary_value_default(std::ptr::null_mut()) } < 0, "ferro_user_dictionary_value_default");
+    assert!(unsafe { ferro_suggestion_values_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_suggestion_values_value_equals");
+    assert!(unsafe { ferro_suggestion_values_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_suggestion_values_value_hash");
+    assert!(unsafe { ferro_suggestion_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_suggestion_value_equals");
+    assert!(unsafe { ferro_suggestion_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_suggestion_value_hash");
 }
 

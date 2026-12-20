@@ -415,3 +415,5 @@
 414	function ferroui_browser::interop::ferro_module::import_storage
 415	method ferroui_browser::storage::WriteableStream::close_async
 416	method ferroui_browser::interop::completion_helper::PromiseError::to_string
+417	method ferroui_browser::BrowserScreenKey::value_equals
+418	method ferroui_browser::BrowserScreenKey::value_hash

@@ -1124,6 +1124,18 @@ pub unsafe extern "C" fn ferro_livecharts_core_as_date(ticks: f64, out: *mut Fer
     })
 }
 
+/// Calls `ferroui_livecharts::as_date` (generated; see `include/ferroui_livecharts_core.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_core_as_date_by_value(ticks: f64, out: *mut ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_livecharts::as_date(ticks);
+        out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::as_time_span` (generated; see `include/ferroui_livecharts_core.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_livecharts_core_as_time_span(ticks: f64, out: *mut FerroHandle) -> FerroStatus {
@@ -1132,6 +1144,18 @@ pub unsafe extern "C" fn ferro_livecharts_core_as_time_span(ticks: f64, out: *mu
         shim::ui()?;
         let result = ::ferroui_livecharts::as_time_span(ticks);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::as_time_span` (generated; see `include/ferroui_livecharts_core.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_core_as_time_span_by_value(ticks: f64, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_livecharts::as_time_span(ticks);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -5288,6 +5312,18 @@ pub unsafe extern "C" fn ferro_series_default_data_padding(kind: i32, out: *mut 
     })
 }
 
+/// Calls `ferroui_livecharts::Series::from_values` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_series_from_values(kind: i32, values: *const f64, values_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let values = unsafe { shim::slice(values, values_count) }?;
+        let result = ::ferroui_livecharts::Series::from_values(crate::livecharts_core::enums::series_kind_from(kind)?, values.to_vec());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Series>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::Series::color` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_series_color(this: FerroHandle, index: i64, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
@@ -5545,6 +5581,18 @@ pub unsafe extern "C" fn ferro_drawn_property_setter_text(property_name: *const 
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_livecharts::DrawnPropertySetter::text(property_name, value);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::DrawnPropertySetter>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::DrawnPropertiesDictionary::new` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawn_properties_dictionary_new(setters: *const FerroHandle, setters_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let setters = unsafe { shim::slice(setters, setters_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::DrawnPropertySetter>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_livecharts::DrawnPropertiesDictionary::new(setters);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::DrawnPropertiesDictionary>(result));
         Ok(())
     })
 }

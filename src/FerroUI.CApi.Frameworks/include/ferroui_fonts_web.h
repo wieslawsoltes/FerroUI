@@ -64,6 +64,10 @@ FerroStatus ferro_web_font_collection_set_fetcher(FerroHandle this, FerroHandle 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_web_font_collection_set_memory_budget(FerroHandle this, int64_t bytes);
 
+// Calls `ferroui_fonts_web::WebFontCollection::set_base_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_font_collection_set_base_uri(FerroHandle this, const char* base_uri, int64_t base_uri_length);
+
 // Calls `ferroui_fonts_web::WebFontCollection::add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_web_font_collection_add(FerroHandle this, FerroHandle descriptors, FerroFontsWebCoreFontFaceId* out);

@@ -13449,3 +13449,505 @@ pub extern "C" fn ferro_prediction_list_buffer_push_nullable(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroboard_core::editor::InputAttributes::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::InputAttributes::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::InputAttributes::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::editor::InputAttributes>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_values_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMapValues, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMapValues, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_values_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMapValues, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_values_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::SubtypeLayoutMapValues>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::SubtypeLayoutMap>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeValues::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_values_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeValues, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeValues, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeValues::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_values_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeValues, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeValues::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_values_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::SubtypeValues>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::Subtype::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::Subtype::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::Subtype::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::Subtype>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ComponentName::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_name_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ComponentName::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_name_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ComponentName::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_name_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_geometry_options_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardGeometryOptions, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardGeometryOptions, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_geometry_options_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardGeometryOptions, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_geometry_options_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::KeyboardGeometryOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Utf16Text::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_utf16_text_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Utf16Text::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_utf16_text_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Utf16Text::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_utf16_text_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::TextCulture::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_culture_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::TextCulture::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_culture_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::OrdinalKey::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferroboard_core_ordinal_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::OrdinalKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::OrdinalKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::OrdinalKey::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferroboard_core_ordinal_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::OrdinalKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionary::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionary, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionary, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionary::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionary, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionary::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::UserDictionary>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::SuggestionValues::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_values_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionValues, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionValues, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::SuggestionValues::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_values_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionValues, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Suggestion::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Suggestion::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

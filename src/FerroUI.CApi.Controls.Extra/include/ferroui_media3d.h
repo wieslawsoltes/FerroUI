@@ -84,6 +84,12 @@ typedef struct FerroMedia3dQuaternion {
     double w;
 } FerroMedia3dQuaternion;
 
+/* `ferroui_media3d::RayHitTestParameters` as a C struct. */
+typedef struct FerroMedia3dRayHitTestParameters {
+    FerroMedia3dPoint3D origin;
+    FerroBaseVector3D direction;
+} FerroMedia3dRayHitTestParameters;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -284,13 +290,25 @@ FerroStatus ferro_mesh_geometry3_d_mesh_data(FerroHandle object, FerroHandle* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ray_hit_test_parameters_new(FerroMedia3dPoint3D origin, FerroBaseVector3D direction, FerroHandle* out);
 
+// Calls `ferroui_media3d::RayHitTestParameters::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ray_hit_test_parameters_new_by_value(FerroMedia3dPoint3D origin, FerroBaseVector3D direction, FerroMedia3dRayHitTestParameters* out);
+
 // Calls `ferroui_media3d::RayHitTestParameters::origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ray_hit_test_parameters_origin(FerroHandle this, FerroMedia3dPoint3D* out);
 
+// Calls `ferroui_media3d::RayHitTestParameters::origin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ray_hit_test_parameters_origin_by_value(const FerroMedia3dRayHitTestParameters* this, FerroMedia3dPoint3D* out);
+
 // Calls `ferroui_media3d::RayHitTestParameters::direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ray_hit_test_parameters_direction(FerroHandle this, FerroBaseVector3D* out);
+
+// Calls `ferroui_media3d::RayHitTestParameters::direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ray_hit_test_parameters_direction_by_value(const FerroMedia3dRayHitTestParameters* this, FerroBaseVector3D* out);
 
 // Calls `ferroui_media3d::RayMeshGeometry3DHitTestResult::visual_hit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

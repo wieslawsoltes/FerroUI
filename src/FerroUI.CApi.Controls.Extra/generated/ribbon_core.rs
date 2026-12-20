@@ -10,6 +10,16 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The flags of `ferroribbon_core::commands::RibbonModifierKeys` with the bits `value`.
+    pub fn ribbon_modifier_keys_from(value: i32) -> Outcome<::ferroribbon_core::commands::RibbonModifierKeys> {
+        Ok(::ferroribbon_core::commands::RibbonModifierKeys::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroribbon_core::commands::RibbonModifierKeys`.
+    pub fn ribbon_modifier_keys_to(value: ::ferroribbon_core::commands::RibbonModifierKeys) -> i32 {
+        value.bits() as i32
+    }
+
     /// The member of `ferroribbon_core::customization_editor::RibbonCustomizationRowKind` with the value `value`.
     pub fn ribbon_customization_row_kind_from(value: i32) -> Outcome<::ferroribbon_core::customization_editor::RibbonCustomizationRowKind> {
         match value {
@@ -3737,6 +3747,53 @@ pub extern "C" fn ferro_ribbon_command_catalog_set_checked(this: FerroHandle, id
     })
 }
 
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::from_raw` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_from_raw(value: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::from_raw(value);
+        out.set(crate::ribbon_core::enums::ribbon_modifier_keys_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::raw` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_raw(this: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::ribbon_core::enums::ribbon_modifier_keys_from(this)?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::raw(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::has_flag` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_has_flag(this: i32, flag: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::ribbon_core::enums::ribbon_modifier_keys_from(this)?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::has_flag(receiver, crate::ribbon_core::enums::ribbon_modifier_keys_from(flag)?);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::to_string` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ribbon_core::enums::ribbon_modifier_keys_from(this)?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon_core::commands::RibbonKeyGestureFormatError::to_string` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_key_gesture_format_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -3747,6 +3804,18 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_format_error_to_string(this: F
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::new` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_new(modifiers: i32, key: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let key = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(key)?;
+        let result = ::ferroribbon_core::commands::RibbonKeyGesture::new(crate::ribbon_core::enums::ribbon_modifier_keys_from(modifiers)?, key);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::commands::RibbonKeyGesture>(result));
         Ok(())
     })
 }
@@ -3796,6 +3865,23 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_try_parse(text: FerroHandle, g
         ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(text, |text| {
             ::ferroui_capi_base::opaque::with_mut::<::ferroribbon_core::commands::RibbonKeyGesture, _>(gesture, |gesture| {
                 let result = ::ferroribbon_core::commands::RibbonKeyGesture::try_parse(text, gesture);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::matches` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_matches(this: FerroHandle, key: FerroHandle, modifiers: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(key, |key| {
+                let result = ::ferroribbon_core::commands::RibbonKeyGesture::matches(receiver, key, crate::ribbon_core::enums::ribbon_modifier_keys_from(modifiers)?);
                 out.set(result);
                 Ok(())
             })?;
@@ -10277,6 +10363,939 @@ pub extern "C" fn ferro_ribbon_customization_editor_select(this: FerroHandle, id
             })?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonItemSize::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_size_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonItemSize, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonItemSize, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonItemSize::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_size_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonItemSize, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonItemSize::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_size_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupState::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_state_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupState, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupState, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupState::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_state_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupState, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupState::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_state_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDisplayMode::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_display_mode_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDisplayMode, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDisplayMode, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDisplayMode::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_display_mode_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDisplayMode, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDisplayMode::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_display_mode_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDisplayMode>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonVisibilityMode::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_visibility_mode_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonVisibilityMode, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonVisibilityMode, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonVisibilityMode::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_visibility_mode_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonVisibilityMode, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonVisibilityMode::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_visibility_mode_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMinimizeBehavior, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMinimizeBehavior, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMinimizeBehavior, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_quick_access_position_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonQuickAccessPosition, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonQuickAccessPosition, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_quick_access_position_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonQuickAccessPosition, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_quick_access_position_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDensity::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_density_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDensity, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDensity, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDensity::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_density_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDensity, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDensity::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_density_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDensity>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonSimplifiedVisibility, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonSimplifiedVisibility, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonSimplifiedVisibility, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_items_layout_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupItemsLayout, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupItemsLayout, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_items_layout_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupItemsLayout, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_items_layout_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonContextualActivation::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_contextual_activation_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonContextualActivation, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonContextualActivation, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonContextualActivation::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_contextual_activation_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonContextualActivation, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonContextualActivation::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_contextual_activation_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonContextualActivation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMergeAction::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_merge_action_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMergeAction, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMergeAction, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMergeAction::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_merge_action_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMergeAction, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMergeAction::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_merge_action_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMergeAction>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonBackstagePlacement::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_backstage_placement_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonBackstagePlacement, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonBackstagePlacement, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonBackstagePlacement::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_backstage_placement_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonBackstagePlacement, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonBackstagePlacement::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_backstage_placement_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonBackstagePlacement>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonToolBarOrientation::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonToolBarOrientation, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonToolBarOrientation, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonToolBarOrientation::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonToolBarOrientation, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonToolBarOrientation::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonToolBarOrientation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::commands::RibbonKeyGesture>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonReductionStrategy, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonReductionStrategy, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonReductionStrategy, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_size_definition_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonSizeDefinition, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonSizeDefinition, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_size_definition_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonSizeDefinition, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_size_definition_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::model::RibbonIconKind::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_icon_kind_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconKind, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconKind, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::model::RibbonIconKind::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_icon_kind_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconKind, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::model::RibbonIconKind::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_icon_kind_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonString::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_string_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonString::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_string_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonString::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_string_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ordinal_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ordinal_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonColorSwatch::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_color_swatch_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonColorSwatch, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonColorSwatch, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonColorSwatch::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_color_swatch_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonColorSwatch, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonThemePalette::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_palette_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonThemePalette, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonThemePalette, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonThemePalette::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_palette_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonThemePalette, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_request_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_request_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_request_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_match_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipMatch, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipMatch, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_match_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipMatch, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_match_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
         Ok(())
     })
 }

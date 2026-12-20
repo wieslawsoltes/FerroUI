@@ -535,6 +535,17 @@ pub unsafe extern "C" fn ferro_language_to_string(this: FerroHandle, buffer: *mu
     })
 }
 
+/// Calls `ferroui_textmate::ThemeName::ALL` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_theme_name_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_textmate::ThemeName::ALL;
+        buffer.set(result.iter().copied().map(crate::textmate::enums::theme_name_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_textmate::ThemeName::resource_name` (generated; see `include/ferroui_textmate.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_theme_name_resource_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1489,6 +1500,48 @@ pub unsafe extern "C" fn ferro_theme_defaults(this: FerroHandle, out: *mut Ferro
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::TokenStyle>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::RegexPattern::value_equals` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_pattern_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::RegexPattern, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_textmate::RegexPattern, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::RegexPattern::value_hash` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_pattern_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::RegexPattern, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::RegexPattern::value_default` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_pattern_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::RegexPattern>(result));
         Ok(())
     })
 }

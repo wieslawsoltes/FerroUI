@@ -3886,3 +3886,34 @@ pub unsafe extern "C" fn ferro_property_value_spec_resolve_keyframes(this: Ferro
     })
 }
 
+/// Calls `ferroui_motion::MotionObjectRef::value_equals` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_object_ref_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionObjectRef, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionObjectRef, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::MotionObjectRef::value_hash` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_object_ref_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionObjectRef, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

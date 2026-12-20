@@ -1078,6 +1078,17 @@ pub unsafe extern "C" fn ferro_designer_hover_layout_handle(snapshot: FerroHandl
     })
 }
 
+/// Calls `ferroui_designer::PREVIEW_SIZE_PRESETS` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_preview_size_presets(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer::PREVIEW_SIZE_PRESETS;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer::raster_asset_fragment` (generated; see `include/ferroui_designer.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_designer_raster_asset_fragment(source: *const c_char, source_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -8483,6 +8494,19 @@ pub unsafe extern "C" fn ferro_designer_session_preview_host(this: FerroHandle, 
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
             let result = ::ferroui_designer::DesignerSession::preview_host(receiver);
             out.set(shim::handle(&result)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer::DesignerSession::select` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_session_select(this: FerroHandle, ids: *const u64, ids_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let ids = unsafe { shim::slice(ids, ids_count) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
+            ::ferroui_designer::DesignerSession::select(receiver, ids.to_vec());
             Ok(())
         })?;
         Ok(())

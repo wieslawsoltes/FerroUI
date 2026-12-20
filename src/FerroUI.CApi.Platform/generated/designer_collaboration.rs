@@ -298,3 +298,34 @@ pub extern "C" fn ferro_document_replica_prune_presence(this: FerroHandle, now_m
     })
 }
 
+/// Calls `ferroui_designer_collaboration::OperationId::value_equals` (generated; see `include/ferroui_designer_collaboration.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_operation_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::OperationId, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::OperationId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_collaboration::OperationId::value_hash` (generated; see `include/ferroui_designer_collaboration.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_operation_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::OperationId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

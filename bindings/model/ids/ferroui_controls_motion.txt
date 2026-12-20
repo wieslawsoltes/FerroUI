@@ -52,3 +52,7 @@
 51	static_method ferroui_controls_motion::ThemeTransitions::set_child_transitions
 52	static_method ferroui_controls_motion::ThemeTransitions::get_transitions
 53	static_method ferroui_controls_motion::ThemeTransitions::set_transitions
+54	enum ferroui_controls_motion::Vector3TransitionComponents
+55	method ferroui_controls_motion::Vector3Transition::components
+56	method ferroui_controls_motion::Vector3Transition::set_components
+57	constructor ferroui_controls_motion::TransitionCollection::from_items

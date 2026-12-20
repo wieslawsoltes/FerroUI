@@ -390,6 +390,18 @@ pub unsafe extern "C" fn ferro_ios_pressure(force: f64, maximum_possible_force: 
     })
 }
 
+/// Calls `ferroui_ios::input_handler::convert_modifier_keys` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_convert_modifier_keys(has_ui_modifier: bool, ui_modifier: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::input_handler::convert_modifier_keys(if has_ui_modifier { Some(shim::signed_index(ui_modifier)?) } else { None });
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::input_handler::ts` (generated; see `include/ferroui_ios.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_ts(has_event_timestamp: bool, event_timestamp: f64, out: *mut u64) -> FerroStatus {

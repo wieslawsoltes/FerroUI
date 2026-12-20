@@ -215,6 +215,17 @@ pub unsafe extern "C" fn ferro_current_thread_scheduler_is_schedule_required(out
     })
 }
 
+/// Calls `ferroui_reactive::concurrency::SchedulerOptimization::ALL` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scheduler_optimization_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_reactive::concurrency::SchedulerOptimization::ALL;
+        buffer.set(result.iter().copied().map(crate::reactive::enums::scheduler_optimization_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactive::concurrency::ImmediateScheduler::instance` (generated; see `include/ferroui_reactive.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_immediate_scheduler_instance(out: *mut FerroHandle) -> FerroStatus {

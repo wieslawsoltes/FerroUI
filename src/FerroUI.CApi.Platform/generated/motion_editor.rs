@@ -1114,6 +1114,20 @@ pub unsafe extern "C" fn ferro_motion_editor_session_paste_parameters(this: Ferr
     })
 }
 
+/// Calls `ferroui_motion_editor::MotionEditorSession::handle_key` (generated; see `include/ferroui_motion_editor.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_editor_session_handle_key(this: FerroHandle, key: i32, mods: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion_editor::MotionEditorSession, _>(this, |receiver| {
+            let result = ::ferroui_motion_editor::MotionEditorSession::handle_key(receiver, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::key_modifiers_from(mods)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_motion_editor::MotionTimelineCanvas::new` (generated; see `include/ferroui_motion_editor.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_motion_timeline_canvas_new(out: *mut FerroHandle) -> FerroStatus {

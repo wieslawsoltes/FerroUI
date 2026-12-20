@@ -1400,9 +1400,17 @@ FerroStatus ferro_ribbon_screen_tip_error_to_string(FerroHandle this, char* buff
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ribbon_screen_tip_service_extended_delay(FerroHandle* out);
 
+// Calls `ferroribbon::controls::RibbonScreenTipService::extended_delay`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_screen_tip_service_extended_delay_by_value(FerroBaseSignedDuration* out);
+
 // Calls `ferroribbon::controls::RibbonScreenTipService::set_extended_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ribbon_screen_tip_service_set_extended_delay(FerroHandle value);
+
+// Calls `ferroribbon::controls::RibbonScreenTipService::set_extended_delay`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_screen_tip_service_set_extended_delay_by_value(FerroBaseSignedDuration value);
 
 // Calls `ferroribbon::controls::RibbonScreenTipService::is_extended_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -4599,6 +4607,54 @@ FerroStatus ferro_ribbon_element_factory_invalidate_commands(FerroHandle object)
 // Calls `ferroribbon::mvvm::RibbonElementFactory::detach_from_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ribbon_element_factory_detach_from_parent(FerroHandle element);
+
+// Calls `ferroribbon::compat::Visibility::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visibility_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon::compat::Visibility::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visibility_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon::compat::Visibility::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visibility_value_default(FerroHandle* out);
+
+// Calls `ferroribbon::primitives::RibbonItemContentPart::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_item_content_part_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon::primitives::RibbonItemContentPart::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_item_content_part_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon::primitives::RibbonItemContentPart::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_item_content_part_value_default(FerroHandle* out);
+
+// Calls `ferroribbon::controls::RibbonSimplifiedLabel::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_simplified_label_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon::controls::RibbonSimplifiedLabel::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_simplified_label_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon::controls::RibbonSimplifiedLabel::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_simplified_label_value_default(FerroHandle* out);
+
+// Calls `ferroribbon::controls::RibbonPanelPresentation::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_panel_presentation_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon::controls::RibbonPanelPresentation::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_panel_presentation_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon::controls::RibbonPanelPresentation::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_panel_presentation_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

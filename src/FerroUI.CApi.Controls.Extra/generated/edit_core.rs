@@ -8184,6 +8184,30 @@ pub unsafe extern "C" fn ferro_selection_simple(anchor: i64, caret: i64, out: *m
     })
 }
 
+/// Calls `ferroui_edit_core::editing::Selection::from_segments` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selection_from_segments(segments: *const crate::edit_core::FerroEditCoreSelectionSegment, segments_count: i64, primary: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let segments = unsafe { shim::slice(segments, segments_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_edit_core::editing::Selection::from_segments(segments, shim::index(primary)?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::editing::Selection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::editing::Selection::from_rectangle_segments` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selection_from_rectangle_segments(segments: *const crate::edit_core::FerroEditCoreSelectionSegment, segments_count: i64, primary: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let segments = unsafe { shim::slice(segments, segments_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_edit_core::editing::Selection::from_rectangle_segments(segments, shim::index(primary)?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::editing::Selection>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit_core::editing::Selection::is_rectangular` (generated; see `include/ferroui_edit_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_selection_is_rectangular(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -12316,6 +12340,121 @@ pub unsafe extern "C" fn ferro_utf16_memory_shares_storage_with(this: FerroHandl
             })?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::document::LiveDocumentLine::value_equals` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_live_document_line_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::document::LiveDocumentLine, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::document::LiveDocumentLine, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::document::LiveDocumentLine::value_hash` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_live_document_line_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::document::LiveDocumentLine, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::highlighting::HighlightingState::value_equals` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_highlighting_state_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::highlighting::HighlightingState, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::highlighting::HighlightingState, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::highlighting::HighlightingState::value_hash` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_highlighting_state_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::highlighting::HighlightingState, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::highlighting::HighlightingState::value_default` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_highlighting_state_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::highlighting::HighlightingState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::TextViewPosition::value_equals` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_view_position_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::TextViewPosition, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::TextViewPosition, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::TextViewPosition::value_hash` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_view_position_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::TextViewPosition, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit_core::TextViewPosition::value_default` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_view_position_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::TextViewPosition>(result));
         Ok(())
     })
 }

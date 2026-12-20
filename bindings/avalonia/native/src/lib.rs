@@ -116,7 +116,9 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     let mut ok = 0i64;
     for i in 0..n {
         let h = unsafe { handles.add(i).read() };
-        if h != 0 {
+        if ferroui_capi_base::opaque::is_opaque(h) {
+            ok += i64::from(ferroui_capi_base::ferro_opaque_release(h) == FERRO_OK);
+        } else if h != 0 {
             ferro_avalonia_release_transform_cache(h);
             if let Some(object) = ferroui_capi::object_of(h) {
                 managed::forget(&object);

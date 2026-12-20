@@ -4172,12 +4172,32 @@ pub unsafe extern "C" fn ferro_ribbon_screen_tip_service_extended_delay(out: *mu
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonScreenTipService::extended_delay` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_screen_tip_service_extended_delay_by_value(out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroribbon::controls::RibbonScreenTipService::extended_delay();
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonScreenTipService::set_extended_delay` (generated; see `include/ferroui_ribbon.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_ribbon_screen_tip_service_set_extended_delay(value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         ::ferroribbon::controls::RibbonScreenTipService::set_extended_delay(value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonScreenTipService::set_extended_delay` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_ribbon_screen_tip_service_set_extended_delay_by_value(value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        ::ferroribbon::controls::RibbonScreenTipService::set_extended_delay(value.into_rust()?);
         Ok(())
     })
 }
@@ -13463,6 +13483,174 @@ pub extern "C" fn ferro_ribbon_element_factory_detach_from_parent(element: Ferro
         shim::ui()?;
         let element = shim::object::<::ferroui_controls::Control>(element)?;
         ::ferroribbon::mvvm::RibbonElementFactory::detach_from_parent(element);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::compat::Visibility::value_equals` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visibility_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::compat::Visibility, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon::compat::Visibility, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::compat::Visibility::value_hash` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visibility_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::compat::Visibility, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::compat::Visibility::value_default` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visibility_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::primitives::RibbonItemContentPart::value_equals` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_content_part_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::primitives::RibbonItemContentPart, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon::primitives::RibbonItemContentPart, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::primitives::RibbonItemContentPart::value_hash` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_content_part_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::primitives::RibbonItemContentPart, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::primitives::RibbonItemContentPart::value_default` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_content_part_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonSimplifiedLabel::value_equals` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_label_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonSimplifiedLabel, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonSimplifiedLabel, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonSimplifiedLabel::value_hash` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_label_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonSimplifiedLabel, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonSimplifiedLabel::value_default` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_label_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonPanelPresentation::value_equals` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_panel_presentation_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonPanelPresentation, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonPanelPresentation, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonPanelPresentation::value_hash` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_panel_presentation_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonPanelPresentation, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonPanelPresentation::value_default` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_panel_presentation_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }

@@ -145,3 +145,5 @@
 144	method ferroui_splat::LogLevel::to_string
 145	method ferroui_splat::LoggingError::to_string
 146	method ferroui_splat::logging::AggregateReleaseError::to_string
+147	method ferroui_splat::ServiceType::value_equals
+148	method ferroui_splat::ServiceType::value_hash

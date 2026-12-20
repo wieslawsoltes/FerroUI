@@ -173,8 +173,8 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
             return Some(None);
         }
         let object = slot.object.take();
-        let next_gen = slot.generation.wrapping_add(1);
-        slot.generation = if next_gen == 0 { 1 } else { next_gen };
+        // The highest bit marks the opaque handles of the generated areas.
+        slot.generation = ((slot.generation + 1) & 0x7FFF_FFFF).max(1);
         table.free.push(index as u32);
         if let Some(object) = &object {
             table.by_object.remove(&address(object));

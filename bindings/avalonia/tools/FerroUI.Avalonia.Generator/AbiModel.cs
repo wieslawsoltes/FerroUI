@@ -14,11 +14,17 @@ internal sealed record AbiParameter(string Type, string Name);
 /// <summary>A value of a Rust signature: its name and its shape (<c>f64</c>, <c>&amp;str</c>, <c>enum:ferroui_base::…</c>).</summary>
 internal sealed record AbiValue(string Name, string Shape);
 
-/// <summary>A member of a Rust type, or a free function, with the C function that calls it.</summary>
-internal sealed record AbiItem(string Kind, string Name, string Owner, string Path, string? Function, string? Receiver, AbiValue[] Parameters, string Output);
+/// <summary>A member of a Rust type, or a free function, with the C function that calls it and the one that takes small structs by value.</summary>
+internal sealed record AbiItem(string Kind, string Name, string Owner, string Path, string? Function, string? Receiver, AbiValue[] Parameters, string Output, string? ByValue = null);
 
-/// <summary>A Rust type: a class of the object model, a struct with a C layout, an opaque struct or an interface.</summary>
-internal sealed record AbiType(string Kind, string Name, string Path, string? Struct, string? Handle, (string Name, long Value)[] Variants);
+/// <summary>A Rust type: a class of the object model, a struct with a C layout, an opaque struct (with a layout too when it is small) or an interface.</summary>
+internal sealed record AbiType(string Kind, string Name, string Path, string? Struct, string? Handle, (string Name, long Value)[] Variants, string? ValueStruct = null)
+{
+    /// <summary>The names of the fields of a struct, private ones too.</summary>
+    public string[] Fields { get; init; } = [];
+    /// <summary>The traits a type derives, as they are written.</summary>
+    public string Derives { get; init; } = "";
+}
 
 /// <summary>The C ABI of FerroUI as the binder sees it: the API model with the Rust signatures, and the C declarations of the headers.</summary>
 internal sealed partial class AbiModel
@@ -53,7 +59,8 @@ internal sealed partial class AbiModel
                 case "struct" or "class" or "trait" or "enum":
                     var variants = item.TryGetProperty("variants", out var list)
                         ? list.EnumerateArray().Select(v => (v.GetProperty("name").GetString()!, v.TryGetProperty("value", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt64() : 0)).ToArray() : [];
-                    var type = new AbiType(kind, name, full, Text(item, "c_struct"), Text(item, "c_handle"), variants);
+                    var type = new AbiType(kind, name, full, Text(item, "c_struct"), Text(item, "c_handle"), variants, Text(item, "c_value_struct"))
+                        { Fields = item.TryGetProperty("fields", out var fields) ? fields.EnumerateArray().Select(static f => Text(f, "name") ?? "").ToArray() : [], Derives = Text(item, "derives") ?? "" };
                     Types[full] = type;
                     if (!TypesByName.TryGetValue(name, out var same)) TypesByName[name] = same = [];
                     same.Add(type);
@@ -63,7 +70,7 @@ internal sealed partial class AbiModel
                     var owner = full[..cut];
                     var member = new AbiItem(kind, name, owner, full, Text(item, "c_function"), Text(signature, "receiver"),
                         signature.TryGetProperty("params", out var ps) ? ps.EnumerateArray().Select(p => new AbiValue(Text(p, "name") ?? "", ShapeOf(p))).ToArray() : [],
-                        signature.TryGetProperty("output", out var output) ? ShapeOf(output) : "unit");
+                        signature.TryGetProperty("output", out var output) ? ShapeOf(output) : "unit", Text(item, "c_by_value"));
                     Add(member);
                     break;
                 case "assoc_const" when Text(item, "c_function") != null:

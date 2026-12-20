@@ -222,6 +222,26 @@ impl FerroMedia3dQuaternion {
     }
 }
 
+/// `ferroui_media3d::RayHitTestParameters` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroMedia3dRayHitTestParameters {
+    pub origin: crate::media3d::FerroMedia3dPoint3D,
+    pub direction: ::ferroui_capi_base::FerroBaseVector3D,
+}
+
+impl FerroMedia3dRayHitTestParameters {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_media3d::RayHitTestParameters> {
+        Ok(::ferroui_media3d::RayHitTestParameters::new(self.origin.into_rust()?, self.direction.into_rust()?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_media3d::RayHitTestParameters) -> Self {
+        Self { origin: crate::media3d::FerroMedia3dPoint3D::from_rust(&value.origin()), direction: ::ferroui_capi_base::FerroBaseVector3D::from_rust(&value.direction()) }
+    }
+}
+
 /// Calls `ferroui_media3d::HitTestResult::visual_hit` (generated; see `include/ferroui_media3d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hit_test_result_visual_hit(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -815,6 +835,17 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_new(origin: crate::media3
     })
 }
 
+/// Calls `ferroui_media3d::RayHitTestParameters::new` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ray_hit_test_parameters_new_by_value(origin: crate::media3d::FerroMedia3dPoint3D, direction: ::ferroui_capi_base::FerroBaseVector3D, out: *mut crate::media3d::FerroMedia3dRayHitTestParameters) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_media3d::RayHitTestParameters::new(origin.into_rust()?, direction.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dRayHitTestParameters::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::RayHitTestParameters::origin` (generated; see `include/ferroui_media3d.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ray_hit_test_parameters_origin(this: FerroHandle, out: *mut crate::media3d::FerroMedia3dPoint3D) -> FerroStatus {
@@ -829,6 +860,18 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_origin(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_media3d::RayHitTestParameters::origin` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ray_hit_test_parameters_origin_by_value(this: *const crate::media3d::FerroMedia3dRayHitTestParameters, out: *mut crate::media3d::FerroMedia3dPoint3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::RayHitTestParameters::origin(&receiver);
+        out.set(crate::media3d::FerroMedia3dPoint3D::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::RayHitTestParameters::direction` (generated; see `include/ferroui_media3d.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ray_hit_test_parameters_direction(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseVector3D) -> FerroStatus {
@@ -839,6 +882,18 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_direction(this: FerroHand
             out.set(::ferroui_capi_base::FerroBaseVector3D::from_rust(&result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::RayHitTestParameters::direction` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ray_hit_test_parameters_direction_by_value(this: *const crate::media3d::FerroMedia3dRayHitTestParameters, out: *mut ::ferroui_capi_base::FerroBaseVector3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::RayHitTestParameters::direction(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseVector3D::from_rust(&result));
         Ok(())
     })
 }

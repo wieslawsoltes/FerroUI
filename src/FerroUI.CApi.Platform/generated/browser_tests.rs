@@ -385,5 +385,7 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_browser_windowing_platform_keyboard(std::ptr::null_mut()) } < 0, "ferro_browser_windowing_platform_keyboard");
     let status: FerroStatus = ferro_browser_windowing_platform_register();
     assert!(status <= 0, "ferro_browser_windowing_platform_register");
+    assert!(unsafe { ferro_browser_screen_key_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_browser_screen_key_value_equals");
+    assert!(unsafe { ferro_browser_screen_key_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_browser_screen_key_value_hash");
 }
 

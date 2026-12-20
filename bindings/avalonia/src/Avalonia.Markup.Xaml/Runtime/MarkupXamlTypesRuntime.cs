@@ -31,46 +31,6 @@ namespace Avalonia.Markup.Xaml
         public XamlLoadException(string message, Exception innerException) : base(message, innerException) { }
     }
 
-    public partial class RuntimeXamlDiagnostic
-    {
-        public RuntimeXamlDiagnostic(string Id, RuntimeXamlDiagnosticSeverity Severity, string Title, int? LineNumber, int? LinePosition)
-        {
-            this.Id = Id;
-            this.Severity = Severity;
-            this.Title = Title;
-            this.LineNumber = LineNumber;
-            this.LinePosition = LinePosition;
-        }
-
-        protected internal RuntimeXamlDiagnostic() { }
-
-        public string? Document { get; set; }
-        protected virtual Type EqualityContract => typeof(RuntimeXamlDiagnostic);
-        public string Id { get; init; } = string.Empty;
-        public int? LineNumber { get; init; }
-        public int? LinePosition { get; init; }
-        public RuntimeXamlDiagnosticSeverity Severity { get; init; }
-        public string Title { get; init; } = string.Empty;
-
-        public void Deconstruct(out string Id, out RuntimeXamlDiagnosticSeverity Severity, out string Title, out int? LineNumber, out int? LinePosition)
-        {
-            Id = this.Id;
-            Severity = this.Severity;
-            Title = this.Title;
-            LineNumber = this.LineNumber;
-            LinePosition = this.LinePosition;
-        }
-
-        public virtual bool Equals(RuntimeXamlDiagnostic? other)
-            => other != null && Id == other.Id && Severity == other.Severity && Title == other.Title
-               && LineNumber == other.LineNumber && LinePosition == other.LinePosition && Document == other.Document;
-
-        public override bool Equals(object? obj) => Equals(obj as RuntimeXamlDiagnostic);
-        public override int GetHashCode() => HashCode.Combine(Id, Severity, Title, LineNumber, LinePosition, Document);
-        public override string ToString() => $"{Severity} {Id}: {Title}";
-        public static bool operator ==(RuntimeXamlDiagnostic? left, RuntimeXamlDiagnostic? right) => Equals(left, right);
-        public static bool operator !=(RuntimeXamlDiagnostic? left, RuntimeXamlDiagnostic? right) => !Equals(left, right);
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Converters
@@ -255,17 +215,6 @@ namespace Avalonia.Markup.Xaml.Converters
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => sourceType == typeof(string);
         public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
             => value is Media.Imaging.Bitmap bitmap ? new WindowIcon(bitmap) : new WindowIcon(BitmapTypeConverter.Open(context, (string)value));
-    }
-
-    public partial class FontFamilyTypeConverter
-    {
-        public FontFamilyTypeConverter() { }
-
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-            => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
-
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-            => value is string s ? FontFamily.Parse(s) : base.ConvertFrom(context, culture, value);
     }
 
     public partial class TimeSpanTypeConverter

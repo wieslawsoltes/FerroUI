@@ -202,5 +202,24 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_singleton_property_changed_event_args_has_errors(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_singleton_property_changed_event_args_has_errors");
     assert!(unsafe { ferro_singleton_property_changed_event_args_error_message(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_singleton_property_changed_event_args_error_message");
     assert!(unsafe { ferro_dependency_resolver_registrar_new(0, std::ptr::null_mut()) } < 0, "ferro_dependency_resolver_registrar_new");
+    assert!(unsafe { ferro_message_key_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_message_key_value_equals");
+    assert!(unsafe { ferro_message_key_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_message_key_value_hash");
+    assert!(unsafe { ferro_reactive_record_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_reactive_record_value_equals");
+    assert!(unsafe { ferro_reactive_record_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_reactive_record_value_hash");
+    assert!(unsafe { ferro_reactive_record_value_default(std::ptr::null_mut()) } < 0, "ferro_reactive_record_value_default");
+    assert!(unsafe { ferro_converter_type_pair_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_converter_type_pair_value_equals");
+    assert!(unsafe { ferro_converter_type_pair_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_converter_type_pair_value_hash");
+    assert!(unsafe { ferro_converter_type_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_converter_type_value_equals");
+    assert!(unsafe { ferro_converter_type_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_converter_type_value_hash");
+    assert!(unsafe { ferro_observed_property_key_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_observed_property_key_value_equals");
+    assert!(unsafe { ferro_observed_property_key_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_observed_property_key_value_hash");
+    assert!(unsafe { ferro_exclude_from_view_registration_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_exclude_from_view_registration_value_equals");
+    assert!(unsafe { ferro_exclude_from_view_registration_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_exclude_from_view_registration_value_hash");
+    assert!(unsafe { ferro_exclude_from_view_registration_value_default(std::ptr::null_mut()) } < 0, "ferro_exclude_from_view_registration_value_default");
+    assert!(unsafe { ferro_single_instance_view_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_single_instance_view_value_equals");
+    assert!(unsafe { ferro_single_instance_view_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_single_instance_view_value_hash");
+    assert!(unsafe { ferro_single_instance_view_value_default(std::ptr::null_mut()) } < 0, "ferro_single_instance_view_value_default");
+    assert!(unsafe { ferro_view_contract_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_view_contract_value_equals");
+    assert!(unsafe { ferro_view_contract_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_view_contract_value_hash");
 }
 

@@ -34,6 +34,22 @@ namespace Avalonia.Markup.Xaml
     }
     public partial class RuntimeXamlDiagnostic : global::System.IEquatable<global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic>
     {
+        public RuntimeXamlDiagnostic(string Id, global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity Severity, string Title, global::System.Nullable<int> LineNumber, global::System.Nullable<int> LinePosition) { this.Id = Id; this.Severity = Severity; this.Title = Title; this.LineNumber = LineNumber; this.LinePosition = LinePosition; }
+        protected internal RuntimeXamlDiagnostic() { }
+        public string Document { get; set; }
+        protected virtual global::System.Type EqualityContract { get => typeof(global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic); }
+        public string Id { get; init; }
+        public global::System.Nullable<int> LineNumber { get; init; }
+        public global::System.Nullable<int> LinePosition { get; init; }
+        public global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity Severity { get; init; }
+        public string Title { get; init; }
+        public void Deconstruct(out string Id, out global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity Severity, out string Title, out global::System.Nullable<int> LineNumber, out global::System.Nullable<int> LinePosition) { Id = this.Id; Severity = this.Severity; Title = this.Title; LineNumber = this.LineNumber; LinePosition = this.LinePosition; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic known && Equals(known);
+        public virtual bool Equals(global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic other) => other is not null && global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Id, other.Id) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity>.Default.Equals(Severity, other.Severity) && global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Title, other.Title) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<int>>.Default.Equals(LineNumber, other.LineNumber) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<int>>.Default.Equals(LinePosition, other.LinePosition) && global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Document, other.Document);
+        public override int GetHashCode() => global::System.HashCode.Combine(Id, Severity, Title, LineNumber, LinePosition, Document);
+        public override string ToString() => $"RuntimeXamlDiagnostic {{ Id = {Id}, Severity = {Severity}, Title = {Title}, LineNumber = {LineNumber}, LinePosition = {LinePosition}, Document = {Document} }}";
+        public static bool operator ==(global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic left, global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic left, global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic right) => !object.Equals(left, right);
     }
     public enum RuntimeXamlDiagnosticSeverity : int
     {
@@ -77,6 +93,9 @@ namespace Avalonia.Markup.Xaml.Converters
     }
     public partial class FontFamilyTypeConverter : global::System.ComponentModel.TypeConverter
     {
+        public FontFamilyTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Type sourceType) { return base.CanConvertFrom(context, sourceType); }
+        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Globalization.CultureInfo culture, object value) { return base.ConvertFrom(context, culture, value); }
     }
     public partial class IconTypeConverter : global::System.ComponentModel.TypeConverter
     {

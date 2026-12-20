@@ -157,3 +157,5 @@
 156	static_method ferroui_vello::VelloPlatform::create_standalone
 157	method ferroui_vello::VelloPath::id
 158	method ferroui_vello::scene::VelloRenderingModeUnavailable::to_string
+159	method ferroui_vello::VelloFontFace::font_simulations
+160	static_method ferroui_vello::VelloTypeface::from_bytes

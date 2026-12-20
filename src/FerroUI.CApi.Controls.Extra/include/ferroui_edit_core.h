@@ -2178,6 +2178,14 @@ FerroStatus ferro_selection_empty(int64_t offset, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_simple(int64_t anchor, int64_t caret, FerroHandle* out);
 
+// Calls `ferroui_edit_core::editing::Selection::from_segments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_from_segments(const FerroEditCoreSelectionSegment* segments, int64_t segments_count, int64_t primary, FerroHandle* out);
+
+// Calls `ferroui_edit_core::editing::Selection::from_rectangle_segments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_from_rectangle_segments(const FerroEditCoreSelectionSegment* segments, int64_t segments_count, int64_t primary, FerroHandle* out);
+
 // Calls `ferroui_edit_core::editing::Selection::is_rectangular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_is_rectangular(FerroHandle this, bool* out);
@@ -3315,6 +3323,38 @@ FerroStatus ferro_utf16_memory_slice(FerroHandle this, int64_t offset, int64_t l
 // Calls `ferroui_edit_core::utils::Utf16Memory::shares_storage_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_utf16_memory_shares_storage_with(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::document::LiveDocumentLine::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_live_document_line_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::document::LiveDocumentLine::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_live_document_line_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit_core::highlighting::HighlightingState::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_state_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::highlighting::HighlightingState::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_state_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit_core::highlighting::HighlightingState::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_state_value_default(FerroHandle* out);
+
+// Calls `ferroui_edit_core::TextViewPosition::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::TextViewPosition::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit_core::TextViewPosition::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

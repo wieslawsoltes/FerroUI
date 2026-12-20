@@ -394,6 +394,17 @@ pub unsafe extern "C" fn ferro_studio_storage_list(this: FerroHandle, directory:
     })
 }
 
+/// Calls `ferroui_protranslate_studio::AiProvider::ALL` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ai_provider_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_protranslate_studio::AiProvider::ALL;
+        buffer.set(result.iter().copied().map(crate::protranslate_studio::enums::ai_provider_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_studio::AiProvider::name` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ai_provider_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

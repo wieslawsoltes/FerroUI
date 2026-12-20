@@ -139,6 +139,18 @@ pub unsafe extern "C" fn ferro_view_auto(out: *mut FerroHandle) -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_view::auto` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_auto_by_value(out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::auto();
+        out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::star` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_star(weight: f64, out: *mut FerroHandle) -> FerroStatus {
@@ -151,6 +163,18 @@ pub unsafe extern "C" fn ferro_view_star(weight: f64, out: *mut FerroHandle) -> 
     })
 }
 
+/// Calls `ferroui_view::star` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_star_by_value(weight: f64, out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::star(weight);
+        out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::px` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_px(size: f64, out: *mut FerroHandle) -> FerroStatus {
@@ -159,6 +183,18 @@ pub unsafe extern "C" fn ferro_view_px(size: f64, out: *mut FerroHandle) -> Ferr
         shim::ui()?;
         let result = ::ferroui_view::px(size);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::px` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_px_by_value(size: f64, out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::px(size);
+        out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
         Ok(())
     })
 }
@@ -502,6 +538,19 @@ pub unsafe extern "C" fn ferro_view_any(out: *mut FerroHandle) -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_view::any_of` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_any_of(selectors: *const FerroHandle, selectors_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let selectors = unsafe { shim::slice(selectors, selectors_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::styling::Selector>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_view::any_of(selectors);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::styling::Selector>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::parse_selector` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_parse_selector(selector: *const c_char, selector_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -608,6 +657,18 @@ pub unsafe extern "C" fn ferro_view_ctrl(key: i32, out: *mut FerroHandle) -> Fer
     })
 }
 
+/// Calls `ferroui_view::ctrl` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_ctrl_by_value(key: i32, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::ctrl(::ferroui_capi_base::enums::key_from(key)?);
+        out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::shift` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_shift(key: i32, out: *mut FerroHandle) -> FerroStatus {
@@ -616,6 +677,18 @@ pub unsafe extern "C" fn ferro_view_shift(key: i32, out: *mut FerroHandle) -> Fe
         shim::ui()?;
         let result = ::ferroui_view::shift(::ferroui_capi_base::enums::key_from(key)?);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::shift` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_shift_by_value(key: i32, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::shift(::ferroui_capi_base::enums::key_from(key)?);
+        out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
         Ok(())
     })
 }
@@ -632,6 +705,18 @@ pub unsafe extern "C" fn ferro_view_alt(key: i32, out: *mut FerroHandle) -> Ferr
     })
 }
 
+/// Calls `ferroui_view::alt` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_alt_by_value(key: i32, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::alt(::ferroui_capi_base::enums::key_from(key)?);
+        out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::meta` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_meta(key: i32, out: *mut FerroHandle) -> FerroStatus {
@@ -640,6 +725,18 @@ pub unsafe extern "C" fn ferro_view_meta(key: i32, out: *mut FerroHandle) -> Fer
         shim::ui()?;
         let result = ::ferroui_view::meta(::ferroui_capi_base::enums::key_from(key)?);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::meta` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_meta_by_value(key: i32, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::meta(::ferroui_capi_base::enums::key_from(key)?);
+        out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
         Ok(())
     })
 }
@@ -716,6 +813,18 @@ pub unsafe extern "C" fn ferro_view_blur(radius: f64, out: *mut FerroHandle) -> 
     })
 }
 
+/// Calls `ferroui_view::blur` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_blur_by_value(radius: f64, out: *mut ::ferroui_capi_base::FerroBaseImmutableBlurEffect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::blur(radius);
+        out.set(::ferroui_capi_base::FerroBaseImmutableBlurEffect::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::drop_shadow` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_drop_shadow(offset_x: f64, offset_y: f64, blur_radius: f64, color: ::ferroui_capi_base::FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
@@ -724,6 +833,18 @@ pub unsafe extern "C" fn ferro_view_drop_shadow(offset_x: f64, offset_y: f64, bl
         shim::ui()?;
         let result = ::ferroui_view::drop_shadow(offset_x, offset_y, blur_radius, color.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::drop_shadow` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_drop_shadow_by_value(offset_x: f64, offset_y: f64, blur_radius: f64, color: ::ferroui_capi_base::FerroBaseColor, out: *mut ::ferroui_capi_base::FerroBaseImmutableDropShadowEffect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::drop_shadow(offset_x, offset_y, blur_radius, color.into_rust()?);
+        out.set(::ferroui_capi_base::FerroBaseImmutableDropShadowEffect::from_rust(&result));
         Ok(())
     })
 }
@@ -772,6 +893,18 @@ pub unsafe extern "C" fn ferro_animation_builder_iterations(this: FerroHandle, c
         let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_view::AnimationBuilder>(this)?;
         let count = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::IterationCount>(count)?;
         let result = ::ferroui_view::AnimationBuilder::iterations(receiver, count);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::AnimationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::AnimationBuilder::iterations` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animation_builder_iterations_by_value(this: FerroHandle, count: ::ferroui_capi_base::FerroBaseIterationCount, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_view::AnimationBuilder>(this)?;
+        let result = ::ferroui_view::AnimationBuilder::iterations(receiver, count.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::AnimationBuilder>(result));
         Ok(())
     })
@@ -1555,6 +1688,18 @@ pub unsafe extern "C" fn ferro_table_view_column_builder_width(this: FerroHandle
         let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_view::TableViewColumnBuilder>(this)?;
         let width = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::GridLength>(width)?;
         let result = ::ferroui_view::TableViewColumnBuilder::width(receiver, width);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::TableViewColumnBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::TableViewColumnBuilder::width` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_table_view_column_builder_width_by_value(this: FerroHandle, width: ::ferroui_capi_controls::FerroControlsGridLength, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_view::TableViewColumnBuilder>(this)?;
+        let result = ::ferroui_view::TableViewColumnBuilder::width(receiver, width.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::TableViewColumnBuilder>(result));
         Ok(())
     })

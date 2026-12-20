@@ -1127,3 +1127,169 @@ pub unsafe extern "C" fn ferro_task_work_error_to_string(this: FerroHandle, buff
     })
 }
 
+/// Calls `ferroui_system::component_model::DataErrorsChangedEventArgs::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_errors_changed_event_args_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::component_model::DataErrorsChangedEventArgs, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::component_model::DataErrorsChangedEventArgs, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::component_model::DataErrorsChangedEventArgs::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_errors_changed_event_args_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::component_model::DataErrorsChangedEventArgs, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::EnumValue::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enum_value_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumValue, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumValue, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::EnumValue::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enum_value_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumValue, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::value_default` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::task::Canceled>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Id::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Id::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::OnFinishedId::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_on_finished_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::OnFinishedId, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::task::OnFinishedId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::OnFinishedId::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_on_finished_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::OnFinishedId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

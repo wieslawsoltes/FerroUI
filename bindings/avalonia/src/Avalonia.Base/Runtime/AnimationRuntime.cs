@@ -13,27 +13,6 @@ using Avalonia.Styling;
 
 namespace Avalonia.Platform
 {
-    public partial struct RuntimePlatformInfo
-    {
-        public bool IsDesktop { get; set; }
-        public bool IsMobile { get; set; }
-        public bool IsTV { get; set; }
-
-        public FormFactorType FormFactor =>
-            IsDesktop ? FormFactorType.Desktop :
-            IsMobile ? FormFactorType.Mobile :
-            IsTV ? FormFactorType.TV :
-            FormFactorType.Unknown;
-
-        public bool Equals(RuntimePlatformInfo other)
-            => IsDesktop == other.IsDesktop && IsMobile == other.IsMobile && IsTV == other.IsTV;
-
-        public override bool Equals(object? obj) => obj is RuntimePlatformInfo other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(IsDesktop, IsMobile, IsTV);
-        public override string ToString() => $"RuntimePlatformInfo {{ FormFactor = {FormFactor} }}";
-        public static bool operator ==(RuntimePlatformInfo left, RuntimePlatformInfo right) => left.Equals(right);
-        public static bool operator !=(RuntimePlatformInfo left, RuntimePlatformInfo right) => !left.Equals(right);
-    }
 }
 
 namespace Avalonia.Animation
@@ -69,16 +48,6 @@ namespace Avalonia.Animation
         public override string ToString() => $"{CueValue * 100.0:0.##}%";
         public static bool operator ==(Cue left, Cue right) => left.Equals(right);
         public static bool operator !=(Cue left, Cue right) => !left.Equals(right);
-    }
-
-    public partial class CueTypeConverter
-    {
-        public CueTypeConverter() { }
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-            => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
-
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-            => value is string s ? Cue.Parse(s, culture ?? CultureInfo.InvariantCulture) : base.ConvertFrom(context, culture, value);
     }
 
     public sealed partial class KeyFrame

@@ -74,6 +74,19 @@ pub extern "C" fn ferro_dev_tools_top_level_extensions_attach_dev_tools_with_ges
     })
 }
 
+/// Calls `ferroui_diagnostics::DevToolsTopLevelExtensions::attach_dev_tools_with_gesture` (generated; see `include/ferroui_diagnostics.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_dev_tools_top_level_extensions_attach_dev_tools_with_gesture_by_value(this: FerroHandle, gesture: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_diagnostics::DevToolsTopLevelExtensions, _>(this, |receiver| {
+            ::ferroui_diagnostics::DevToolsTopLevelExtensions::attach_dev_tools_with_gesture(receiver, gesture.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::view_models::PROPERTY_NAME_CELL_TEMPLATE` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_diagnostics_property_name_cell_template(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1066,6 +1079,18 @@ pub unsafe extern "C" fn ferro_get_type_name_converter_new(out: *mut FerroHandle
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::new` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_chain_link_new(handler: FerroHandle, handled: bool, route: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let handler = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::AnyValue>(handler)?;
+        let result = ::ferroui_diagnostics::diagnostics::models::EventChainLink::new(handler, handled, ::ferroui_capi_base::enums::routing_strategies_from(route)?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::models::EventChainLink>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::handler` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_chain_link_handler(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1140,6 +1165,20 @@ pub extern "C" fn ferro_event_chain_link_set_handled(this: FerroHandle, value: b
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::models::EventChainLink, _>(this, |receiver| {
             ::ferroui_diagnostics::diagnostics::models::EventChainLink::set_handled(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::route` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_chain_link_route(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::models::EventChainLink, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::models::EventChainLink::route(receiver);
+            out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
             Ok(())
         })?;
         Ok(())
@@ -5695,6 +5734,18 @@ pub unsafe extern "C" fn ferro_dev_tools_attach_with_gesture(root: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::DevTools::attach_with_gesture` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dev_tools_attach_with_gesture_by_value(root: FerroHandle, gesture: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let root = shim::object::<::ferroui_controls::TopLevel>(root)?;
+        let result = ::ferroui_diagnostics::diagnostics::DevTools::attach_with_gesture(&root, gesture.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::DevTools::does_belong_to_dev_tool` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dev_tools_does_belong_to_dev_tool(v: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -5732,6 +5783,20 @@ pub unsafe extern "C" fn ferro_dev_tools_options_gesture(this: FerroHandle, out:
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::gesture` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dev_tools_options_gesture_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::DevToolsOptions, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::DevToolsOptions::gesture(receiver);
+            out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::set_gesture` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_dev_tools_options_set_gesture(this: FerroHandle, value: FerroHandle) -> FerroStatus {
@@ -5739,6 +5804,18 @@ pub extern "C" fn ferro_dev_tools_options_set_gesture(this: FerroHandle, value: 
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::DevToolsOptions, _>(this, |receiver| {
             ::ferroui_diagnostics::diagnostics::DevToolsOptions::set_gesture(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::set_gesture` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_dev_tools_options_set_gesture_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::DevToolsOptions, _>(this, |receiver| {
+            ::ferroui_diagnostics::diagnostics::DevToolsOptions::set_gesture(receiver, value.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -5753,6 +5830,18 @@ pub unsafe extern "C" fn ferro_dev_tools_options_with_gesture(this: FerroHandle,
         let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::DevToolsOptions>(this)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         let result = ::ferroui_diagnostics::diagnostics::DevToolsOptions::with_gesture(receiver, value);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::DevToolsOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::with_gesture` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dev_tools_options_with_gesture_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::DevToolsOptions>(this)?;
+        let result = ::ferroui_diagnostics::diagnostics::DevToolsOptions::with_gesture(receiver, value.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::DevToolsOptions>(result));
         Ok(())
     })
@@ -6069,6 +6158,20 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_value_frames_freeze(this: F
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_freeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_value_frames_freeze_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_freeze(receiver);
+            out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_freeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hot_key_configuration_with_value_frames_freeze(this: FerroHandle, value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6077,6 +6180,18 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_with_value_frames_freeze(th
         let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_freeze(receiver, value);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_freeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_with_value_frames_freeze_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
+        let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_freeze(receiver, value.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
         Ok(())
     })
@@ -6096,6 +6211,20 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_value_frames_unfreeze(this:
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_unfreeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_value_frames_unfreeze_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_unfreeze(receiver);
+            out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_unfreeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hot_key_configuration_with_value_frames_unfreeze(this: FerroHandle, value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6104,6 +6233,18 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_with_value_frames_unfreeze(
         let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_unfreeze(receiver, value);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_unfreeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_with_value_frames_unfreeze_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
+        let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_unfreeze(receiver, value.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
         Ok(())
     })
@@ -6123,6 +6264,20 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_inspect_hovered_control(thi
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::inspect_hovered_control` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_inspect_hovered_control_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::inspect_hovered_control(receiver);
+            out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_inspect_hovered_control` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hot_key_configuration_with_inspect_hovered_control(this: FerroHandle, value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6131,6 +6286,18 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_with_inspect_hovered_contro
         let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_inspect_hovered_control(receiver, value);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_inspect_hovered_control` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_with_inspect_hovered_control_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
+        let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_inspect_hovered_control(receiver, value.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
         Ok(())
     })
@@ -6150,6 +6317,20 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_toggle_popup_freeze(this: F
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::toggle_popup_freeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_toggle_popup_freeze_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::toggle_popup_freeze(receiver);
+            out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_toggle_popup_freeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hot_key_configuration_with_toggle_popup_freeze(this: FerroHandle, value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6158,6 +6339,18 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_with_toggle_popup_freeze(th
         let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_toggle_popup_freeze(receiver, value);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_toggle_popup_freeze` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_with_toggle_popup_freeze_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
+        let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_toggle_popup_freeze(receiver, value.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
         Ok(())
     })
@@ -6177,6 +6370,20 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_screenshot_selected_control
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::screenshot_selected_control` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_screenshot_selected_control_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::screenshot_selected_control(receiver);
+            out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_screenshot_selected_control` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hot_key_configuration_with_screenshot_selected_control(this: FerroHandle, value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6185,6 +6392,18 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_with_screenshot_selected_co
         let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_screenshot_selected_control(receiver, value);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_screenshot_selected_control` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_key_configuration_with_screenshot_selected_control_by_value(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseKeyGesture, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::get_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(this)?;
+        let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_screenshot_selected_control(receiver, value.into_rust()?);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration>(result));
         Ok(())
     })

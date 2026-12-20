@@ -9,7 +9,7 @@ namespace Avalonia.DesignerSupport
     public partial class DesignWindowLoader
     {
         public DesignWindowLoader() { }
-        public static global::Avalonia.Controls.Window LoadDesignerWindow(string xaml, string assemblyPath, string xamlFileProjectPath) { return default!; }
+        public static global::Avalonia.Controls.Window LoadDesignerWindow(string xaml, string assemblyPath, string xamlFileProjectPath) => global::Avalonia.DesignerSupport.DesignWindowLoader.LoadDesignerWindow(xaml, assemblyPath, xamlFileProjectPath, 1d);
         public static global::Avalonia.Controls.Window LoadDesignerWindow(string xaml, string assemblyPath, string xamlFileProjectPath, double renderScaling) { return default!; }
     }
 }
@@ -69,7 +69,7 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
         public SimpleWebSocketMessage() { }
         public byte[] Data { get; set; }
         public bool IsText { get; set; }
-        public string AsString() { return default!; }
+        public string AsString() => global::System.Text.Encoding.UTF8.GetString(this.Data);
     }
 }
 

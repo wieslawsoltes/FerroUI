@@ -4870,6 +4870,146 @@ FerroStatus ferro_prediction_list_buffer_push(FerroHandle this, FerroHandle valu
 // ferro_last_error(). Any thread.
 FerroStatus ferro_prediction_list_buffer_push_nullable(FerroHandle this, FerroHandle value);
 
+// Calls `ferroboard_core::editor::InputAttributes::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::editor::InputAttributes::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::editor::InputAttributes::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_values_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_values_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_values_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::SubtypeValues::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_values_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::SubtypeValues::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_values_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::SubtypeValues::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_values_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::Subtype::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::Subtype::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::Subtype::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::ComponentName::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_name_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::ComponentName::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_name_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::ComponentName::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_name_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_geometry_options_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_geometry_options_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_geometry_options_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::text::Utf16Text::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_utf16_text_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::Utf16Text::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_utf16_text_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::Utf16Text::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_utf16_text_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::text::TextCulture::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_culture_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::TextCulture::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_culture_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::OrdinalKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferroboard_core_ordinal_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::OrdinalKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferroboard_core_ordinal_key_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::UserDictionary::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::UserDictionary::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::UserDictionary::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::text::SuggestionValues::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_values_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::SuggestionValues::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_values_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::Suggestion::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::Suggestion::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

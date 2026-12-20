@@ -245,6 +245,18 @@ pub unsafe extern "C" fn ferro_ferro_scheduler_with_priority(dispatcher: FerroHa
     })
 }
 
+/// Calls `ferroui_reactiveui_controls::FerroScheduler::with_priority` (generated; see `include/ferroui_reactiveui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_scheduler_with_priority_by_value(dispatcher: FerroHandle, priority: ::ferroui_capi_base::FerroBaseDispatcherPriority, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let dispatcher = ::ferroui_capi_base::opaque::get_arc::<::ferroui_base::threading::Dispatcher>(dispatcher)?;
+        let result = ::ferroui_reactiveui_controls::FerroScheduler::with_priority(&dispatcher, priority.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_reactiveui_controls::FerroScheduler>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui_controls::FerroScheduler::instance` (generated; see `include/ferroui_reactiveui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ferro_scheduler_instance(out: *mut FerroHandle) -> FerroStatus {
@@ -290,6 +302,20 @@ pub unsafe extern "C" fn ferro_ferro_scheduler_priority(this: FerroHandle, out: 
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui_controls::FerroScheduler, _>(this, |receiver| {
             let result = ::ferroui_reactiveui_controls::FerroScheduler::priority(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui_controls::FerroScheduler::priority` (generated; see `include/ferroui_reactiveui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_scheduler_priority_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui_controls::FerroScheduler, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui_controls::FerroScheduler::priority(receiver);
+            out.set(::ferroui_capi_base::FerroBaseDispatcherPriority::from_rust(&result));
             Ok(())
         })?;
         Ok(())

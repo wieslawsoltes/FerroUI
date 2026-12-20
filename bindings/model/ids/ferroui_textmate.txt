@@ -154,3 +154,7 @@
 153	method ferroui_textmate::Language::to_string
 154	method ferroui_textmate::Error::to_string
 155	method ferroui_textmate::FilenameGlobError::to_string
+156	assoc_const ferroui_textmate::ThemeName::ALL
+157	method ferroui_textmate::RegexPattern::value_equals
+158	method ferroui_textmate::RegexPattern::value_hash
+159	constructor ferroui_textmate::RegexPattern::value_default

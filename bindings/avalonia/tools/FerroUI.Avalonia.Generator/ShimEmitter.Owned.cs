@@ -1,0 +1,70 @@
+using System.Linq;
+using System.Reflection;
+using System.Text;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>The small structs that walk through a list by its count and its indexer.</summary>
+internal sealed partial class ShimEmitter
+{
+    /// <summary>Whether a struct inside a type is the enumerator of it: made from it, with the item it is at.</summary>
+    private bool IsWalker(System.Type t)
+        => t is { IsNested: true, IsValueType: true, IsEnum: false, DeclaringType: { } list } && IsBound(list) && t.GetProperty("Current") != null && t.GetMethod("MoveNext", []) != null
+            && t.GetConstructors().Any(c => c.GetParameters() is [var of] && of.ParameterType == list) && list.GetProperty("Count") != null && list.GetProperties().Any(static p => p.GetIndexParameters().Length == 1);
+
+    private bool EmitWalker(StringBuilder sb, System.Type t, string indent)
+    {
+        if (!IsWalker(t)) return false;
+        var (name, list, item) = (Esc(StripArity(t.Name)), FormatType(t.DeclaringType!), FormatType(t.GetProperty("Current")!.PropertyType));
+        sb.AppendLine($"{indent}{GetTypeVisibility(t)} partial struct {name}");
+        sb.AppendLine($"{indent}{{");
+        sb.AppendLine($"{indent}    private readonly {list} _list; private readonly int _count; private int _at;");
+        sb.AppendLine($"{indent}    public {name}({list} {Esc(t.GetConstructors()[0].GetParameters()[0].Name!)}) {{ _list = {Esc(t.GetConstructors()[0].GetParameters()[0].Name!)}; _count = _list.Count; _at = -1; }}");
+        sb.AppendLine($"{indent}    public {item} Current => _list[_at];");
+        sb.AppendLine($"{indent}    public bool MoveNext() => ++_at < _count;");
+        sb.AppendLine($"{indent}}}");
+        EmittedMembers += 3;
+        return true;
+    }
+
+    /// <summary>The method that gives the walker of a list.</summary>
+    private string? Walk(System.Type owner, MethodInfo m)
+        => m.Name == "GetEnumerator" && m.GetParameters().Length == 0 && (IsWalker(m.ReturnType) && m.ReturnType.DeclaringType == owner
+            || m.ReturnType.IsValueType && m.ReturnType.GetConstructors().Any(c => c.GetParameters() is [var of] && of.ParameterType.IsAssignableFrom(owner))) ? "=> new(this);" : null;
+
+    /// <summary>What compares a struct that is nothing but its public fields. Those of a union that lie over each other are compared once.</summary>
+    private string? FieldComparison(System.Type owner, MethodInfo m)
+    {
+        if (!owner.IsValueType || m.IsStatic) return null;
+        const BindingFlags Instance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        var fields = owner.GetFields(Instance);
+        if (fields.Length == 0 || !fields.All(static f => f.IsPublic)) return null;
+        if (owner.IsExplicitLayout) fields = fields.DistinctBy(static f => f.GetCustomAttributesData().FirstOrDefault(static a => a.AttributeType.Name == "FieldOffsetAttribute")?.ConstructorArguments[0].Value).ToArray();
+        var ps = m.GetParameters();
+        if (IsEqualsOf(owner, m)) return $"=> {string.Join(" && ", fields.Select(f => $"{Esc(f.Name)}.Equals({Esc(ps[0].Name!)}.{Esc(f.Name)})"))};";
+        if (m.Name == "Equals" && ps is [{ ParameterType.FullName: "System.Object" }]) return $"=> {Esc(ps[0].Name!)} is {FormatType(owner)} known && Equals(known);";
+        return m.Name == "GetHashCode" && ps.Length == 0 && fields.Length <= 8 ? $"=> global::System.HashCode.Combine({string.Join(", ", fields.Select(f => Esc(f.Name)))});" : null;
+    }
+
+    /// <summary>A converter from the text of markup: it has the name of the type whose `Parse` reads the text.</summary>
+    private string? TextConverter(System.Type owner, MethodInfo m)
+    {
+        if (!DerivesFrom(owner, "System.ComponentModel.TypeConverter") || !owner.Name.EndsWith("Converter", System.StringComparison.Ordinal)) return null;
+        var name = owner.Name[..^"Converter".Length];
+        if (name.EndsWith("Type", System.StringComparison.Ordinal)) name = name[..^"Type".Length];
+        var made = _table.Converters.GetValueOrDefault(owner.FullName!) is { } other ? owner.Assembly.GetType(other) : owner.Assembly.GetTypes().Where(t => t.Name == name && t.IsPublic).OrderByDescending(t => t.Namespace == owner.Namespace).FirstOrDefault();
+        var parse = made?.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(static p => p.Name == "Parse" && p.GetParameters() is [{ ParameterType.FullName: "System.String" }, ..]).OrderBy(static p => p.GetParameters().Length)
+            .FirstOrDefault(static p => p.GetParameters().Skip(1).All(static a => a.ParameterType.FullName is "System.Globalization.CultureInfo" or "System.IFormatProvider"));
+        if (parse == null) return null;
+        var ps = m.GetParameters();
+        if (m.Name == "CanConvertFrom") return $"=> {Esc(ps[^1].Name!)} == typeof(string);";
+        if (m.Name != "ConvertFrom") return null;
+        var culture = string.Concat(parse.GetParameters().Skip(1).Select(static _ => ", global::System.Globalization.CultureInfo.InvariantCulture"));
+        return $"=> {Esc(ps[^1].Name!)} is string text ? {FormatType(made!)}.Parse(text{culture}) : null;";
+    }
+
+    /// <summary>Whether a class is nothing but its identity, as the names of the properties of automation are.</summary>
+    private static bool IsToken(System.Type t)
+        => t is { IsClass: true, IsSealed: true, IsAbstract: false, IsGenericType: false } && t.BaseType?.FullName == "System.Object" && t.GetConstructors().Length == 0
+            && t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).All(static m => m.MemberType == MemberTypes.Constructor);
+}

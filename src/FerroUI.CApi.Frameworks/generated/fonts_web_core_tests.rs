@@ -111,5 +111,8 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_font_display_timeline_accepts_load(0, 0, std::ptr::null_mut()) } < 0, "ferro_font_display_timeline_accepts_load");
     assert!(unsafe { ferro_font_display_timeline_next_transition(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_font_display_timeline_next_transition");
     assert!(unsafe { ferro_fvar_table_has(0, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_fvar_table_has");
+    assert!(unsafe { ferro_font_techs_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_font_techs_value_equals");
+    assert!(unsafe { ferro_font_techs_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_font_techs_value_hash");
+    assert!(unsafe { ferro_font_techs_value_default(std::ptr::null_mut()) } < 0, "ferro_font_techs_value_default");
 }
 

@@ -360,7 +360,7 @@ namespace Avalonia.OpenGL
         public OpenGlException(string message) : base(message) { }
         public global::System.Nullable<int> ErrorCode { get; }
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedEglException(string funcName, int errorCode) { return default!; }
-        public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.Egl.EglInterface egl) { return default!; }
+        public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.Egl.EglInterface egl) => global::Avalonia.OpenGL.OpenGlException.GetFormattedEglException(funcName, egl.GetError());
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.GlInterface gl) { return default!; }
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, int errorCode) { return default!; }
     }
@@ -372,7 +372,7 @@ namespace Avalonia.OpenGL.Controls
     {
         public OpenGlControlBase() { }
         protected global::Avalonia.OpenGL.GlVersion GlVersion { get => default!; }
-        public void InvalidateVisual() { }
+        public void InvalidateVisual() { this.RequestNextFrameRendering(); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected virtual void OnOpenGlDeinit(global::Avalonia.OpenGL.GlInterface gl) { }
@@ -510,7 +510,7 @@ namespace Avalonia.OpenGL.Egl
         public global::System.IDisposable EnsureCurrent() { return default!; }
         public global::System.IDisposable EnsureLocked() { return default!; }
         public bool IsSharedWith(global::Avalonia.OpenGL.IGlContext context) { return default!; }
-        public global::System.IDisposable MakeCurrent() { return default!; }
+        public global::System.IDisposable MakeCurrent() => this.MakeCurrent(this.OffscreenSurface);
         public global::System.IDisposable MakeCurrent(global::Avalonia.OpenGL.Egl.EglSurface surface) { return default!; }
         public void NotifyContextLost() { }
         public object TryGetFeature(global::System.Type featureType) { return default!; }
@@ -529,7 +529,7 @@ namespace Avalonia.OpenGL.Egl
         public EglDisplay(global::Avalonia.OpenGL.Egl.EglDisplayCreationOptions options) { }
         public EglDisplay(nint display, global::Avalonia.OpenGL.Egl.EglDisplayOptions options) { }
         public nint Config { get => default!; }
-        protected virtual bool DisplayLockIsSharedWithContexts { get => default!; }
+        protected virtual bool DisplayLockIsSharedWithContexts { get => false; }
         public global::Avalonia.OpenGL.Egl.EglInterface EglInterface { get => default!; }
         public nint Handle { get => default!; }
         public bool IsLost { get => default!; }
@@ -667,7 +667,7 @@ namespace Avalonia.OpenGL.Egl
     {
         public EglPlatformGraphics(global::Avalonia.OpenGL.Egl.EglDisplay display) { }
         protected internal EglPlatformGraphics() { }
-        public bool UsesSharedContext { get => default!; }
+        public bool UsesSharedContext { get => false; }
         public global::Avalonia.Platform.IPlatformGraphicsContext CreateContext() { return default!; }
         public global::Avalonia.Platform.IPlatformGraphicsContext GetSharedContext() { return default!; }
         public static global::Avalonia.OpenGL.Egl.EglPlatformGraphics TryCreate() { return default!; }
@@ -678,7 +678,7 @@ namespace Avalonia.OpenGL.Egl
         protected EglPlatformImageSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { }
         protected internal EglPlatformImageSurfaceRenderTargetBase() { }
         protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
-        public virtual bool IsCorrupted { get => default!; }
+        public virtual bool IsCorrupted { get => this.Context.IsLost; }
         public virtual global::Avalonia.Platform.PlatformRenderTargetState State { get => default!; }
         public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo) { return default!; }
         protected global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(nint eglImage, global::Avalonia.PixelSize size, double scaling, global::System.Action onFinishDraw) { return default!; }
@@ -693,9 +693,9 @@ namespace Avalonia.OpenGL.Egl
         protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
         public virtual bool IsCorrupted { get => default!; }
         protected virtual global::Avalonia.Platform.RenderTargetProperties Properties { get => default!; }
-        protected virtual bool SkipWaits { get => default!; }
+        protected virtual bool SkipWaits { get => false; }
         public virtual global::Avalonia.Platform.PlatformRenderTargetState State { get => default!; }
-        protected virtual bool UsePartialPresentation { get => default!; }
+        protected virtual bool UsePartialPresentation { get => false; }
         public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo) { return default!; }
         protected global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.OpenGL.Egl.EglSurface surface, global::Avalonia.PixelSize size, double scaling, global::System.Action onFinish = null, bool isYFlipped = false, global::System.Action beforeSwap = null) { return default!; }
         public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDrawCore(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);

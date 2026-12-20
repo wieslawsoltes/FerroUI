@@ -646,6 +646,26 @@ impl FerroThemesMaterialMaterialSpringSample {
     }
 }
 
+/// `ferroui_themes_material::MaterialSpringSpec` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroThemesMaterialMaterialSpringSpec {
+    pub damping_ratio: f64,
+    pub stiffness: f64,
+}
+
+impl FerroThemesMaterialMaterialSpringSpec {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_themes_material::MaterialSpringSpec> {
+        Ok(::ferroui_themes_material::MaterialSpringSpec::new(self.damping_ratio, self.stiffness))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_themes_material::MaterialSpringSpec) -> Self {
+        Self { damping_ratio: value.damping_ratio(), stiffness: value.stiffness() }
+    }
+}
+
 /// Calls `ferroui_themes_material::MATERIAL_COLOR_UTILITIES_VERSION` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_themes_material_material_color_utilities_version(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -753,6 +773,17 @@ pub extern "C" fn ferro_themes_material_register_types() -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialColorRole::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_color_role_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_themes_material::MaterialColorRole::ALL;
+        buffer.set(result.iter().copied().map(crate::themes_material::enums::material_color_role_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialColorRole::name` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_color_role_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -761,6 +792,17 @@ pub unsafe extern "C" fn ferro_material_color_role_name(this: i32, buffer: *mut 
         let receiver = crate::themes_material::enums::material_color_role_from(this)?;
         let result = ::ferroui_themes_material::MaterialColorRole::name(receiver);
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialStatusColor::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_status_color_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_themes_material::MaterialStatusColor::ALL;
+        buffer.set(result.iter().copied().map(crate::themes_material::enums::material_status_color_to))?;
         Ok(())
     })
 }
@@ -884,6 +926,17 @@ pub unsafe extern "C" fn ferro_material_color_spec_effective_for(this: i32, styl
         let receiver = crate::themes_material::enums::material_color_spec_from(this)?;
         let result = ::ferroui_themes_material::MaterialColorSpec::effective_for(receiver, crate::themes_material::enums::material_palette_style_from(style)?);
         out.set(crate::themes_material::enums::material_color_spec_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialPaletteStyle::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_palette_style_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_themes_material::MaterialPaletteStyle::ALL;
+        buffer.set(result.iter().copied().map(crate::themes_material::enums::material_palette_style_to))?;
         Ok(())
     })
 }
@@ -1113,6 +1166,17 @@ pub extern "C" fn ferro_material_theme_stop_android_dynamic_colors(object: Ferro
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialMotionRole::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_motion_role_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_themes_material::MaterialMotionRole::ALL;
+        buffer.set(result.iter().copied().map(crate::themes_material::enums::material_motion_role_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialMotionRole::resource_name` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_motion_role_resource_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1137,6 +1201,18 @@ pub unsafe extern "C" fn ferro_material_motion_scheme_spring(this: i32, role: i3
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialMotionScheme::spring` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_motion_scheme_spring_by_value(this: i32, role: i32, out: *mut crate::themes_material::FerroThemesMaterialMaterialSpringSpec) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::themes_material::enums::material_motion_scheme_from(this)?;
+        let result = ::ferroui_themes_material::MaterialMotionScheme::spring(receiver, crate::themes_material::enums::material_motion_role_from(role)?);
+        out.set(crate::themes_material::FerroThemesMaterialMaterialSpringSpec::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialMotionScheme::duration` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_motion_scheme_duration(this: i32, role: i32, reduced_motion: bool, out: *mut FerroHandle) -> FerroStatus {
@@ -1145,6 +1221,18 @@ pub unsafe extern "C" fn ferro_material_motion_scheme_duration(this: i32, role: 
         let receiver = crate::themes_material::enums::material_motion_scheme_from(this)?;
         let result = ::ferroui_themes_material::MaterialMotionScheme::duration(receiver, crate::themes_material::enums::material_motion_role_from(role)?, reduced_motion);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialMotionScheme::duration` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_motion_scheme_duration_by_value(this: i32, role: i32, reduced_motion: bool, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::themes_material::enums::material_motion_scheme_from(this)?;
+        let result = ::ferroui_themes_material::MaterialMotionScheme::duration(receiver, crate::themes_material::enums::material_motion_role_from(role)?, reduced_motion);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -1172,12 +1260,35 @@ pub unsafe extern "C" fn ferro_material_spring_spec_new(damping_ratio: f64, stif
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialSpringSpec::new` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_spec_new_by_value(damping_ratio: f64, stiffness: f64, out: *mut crate::themes_material::FerroThemesMaterialMaterialSpringSpec) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_themes_material::MaterialSpringSpec::new(damping_ratio, stiffness);
+        out.set(crate::themes_material::FerroThemesMaterialMaterialSpringSpec::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialSpringSpec::damping_ratio` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_spring_spec_damping_ratio(this: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSpringSpec>(this)?;
+        let result = ::ferroui_themes_material::MaterialSpringSpec::damping_ratio(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialSpringSpec::damping_ratio` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_spec_damping_ratio_by_value(this: *const crate::themes_material::FerroThemesMaterialMaterialSpringSpec, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_themes_material::MaterialSpringSpec::damping_ratio(receiver);
         out.set(result);
         Ok(())
@@ -1196,12 +1307,36 @@ pub unsafe extern "C" fn ferro_material_spring_spec_stiffness(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialSpringSpec::stiffness` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_spec_stiffness_by_value(this: *const crate::themes_material::FerroThemesMaterialMaterialSpringSpec, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_themes_material::MaterialSpringSpec::stiffness(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialSpringSpec::sample` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_spring_spec_sample(this: FerroHandle, elapsed: f64, from: f64, target_: f64, initial_velocity: f64, out: *mut crate::themes_material::FerroThemesMaterialMaterialSpringSample) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSpringSpec>(this)?;
+        let result = ::ferroui_themes_material::MaterialSpringSpec::sample(receiver, elapsed, from, target_, initial_velocity);
+        out.set(crate::themes_material::FerroThemesMaterialMaterialSpringSample::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialSpringSpec::sample` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_spec_sample_by_value(this: *const crate::themes_material::FerroThemesMaterialMaterialSpringSpec, elapsed: f64, from: f64, target_: f64, initial_velocity: f64, out: *mut crate::themes_material::FerroThemesMaterialMaterialSpringSample) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_themes_material::MaterialSpringSpec::sample(receiver, elapsed, from, target_, initial_velocity);
         out.set(crate::themes_material::FerroThemesMaterialMaterialSpringSample::from_rust(&result));
         Ok(())
@@ -1220,12 +1355,36 @@ pub unsafe extern "C" fn ferro_material_spring_spec_settling_duration(this: Ferr
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_spec_settling_duration_by_value(this: *const crate::themes_material::FerroThemesMaterialMaterialSpringSpec, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_themes_material::MaterialSpringSpec::settling_duration(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration_from` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_spring_spec_settling_duration_from(this: FerroHandle, displacement: f64, velocity: f64, position_threshold: f64, velocity_threshold: f64, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSpringSpec>(this)?;
+        let result = ::ferroui_themes_material::MaterialSpringSpec::settling_duration_from(receiver, displacement, velocity, position_threshold, velocity_threshold);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration_from` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_spec_settling_duration_from_by_value(this: *const crate::themes_material::FerroThemesMaterialMaterialSpringSpec, displacement: f64, velocity: f64, position_threshold: f64, velocity_threshold: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_themes_material::MaterialSpringSpec::settling_duration_from(receiver, displacement, velocity, position_threshold, velocity_threshold);
         out.set(result);
         Ok(())
@@ -1239,6 +1398,17 @@ pub unsafe extern "C" fn ferro_material_spring_state_new(spec: FerroHandle, valu
         let out = unsafe { shim::out(out) }?;
         let spec = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSpringSpec>(spec)?;
         let result = ::ferroui_themes_material::MaterialSpringState::new(spec, value);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialSpringState::new` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_state_new_by_value(spec: crate::themes_material::FerroThemesMaterialMaterialSpringSpec, value: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_themes_material::MaterialSpringState::new(spec.into_rust()?, value);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringState>(result));
         Ok(())
     })
@@ -1291,6 +1461,18 @@ pub extern "C" fn ferro_material_spring_state_set_spec(this: FerroHandle, spec: 
         let spec = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSpringSpec>(spec)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_themes_material::MaterialSpringState, _>(this, |receiver| {
             ::ferroui_themes_material::MaterialSpringState::set_spec(receiver, spec);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialSpringState::set_spec` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_material_spring_state_set_spec_by_value(this: FerroHandle, spec: crate::themes_material::FerroThemesMaterialMaterialSpringSpec) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_themes_material::MaterialSpringState, _>(this, |receiver| {
+            ::ferroui_themes_material::MaterialSpringState::set_spec(receiver, spec.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -1362,6 +1544,17 @@ pub unsafe extern "C" fn ferro_material_spring_easing_new(spec: FerroHandle, dur
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialSpringEasing::new` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_easing_new_by_value(spec: crate::themes_material::FerroThemesMaterialMaterialSpringSpec, duration: ::ferroui_capi_base::FerroBaseSignedDuration, reduced_motion: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_themes_material::MaterialSpringEasing::new(spec.into_rust()?, duration.into_rust()?, reduced_motion);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringEasing>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialSpringEasing::spring_spec` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_spring_easing_spring_spec(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1370,6 +1563,20 @@ pub unsafe extern "C" fn ferro_material_spring_easing_spring_spec(this: FerroHan
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialSpringEasing, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialSpringEasing::spring_spec(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringSpec>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialSpringEasing::spring_spec` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_spring_easing_spring_spec_by_value(this: FerroHandle, out: *mut crate::themes_material::FerroThemesMaterialMaterialSpringSpec) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialSpringEasing, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialSpringEasing::spring_spec(receiver);
+            out.set(crate::themes_material::FerroThemesMaterialMaterialSpringSpec::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -3194,6 +3401,19 @@ pub unsafe extern "C" fn ferro_material_date_picker_selected_date(object: FerroH
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::selected_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_selected_date_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::selected_date(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::selected_start_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_date_picker_selected_start_date(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -3202,6 +3422,19 @@ pub unsafe extern "C" fn ferro_material_date_picker_selected_start_date(object: 
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::selected_start_date(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePicker::selected_start_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_selected_start_date_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::selected_start_date(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
@@ -3218,6 +3451,19 @@ pub unsafe extern "C" fn ferro_material_date_picker_selected_end_date(object: Fe
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::selected_end_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_selected_end_date_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::selected_end_date(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::displayed_month` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_date_picker_displayed_month(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -3226,6 +3472,18 @@ pub unsafe extern "C" fn ferro_material_date_picker_displayed_month(object: Ferr
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::displayed_month(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePicker::displayed_month` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_displayed_month_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::displayed_month(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -3400,6 +3658,18 @@ pub unsafe extern "C" fn ferro_material_date_picker_today(object: FerroHandle, o
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::today` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_today_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::today(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::set_today` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_set_today(object: FerroHandle, v: FerroHandle) -> FerroStatus {
@@ -3407,6 +3677,16 @@ pub extern "C" fn ferro_material_date_picker_set_today(object: FerroHandle, v: F
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let v = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTime>(v)?;
         ::ferroui_themes_material::MaterialDatePicker::set_today(&receiver, v);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePicker::set_today` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_set_today_by_value(object: FerroHandle, v: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        ::ferroui_themes_material::MaterialDatePicker::set_today(&receiver, v.into_rust()?);
         Ok(())
     })
 }
@@ -3674,6 +3954,18 @@ pub unsafe extern "C" fn ferro_material_date_picker_is_date_selectable(object: F
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::is_date_selectable` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_is_date_selectable_by_value(object: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::is_date_selectable(&receiver, date.into_rust()?);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::refresh_selectable_dates` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_refresh_selectable_dates(object: FerroHandle) -> FerroStatus {
@@ -3695,12 +3987,34 @@ pub extern "C" fn ferro_material_date_picker_set_selected_date(object: FerroHand
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_set_selected_date_by_value(object: FerroHandle, has_date: bool, date: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let date = if has_date { Some(date.into_rust()?) } else { None };
+        ::ferroui_themes_material::MaterialDatePicker::set_selected_date(&receiver, date);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_start_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_set_selected_start_date(object: FerroHandle, date: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let date = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::DateTime>(date)?;
+        ::ferroui_themes_material::MaterialDatePicker::set_selected_start_date(&receiver, date);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_start_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_set_selected_start_date_by_value(object: FerroHandle, has_date: bool, date: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let date = if has_date { Some(date.into_rust()?) } else { None };
         ::ferroui_themes_material::MaterialDatePicker::set_selected_start_date(&receiver, date);
         Ok(())
     })
@@ -3717,6 +4031,17 @@ pub extern "C" fn ferro_material_date_picker_set_selected_end_date(object: Ferro
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_end_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_set_selected_end_date_by_value(object: FerroHandle, has_date: bool, date: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let date = if has_date { Some(date.into_rust()?) } else { None };
+        ::ferroui_themes_material::MaterialDatePicker::set_selected_end_date(&receiver, date);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::set_selection` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_set_selection(object: FerroHandle, start: FerroHandle, end: FerroHandle) -> FerroStatus {
@@ -3724,6 +4049,18 @@ pub extern "C" fn ferro_material_date_picker_set_selection(object: FerroHandle, 
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let start = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::DateTime>(start)?;
         let end = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::DateTime>(end)?;
+        ::ferroui_themes_material::MaterialDatePicker::set_selection(&receiver, start, end);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePicker::set_selection` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_set_selection_by_value(object: FerroHandle, has_start: bool, start: ::ferroui_capi_base::FerroBaseDateTime, has_end: bool, end: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let start = if has_start { Some(start.into_rust()?) } else { None };
+        let end = if has_end { Some(end.into_rust()?) } else { None };
         ::ferroui_themes_material::MaterialDatePicker::set_selection(&receiver, start, end);
         Ok(())
     })
@@ -3742,6 +4079,18 @@ pub unsafe extern "C" fn ferro_material_date_picker_select_date(object: FerroHan
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePicker::select_date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_select_date_by_value(object: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialDatePicker::select_date(&receiver, date.into_rust()?);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePicker::set_displayed_month` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_set_displayed_month(object: FerroHandle, date: FerroHandle) -> FerroStatus {
@@ -3749,6 +4098,16 @@ pub extern "C" fn ferro_material_date_picker_set_displayed_month(object: FerroHa
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let date = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTime>(date)?;
         ::ferroui_themes_material::MaterialDatePicker::set_displayed_month(&receiver, date);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePicker::set_displayed_month` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_set_displayed_month_by_value(object: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
+        ::ferroui_themes_material::MaterialDatePicker::set_displayed_month(&receiver, date.into_rust()?);
         Ok(())
     })
 }
@@ -3968,6 +4327,19 @@ pub unsafe extern "C" fn ferro_material_date_cell_date(object: FerroHandle, out:
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDateCell::date` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_cell_date_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDateCell>(object)?;
+        let result = ::ferroui_themes_material::MaterialDateCell::date(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDateCell::year` (generated; see `include/ferroui_themes_material.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_date_cell_year(object: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
@@ -4014,6 +4386,18 @@ pub unsafe extern "C" fn ferro_material_date_month_view_month(object: FerroHandl
         let receiver = shim::object::<::ferroui_themes_material::MaterialDateMonthView>(object)?;
         let result = ::ferroui_themes_material::MaterialDateMonthView::month(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDateMonthView::month` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_month_view_month_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialDateMonthView>(object)?;
+        let result = ::ferroui_themes_material::MaterialDateMonthView::month(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -4081,6 +4465,22 @@ pub unsafe extern "C" fn ferro_material_date_picker_state_canonical_date(this: F
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePickerState::canonical_date` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_state_canonical_date_by_value(this: FerroHandle, has_date: bool, date: ::ferroui_capi_base::FerroBaseDateTime, out: *mut ::ferroui_capi_base::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let date = if has_date { Some(date.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDatePickerState::canonical_date(receiver, date);
+            match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePickerState::contains_year` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_date_picker_state_contains_year(this: FerroHandle, year: i32, out: *mut bool) -> FerroStatus {
@@ -4109,6 +4509,20 @@ pub extern "C" fn ferro_material_date_picker_state_set_selection(this: FerroHand
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePickerState::set_selection` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_state_set_selection_by_value(this: FerroHandle, has_start: bool, start: ::ferroui_capi_base::FerroBaseDateTime, has_end: bool, end: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let start = if has_start { Some(start.into_rust()?) } else { None };
+        let end = if has_end { Some(end.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            ::ferroui_themes_material::MaterialDatePickerState::set_selection(receiver, start, end);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePickerState::select_date` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_state_select_date(this: FerroHandle, date: FerroHandle) -> FerroStatus {
@@ -4122,6 +4536,18 @@ pub extern "C" fn ferro_material_date_picker_state_select_date(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePickerState::select_date` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_state_select_date_by_value(this: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            ::ferroui_themes_material::MaterialDatePickerState::select_date(receiver, date.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePickerState::set_displayed_month` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_material_date_picker_state_set_displayed_month(this: FerroHandle, date: FerroHandle) -> FerroStatus {
@@ -4129,6 +4555,18 @@ pub extern "C" fn ferro_material_date_picker_state_set_displayed_month(this: Fer
         let date = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTime>(date)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
             ::ferroui_themes_material::MaterialDatePickerState::set_displayed_month(receiver, date);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePickerState::set_displayed_month` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_material_date_picker_state_set_displayed_month_by_value(this: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            ::ferroui_themes_material::MaterialDatePickerState::set_displayed_month(receiver, date.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -4174,6 +4612,20 @@ pub unsafe extern "C" fn ferro_material_date_picker_state_is_in_range(this: Ferr
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePickerState::is_in_range` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_state_is_in_range_by_value(this: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDatePickerState::is_in_range(receiver, date.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePickerState::is_complete` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_date_picker_state_is_complete(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -4203,6 +4655,20 @@ pub unsafe extern "C" fn ferro_material_date_picker_state_month_index(this: Ferr
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDatePickerState::month_index` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_state_month_index_by_value(this: FerroHandle, month: ::ferroui_capi_base::FerroBaseDateTime, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDatePickerState::month_index(receiver, month.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialDatePickerState::month_count` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_date_picker_state_month_count(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -4225,6 +4691,20 @@ pub unsafe extern "C" fn ferro_material_date_picker_state_month_at(this: FerroHa
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialDatePickerState::month_at(receiver, index);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDatePickerState::month_at` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_picker_state_month_at_by_value(this: FerroHandle, index: i32, out: *mut ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDatePickerState::month_at(receiver, index);
+            out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -4267,6 +4747,20 @@ pub unsafe extern "C" fn ferro_material_date_input_format_digits(this: FerroHand
         let date = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTime>(date)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDateInputFormat, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialDateInputFormat::digits(receiver, date);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialDateInputFormat::digits` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_input_format_digits_by_value(this: FerroHandle, date: ::ferroui_capi_base::FerroBaseDateTime, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDateInputFormat, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDateInputFormat::digits(receiver, date.into_rust()?);
             buffer.set(&result)?;
             Ok(())
         })?;
@@ -4320,6 +4814,22 @@ pub unsafe extern "C" fn ferro_material_date_input_format_parse_digits(this: Fer
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDateInputFormat::parse_digits` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_date_input_format_parse_digits_by_value(this: FerroHandle, digits: *const c_char, digits_length: i64, out: *mut ::ferroui_capi_base::FerroBaseDateTime, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let digits = unsafe { shim::text(digits, digits_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDateInputFormat, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDateInputFormat::parse_digits(receiver, digits);
+            match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::old_time` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_time_changed_event_args_old_time(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -4334,6 +4844,20 @@ pub unsafe extern "C" fn ferro_material_time_changed_event_args_old_time(this: F
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::old_time` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_time_changed_event_args_old_time_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialTimeChangedEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialTimeChangedEventArgs::old_time(receiver);
+            out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::new_time` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_time_changed_event_args_new_time(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -4342,6 +4866,20 @@ pub unsafe extern "C" fn ferro_material_time_changed_event_args_new_time(this: F
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialTimeChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialTimeChangedEventArgs::new_time(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::new_time` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_time_changed_event_args_new_time_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialTimeChangedEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialTimeChangedEventArgs::new_time(receiver);
+            out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -4390,6 +4928,18 @@ pub unsafe extern "C" fn ferro_material_time_picker_selected_time(object: FerroH
         let receiver = shim::object::<::ferroui_themes_material::MaterialTimePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialTimePicker::selected_time(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialTimePicker::selected_time` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_time_picker_selected_time_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_themes_material::MaterialTimePicker>(object)?;
+        let result = ::ferroui_themes_material::MaterialTimePicker::selected_time(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -4471,6 +5021,16 @@ pub extern "C" fn ferro_material_time_picker_set_selected_time(object: FerroHand
         let receiver = shim::object::<::ferroui_themes_material::MaterialTimePicker>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         ::ferroui_themes_material::MaterialTimePicker::set_selected_time(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialTimePicker::set_selected_time` (generated; see `include/ferroui_themes_material.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_material_time_picker_set_selected_time_by_value(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_themes_material::MaterialTimePicker>(object)?;
+        ::ferroui_themes_material::MaterialTimePicker::set_selected_time(&receiver, value.into_rust()?);
         Ok(())
     })
 }

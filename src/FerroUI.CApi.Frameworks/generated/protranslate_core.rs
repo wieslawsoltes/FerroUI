@@ -1523,3 +1523,45 @@ pub extern "C" fn ferro_observable_localized_string_refresh(this: FerroHandle) -
     })
 }
 
+/// Calls `ferroui_protranslate_core::Culture::value_equals` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::Culture::value_hash` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::Culture::value_default` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+        Ok(())
+    })
+}
+

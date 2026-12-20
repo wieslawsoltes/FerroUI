@@ -63,7 +63,7 @@ namespace Avalonia.Dialogs.Internal
     {
         public ChildFitter() { }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
-        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
+        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) => new global::Avalonia.Size(0d, 0d);
     }
     public partial class FileSizeStringConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -78,7 +78,7 @@ namespace Avalonia.Dialogs.Internal
         protected internal ManagedFileChooserFilterViewModel() { }
         public string Name { get; }
         public bool Match(string filename) { return default!; }
-        public override string ToString() { return base.ToString(); }
+        public override string ToString() => this.Name;
     }
     public enum ManagedFileChooserItemType : int
     {
@@ -138,7 +138,7 @@ namespace Avalonia.Dialogs.Internal
         public void Navigate(global::Avalonia.Platform.Storage.IStorageFolder path, string initialSelectionName = null) { }
         public void Navigate(string path, string initialSelectionName = null) { }
         public void Ok() { }
-        public void Refresh() { }
+        public void Refresh() { this.Navigate(this.Location, null); }
         public void SelectSingleFile(global::Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel item) { }
     }
     public partial class ResourceSelectorConverter : global::Avalonia.Controls.ResourceDictionary, global::Avalonia.Data.Converters.IValueConverter

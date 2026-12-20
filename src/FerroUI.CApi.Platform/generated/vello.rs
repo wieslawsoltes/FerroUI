@@ -280,6 +280,18 @@ pub unsafe extern "C" fn ferro_vello_is_supported(format: FerroHandle, out: *mut
     })
 }
 
+/// Calls `ferroui_vello::helpers::pixel_format_helper::is_supported` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_is_supported_by_value(format: ::ferroui_capi_base::FerroBasePixelFormat, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_vello::helpers::pixel_format_helper::is_supported(format.into_rust()?);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::helpers::pixel_format_helper::try_bytes_per_pixel` (generated; see `include/ferroui_vello.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_try_bytes_per_pixel(format: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
@@ -294,6 +306,19 @@ pub unsafe extern "C" fn ferro_vello_try_bytes_per_pixel(format: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_vello::helpers::pixel_format_helper::try_bytes_per_pixel` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_try_bytes_per_pixel_by_value(format: ::ferroui_capi_base::FerroBasePixelFormat, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_vello::helpers::pixel_format_helper::try_bytes_per_pixel(format.into_rust()?);
+        match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::helpers::pixel_format_helper::bytes_per_pixel` (generated; see `include/ferroui_vello.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_bytes_per_pixel(format: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -302,6 +327,18 @@ pub unsafe extern "C" fn ferro_vello_bytes_per_pixel(format: FerroHandle, out: *
         shim::ui()?;
         let format = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::PixelFormat>(format)?;
         let result = ::ferroui_vello::helpers::pixel_format_helper::bytes_per_pixel(format);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::helpers::pixel_format_helper::bytes_per_pixel` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_bytes_per_pixel_by_value(format: ::ferroui_capi_base::FerroBasePixelFormat, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_vello::helpers::pixel_format_helper::bytes_per_pixel(format.into_rust()?);
         out.set(shim::count(result));
         Ok(())
     })
@@ -350,6 +387,19 @@ pub unsafe extern "C" fn ferro_vello_to_premul_rgba_view(data: *const u8, data_c
     })
 }
 
+/// Calls `ferroui_vello::helpers::pixel_format_helper::to_premul_rgba` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_to_premul_rgba_by_value(data: *const u8, data_count: i64, row_bytes: i64, size: ::ferroui_capi_base::FerroBasePixelSize, format: ::ferroui_capi_base::FerroBasePixelFormat, alpha_format: i32, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let data = unsafe { shim::slice(data, data_count) }?;
+        let result = ::ferroui_vello::helpers::pixel_format_helper::to_premul_rgba(data, shim::index(row_bytes)?, size.into_rust()?, format.into_rust()?, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
+        buffer.copy(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::helpers::pixel_format_helper::from_premul_rgba` (generated; see `include/ferroui_vello.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_from_premul_rgba(rgba: *const u8, rgba_count: i64, row_bytes: i64, size: ::ferroui_capi_base::FerroBasePixelSize, format: FerroHandle, alpha_format: i32, data: *mut u8, data_count: i64) -> FerroStatus {
@@ -359,6 +409,18 @@ pub unsafe extern "C" fn ferro_vello_from_premul_rgba(rgba: *const u8, rgba_coun
         let data = unsafe { shim::slice_mut(data, data_count) }?;
         let format = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::PixelFormat>(format)?;
         ::ferroui_vello::helpers::pixel_format_helper::from_premul_rgba(rgba, data, shim::index(row_bytes)?, size.into_rust()?, format, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::helpers::pixel_format_helper::from_premul_rgba` (generated; see `include/ferroui_vello.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_from_premul_rgba_by_value(rgba: *const u8, rgba_count: i64, row_bytes: i64, size: ::ferroui_capi_base::FerroBasePixelSize, format: ::ferroui_capi_base::FerroBasePixelFormat, alpha_format: i32, data: *mut u8, data_count: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let rgba = unsafe { shim::slice(rgba, rgba_count) }?;
+        let data = unsafe { shim::slice_mut(data, data_count) }?;
+        ::ferroui_vello::helpers::pixel_format_helper::from_premul_rgba(rgba, data, shim::index(row_bytes)?, size.into_rust()?, format.into_rust()?, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
         Ok(())
     })
 }
@@ -1628,6 +1690,32 @@ pub unsafe extern "C" fn ferro_vello_font_face_units_per_em(this: FerroHandle, o
     })
 }
 
+/// Calls `ferroui_vello::VelloFontFace::font_simulations` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_font_face_font_simulations(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloFontFace, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloFontFace::font_simulations(receiver);
+            out.set(::ferroui_capi_base::enums::font_simulations_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloTypeface::from_bytes` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_typeface_from_bytes(bytes: *const u8, bytes_count: i64, font_simulations: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = ::ferroui_vello::VelloTypeface::from_bytes(bytes.to_vec(), ::ferroui_capi_base::enums::font_simulations_from(font_simulations)?);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_vello::VelloTypeface>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::VelloTypeface::face` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_typeface_face(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1649,6 +1737,17 @@ pub unsafe extern "C" fn ferro_vello_writeable_bitmap_impl_new(size: ::ferroui_c
         let out = unsafe { shim::out(out) }?;
         let format = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::PixelFormat>(format)?;
         let result = ::ferroui_vello::WriteableBitmapImpl::new(size.into_rust()?, dpi.into_rust()?, format, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_vello::WriteableBitmapImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::WriteableBitmapImpl::new` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_writeable_bitmap_impl_new_by_value(size: ::ferroui_capi_base::FerroBasePixelSize, dpi: ::ferroui_capi_base::FerroBaseVector, format: ::ferroui_capi_base::FerroBasePixelFormat, alpha_format: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_vello::WriteableBitmapImpl::new(size.into_rust()?, dpi.into_rust()?, format.into_rust()?, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
         out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_vello::WriteableBitmapImpl>(result));
         Ok(())
     })

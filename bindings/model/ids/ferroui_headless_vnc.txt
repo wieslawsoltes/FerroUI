@@ -446,3 +446,9 @@
 445	method ferroui_headless_vnc::remote_viewing::vnc::VncError::to_string
 446	method ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::to_string
 447	method ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::to_string
+448	method ferroui_headless_vnc::remote_viewing::logging::EventId::value_equals
+449	method ferroui_headless_vnc::remote_viewing::logging::EventId::value_hash
+450	constructor ferroui_headless_vnc::remote_viewing::logging::EventId::value_default
+451	method ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::value_equals
+452	method ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::value_hash
+453	constructor ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::value_default

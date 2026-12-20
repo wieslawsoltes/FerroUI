@@ -697,6 +697,18 @@ pub unsafe extern "C" fn ferro_markup_xaml_duration(literal: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::duration` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_markup_xaml_duration_by_value(literal: ::ferroui_capi_base::FerroBaseSignedDuration, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_markup_xaml::xaml_il::runtime::compiled::duration(literal.into_rust()?);
+        out.set(shim::microseconds(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::development_keys_enabled` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_markup_xaml_development_keys_enabled(out: *mut bool) -> FerroStatus {
@@ -1088,6 +1100,36 @@ pub unsafe extern "C" fn ferro_i_root_object_provider_intermediate_root_object(t
     })
 }
 
+/// Calls `ferroui_markup_xaml::IUriContext::base_uri` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_uri_context_base_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_markup_xaml::IUriContext, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::IUriContext::base_uri(receiver);
+            buffer.set_optional(result.as_ref().map(|url| url.as_str()), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::IUriContext::set_base_uri` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_uri_context_set_base_uri(this: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let value = if has_value { Some(shim::parsed(unsafe { shim::text(value, value_length_) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_markup_xaml::IUriContext, _>(this, |receiver| {
+            ::ferroui_markup_xaml::IUriContext::set_base_uri(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::IXamlTypeResolver::resolve` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_xaml_type_resolver_resolve(this: FerroHandle, qualified_type_name: *const c_char, qualified_type_name_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -1234,6 +1276,21 @@ pub unsafe extern "C" fn ferro_xaml_source_info_loader_uri(this: FerroHandle, bu
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::loader_uri(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::diagnostics::XamlSourceInfo::source_uri` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xaml_source_info_source_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::source_uri(receiver);
+            buffer.set_optional(result.as_ref().map(|url| url.as_str()), present)?;
             Ok(())
         })?;
         Ok(())
@@ -2649,6 +2706,18 @@ pub unsafe extern "C" fn ferro_x_bind_extension_provide_value(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_markup_xaml::styling::MergeResourceInclude::new` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_merge_resource_include_new(has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        let result = ::ferroui_markup_xaml::styling::MergeResourceInclude::new(base_uri);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_markup_xaml::styling::MergeResourceInclude>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::styling::MergeResourceInclude::with_service_provider` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_merge_resource_include_with_service_provider(service_provider: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2671,6 +2740,18 @@ pub unsafe extern "C" fn ferro_merge_resource_include_base(this: FerroHandle, ou
             out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_markup_xaml::styling::ResourceInclude>(result.clone()));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::styling::ResourceInclude::new` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_resource_include_new(has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        let result = ::ferroui_markup_xaml::styling::ResourceInclude::new(base_uri);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_markup_xaml::styling::ResourceInclude>(result));
         Ok(())
     })
 }
@@ -2755,6 +2836,18 @@ pub unsafe extern "C" fn ferro_resource_include_as_theme_variant_provider(this: 
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::controls::IThemeVariantProvider>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::styling::StyleInclude::new` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_style_include_new(has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        let result = ::ferroui_markup_xaml::styling::StyleInclude::new(base_uri);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_markup_xaml::styling::StyleInclude>(result));
         Ok(())
     })
 }
@@ -3732,6 +3825,34 @@ pub unsafe extern "C" fn ferro_xaml_il_context_service_provider_below_inner(this
     })
 }
 
+/// Calls `ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::base_uri` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xaml_il_context_base_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::base_uri(receiver);
+            buffer.set_optional(result.as_ref().map(|url| url.as_str()), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::set_base_uri` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xaml_il_context_set_base_uri(this: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = if has_value { Some(shim::parsed(unsafe { shim::text(value, value_length_) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext, _>(this, |receiver| {
+            ::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::set_base_uri(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::as_service_provider` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_xaml_il_context_as_service_provider(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -4064,6 +4185,21 @@ pub unsafe extern "C" fn ferro_ferro_xaml_loader_unregister_compiled_xaml(assemb
     })
 }
 
+/// Calls `ferroui_markup_xaml::FerroXamlLoader::has_public_compiled_document` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_xaml_loader_has_public_compiled_document(uri: FerroHandle, has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::utilities::UriRef, _>(uri, |uri| {
+            let result = ::ferroui_markup_xaml::FerroXamlLoader::has_public_compiled_document(uri, base_uri.as_ref());
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::FerroXamlLoader::load_object` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_ferro_xaml_loader_load_object(obj: FerroHandle) -> FerroStatus {
@@ -4085,6 +4221,62 @@ pub extern "C" fn ferro_ferro_xaml_loader_load_object_with_service_provider(sp: 
         if let Err(error) = ::ferroui_markup_xaml::FerroXamlLoader::load_object_with_service_provider(sp.as_ref(), &obj) {
             return Err(shim::failed_display(&error));
         }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::FerroXamlLoader::load` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_xaml_loader_load(uri: FerroHandle, has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::utilities::UriRef, _>(uri, |uri| {
+            let result = match ::ferroui_markup_xaml::FerroXamlLoader::load(uri, base_uri.as_ref()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::FerroXamlLoader::load_with_service_provider` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_xaml_loader_load_with_service_provider(sp: FerroHandle, uri: FerroHandle, has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let sp = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::IServiceProvider>(sp)?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::utilities::UriRef, _>(uri, |uri| {
+            let result = match ::ferroui_markup_xaml::FerroXamlLoader::load_with_service_provider(sp.as_ref(), uri, base_uri.as_ref()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::FerroXamlLoader::try_load_with_service_provider` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_xaml_loader_try_load_with_service_provider(sp: FerroHandle, uri: FerroHandle, has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let sp = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::IServiceProvider>(sp)?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::utilities::UriRef, _>(uri, |uri| {
+            let result = match ::ferroui_markup_xaml::FerroXamlLoader::try_load_with_service_provider(sp.as_ref(), uri, base_uri.as_ref()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -4177,6 +4369,19 @@ pub unsafe extern "C" fn ferro_runtime_xaml_loader_document_new(xaml: *const c_c
     })
 }
 
+/// Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_runtime_xaml_loader_document_with_base_uri(has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, xaml: *const c_char, xaml_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        let xaml = unsafe { shim::text(xaml, xaml_length) }?;
+        let result = ::ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri(base_uri, xaml);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml::RuntimeXamlLoaderDocument>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_root_instance` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_runtime_xaml_loader_document_with_root_instance(root_instance: FerroHandle, xaml: *const c_char, xaml_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -4185,6 +4390,20 @@ pub unsafe extern "C" fn ferro_runtime_xaml_loader_document_with_root_instance(r
         let root_instance = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(root_instance)?;
         let xaml = unsafe { shim::text(xaml, xaml_length) }?;
         let result = ::ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_root_instance(root_instance, xaml);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml::RuntimeXamlLoaderDocument>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri_and_root_instance` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_runtime_xaml_loader_document_with_base_uri_and_root_instance(has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, root_instance: FerroHandle, xaml: *const c_char, xaml_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        let root_instance = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(root_instance)?;
+        let xaml = unsafe { shim::text(xaml, xaml_length) }?;
+        let result = ::ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri_and_root_instance(base_uri, root_instance, xaml);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml::RuntimeXamlLoaderDocument>(result));
         Ok(())
     })

@@ -661,6 +661,20 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_view_model_show_filters(this
     })
 }
 
+/// Calls `ferroui_dialogs::internal::ManagedFileChooserViewModel::selection_mode` (generated; see `include/ferroui_dialogs.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_file_chooser_view_model_selection_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserViewModel, _>(this, |receiver| {
+            let result = ::ferroui_dialogs::internal::ManagedFileChooserViewModel::selection_mode(receiver);
+            out.set(::ferroui_capi_controls::enums::selection_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dialogs::internal::ManagedFileChooserViewModel::title` (generated; see `include/ferroui_dialogs.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_managed_file_chooser_view_model_title(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
@@ -1089,6 +1103,23 @@ pub extern "C" fn ferro_managed_file_dialog_options_set_custom_volume_info_provi
         let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IMountedVolumeInfoProvider>(value)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_dialogs::ManagedFileDialogOptions, _>(this, |receiver| {
             ::ferroui_dialogs::ManagedFileDialogOptions::set_custom_volume_info_provider(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dialogs::internal::ManagedStorageFallback::value_equals` (generated; see `include/ferroui_dialogs.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_storage_fallback_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedStorageFallback, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedStorageFallback, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())

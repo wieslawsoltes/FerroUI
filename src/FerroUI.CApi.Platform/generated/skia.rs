@@ -1380,3 +1380,14 @@ pub unsafe extern "C" fn ferro_writeable_bitmap_impl_new(size: ::ferroui_capi_ba
     })
 }
 
+/// Calls `ferroui_skia::WriteableBitmapImpl::new` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_writeable_bitmap_impl_new_by_value(size: ::ferroui_capi_base::FerroBasePixelSize, dpi: ::ferroui_capi_base::FerroBaseVector, format: ::ferroui_capi_base::FerroBasePixelFormat, alpha_format: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_skia::WriteableBitmapImpl::new(size.into_rust()?, dpi.into_rust()?, format.into_rust()?, ::ferroui_capi_base::enums::alpha_format_from(alpha_format)?);
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_skia::WriteableBitmapImpl>(result));
+        Ok(())
+    })
+}
+

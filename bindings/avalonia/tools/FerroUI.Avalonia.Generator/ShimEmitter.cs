@@ -13,7 +13,7 @@ namespace FerroUI.Avalonia.Generator;
 /// Avalonia 12.2.1 metadata, automatically wired to FerroUI's C ABI IDs and merged
 /// cleanly with the handcrafted FerroUI Runtime Kernel.
 /// </summary>
-internal sealed class ShimEmitter
+internal sealed partial class ShimEmitter
 {
     private static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
     {
@@ -74,10 +74,30 @@ internal sealed class ShimEmitter
         return body;
     }
 
-    private bool IsBound(Type t) => Binder?.HasLayout(t) == true && !_kernel.DeclaredTypes.Contains(GetTypeKey(t));
+    private bool IsBound(Type t) => Binder is { } binder && (binder.IsOwned(t) || binder.HasLayout(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t)));
 
-    public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts)
+    private readonly BindTable _table;
+    private readonly PlainCode _plain;
+
+    /// <summary>The code of a member that says something of the public API in other words, and how many have it.</summary>
+    private string? Plain(Type owner, MethodBase m)
     {
+        if (IsBound(owner) || _plain.Body(m) is not { } body) return null;
+        PlainMembers++;
+        return body;
+    }
+
+    public int PlainMembers { get; private set; }
+
+    /// <summary>Members whose official code does more than the API says: what is written for them is a guess.</summary>
+    public List<string> Guessed { get; } = [];
+    private void Guess(Type owner, string member) => Guessed.Add($"{GetTypeKey(owner)}\t{member}");
+    private static string Signature(MethodBase m) => $"{(m.IsConstructor ? "new" : m.Name)}({string.Join(",", m.GetParameters().Select(static p => StripArity(p.ParameterType.Name.TrimEnd('&'))))})";
+
+    public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts, BindTable table)
+    {
+        _table = table;
+        _plain = new PlainCode(FormatType, Esc, FormatLiteral);
         _facts = facts;
         _asmName = asmName;
         _ferro = ferro;
@@ -223,6 +243,8 @@ internal sealed class ShimEmitter
             return;
         }
 
+        if (!inKernel && EmitWalker(sb, t, indent)) return;
+
         // Class / Struct / Interface
         bool isStatic = t.IsClass && t.IsAbstract && t.IsSealed;
         bool isStruct = t.IsValueType && !t.IsEnum;
@@ -246,7 +268,7 @@ internal sealed class ShimEmitter
             else if (t.IsSealed) mods.Add("sealed");
         }
         bool bound = IsBound(t);
-        if (NeedsUnsafe(t) || bound) mods.Add("unsafe");
+        if (NeedsUnsafe(t) || bound) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
         var kindKw = isInterface ? "interface" : isStruct ? "struct" : "class";
         var (genParams, genConstraints) = FormatOwnGenericParams(t, allowVariance: isInterface);
@@ -266,10 +288,14 @@ internal sealed class ShimEmitter
         var baseList = bases.Count > 0 ? " : " + string.Join(", ", bases) : "";
         var constraintClause = genConstraints;
 
+        if (t.IsExplicitLayout) sb.AppendLine($"{indent}[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Explicit)]");
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {kindKw} {Esc(StripArity(t.Name))}{genParams}{baseList}{constraintClause}");
         sb.AppendLine($"{indent}{{");
         var mIndent = indent + "    ";
-        if (bound)
+        bool owned = bound && (Binder!.IsOwned(t) || !t.IsValueType);
+        if (owned)
+            foreach (var member in Binder!.OwnedMembers(t, Esc(StripArity(t.Name)))) sb.AppendLine(mIndent + member);
+        else if (bound)
             foreach (var field in Binder!.Fields(t))
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "private")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
 
@@ -343,7 +369,7 @@ internal sealed class ShimEmitter
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors.
-        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !inKernel && t.BaseType?.FullName != "System.Exception")
+        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !inKernel && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception")
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
             sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{ }}");
@@ -461,6 +487,8 @@ internal sealed class ShimEmitter
             else if (f.IsInitOnly)
                 init = $" = {_facts.Values.GetValueOrDefault($"{owner.FullName}.{f.Name}") ?? "default!"}";
         }
+        if (owner.IsExplicitLayout && !f.IsStatic && f.GetCustomAttributesData().FirstOrDefault(static a => a.AttributeType.Name == "FieldOffsetAttribute") is { } offset)
+            sb.AppendLine($"{indent}[global::System.Runtime.InteropServices.FieldOffset({offset.ConstructorArguments[0].Value})]");
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {fType} {Esc(f.Name)}{init};");
     }
 
@@ -587,6 +615,7 @@ internal sealed class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}) {called}");
             return;
         }
+        if (_plain.Body(c) is null) Guess(owner, Signature(c));
         // What the class sets of the classes above it.
         var set = string.Concat(_facts.Values.Where(pair => pair.Key.StartsWith(owner.FullName + ".", StringComparison.Ordinal) && pair.Key.LastIndexOf('.') == owner.FullName!.Length)
             .Select(pair => (Name: pair.Key[(owner.FullName!.Length + 1)..], pair.Value)).Where(pair => owner.GetProperty(pair.Name, BindingFlags.Public | BindingFlags.Instance) is { } p
@@ -618,6 +647,7 @@ internal sealed class ShimEmitter
         foreach (var parameter in parameters)
         {
             if (parameter.ParameterType.IsByRef) continue;
+            if (own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase)) is { } said && said.GetSetMethod() == null && !IsPlain(owner, said) && _plain.Body(said.GetMethod!) != null) continue;
             var property = own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.PropertyType.IsAssignableFrom(parameter.ParameterType));
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && IsListOf(p.PropertyType, parameter.ParameterType)) is { } list && !IsByHand(owner, list))
             {
@@ -717,6 +747,7 @@ internal sealed class ShimEmitter
         if (owner.IsInterface || HasAttr(owner, "System.Runtime.CompilerServices.IsByRefLikeAttribute")) return null;
         if (m.Name is "op_Equality" or "op_Inequality" && ps.Length == 2 && ps.All(p => p.ParameterType == owner))
             return $"=> {(m.Name == "op_Inequality" ? "!" : "")}object.Equals({Esc(ps[0].Name!)}, {Esc(ps[1].Name!)});";
+        if (FieldComparison(owner, m) is { } fields) return fields;
         if (m.IsStatic || !(IsEqualsOf(owner, m) || m.Name == "Equals" && ps is [{ ParameterType.FullName: "System.Object" }])) 
             return !m.IsStatic && m.Name == "GetHashCode" && ps.Length == 0 ? "=> base.GetHashCode();" : null;
         return owner.IsValueType ? $"=> base.Equals((object){Esc(ps[0].Name!)});" : $"=> ReferenceEquals(this, {Esc(ps[0].Name!)});";
@@ -820,7 +851,7 @@ internal sealed class ShimEmitter
         bool isStatic = primary.IsStatic;
         bool isInitOnly = setter != null && IsInitOnlySetter(setter);
         var known = _facts.Values.GetValueOrDefault($"{owner.FullName}.{p.Name}");
-        string Initial() => known is null ? "" : $" = {known};";
+        string Initial() => known is null ? isStatic && IsToken(p.PropertyType) ? " = new();" : "" : $" = {known};";
 
         var propVis = MoreAccessible(gVis ? getter : null, sVis ? setter : null);
         var mods = new List<string>();
@@ -862,13 +893,26 @@ internal sealed class ShimEmitter
             return;
         }
 
-        if (!isIndexer && IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
+        if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
+            foreach (var kept in Binder!.KeptMembers(owner, p, ref read)) sb.AppendLine(indent + kept);
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {read} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} {write} " : "")}}}");
             return;
         }
 
-        if (!isIndexer && IsBound(owner)) Missing(owner, p.Name, "");
+        if (IsBound(owner)) Missing(owner, isIndexer ? "this[]" : p.Name, "");
+        if (isStatic && !sVis && known is null && !IsPlain(owner, p) && Plain(owner, getter!) is { } said)
+        {
+            sb.AppendLine($"{indent}{header} {{ get {said} }}");
+            return;
+        }
+        if (!isStruct && !isIndexer && !isStatic && !(getter != null && IsPlain(owner, p)) && (gVis ? Plain(owner, getter!) : "") is { } reading && (sVis ? Plain(owner, setter!) : "") is { } writing)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {reading} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} {writing} " : "")}}}");
+            return;
+        }
+
+        if (!IsPlain(owner, p) || isIndexer || isStatic && known is null && !IsToken(p.PropertyType)) Guess(owner, isIndexer ? "this[]" : p.Name);
         if (isStruct || isIndexer || isStatic)
         {
             bool cannotAutoProp = (isReadOnlyStruct && !isStatic && !(sVis ? isInitOnly && IsPlain(owner, p) : IsCarried(owner, p)))
@@ -1030,9 +1074,15 @@ internal sealed class ShimEmitter
             return;
         }
 
-        if (IsBound(owner) && (Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
+        if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
             sb.AppendLine($"{indent}{sig} {called}");
+            return;
+        }
+
+        if (TextConverter(owner, m) is { } converter)
+        {
+            sb.AppendLine($"{indent}{sig} {converter}");
             return;
         }
 
@@ -1076,11 +1126,18 @@ internal sealed class ShimEmitter
             }
         }
 
+        if (FormatComparison(owner, m) is null && Plain(owner, m) is { } plain)
+        {
+            sb.AppendLine($"{indent}{sig} {plain}");
+            return;
+        }
+
         // Chain generated non-abstract overrides directly to base so derived controls
         // never swallow Runtime Kernel hooks (OnPropertyChanged, MeasureOverride, ArrangeOverride, OnClick, etc.).
         if (!isStruct && mods.Contains("override") && !m.IsGenericMethod && FormatComparison(owner, m) is null)
         {
             var baseSlot = FindExactVirtualBaseSlot(owner, m);
+            Guess(owner, Signature(m));
             if (baseSlot != null && !baseSlot.IsAbstract
                 && FormatType(baseSlot.ReturnType) == ret
                 && ps.All(p => !p.ParameterType.IsByRef || p.IsOut))
@@ -1101,6 +1158,7 @@ internal sealed class ShimEmitter
             }
         }
 
+        if (FormatComparison(owner, m) is null) Guess(owner, Signature(m));
         sb.AppendLine($"{indent}{sig} {FormatComparison(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
     }
 
@@ -1118,7 +1176,7 @@ internal sealed class ShimEmitter
         var kw = m.Name == "op_Implicit" ? "implicit" : "explicit";
         var ret = WithNames(FormatType(m.ReturnType), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {(Binder is { } b && (IsBound(owner) || IsBound(m.GetParameters()[0].ParameterType)) ? b.Conversion(owner, m) : null) ?? FormatDefaultBody(m)}");
+        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
     }
 
     private void EmitMissingInterfaceImplementations(StringBuilder sb, Type t, string indent, bool isReadOnlyStruct)

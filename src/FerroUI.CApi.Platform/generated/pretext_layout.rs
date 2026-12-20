@@ -187,6 +187,30 @@ pub unsafe extern "C" fn ferro_interval_width(this: *const crate::pretext_layout
     })
 }
 
+/// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_obstacle_layout_helper_carve_text_line_slots(base_slot: crate::pretext_layout::FerroPretextLayoutInterval, blocked: *const crate::pretext_layout::FerroPretextLayoutInterval, blocked_count: i64, min_slot_width: f64, buffer: *mut crate::pretext_layout::FerroPretextLayoutInterval, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let blocked = unsafe { shim::slice(blocked, blocked_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots(base_slot.into_rust()?, blocked, min_slot_width);
+        buffer.set(result.iter().map(crate::pretext_layout::FerroPretextLayoutInterval::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_obstacle_layout_helper_carve_text_line_slots_view(base_slot: crate::pretext_layout::FerroPretextLayoutInterval, blocked: *const crate::pretext_layout::FerroPretextLayoutInterval, blocked_count: i64, min_slot_width: f64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let blocked = unsafe { shim::slice(blocked, blocked_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots(base_slot.into_rust()?, blocked, min_slot_width);
+        ::ferroui_capi_base::memory::view(result.iter().map(crate::pretext_layout::FerroPretextLayoutInterval::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::circle_interval_for_band` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_obstacle_layout_helper_circle_interval_for_band(cx: f64, cy: f64, radius: f64, band_top: f64, band_bottom: f64, horizontal_padding: f64, vertical_padding: f64, out: *mut crate::pretext_layout::FerroPretextLayoutInterval, present: *mut bool) -> FerroStatus {

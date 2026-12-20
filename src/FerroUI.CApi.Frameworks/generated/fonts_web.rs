@@ -146,6 +146,19 @@ pub extern "C" fn ferro_web_font_collection_set_memory_budget(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_fonts_web::WebFontCollection::set_base_uri` (generated; see `include/ferroui_fonts_web.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_font_collection_set_base_uri(this: FerroHandle, base_uri: *const c_char, base_uri_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let base_uri = shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web::WebFontCollection, _>(this, |receiver| {
+            ::ferroui_fonts_web::WebFontCollection::set_base_uri(receiver, base_uri);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_fonts_web::WebFontCollection::add` (generated; see `include/ferroui_fonts_web.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_web_font_collection_add(this: FerroHandle, descriptors: FerroHandle, out: *mut crate::fonts_web_core::FerroFontsWebCoreFontFaceId) -> FerroStatus {

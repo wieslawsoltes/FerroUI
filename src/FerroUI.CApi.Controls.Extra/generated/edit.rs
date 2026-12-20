@@ -1176,6 +1176,21 @@ pub unsafe extern "C" fn ferro_visual_line_element_is_document_offset_visible(th
     })
 }
 
+/// Calls `ferroui_edit::VisualLineElement::query_cursor` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_element_query_cursor(this: FerroHandle, modifiers: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::VisualLineElement, _>(this, |receiver| {
+            let result = ::ferroui_edit::VisualLineElement::query_cursor(receiver, ::ferroui_capi_base::enums::key_modifiers_from(modifiers)?);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_base::input::Cursor>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::VisualLineElement::on_pointer_pressed` (generated; see `include/ferroui_edit.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_visual_line_element_on_pointer_pressed(this: FerroHandle, view: FerroHandle, event: FerroHandle) -> FerroStatus {
@@ -1813,6 +1828,33 @@ pub unsafe extern "C" fn ferro_column_ruler_renderer_pen(this: FerroHandle, out:
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::ColumnRulerRenderer, _>(this, |receiver| {
             let result = ::ferroui_edit::ColumnRulerRenderer::pen(receiver);
             out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::media::IPen>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::ColumnRulerRenderer::set_ruler` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_column_ruler_renderer_set_ruler(this: FerroHandle, columns: *const i32, columns_count: i64, pen: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let columns = unsafe { shim::slice(columns, columns_count) }?;
+        let pen = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IPen>(pen)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::ColumnRulerRenderer, _>(this, |receiver| {
+            ::ferroui_edit::ColumnRulerRenderer::set_ruler(receiver, columns.to_vec(), pen);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::ColumnRulerRenderer::set_columns` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_column_ruler_renderer_set_columns(this: FerroHandle, columns: *const i32, columns_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let columns = unsafe { shim::slice(columns, columns_count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::ColumnRulerRenderer, _>(this, |receiver| {
+            ::ferroui_edit::ColumnRulerRenderer::set_columns(receiver, columns.to_vec());
             Ok(())
         })?;
         Ok(())
@@ -7417,6 +7459,18 @@ pub unsafe extern "C" fn ferro_visual_line_error_to_string(this: FerroHandle, bu
     })
 }
 
+/// Calls `ferroui_edit::OpenUriRoutedEventArgs::new` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_open_uri_routed_event_args_new(uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = shim::parsed(unsafe { shim::text(uri, uri_length) }?)?;
+        let result = ::ferroui_edit::OpenUriRoutedEventArgs::new(uri);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit::OpenUriRoutedEventArgs>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::VisualLineLinkText::new` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_line_link_text_new(length_: i64, properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -7434,6 +7488,20 @@ pub unsafe extern "C" fn ferro_visual_line_link_text_new(length_: i64, propertie
     })
 }
 
+/// Calls `ferroui_edit::VisualLineLinkText::link_is_clickable` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_link_text_link_is_clickable(this: FerroHandle, modifiers: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineLinkText, _>(this, |receiver| {
+            let result = ::ferroui_edit::VisualLineLinkText::link_is_clickable(receiver, ::ferroui_capi_base::enums::key_modifiers_from(modifiers)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::VisualLineText::new` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_line_text_new(length_: i64, properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -7445,6 +7513,71 @@ pub unsafe extern "C" fn ferro_visual_line_text_new(length_: i64, properties: Fe
             Err(error) => return Err(shim::failed_display(&error)),
         };
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit::VisualLineText>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::SimpleHighlightingBrush::value_equals` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simple_highlighting_brush_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::SimpleHighlightingBrush, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_edit::SimpleHighlightingBrush, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::SimpleHighlightingBrush::value_hash` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simple_highlighting_brush_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::SimpleHighlightingBrush, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::OverloadProviderRef::value_equals` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overload_provider_ref_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::OverloadProviderRef, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_edit::OverloadProviderRef, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::SyntaxHighlighting::value_equals` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_syntax_highlighting_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::SyntaxHighlighting, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_edit::SyntaxHighlighting, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())

@@ -1211,3 +1211,34 @@ pub unsafe extern "C" fn ferro_service_type_name(this: FerroHandle, buffer: *mut
     })
 }
 
+/// Calls `ferroui_splat::ServiceType::value_equals` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_type_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::ServiceType::value_hash` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_type_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

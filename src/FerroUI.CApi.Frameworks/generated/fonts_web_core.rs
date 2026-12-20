@@ -1676,3 +1676,45 @@ pub unsafe extern "C" fn ferro_fvar_table_has(this: FerroHandle, tag: *const u8,
     })
 }
 
+/// Calls `ferroui_fonts_web_core::css::FontTechs::value_equals` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_techs_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web_core::css::FontTechs, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web_core::css::FontTechs, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_fonts_web_core::css::FontTechs::value_hash` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_techs_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web_core::css::FontTechs, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_fonts_web_core::css::FontTechs::value_default` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_techs_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontTechs>(result));
+        Ok(())
+    })
+}
+
