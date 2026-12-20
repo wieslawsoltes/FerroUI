@@ -57,6 +57,8 @@ pub struct StyledElement {
     actual_theme_variant_changed: HandlerList<dyn Fn()>,
     // The small fields, together (section 9.107): between the words they took 32 bytes.
     init_count: Cell<u32>,
+    /// The hosts of styles at the element and above it, while it is in a tree (`engine::scope_of`); 0 where not known.
+    style_scope: Cell<u32>,
     last_resources_changed_event_args: Cell<ResourcesChangedEventArgs>,
     styles_applied: Cell<bool>,
     theme_applied: Cell<bool>,
@@ -388,6 +390,7 @@ impl StyledElement {
             resources_changed: HandlerList::new(),
             actual_theme_variant_changed: HandlerList::new(),
             init_count: Cell::new(0),
+            style_scope: Cell::new(0),
             last_resources_changed_event_args: Cell::new(ResourcesChangedEventArgs::default()),
             styles_applied: Cell::new(false),
             theme_applied: Cell::new(false),
@@ -856,6 +859,12 @@ impl StyledElement {
                 || !self.theme_applied.get()
                 || !self.templated_parent_theme_applied.get())
         {
+            if self.has_no_rules() {
+                self.theme_applied.set(true);
+                self.templated_parent_theme_applied.set(true);
+                self.styles_applied.set(true);
+                return Ok(true);
+            }
             let values = self.values();
             values.begin_styling();
             let _end_styling = EndStyling(self);
@@ -1074,6 +1083,12 @@ impl StyledElement {
             return Ok(true);
         }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
+        if !has_own_styles && self.has_no_rules() {
+            self.theme_applied.set(true);
+            self.templated_parent_theme_applied.set(true);
+            self.styles_applied.set(true);
+            return Ok(true);
+        }
         if !has_own_styles
             && ctx.style_hosts.is_empty()
             && !self.templated_parent.is_some()
@@ -1148,6 +1163,7 @@ impl StyledElement {
         if self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeDetachments);
             self.logical_root.set(None);
+            self.style_scope.set(0);
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
             if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())
@@ -1210,6 +1226,55 @@ impl StyledElement {
         }
 
         self.implicit_theme.get()
+    }
+
+    /// Whether nothing of what is not applied yet has a rule for the element: it has no theme, no templated parent and no
+    /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then.
+    fn has_no_rules(&self) -> bool {
+        if !engine::is_enabled() || self.templated_parent.is_some() || self.rare.get().is_some_and(|rare| rare.styles.get().is_some()) {
+            return false;
+        }
+        if !self.theme_applied.get() && self.get_effective_theme().is_some() {
+            return false;
+        }
+        let Some(above) = self.parent().and_then(|parent| parent.style_scope()) else { return false };
+        engine::has_nothing(self, above) == Some(true)
+    }
+
+    /// The scope of the styles at the element, while it is in a tree.
+    fn style_scope(&self) -> Option<u32> {
+        let known = self.style_scope.get();
+        if engine::is_scope(known) {
+            return Some(known);
+        }
+        if !self.logical_root.is_some() {
+            return None;
+        }
+        let is_root = self.is_logical_root();
+        let above = if is_root {
+            let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
+            let mut host = self.styling_parent();
+            while let Some(current) = host {
+                host = current.styling_parent();
+                if current.is_styles_initialized() && current.styles().count() > 0 {
+                    lists.push(engine::list_number(&current.styles()));
+                }
+            }
+            lists.reverse();
+            engine::scope_of(&lists)?
+        } else {
+            self.parent()?.style_scope()?
+        };
+        let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
+        let scope = match own {
+            Some(own) => engine::scope_with(above, engine::list_number(own))?,
+            None => above,
+        };
+        // A root has its hosts from what it says its styling parent is, which may change.
+        if !is_root {
+            self.style_scope.set(scope);
+        }
+        Some(scope)
     }
 
     /// Gives the element the rules of what is not applied yet (its theme, the theme of its templated parent, the styles

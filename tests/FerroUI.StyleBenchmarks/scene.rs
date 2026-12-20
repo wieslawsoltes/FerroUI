@@ -1,6 +1,8 @@
 //! The application, its window and what is in it.
 
 use crate::test_root::TestRoot;
+use ferroui_base::animation::{ClockBase, IClock, IGlobalClock, PlayState, SignedDuration};
+use ferroui_base::reactive::{IDisposable, IObservable, IObserver};
 use ferroui_base::styling::{IStyle, Setter, Style, ThemeVariant};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{BoxedValue, Ref, Size};
@@ -9,7 +11,7 @@ use ferroui_controls::primitives::ScrollBar;
 use ferroui_controls::testing::{NullRenderer, TestServices, UnitTestApplication, UnitTestApplicationScope};
 use ferroui_controls::{
     Application, Border, Button, CheckBox, ComboBox, Control, ListBoxItem, MenuItem, Slider, StackPanel, TableViewCell, TextBlock,
-    TextBox, TreeViewItem,
+    TextBox, ThemeVariantScope, TreeViewItem,
 };
 use ferroui_themes_fluent::FluentTheme;
 use ferroui_themes_simple::SimpleTheme;
@@ -46,9 +48,32 @@ impl Theme {
     }
 }
 
-/// A running application with a window and a panel in it.
+/// A clock that does not tick.
+struct StillClock(ClockBase);
+
+impl IObservable<SignedDuration> for StillClock {
+    fn subscribe(&self, observer: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
+        self.0.subscribe(observer)
+    }
+}
+
+impl IClock for StillClock {
+    fn play_state(&self) -> PlayState {
+        self.0.play_state()
+    }
+
+    fn set_play_state(&self, value: PlayState) {
+        self.0.set_play_state(value)
+    }
+}
+
+impl IGlobalClock for StillClock {}
+
+/// A running application with a window, and a panel in a scope of a theme variant in it.
 pub struct Scene {
     pub panel: Ref<StackPanel>,
+    /// What has the theme variant, around the panel.
+    pub scope: Ref<ThemeVariantScope>,
     pub root: Ref<TestRoot>,
     pub theme: Option<Rc<dyn IStyle>>,
     _application: UnitTestApplicationScope,
@@ -56,9 +81,9 @@ pub struct Scene {
 
 impl Scene {
     pub fn new(theme: Theme) -> Rc<Self> {
-        let mut services = TestServices::styled_window();
+        let mut services = TestServices::styled_window().with_global_clock(Rc::new(StillClock(ClockBase::new())));
         services.theme = None;
-        let scope = UnitTestApplication::start(services);
+        let running = UnitTestApplication::start(services);
         application().set_requested_theme_variant(Some(ThemeVariant::light()));
         let theme = theme.make();
         if let Some(theme) = &theme {
@@ -67,10 +92,12 @@ impl Scene {
         let root = TestRoot::with_global_styles(true, None);
         root.set_renderer(NullRenderer::new());
         root.set_client_size(Size::new(1280.0, 820.0));
-        let panel = StackPanel::new();
-        root.set_child(&panel);
+        let (panel, scope) = (StackPanel::new(), ThemeVariantScope::new());
+        scope.set_requested_theme_variant(Some(ThemeVariant::light()));
+        scope.set_child(&panel.clone().upcast::<Control>());
+        root.set_child(&scope);
         root.layout_manager().execute_initial_layout_pass();
-        Rc::new(Self { panel, root, theme, _application: scope })
+        Rc::new(Self { panel, scope, root, theme, _application: running })
     }
 
     pub fn lay_out(&self) {

@@ -189,6 +189,97 @@ struct Last {
     places: Vec<Option<(Asks, Rc<RuleList>)>>,
 }
 
+/// The hosts with styles at an element and above it, by the numbers of their lists, the outermost first: a scope. An
+/// element keeps the number of its scope, which its children read; a scope is given once for each chain of lists, and the
+/// numbers given before a host began or stopped to have styles are not valid any more ([`hosts_changed`]).
+struct Scopes {
+    /// The first number that is valid, and the next one to give.
+    first: u32,
+    next: u32,
+    all: Vec<SmallVec<[u32; 6]>>,
+    by_lists: FxHashMap<SmallVec<[u32; 6]>, u32>,
+}
+
+impl Default for Scopes {
+    fn default() -> Self {
+        Self { first: 1, next: 1, all: Vec::new(), by_lists: FxHashMap::default() }
+    }
+}
+
+/// The number of the list of a host.
+pub(crate) fn list_number(styles: &Styles) -> u32 {
+    styles.known().number()
+}
+
+/// A host began or stopped to have styles: the scopes are made anew.
+pub(crate) fn hosts_changed() {
+    let _ = SCOPES.try_with(|scopes| {
+        if let Ok(mut scopes) = scopes.try_borrow_mut() {
+            let next = scopes.next;
+            scopes.first = next;
+            scopes.all.clear();
+            scopes.by_lists.clear();
+        }
+    });
+}
+
+/// Whether a number that an element kept is that of a scope.
+#[inline]
+pub(crate) fn is_scope(number: u32) -> bool {
+    number != 0 && SCOPES.with(|scopes| number >= scopes.borrow().first)
+}
+
+/// The scope of these lists; `None` when no more numbers can be given.
+pub(crate) fn scope_of(lists: &[u32]) -> Option<u32> {
+    SCOPES.with(|scopes| {
+        let mut scopes = scopes.borrow_mut();
+        if let Some(known) = scopes.by_lists.get(lists) {
+            return Some(*known);
+        }
+        let number = scopes.next;
+        scopes.next = number.checked_add(1).filter(|next| *next < u32::MAX)?;
+        let lists: SmallVec<[u32; 6]> = lists.into();
+        scopes.all.push(lists.clone());
+        scopes.by_lists.insert(lists, number);
+        Some(number)
+    })
+}
+
+/// The scope below `above` where an element has styles of its own, with the list `own`.
+pub(crate) fn scope_with(above: u32, own: u32) -> Option<u32> {
+    let mut lists = scope_lists(above);
+    lists.push(own);
+    scope_of(&lists)
+}
+
+fn scope_lists(scope: u32) -> SmallVec<[u32; 6]> {
+    SCOPES.with(|scopes| {
+        let scopes = scopes.borrow();
+        scopes.all[(scope - scopes.first) as usize].clone()
+    })
+}
+
+/// Whether an element of `scope` without a theme, a templated parent and styles of its own has no rule at all: what the
+/// last of its kind found says so. `None` where that is not known.
+pub(crate) fn has_nothing(element: &StyledElement, scope: u32) -> Option<bool> {
+    let asks = SCOPES.with(|scopes| {
+        let scopes = scopes.borrow();
+        let lists = &scopes.all[(scope - scopes.first) as usize];
+        let mut hosts = [0; 5];
+        hosts.get_mut(..lists.len())?.copy_from_slice(lists);
+        Some(Asks { facts: facts(element), theme: 0, parent_theme: 0, count: lists.len() as u32, hosts })
+    })?;
+    let list = last_found(&asks)?;
+    if list.items.is_empty() {
+        return Some(true);
+    }
+    if list.open.len() != list.items.len() {
+        return Some(false);
+    }
+    let mut activated = Vec::new();
+    Some(matches!(list.resolve(element, &mut activated), Ok(None)) && activated.is_empty())
+}
+
 /// The rules, or an error when they are applied one by one.
 type Found = Result<Rc<RuleList>, OneByOne>;
 
@@ -226,6 +317,7 @@ struct Engine {
 crate::ferro_thread_local! {
     static ENGINE: RefCell<Engine> = RefCell::new(Engine::default());
     static LAST: RefCell<Last> = RefCell::new(Last::default());
+    static SCOPES: RefCell<Scopes> = RefCell::new(Scopes::default());
     /// Some style says nothing of its changes: the engine looks at it each time.
     static HAS_FOREIGN: Cell<bool> = const { Cell::new(false) };
     /// Moves with every change of a list that sets were made from.

@@ -23,6 +23,9 @@ use ferroui_base::styling::testing::use_new_engine;
 use harness::Run;
 
 fn main() {
+    if std::env::var_os("FERROUI_STYLE_WHY").is_some() {
+        return states::why();
+    }
     let run = Run::of_environment(use_new_engine);
     elements::run(&run);
     states::run(&run);

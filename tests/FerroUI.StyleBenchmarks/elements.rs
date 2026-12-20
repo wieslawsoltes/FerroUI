@@ -42,7 +42,7 @@ fn detach(theme: Theme, count: usize, make: impl Fn() -> Vec<Ref<Control>> + 'st
     )
 }
 
-/// The styles of elements that are in the window are applied again.
+/// The styles and the theme of elements that are in the window are applied again.
 fn restyle(theme: Theme, elements: Vec<Ref<Control>>) -> Case {
     let scene = Scene::new(theme);
     scene.panel.children().add(&panel_of(&elements));
@@ -53,7 +53,10 @@ fn restyle(theme: Theme, elements: Vec<Ref<Control>>) -> Case {
         elements.len(),
         move || {
             scene.lay_out();
-            off.iter().for_each(|element| element.invalidate_styles(false));
+            off.iter().for_each(|element| {
+                element.invalidate_styles(false);
+                element.on_control_theme_changed();
+            });
         },
         move || elements.iter().for_each(|element| { element.apply_styling(); }),
     )

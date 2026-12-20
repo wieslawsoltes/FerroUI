@@ -317,3 +317,27 @@ pub fn run(run: &Run) {
     run.case("move: to a panel with styles of its own", || moved(true));
     run.case("popup: opened and closed", popup);
 }
+
+/// What the elements of controls have, and why they go to another state by looks: for finding the cost of a case.
+pub fn why() {
+    use ferroui_base::styling::testing::{frames_and_rules, take_going_counts};
+    use_new_engine_here();
+    for kind in ["Button", "TextBox", "ListBoxItem", "CheckBox"] {
+        let (scene, all) = shown(Theme::Fluent, (0..2).map(|_| element(kind)).collect());
+        let first = all[0].clone().cast::<Visual>().expect("a visual");
+        for element in first.get_self_and_visual_descendants() {
+            let (frames, rules) = frames_and_rules(&element);
+            println!("{kind}: {} frames {frames} rules {rules}", element.get_type().name());
+        }
+        take_going_counts();
+        set(&all, &[":pointerover", ":pressed", ":focus"], true);
+        set(&all, &[":pointerover", ":pressed", ":focus"], false);
+        let [all_of, frames, current, stale] = take_going_counts();
+        println!("{kind}: {all_of} went, by looks for frames {frames}, current values {current}, stale setters {stale}");
+        drop(scene);
+    }
+}
+
+fn use_new_engine_here() {
+    ferroui_base::styling::testing::use_new_engine(true);
+}

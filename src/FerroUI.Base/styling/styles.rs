@@ -466,6 +466,12 @@ impl Styles {
         }
 
         self.known.touched();
+        let count = self.count();
+        let added = e.new_items.len() as isize - e.old_items.len() as isize;
+        if (count == 0) != (count as isize - added == 0) {
+            // A host has styles now, or has none any more.
+            super::engine::hosts_changed();
+        }
         let list = self.known.list();
         if list != 0 && e.action != NotifyCollectionChangedAction::Move {
             e.old_items.iter().for_each(|item| super::engine::unmark(&**item));

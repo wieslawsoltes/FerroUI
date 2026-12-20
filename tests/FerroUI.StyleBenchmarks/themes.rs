@@ -1,7 +1,7 @@
 //! Theme variants, another theme, and styles that come and go.
 
 use crate::harness::{Case, Run};
-use crate::scene::{application, page, panel_of, style, Scene, Theme};
+use crate::scene::{page, panel_of, style, Scene, Theme};
 use ferroui_base::styling::{IStyle, Selectors, Setter, ThemeVariant};
 use ferroui_base::Visual;
 use ferroui_controls::{Button, StackPanel};
@@ -21,29 +21,30 @@ fn variant(theme: Theme, count: usize) -> Case {
     Case::new(
         count,
         move || {
-            application().set_requested_theme_variant(Some(ThemeVariant::light()));
+            before.scope.set_requested_theme_variant(Some(ThemeVariant::light()));
             before.lay_out();
         },
         move || {
-            application().set_requested_theme_variant(Some(ThemeVariant::dark()));
-            let _ = &scene;
+            scene.scope.set_requested_theme_variant(Some(ThemeVariant::dark()));
         },
     )
 }
 
-/// The theme of the application gives way to another one.
+/// The theme of the window gives way to another one.
 fn theme_replaced() -> Case {
-    let scene = filled(Theme::Fluent, 1_000);
-    let themes = Rc::new([scene.theme.clone().expect("a theme"), Theme::Simple.make().expect("a theme")]);
+    let scene = filled(Theme::None, 1_000);
+    let themes = Rc::new([Theme::Fluent.make().expect("a theme"), Theme::Simple.make().expect("a theme")]);
+    scene.root.styles().add(themes[0].clone());
+    scene.lay_out();
     let at = Rc::new(Cell::new(0));
     let before = scene.clone();
     Case::new(
         1_000,
         move || before.lay_out(),
         move || {
-            application().styles().remove(themes[at.get()].clone());
+            scene.root.styles().remove(themes[at.get()].clone());
             at.set(1 - at.get());
-            application().styles().add(themes[at.get()].clone());
+            scene.root.styles().add(themes[at.get()].clone());
             scene.lay_out();
         },
     )
@@ -52,7 +53,6 @@ fn theme_replaced() -> Case {
 #[derive(Clone, Copy)]
 enum At {
     Window,
-    Application,
     /// A panel with all the elements in it, or with none.
     Panel(bool),
 }
@@ -70,7 +70,6 @@ fn style_changes(at: At, comes: bool) -> Case {
         move |comes: bool| {
             let styles = match at {
                 At::Window => scene.root.styles(),
-                At::Application => application().styles(),
                 At::Panel(true) => scene.panel.styles(),
                 At::Panel(false) => beside.styles(),
             };
@@ -101,7 +100,6 @@ pub fn run(run: &Run) {
     run.case("theme: another one, 1,000", theme_replaced);
     for (name, at) in [
         ("the window", At::Window),
-        ("the application", At::Application),
         ("a panel", At::Panel(true)),
         ("a panel beside", At::Panel(false)),
     ] {
