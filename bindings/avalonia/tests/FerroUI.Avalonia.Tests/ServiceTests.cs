@@ -442,6 +442,39 @@ internal static partial class Program
         Assert(bad.Length == 0, $"{Factor} times the children take more than {Factor * 3} times as long: {string.Join("; ", bad)}");
     }
 
+    /// <summary>Rows come and go without being used again, as in a list that does not recycle them. The collector has to hear how
+    /// much each takes in FerroUI, or those that are gone wait for it by the tens of thousands.</summary>
+    private static void TestElementsThatLeft()
+    {
+        const int Rows = 1500, Shown = 60, Columns = 100;
+        // The collector waits the longer the more an application holds.
+        var held = new byte[2_000_000][];
+        for (int i = 0; i < held.Length; i++) held[i] = new byte[100];
+        var made = new List<WeakReference>(Rows * Columns);
+        var panel = new StackPanel();
+        var window = new Window { Width = 400, Height = 300, Content = panel };
+        window.Show();
+        int most = 0;
+        for (int row = 0; row < Rows; row++)
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            for (int column = 0; column < Columns; column++)
+            {
+                var tile = new Border { Width = 2, Height = 2 };
+                made.Add(new WeakReference(tile));
+                line.Children.Add(tile);
+            }
+            panel.Children.Add(line);
+            if (row >= Shown) panel.Children.RemoveAt(0);
+            if (row % 10 == 0) Dispatcher.UIThread.RunJobs();
+            if (row % 100 == 99) most = Math.Max(most, made.Count(static tile => tile.IsAlive));
+        }
+        window.Close();
+        Console.WriteLine($"      at most {most:N0} of {made.Count:N0} tiles lived, {Shown * Columns:N0} were shown");
+        GC.KeepAlive(held);
+        Assert(most < 28_000, $"{most:N0} tiles lived at a time, where {Shown * Columns:N0} were shown");
+    }
+
     private static void TestOneQueue()
     {
         var ui = Dispatcher.UIThread;

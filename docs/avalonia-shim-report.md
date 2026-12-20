@@ -551,7 +551,7 @@ Handwritten C# went from 44,566 to 43,975 lines: 12,528 lines were removed and 1
 | Controls | 1,225 / 1,282 | 1,165 / 1,282 | 117 |
 | **Total** | **2,605 / 2,668** | **2,521 / 2,668 (94.5%)** | **147** |
 
-The own tests (`FerroUI.Avalonia.Tests`) went from 22 to 37. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
+The own tests (`FerroUI.Avalonia.Tests`) went from 22 to 38. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
 
 Two comparisons with the official packages cover what unit tests do not. A gallery of 54 controls and 57 scenes of a large drawing application, built unchanged against both, are rendered and compared. 53 of the 54 controls have no difference, and the last has 0.10% of its pixels (a rotated text). In 56 of the 57 scenes at most 0.4% of the pixels differ, and in the last, 1.2%, the official rendering shows a ruler that is out of date.
 
@@ -628,6 +628,8 @@ Of the 22 scrolling benchmarks 16 are faster than with the official packages, up
 | Patchwork, tier 17 | 53.5 / 54.1 / 5.3 | 1.29 / 1.09 / 2.38 s | 1,126 / 1,155 / 1,115 MB |
 | Patchwork, tier 20 | 33.3 / 32.5 / 2.8 | 2.12 / 1.72 / 4.36 s | 1,454 / 1,750 / 1,862 MB |
 
-The patchwork needs more memory than before (20% at tier 20) and 7 to 8% more processor time per frame. The reason is not established. Its lists ask for new rows without recycling them, so elements that are no longer shown and wait for the garbage collector are the first thing to look at. The application is 1.0 MB larger (77.6 MB with its libraries, stripped).
+The patchwork needs more memory than before (20% at tier 20) and 7 to 8% more processor time per frame. Its lists ask for new rows without recycling them. The elements of FerroUI behind those that are gone waited for a full collection, which came only every ten seconds: the collector of .NET saw the small object in front of each, not the element. Since then it is told of elements that left the tree (`FerroHandleRegistry.ElementLeft`). Measured in turns with the version of the table, tier 20 takes 1,540 instead of 1,754 MB, at 32.0 instead of 32.5 frames per second; the start does not change. Own test 38 counts the elements that are gone and still live.
+
+The application is 1.0 MB larger (77.6 MB with its libraries, stripped).
 
 **Lesson.** A draft of this round took 9.7 instead of 3.7 seconds to show the still wall: a search in a list for each child is quadratic in the number of children, and no test had anywhere near the 58,696 tiles of that screen. Own test 37 adds, shows, changes and removes 4,000 and 16,000 children and fails when the time grows out of proportion.

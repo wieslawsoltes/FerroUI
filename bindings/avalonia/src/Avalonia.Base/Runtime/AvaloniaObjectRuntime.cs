@@ -55,13 +55,26 @@ namespace Avalonia
         {
             /// <summary>The weak handle FerroUI knows the .NET object by, freed after the element is released.</summary>
             internal IntPtr Peer;
+            private bool _left;
 
-            ~NativeElement() => FerroHandleRegistry.ScheduleRelease(handle, Peer);
+            internal void SetLeft(bool left)
+            {
+                if (_left != left) FerroHandleRegistry.ElementLeft(_left = left);
+            }
+
+            ~NativeElement()
+            {
+                SetLeft(false);
+                FerroHandleRegistry.ScheduleRelease(handle, Peer);
+            }
         }
 
         private NativeElement? _native;
 
         private protected void SetNativePeer(IntPtr peer) => _native!.Peer = peer;
+
+        /// <summary>The element left the tree, or came back: one that left may wait for the collector.</summary>
+        private protected void SetLeftTree(bool left) => _native?.SetLeft(left);
 
         /// <summary>Somebody asks for the changes of the bounds: FerroUI tells them only then.</summary>
         private protected virtual void OnBoundsRequested() { }

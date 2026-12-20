@@ -369,38 +369,31 @@ public readonly struct FerroEventSubscription : IDisposable
     public void Dispose() => FerroDispatcher.Unsubscribe(_subId, _slot);
 }
 
-/// <summary>
-/// Bidirectional GC-safe handle bridge (`ulong <-> WeakReference<object>`) with deferred
-/// UI-thread handle release so .NET finalizers never violate FerroUI's UI-thread invariant.
-/// </summary>
+/// <summary>Releases the handles .NET objects held, on the UI thread: finalizers run on another.</summary>
 public static unsafe class FerroHandleRegistry
 {
-    private static readonly ConcurrentDictionary<ulong, WeakReference<object>> s_live = new();
     private static readonly ConcurrentQueue<(ulong Handle, IntPtr Peer)> s_pendingRelease = new();
     private static int s_drainPosted;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Register(ulong handle, object managed)
-    {
-        if (handle != 0)
-            s_live[handle] = new WeakReference<object>(managed);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool TryGet(ulong handle, out object? managed)
-    {
-        managed = null;
-        return handle != 0 && s_live.TryGetValue(handle, out var wr) && wr.TryGetTarget(out managed);
-    }
-
     public static void ScheduleRelease(ulong handle) => ScheduleRelease(handle, 0);
+
+    // What an element takes in FerroUI, about. The collector sees only the small object of .NET in front of it, and would let
+    // many wait that nobody shows any more. It is told for a block of them at a time, so that one element costs no call.
+    private const long ElementSize = 4096, Block = 256;
+    private static long s_left, s_back;
+
+    /// <summary>An element of FerroUI left the tree (<paramref name="left"/>), or it came back or is released.</summary>
+    public static void ElementLeft(bool left)
+    {
+        if (left) { if (Interlocked.Increment(ref s_left) % Block == 0) GC.AddMemoryPressure(Block * ElementSize); }
+        else if (Interlocked.Increment(ref s_back) % Block == 0) GC.RemoveMemoryPressure(Block * ElementSize);
+    }
 
     /// <summary>Releases a handle on the UI thread. <paramref name="peer"/> is the <see cref="GCHandle"/> FerroUI knows the
     /// .NET object by: it is freed once FerroUI has forgotten it.</summary>
     public static void ScheduleRelease(ulong handle, IntPtr peer)
     {
         if (handle == 0) return;
-        s_live.TryRemove(handle, out _);
         FerroNative.RemoveScrollCallbackForHandle(handle);
         s_pendingRelease.Enqueue((handle, peer));
         if (FerroNative.IsUiThread) DrainPendingReleases();

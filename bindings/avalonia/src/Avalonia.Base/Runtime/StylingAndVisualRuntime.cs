@@ -1410,6 +1410,7 @@ namespace Avalonia
         {
             if (ReferenceEquals(_visualRoot, root)) return;
             _visualRoot = root;
+            SetLeftTree(false);
             EnsureStylingUpToDate();
             InitializeIfNeeded();
             OnAttachedToVisualTreeCore(args);
@@ -1430,6 +1431,7 @@ namespace Avalonia
                     _visualChildren[i].DetachSubtreeFromVisualRoot(args);
             }
             _visualRoot = null;
+            SetLeftTree(true);
             NotifyVisualTreeDetached();
             OnDetachedFromVisualTreeCore(args);
         }
