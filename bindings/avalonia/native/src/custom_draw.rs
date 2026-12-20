@@ -13,10 +13,10 @@
 
 use crate::backend::cached_solid_brush;
 use ferroui_base::media::immutable::ImmutablePen;
-use ferroui_base::media::{BoxShadows, DrawingContext, IBrush, IPen, ImmediateDrawingContext, PushedState};
+use ferroui_base::media::{DrawingContext, IBrush, IPen, ImmediateDrawingContext, PushedState};
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
-use ferroui_base::{Matrix, Point, Rect, RoundedRect};
-use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK};
+use ferroui_base::{Point, Rect};
+use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
 #[cfg(feature = "skia")]
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};

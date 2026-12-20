@@ -7,24 +7,19 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{
-    BoxShadow, BoxShadows, Color, FontManager, IBrush,
-    RotateTransform, ScaleTransform, TextTrimming,
-    Transform, TransformGroup, Transforms, TranslateTransform,
+    FontManager, IBrush,
 };
 use ferroui_base::platform::PixelFormat;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::utilities::UriRef;
-use ferroui_base::{CornerRadius, Rect, Ref, Size, Thickness, Vector, Visual};
+use ferroui_base::{Rect, Ref, Size, Visual};
 use ferroui_capi::{
     ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
-use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::documents::{Inline, InlineCollection, Run, Span, TextElement};
-use ferroui_controls::primitives::TemplatedControl;
-use ferroui_controls::shapes::Shape;
+use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
 use ferroui_controls::{
-    AppBuilder, Application, Border, Canvas, Control, Decorator, Grid, Panel,
+    AppBuilder, Application, Control, Panel,
     ScrollViewer, TextBlock, TopLevel, Window, WindowBaseImpl,
 };
 use std::cell::{Cell, RefCell};

@@ -344,11 +344,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_ease")]
     public static partial double Ease(byte* name, long length, double progress);
 
-    /// <summary>Gives a geometry of a stream the figures of <c>path</c>, the text of markup
-    /// (UTF-8).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_set_path")]
-    public static partial int GeometrySetPath(ulong geometry, byte* path, long length);
-
     /// <summary>Gives a geometry of a stream its figures as numbers: a command and what it takes, with flags
     /// as <c>0</c> and <c>1</c>. <c>0</c> begins a figure (<c>x, y, filled</c>), <c>1</c> is a line (<c>x,
     /// y, stroked</c>), <c>2</c> a cubic curve (three points, stroked), <c>3</c> a quadratic one (two
@@ -371,42 +366,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drawing_bounds")]
     public static partial int DrawingBounds(ulong drawing, double* bounds);
 
-    /// <summary>Writes the bounds (<c>x, y, width, height</c>) of a geometry, with a pen those of its
-    /// stroke.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_bounds")]
-    public static partial int GeometryBounds(ulong geometry, FerroStroke* pen, double* bounds);
-
     /// <summary>Whether a point is in the fill of a geometry, with a pen on its stroke.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_contains")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GeometryContains(ulong geometry, FerroStroke* pen, double x, double y);
 
-    /// <summary>The outline of the stroke of a geometry. The handle, or <c>0</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_widen")]
-    public static partial ulong GeometryWiden(ulong geometry, FerroStroke* pen);
-
-    /// <summary>The length of the outline of a geometry.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_length")]
-    public static partial double GeometryLength(ulong geometry);
-
     /// <summary>Writes the point of the outline at a distance and its tangent (<c>x, y, x, y</c>).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_point")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GeometryPoint(ulong geometry, double distance, double* point);
-
-    /// <summary>The part of the outline between two distances. The handle, or <c>0</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_segment")]
-    public static partial ulong GeometrySegment(ulong geometry, double start, double stop, [MarshalAs(UnmanagedType.U1)] bool beginFigure);
-
-    /// <summary>The options an element and what is in it draw with, by the numbers of their values;
-    /// <c>full_opacity</c> is negative when it is not set.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_render_options")]
-    public static partial int VisualRenderOptions(ulong visual, int textRendering, int interpolation, int edges, int blending, int fullOpacity);
-
-    /// <summary>The options an element and what is in it draw text with, by the numbers of their
-    /// values.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_text_options")]
-    public static partial int VisualTextOptions(ulong visual, int rendering, int hinting, int alignment);
 
     /// <summary>Gives the names of the fonts of the system to <c>write</c>, one in a line.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_system_fonts")]

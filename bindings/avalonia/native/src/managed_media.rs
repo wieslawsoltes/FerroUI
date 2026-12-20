@@ -2,32 +2,27 @@
 //! they are made of. FerroUI has them; .NET holds their handles.
 
 use crate::backend::cached_solid_brush;
-use crate::custom_draw::{begin_drawing, end_drawing, solid_pen, with_context, with_context_push};
+use crate::custom_draw::{begin_drawing, end_drawing, solid_pen};
 use crate::managed_input::with_press;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
 use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, PageSlide, SignedDuration, SlideAxis};
-use ferroui_base::data::BindingPriority;
-use ferroui_base::input::{Cursor, InputElement};
 use ferroui_base::media::imaging::{
     Bitmap, BitmapBlendingMode, BitmapEncoderOptions, BitmapInterpolationMode, JpegBitmapEncoderOptions, PngBitmapEncoderOptions,
     RenderTargetBitmap, WriteableBitmap,
 };
 use ferroui_base::media::{
-    BaselinePixelAlignment, BoxShadow, BoxShadows, Color, DashStyle, Drawing, DrawingGroup, EdgeMode, FillRule, FontFamily, FontManager, Geometry, GeometryGroup,
-    GradientBrush, IBrush, IEffect, IImage, IPen, ITransform, MediaCollection, PathFigure, PathFigures, PathGeometry, PathMarkupParser, PathSegments,
+    BaselinePixelAlignment, Drawing, DrawingGroup, EdgeMode, FillRule, FontManager, Geometry, GeometryGroup,
+    GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
     RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
-use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::platform::{AlphaFormat, IGeometryContext, PixelFormat, PixelFormats};
-use ferroui_base::{BoxedValue, ObjectType, PixelPoint, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Vector, Visual};
+use ferroui_base::{BoxedValue, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Vector, Visual};
 use ferroui_capi::images::{bitmap_of_handle as bitmap_of, invalidate_bitmap, issue_bitmap, issue_writeable};
 use ferroui_capi::{
-    ferro_set_handle, handle_of, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
+    handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
-use ferroui_capi_base::opaque;
-use ferroui_controls::shapes::Shape;
-use ferroui_controls::{Window, WindowEdge, WindowIcon};
+use ferroui_controls::{Window, WindowEdge};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -470,27 +465,6 @@ pub(crate) fn geometry_of(handle: FerroHandle) -> Option<Ref<Geometry>> {
     object_of(handle)?.cast::<Geometry>()
 }
 
-/// Gives a geometry of a stream the figures of `path`, the text of markup (UTF-8).
-///
-/// # Safety
-/// `path` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_set_path(geometry: FerroHandle, path: *const u8, length: i64) -> FerroStatus {
-    let Some(geometry) = object_of(geometry).and_then(|object| object.cast::<StreamGeometry>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: as the caller says.
-    let Ok(path) = std::str::from_utf8(unsafe { slice(path, length) }) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        let mut context = geometry.reopen();
-        let parsed = PathMarkupParser::new(&mut context).parse(path);
-        drop(context);
-        if parsed.is_ok() { FERRO_OK } else { FERRO_INVALID_VALUE }
-    })
-}
-
 /// Gives a geometry of a stream its figures as numbers: a command and what it takes, with flags as `0` and `1`.
 /// `0` begins a figure (`x, y, filled`), `1` is a line (`x, y, stroked`), `2` a cubic curve (three points, stroked),
 /// `3` a quadratic one (two points, stroked), `4` an arc (`x, y, width, height, angle, large, clockwise, stroked`), `5`
@@ -587,27 +561,6 @@ pub unsafe extern "C" fn ferro_avalonia_drawing_bounds(drawing: FerroHandle, bou
     })
 }
 
-/// Writes the bounds (`x, y, width, height`) of a geometry, with a pen those of its stroke.
-///
-/// # Safety
-/// `pen` is null or a stroke; `bounds` has room for four values.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_bounds(geometry: FerroHandle, pen: *const FerroStroke, bounds: *mut f64) -> FerroStatus {
-    let Some(geometry) = geometry_of(geometry).filter(|_| !bounds.is_null()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let found = match unsafe { pen_of(pen) } {
-            Some(pen) => geometry.get_render_bounds(&*pen),
-            None => geometry.bounds(),
-        };
-        // SAFETY: as the caller says.
-        unsafe { std::slice::from_raw_parts_mut(bounds, 4) }.copy_from_slice(&[found.x, found.y, found.width, found.height]);
-        FERRO_OK
-    })
-}
-
 /// Whether a point is in the fill of a geometry, with a pen on its stroke.
 ///
 /// # Safety
@@ -622,27 +575,6 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_contains(geometry: FerroHandle,
         Some(pen) => geometry.stroke_contains(&*pen, Point::new(x, y)),
         None => geometry.fill_contains(Point::new(x, y)),
     })
-}
-
-/// The outline of the stroke of a geometry. The handle, or `0`.
-///
-/// # Safety
-/// `pen` is a stroke.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_widen(geometry: FerroHandle, pen: *const FerroStroke) -> FerroHandle {
-    guarded(0, || {
-        // SAFETY: as the caller says.
-        let (Some(geometry), Some(pen)) = (geometry_of(geometry), unsafe { pen_of(pen) }) else {
-            return 0;
-        };
-        handle_of(geometry.get_widened_geometry(&*pen).upcast()).unwrap_or(0)
-    })
-}
-
-/// The length of the outline of a geometry.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_geometry_length(geometry: FerroHandle) -> f64 {
-    geometry_of(geometry).map_or(0.0, |geometry| guarded(0.0, || geometry.contour_length()))
 }
 
 /// Writes the point of the outline at a distance and its tangent (`x, y, x, y`).
@@ -660,17 +592,6 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_point(geometry: FerroHandle, di
     // SAFETY: as the caller says.
     unsafe { std::slice::from_raw_parts_mut(point, 4) }.copy_from_slice(&[at.x, at.y, tangent.x, tangent.y]);
     true
-}
-
-/// The part of the outline between two distances. The handle, or `0`.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_geometry_segment(geometry: FerroHandle, start: f64, stop: f64, begin_figure: bool) -> FerroHandle {
-    guarded(0, || {
-        let Some(geometry) = geometry_of(geometry) else {
-            return 0;
-        };
-        geometry.try_get_segment(start, stop, begin_figure).and_then(|segment| handle_of(segment.upcast())).unwrap_or(0)
-    })
 }
 
 // ---- drawing ------------------------------------------------------------------------------------
@@ -763,41 +684,6 @@ pub(crate) fn render_options(text_rendering: i32, interpolation: i32, edges: i32
         bitmap_blending_mode: usize::try_from(blending).ok().and_then(|at| BLENDS.get(at)).copied().unwrap_or_default(),
         requires_full_opacity_handling: (full_opacity >= 0).then_some(full_opacity != 0),
     }
-}
-
-/// The options an element and what is in it draw with, by the numbers of their values; `full_opacity` is negative when it is not set.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_visual_render_options(
-    visual: FerroHandle,
-    text_rendering: i32,
-    interpolation: i32,
-    edges: i32,
-    blending: i32,
-    full_opacity: i32,
-) -> FerroStatus {
-    let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let options = render_options(text_rendering, interpolation, edges, blending, full_opacity);
-    guarded(FERRO_INVALID_VALUE, || {
-        RenderOptions::set_bitmap_interpolation_mode(&visual, options.bitmap_interpolation_mode);
-        RenderOptions::set_edge_mode(&visual, options.edge_mode);
-        RenderOptions::set_bitmap_blending_mode(&visual, options.bitmap_blending_mode);
-        RenderOptions::set_requires_full_opacity_handling(&visual, options.requires_full_opacity_handling);
-        FERRO_OK
-    })
-}
-
-/// The options an element and what is in it draw text with, by the numbers of their values.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_visual_text_options(visual: FerroHandle, rendering: i32, hinting: i32, alignment: i32) -> FerroStatus {
-    let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        TextOptions::set_text_options(&visual, text_options(rendering, hinting, alignment));
-        FERRO_OK
-    })
 }
 
 pub(crate) fn text_options(rendering: i32, hinting: i32, alignment: i32) -> TextOptions {
