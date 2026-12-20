@@ -8,8 +8,8 @@
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
 use crate::slots::boxed;
-use ferroui_base::styling::{ITemplate, PropertyTest, Selector, Selectors, Setter, SetterValue, StyleBase};
-use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroProperty, StyledElement, Upcast};
+use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
+use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroProperty, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::{call, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -21,19 +21,25 @@ use std::rc::Rc;
 pub struct StyleCalls {
     /// Gives the setters of a style, by its weak handle, with [`ferro_avalonia_style_setters`].
     pub setters: unsafe extern "C" fn(*mut c_void, *const StyleBase),
-    /// Builds what the template of a setter makes, and keeps it for the element.
-    pub build: unsafe extern "C" fn(*const Form, *mut Form),
+    /// Builds what the template of a setter makes for an element, which keeps it.
+    pub build: unsafe extern "C" fn(*const Form, *mut c_void, *mut Form),
+    /// Gives an element the value of a setter, by its place there, for a property FerroUI does not keep.
+    pub apply: unsafe extern "C" fn(*const Form, *mut c_void, bool),
     /// Whether two objects are equal.
     pub equal: unsafe extern "C" fn(*const Form, *const Form) -> bool,
 }
 
-/// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding and 2 for a template, whose forms are there.
+/// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, and 3 for the setter itself when
+/// .NET keeps the property; the form of the object is there. `property` is null for the last.
 #[repr(C)]
 pub struct SetterForm {
-    property: *const FerroProperty,
-    kind: u32,
-    what: u32,
-    value: [u64; 4],
+    pub property: *const FerroProperty,
+    pub kind: u32,
+    pub what: u32,
+    pub value: u64,
+    pub second: u64,
+    pub third: u64,
+    pub fourth: u64,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -87,13 +93,20 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
         for at in 0..count as usize {
             // SAFETY: the caller's; a property lives as long as the program.
             let (style, given) = unsafe { (&*style, &*setters.add(at)) };
-            let property: &'static FerroProperty = unsafe { &*given.property };
-            let place: *const c_void = given.value.as_ptr().cast();
-            // SAFETY: the value has the form `what` and `kind` say.
+            // SAFETY: the caller's; the four numbers lie in a row.
+            let place: *const c_void = unsafe { std::ptr::addr_of!((*setters.add(at)).value) }.cast();
+            // SAFETY: the value has the form `what` says.
+            let object = || ManagedObject::new(unsafe { place.cast::<Form>().read() });
+            // SAFETY: the caller's.
+            let Some(property) = (unsafe { given.property.as_ref::<'static>() }) else {
+                style.add_setter(Rc::new(Applied(object())));
+                continue;
+            };
+            // SAFETY: the value has the form `kind` says.
             let value = match given.what {
                 0 => unsafe { boxed(property, given.kind, place) }.map(SetterValue::Value),
-                1 => binding(ManagedObject::new(unsafe { place.cast::<Form>().read() })),
-                _ => Some(SetterValue::Template(Rc::new(Template(ManagedObject::new(unsafe { place.cast::<Form>().read() }))))),
+                1 => binding(object()),
+                _ => Some(SetterValue::Template(Rc::new(Template(object())))),
             };
             match value {
                 Some(value) => style.add_setter(Setter::with_value(property, value)),
@@ -114,12 +127,30 @@ struct Template(ManagedObject);
 
 impl ITemplate for Template {
     fn build(&self) -> BoxedValue {
+        // Without an element nobody could keep it.
+        Rc::new(ManagedObject::default())
+    }
+
+    fn build_for(&self, target: &StyledElement) -> BoxedValue {
         let mut built = Form::default();
-        if let Some(calls) = CALLS.with(Cell::get) {
-            // SAFETY: .NET gave the function; both forms live through the call.
-            unsafe { (calls.build)(&self.0.form(), &mut built) };
+        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
+            // SAFETY: .NET gave the function and the data; both forms live through the call.
+            unsafe { (calls.build)(&self.0.form(), data, &mut built) };
         }
         Rc::new(ManagedObject::new(built))
+    }
+}
+
+/// A setter of a property .NET keeps itself.
+struct Applied(ManagedObject);
+
+impl SetterBase for Applied {
+    fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
+        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
+            // SAFETY: .NET gave the function and the data; the form lives through the call.
+            unsafe { (calls.apply)(&self.0.form(), data, instance.has_activator()) };
+        }
+        SetterInstance::applied()
     }
 }
 
@@ -167,4 +198,14 @@ pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, propert
         made = ferroui_capi_base::opaque::insert::<Selector>(Selectors::property_test(previous, property, Rc::new(test)));
     });
     made
+}
+
+/// A handle of a type, for the functions of the C ABI that take one. UI thread only.
+///
+/// # Safety
+/// `class` is a type this module gave.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u64 {
+    // SAFETY: the caller's; a type lives as long as the process.
+    unsafe { class.as_ref::<'static>() }.map_or(0, ferroui_capi_base::opaque::insert_static)
 }

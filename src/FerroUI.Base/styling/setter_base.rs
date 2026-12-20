@@ -32,6 +32,13 @@ pub struct SetterInstance {
     pub(crate) is_setter: bool,
 }
 
+impl SetterInstance {
+    /// The result of a setter that did what it does to the element itself and gives no value to the style.
+    pub fn applied() -> Self {
+        Self { kind: SetterInstanceKind::Other(Rc::new(super::DirectPropertySetterInstance)), is_setter: false }
+    }
+}
+
 pub(crate) enum SetterInstanceKind {
     /// An entry in the value frame of the style instance.
     Entry(Rc<dyn IValueEntry>),

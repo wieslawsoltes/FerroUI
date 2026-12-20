@@ -313,7 +313,7 @@ impl SetterBase for Setter {
             Some(SetterValue::Binding(source)) => self.set_binding(property, instance, target, source),
             Some(SetterValue::BindingBase(binding)) => self.set_binding_base(property, instance, target, binding),
             Some(SetterValue::Template(template)) => SetterInstance {
-                kind: SetterInstanceKind::Entry(Rc::new(PropertySetterTemplateInstance::new(property, template))),
+                kind: SetterInstanceKind::Entry(Rc::new(PropertySetterTemplateInstance::new(property, template, target))),
                 is_setter: false,
             },
             Some(SetterValue::Value(value)) => {
