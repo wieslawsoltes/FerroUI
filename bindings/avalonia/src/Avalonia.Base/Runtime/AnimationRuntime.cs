@@ -16,17 +16,14 @@ namespace Avalonia.Animation
 {
     public partial interface ICustomAnimator
     {
-        /// <summary>A step between two values of a property, in the form they cross in.</summary>
-        internal unsafe void Step(AvaloniaProperty property, double progress, void* old, void* next, void* result);
+        /// <summary>A step between two values of a property.</summary>
+        internal void Step(AvaloniaProperty property, double progress, AnimationStep values);
     }
 
     public abstract partial class InterpolatingAnimator<T>
     {
-        unsafe void ICustomAnimator.Step(AvaloniaProperty property, double progress, void* old, void* next, void* result)
-        {
-            var (typed, holder) = ((StyledProperty<T>)property, NativeStyles.Values);
-            property.WriteGiven(holder, Interpolate(progress, holder.FromForm(typed, old), holder.FromForm(typed, next)), result);
-        }
+        void ICustomAnimator.Step(AvaloniaProperty property, double progress, AnimationStep values)
+            => values.Give(property, Interpolate(progress, values.Read<T>(property, 0), values.Read<T>(property, 1)));
     }
 
     /// <summary>The numbers FerroUI has no property of.</summary>
@@ -57,22 +54,50 @@ namespace Avalonia.Animation
         public Task RunAsync(Animatable control, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(control);
-            return cancellationToken.IsCancellationRequested ? Task.CompletedTask : NativeAnimations.Run(Prepare(control), control, cancellationToken);
+            return cancellationToken.IsCancellationRequested ? Task.CompletedTask : NativeAnimations.Run(NativeAnimations.Prepare(this, control), control, cancellationToken);
         }
 
         internal Task RunAsync(Animatable control, IClock? clock, CancellationToken cancellationToken) => RunAsync(control, cancellationToken);
 
-        /// <summary>Gives FerroUI what the animation is now, for an object it starts on: the handle of the animation.</summary>
-        internal unsafe ulong Prepare(AvaloniaObject target)
+        /// <summary>The animator of an application for a setter, or one of numbers.</summary>
+        internal static ICustomAnimator? AnimatorOf(IAnimationSetter setter, AvaloniaProperty property)
+            => s_animators.TryGetValue(setter, out var own) ? own : s_registered.GetValueOrDefault(property.PropertyType)?.Invoke();
+    }
+
+    /// <summary>The two values of a step and the place of the result, in the form they cross in.</summary>
+    internal readonly record struct AnimationStep(nint Old, nint Next, nint Result)
+    {
+        public T Read<T>(AvaloniaProperty property, int which) => NativeAnimations.Read((StyledProperty<T>)property, which == 0 ? Old : Next);
+        public void Give(AvaloniaProperty property, object? value) => NativeAnimations.Give(property, value, Result);
+    }
+
+    /// <summary>What FerroUI asks .NET for its animations (<c>managed_animations.rs</c>).</summary>
+    internal static unsafe class NativeAnimations
+    {
+        internal static T Read<T>(StyledProperty<T> property, nint value) => NativeStyles.Values.FromForm(property, (void*)value);
+        internal static void Give(AvaloniaProperty property, object? value, nint into) => property.WriteGiven(NativeStyles.Values, value, (void*)into);
+
+        private static readonly Dictionary<long, TaskCompletionSource> s_runs = new();
+        private static long s_number;
+
+        static NativeAnimations()
         {
-            NativeAnimations.Start();
+            var calls = new AnimationCalls { Prepare = &Prepare, Step = &Step, Ease = &Ease, Ended = &Ended };
+            FerroImports.AnimationCalls(&calls);
+        }
+
+        internal static void Start() { }
+
+        /// <summary>Gives FerroUI what the animation is now, for an object it starts on: the handle of the animation.</summary>
+        internal static ulong Prepare(Animation animation, AvaloniaObject target)
+        {
             var time = new AnimationTime
             {
-                Duration = Duration.Ticks, Delay = Delay.Ticks, Between = DelayBetweenIterations.Ticks, Iterations = IterationCount.Value, IsEndless = IterationCount.IsInfinite ? 1 : 0,
-                Direction = (int)PlaybackDirection, Behavior = (int)PlaybackBehavior, Fill = (int)FillMode, Speed = SpeedRatio,
+                Duration = animation.Duration.Ticks, Delay = animation.Delay.Ticks, Between = animation.DelayBetweenIterations.Ticks, Iterations = animation.IterationCount.Value, IsEndless = animation.IterationCount.IsInfinite ? 1 : 0,
+                Direction = (int)animation.PlaybackDirection, Behavior = (int)animation.PlaybackBehavior, Fill = (int)animation.FillMode, Speed = animation.SpeedRatio,
             };
             var (frames, setters, texts) = (new List<AnimationFrame>(), new List<FrameSetter>(), new List<byte>());
-            foreach (var frame in Children)
+            foreach (var frame in animation.Children)
             {
                 var spline = frame.KeySpline;
                 frames.Add(new AnimationFrame
@@ -80,10 +105,10 @@ namespace Avalonia.Animation
                     Cue = frame.Cue.CueValue, Ticks = frame.KeyTime.Ticks, IsTime = frame.TimingMode == KeyFrameTimingMode.TimeSpan ? 1 : 0, HasSpline = spline is null ? 0 : 1,
                     X1 = spline?.ControlPointX1 ?? 0, Y1 = spline?.ControlPointY1 ?? 0, X2 = spline?.ControlPointX2 ?? 0, Y2 = spline?.ControlPointY2 ?? 0, Count = frame.Setters.Count,
                 });
-                foreach (var setter in frame.Setters) setters.Add(Write(setter, target, texts));
+                foreach (var setter in frame.Setters) setters.Add(Write(animation, setter, target, texts));
             }
-            var easing = Encoding.UTF8.GetBytes(Easing?.FerroName ?? nameof(Easings.LinearEasing));
-            var handle = FerroHandle;
+            var easing = Encoding.UTF8.GetBytes(animation.Easing?.FerroName ?? nameof(Easings.LinearEasing));
+            var handle = animation.FerroHandle;
             FerroSharedRing.FlushIfPending();
             fixed (byte* curve = easing, text = CollectionsMarshal.AsSpan(texts))
             fixed (AnimationFrame* first = CollectionsMarshal.AsSpan(frames))
@@ -93,20 +118,20 @@ namespace Avalonia.Animation
         }
 
         /// <summary>A setter as FerroUI takes it. What both sides have crosses in its form; a property of FerroUI beside one of .NET gets what the value is there.</summary>
-        private unsafe FrameSetter Write(IAnimationSetter setter, AvaloniaObject target, List<byte> texts)
+        private static FrameSetter Write(Animation animation, IAnimationSetter setter, AvaloniaObject target, List<byte> texts)
         {
             var property = setter.Property ?? throw new InvalidOperationException("No Setter property assigned.");
             var written = new FrameSetter();
             var form = &written.Setter;
-            var animator = s_animators.TryGetValue(setter, out var own) ? own : s_registered.GetValueOrDefault(property.PropertyType)?.Invoke();
+            var animator = Animation.AnimatorOf(setter, property);
             uint kind = property.IsDirect ? 0 : property.Slot.Kind;
             if (kind != 0 && (animator != null || !property.NeedsSync && kind != FerroSlots.Object && (kind != 12 || !property.PropertyType.IsEnum)))
             {
                 form->Property = (void*)property.Slot.Address;
                 form->Kind = kind;
-                if (setter.Value is BindingBase) { form->What = 1; *(FerroObjectForm*)&form->Value = KeepValue(setter.Value); }
-                else property.WriteGiven(this, setter.Value, &form->Value);
-                if (animator != null) (written.Animator, written.HasAnimator) = (KeepValue(animator), 1);
+                if (setter.Value is BindingBase) { form->What = 1; *(FerroObjectForm*)&form->Value = animation.KeepValue(setter.Value); }
+                else property.WriteGiven(animation, setter.Value, &form->Value);
+                if (animator != null) (written.Animator, written.HasAnimator) = (animation.KeepValue(animator), 1);
                 return written;
             }
             if (property.FerroPropertyId <= 0)
@@ -130,21 +155,6 @@ namespace Avalonia.Animation
             using var expression = binding.CreateExpression(target, property, BindingPriority.Animation, value => last = value);
             return last == AvaloniaProperty.UnsetValue ? null : last;
         }
-    }
-
-    /// <summary>What FerroUI asks .NET for its animations (<c>managed_animations.rs</c>).</summary>
-    internal static unsafe class NativeAnimations
-    {
-        private static readonly Dictionary<long, TaskCompletionSource> s_runs = new();
-        private static long s_number;
-
-        static NativeAnimations()
-        {
-            var calls = new AnimationCalls { Prepare = &Prepare, Step = &Step, Ease = &Ease, Ended = &Ended };
-            FerroImports.AnimationCalls(&calls);
-        }
-
-        internal static void Start() { }
 
         internal static Task Run(ulong animation, AvaloniaObject target, CancellationToken token)
         {
@@ -169,7 +179,7 @@ namespace Avalonia.Animation
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static ulong Prepare(FerroObjectForm* animation, void* target)
         {
-            try { return Of<Animation>(animation) is { } known && GCHandle.FromIntPtr((nint)target).Target is AvaloniaObject element ? known.Prepare(element) : 0; }
+            try { return Of<Animation>(animation) is { } known && GCHandle.FromIntPtr((nint)target).Target is AvaloniaObject element ? Prepare(known, element) : 0; }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
 
@@ -179,7 +189,7 @@ namespace Avalonia.Animation
             try
             {
                 if (Of<ICustomAnimator>(animator) is not { } known) return 0;
-                known.Step(AvaloniaProperty.OfNumber(property), progress, old, next, result);
+                known.Step(AvaloniaProperty.OfNumber(property), progress, new AnimationStep((nint)old, (nint)next, (nint)result));
                 return 1;
             }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }

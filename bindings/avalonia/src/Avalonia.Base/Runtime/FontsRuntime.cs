@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Avalonia.Media.Fonts;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
@@ -100,13 +101,13 @@ namespace Avalonia.Media.Fonts
         private nint Finder => OwnAssemblies.Contains(((Match)TryMatchCharacterFromPlatform).Method.DeclaringType!) ? 0 : Animation.OwnTransitions.NumberOf(this);
         private delegate bool Match(int codepoint, FontCollectionKey key, string? familyName, System.Globalization.CultureInfo? culture, out GlyphTypeface? glyphTypeface);
 
-        [System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+        [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
         private static ulong Find(void* collection, int codepoint, int* key, byte* family, long familyLength, byte* culture, long cultureLength)
         {
             try
             {
                 static string? Text(byte* text, long length) => text == null ? null : System.Text.Encoding.UTF8.GetString(text, (int)length);
-                return System.Runtime.InteropServices.GCHandle.FromIntPtr((nint)collection).Target is FontCollectionBase own
+                return GCHandle.FromIntPtr((nint)collection).Target is FontCollectionBase own
                     && own.TryMatchCharacterFromPlatform(codepoint, *(FontCollectionKey*)key, Text(family, familyLength), Text(culture, cultureLength) is { } name ? new(name) : null, out var found) ? found.FerroHandle : 0;
             }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
@@ -209,13 +210,34 @@ namespace Avalonia.Media.Fonts
 
 namespace Avalonia.Media
 {
-    public sealed unsafe partial class GlyphTypeface
+    /// <summary>What FerroUI knows of a font or a text, read at once (<c>managed_typefaces.rs</c>).</summary>
+    internal static unsafe class FontReads
+    {
+        public static string[] Lines(ulong typeface, int what) => System.Text.Encoding.UTF8.GetString(Imaging.NativeBytes.Of((write, state) => FerroImports.TypefaceText(typeface, what, write, state)).ToArray())
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        public static bool Metrics(ulong typeface, ReadOnlySpan<ushort> glyphs, Span<GlyphMetrics> metrics)
+        {
+            fixed (ushort* first = glyphs) fixed (GlyphMetrics* into = metrics) return FerroImports.GlyphMetrics(typeface, (char*)first, glyphs.Length, into);
+        }
+
+        public static ReadOnlySpan<Fonts.Tables.Cmap.CodepointRange> Ranges(ulong map)
+            => MemoryMarshal.Cast<byte, Fonts.Tables.Cmap.CodepointRange>(Imaging.NativeBytes.Of((write, state) => FerroImports.GlyphRanges(map, write, state)).ToArray());
+
+        public static ReadOnlySpan<int> Parts(ReadOnlySpan<char> text, int kind)
+        {
+            fixed (char* first = text)
+            {
+                var (units, length) = ((nint)first, text.Length);
+                return MemoryMarshal.Cast<byte, int>(Imaging.NativeBytes.Of((write, state) => FerroImports.TextBreaks((char*)units, length, kind, write, state)).ToArray());
+            }
+        }
+    }
+
+    public sealed partial class GlyphTypeface
     {
         private string[]?[] _texts = new string[]?[4];
-
-        /// <summary>What the font says of itself, as lines (<c>ferro_avalonia_typeface_text</c>).</summary>
-        private string[] Lines(int what) => _texts[what] ??= System.Text.Encoding.UTF8.GetString(Imaging.NativeBytes.Of((write, state) => FerroImports.TypefaceText(FerroHandle, what, write, state)).ToArray())
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        private string[] Lines(int what) => _texts[what] ??= FontReads.Lines(FerroHandle, what);
 
         private static float Number(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -234,22 +256,15 @@ namespace Avalonia.Media
         }
 
         public bool TryGetGlyphMetrics(ReadOnlySpan<ushort> glyphIndices, Span<GlyphMetrics> metrics)
-        {
-            if (metrics.Length < glyphIndices.Length) return false;
-            fixed (ushort* glyphs = glyphIndices) fixed (GlyphMetrics* first = metrics) return FerroImports.GlyphMetrics(FerroHandle, (char*)glyphs, glyphIndices.Length, first);
-        }
+            => metrics.Length >= glyphIndices.Length && FontReads.Metrics(FerroHandle, glyphIndices, metrics);
     }
 }
 
 namespace Avalonia.Media.Fonts.Tables.Cmap
 {
-    public readonly unsafe partial struct CharacterToGlyphMap
+    public readonly partial struct CharacterToGlyphMap
     {
-        public CodepointRangeEnumerator GetMappedRanges()
-        {
-            var map = FerroHandle;
-            return new(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, CodepointRange>(Imaging.NativeBytes.Of((write, state) => FerroImports.GlyphRanges(map, write, state)).ToArray()));
-        }
+        public CodepointRangeEnumerator GetMappedRanges() => new(FontReads.Ranges(FerroHandle));
 
         public IReadOnlyDictionary<int, ushort> AsReadOnlyDictionary()
         {
@@ -278,19 +293,10 @@ namespace Avalonia.Media.Fonts.Tables.Cmap
 namespace Avalonia.Media.TextFormatting.Unicode
 {
     /// <summary>The parts of a text, which FerroUI finds all at once: <paramref name="size"/> numbers for each (<c>ferro_avalonia_text_breaks</c>).</summary>
-    internal unsafe ref struct TextParts(ReadOnlySpan<char> text, int kind, int size)
+    internal ref struct TextParts(ReadOnlySpan<char> text, int kind, int size)
     {
-        private readonly ReadOnlySpan<int> _all = Read(text, kind);
+        private readonly ReadOnlySpan<int> _all = FontReads.Parts(text, kind);
         private int _next;
-
-        private static ReadOnlySpan<int> Read(ReadOnlySpan<char> text, int kind)
-        {
-            fixed (char* first = text)
-            {
-                var (units, length) = ((nint)first, text.Length);
-                return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, int>(Imaging.NativeBytes.Of((write, state) => FerroImports.TextBreaks((char*)units, length, kind, write, state)).ToArray());
-            }
-        }
 
         public bool Next(out ReadOnlySpan<int> part)
         {
