@@ -754,7 +754,18 @@ namespace Avalonia.Controls
             RaisePropertyChanged(ItemCountProperty, -1, _shownView.Count);
         }
 
-        private bool _hasList;
+        private bool _hasList, _isAhead;
+        /// <summary>How many items FerroUI knows of.</summary>
+        private int _told;
+
+        /// <summary>Who hears of a change of the items first may select one at once: FerroUI has to know of the items by then.</summary>
+        private protected void TellItems()
+        {
+            if (_shownView is not { } items || items.Count == _told || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
+            _hasList = _isAhead = true;
+            _told = items.Count;
+            TellChange(null, isAll: true, () => FerroElementBridge.ItemsChanged(handle, FerroItemsChange.Of(new(NotifyCollectionChangedAction.Reset), _told)));
+        }
 
         /// <summary>Whether FerroUI has items to select from: else it keeps what it is told to select until there are.</summary>
         private protected bool HasItems => ItemsSource != null || ItemsView.Count > 0;
@@ -762,7 +773,7 @@ namespace Avalonia.Controls
         private protected virtual void ResetItems(ulong handle)
         {
             if (HasItems || _hasList) FerroElementBridge.ItemsReset(handle, HasItems ? ItemsView.Count : -1);
-            _hasList = HasItems;
+            (_hasList, _told, _isAhead) = (HasItems, ItemsView.Count, false);
         }
 
         /// <summary>Tells FerroUI a change of the items; those that leave with it have names for it meanwhile.</summary>
@@ -785,8 +796,9 @@ namespace Avalonia.Controls
             if (h == 0 || !FerroNative.IsAvailable) return;
             if (e.Action != NotifyCollectionChangedAction.Move && ItemsSource is null) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
             var change = FerroItemsChange.Of(e, ItemsView.Count);
-            _hasList = true;
-            TellChange(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset, () => FerroElementBridge.ItemsChanged(h, change));
+            bool isKnown = _isAhead && _told == ItemsView.Count;
+            (_hasList, _isAhead, _told) = (true, false, ItemsView.Count);
+            if (!isKnown) TellChange(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset, () => FerroElementBridge.ItemsChanged(h, change));
             if (ItemsPanelRoot is VirtualizingPanel virtualizing) virtualizing.RefreshItems(ItemsView, e);
             else if (change.What == 3) ItemsPanelRoot?.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);

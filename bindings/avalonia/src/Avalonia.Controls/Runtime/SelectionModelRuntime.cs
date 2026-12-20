@@ -164,8 +164,11 @@ namespace Avalonia.Controls.Selection
             }
         }
 
-        public IReadOnlyList<int> SelectedIndexes => new SelectedIndexes<T>(this);
-        public IReadOnlyList<T?> SelectedItems => ItemsView is null && _wanted.Is ? [_wanted.Item] : new SelectedItems<T>(this);
+        private SelectedIndexes<T>? _selectedIndexes;
+        private SelectedItems<T>? _selectedItems;
+
+        public IReadOnlyList<int> SelectedIndexes => _selectedIndexes ??= new(this);
+        public IReadOnlyList<T?> SelectedItems => ItemsView is null && _wanted.Is ? [_wanted.Item] : _selectedItems ??= new(this);
 
         object? ISelectionModel.SelectedItem { get => SelectedItem; set { if (value is T item) SelectedItem = item; else SelectedIndex = -1; } }
         IReadOnlyList<object?> ISelectionModel.SelectedItems => new SelectedItems<T>.Untyped(SelectedItems);
@@ -191,7 +194,12 @@ namespace Avalonia.Controls.Selection
             _ranges = null;
             switch (what)
             {
-                case FerroModelEvent.Property when values[0] < s_names.Length: RaisePropertyChanged(s_names[values[0]]); break;
+                case FerroModelEvent.Property when values[0] < s_names.Length:
+                    var name = s_names[values[0]];
+                    if (name == nameof(SelectedIndexes)) _selectedIndexes?.RaiseCollectionReset();
+                    else if (name == nameof(SelectedItems)) _selectedItems?.RaiseCollectionReset();
+                    RaisePropertyChanged(name);
+                    break;
                 case FerroModelEvent.Indexes:
                     OnIndexesChanged(values[0], values[1]);
                     IndexesChanged?.Invoke(this, new SelectionModelIndexesChangedEventArgs(values[0], values[1]));
@@ -358,7 +366,11 @@ namespace Avalonia.Controls.Primitives
                 FerroAbi.Check(FerroAbi.ferro_selecting_items_control_selected_index(FerroHandle, &index));
                 return index;
             }
-            set => FerroElementBridge.Call(() => FerroAbi.ferro_selecting_items_control_set_selected_index(FerroHandle, value));
+            set
+            {
+                TellItems();
+                FerroElementBridge.Call(() => FerroAbi.ferro_selecting_items_control_set_selected_index(FerroHandle, value));
+            }
         }
 
         internal override bool AdoptNumber(AvaloniaProperty property, int value)
