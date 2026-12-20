@@ -4,6 +4,15 @@ namespace FerroLean.Registry.CoreFrameworkPart06
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotStore.seen_or" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "Setting the bit of one property hides no other in the presence filter.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotStore.mask_has_its_members" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "A filter that is made again has every property of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotInvariant.find_lane_iff" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "The compare of eight numbers finds exactly the used slot of a property.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotInvariant.presence_has_no_false_negative" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "A property without its bit in the presence filter has no value in the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.take_lane_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "Taking a slot out, with the last one in its place, keeps the laws of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.remove_rare_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "Removing a value of the rare block keeps the laws of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.add_lane_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "A new slot keeps the laws of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.promoted_has_no_lane" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "A value moved to the rare block has no slot any more.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L370-L520" "Every state between two steps of a store is one that can be read in place.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.RootFilesPart02.visual_tree_attachment_event_args_type_contract" "coreFramework" "src/FerroUI.Base/visual_tree_attachment_event_args.rs" "L8-L33" "visual_tree_attachment_event_args.rs (`VisualTreeAttachmentEventArgs` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildScan.RootFiles.authored_symbols_type_name_edit_discriminants_valid" "coreFramework" "src/FerroUI.Build.Scan/authored_symbols.rs" "L77-L84" "authored_symbols.rs (`TypeNameEdit`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildScan.RootFiles.call_forms_buffer_capacity_and_subslice_safe" "coreFramework" "src/FerroUI.Build.Scan/call_forms.rs" "L236-L256" "call_forms.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds.",

@@ -3,8 +3,8 @@ import FerroLean.Bindings.Avalonia.ObjectPlaceLaws
 /-!
   # FerroLean.Bindings.Avalonia.ObjectPlaceResults
 
-  The laws of object places as the code may use them (`managed_object.rs`, `FerroHeld.cs`), and the rule for weak
-  handles that makes each question to the collector a defined one.
+  The laws of object places as the code may use them (`managed_object.rs`, `FerroHeld.cs`), and that
+  each question to the collector is a defined one.
 -/
 
 namespace FerroLean.Bindings.Avalonia.ObjectPlaceResults
@@ -56,11 +56,11 @@ theorem nothing_is_kept_without_a_copy (taken : (run rule ops).freed = []) (hand
 /-- A form comes into the list once. -/
 theorem a_form_is_freed_once : (run rule ops).freed.Nodup := (every_history_is_sound rule ops).freedOnce
 
-/-- `target` says nothing of a handle that is not given out, and every form names one that is. -/
+/-- Every form names a handle of ours. -/
 def Defined (s : State) : Prop :=
-  (∀ h l, s.target h = some l → s.used h = true) ∧ ∀ t, t ∈ s.copies ∨ t ∈ s.freed → s.used t.handle = true
+  (∀ h l, s.target h = some l → s.ours h = true) ∧ ∀ t, t ∈ s.copies ∨ t ∈ s.freed → s.ours t.handle = true
 
-theorem defined_step (s : State) (h : Defined s) (op : Op) : Defined (step afterLastForm s op) := by
+theorem defined_step (s : State) (h : Defined s) (op : Op) : Defined (step false s op) := by
   cases op with
   | make handle =>
     simp only [step]; split
@@ -110,7 +110,7 @@ theorem defined_step (s : State) (h : Defined s) (op : Op) : Defined (step after
     simp only [step]; split
     · exact h
     · rename_i t rest list
-      have same : (empty s t).target = s.target ∧ (empty s t).used = s.used ∧ (empty s t).copies = s.copies := by
+      have same : (empty s t).target = s.target ∧ (empty s t).ours = s.ours ∧ (empty s t).copies = s.copies := by
         unfold empty; repeat' split
         all_goals exact ⟨rfl, rfl, rfl⟩
       refine ⟨fun x l hx => ?_, fun u hu => ?_⟩
@@ -122,26 +122,18 @@ theorem defined_step (s : State) (h : Defined s) (op : Op) : Defined (step after
     simp only [step] at hx ⊢; split at hx
     · cases hx
     · exact h.1 x l hx
-  | freeHandle handle =>
-    simp only [step]; split
-    · rename_i free
-      have other : ∀ t, t ∈ s.copies ∨ t ∈ s.freed → t.handle ≠ handle := by
-        intro t ht
-        have := List.all_eq_true.mp free t (List.mem_append.mpr ht)
-        simpa using this
-      refine ⟨fun x l hx => ?_, fun t ht => ?_⟩
-      · simp only at hx ⊢; split at hx
-        · cases hx
-        · rename_i e; simp only [e, ite_false]; exact h.1 x l hx
-      · simp only [other t ht, ite_false]; exact h.2 t ht
-    · exact h
+  | release handle =>
+    refine ⟨fun x l hx => ?_, fun t ht => ?_⟩
+    · simp only [step, Bool.false_eq_true, false_and, ite_false] at hx ⊢; split at hx
+      · cases hx
+      · exact h.1 x l hx
+    · simp only [step, Bool.false_eq_true, false_and, ite_false]; exact h.2 t ht
 
-/-- The rule that needs no promise of .NET: a weak handle is freed when no form with it is left, in FerroUI or in the
-    list. Then every handle that is asked for its `Target` is given out. FerroUI can count the forms of a holder. -/
-theorem every_question_is_defined (ops : List Op) : asksFreedHandle (run afterLastForm ops) = false := by
-  have all : Defined (run afterLastForm ops) := by
-    suffices ∀ s, Defined s → Defined (ops.foldl (step afterLastForm) s) from
-      this _ ⟨by simp [start], by simp [start]⟩
+/-- As handles are kept for the next object and never given back, .NET asks only handles it has, whenever one is
+    released: nothing has to be counted or ordered for it. -/
+theorem every_question_is_defined (ops : List Op) : asksFreedHandle (run false ops) = false := by
+  have all : Defined (run false ops) := by
+    suffices ∀ s, Defined s → Defined (ops.foldl (step false) s) from this _ ⟨by simp [start], by simp [start]⟩
     induction ops with
     | nil => exact fun _ h => h
     | cons op rest ih => exact fun _ h => ih _ (defined_step _ h op)
