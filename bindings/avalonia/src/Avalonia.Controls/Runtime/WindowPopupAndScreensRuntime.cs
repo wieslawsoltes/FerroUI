@@ -150,6 +150,14 @@ namespace Avalonia.Controls.Primitives
             Visual.HostOf = static handle => Existing(handle, static () => new OverlayPopupHost());
         }
 
+        private protected override unsafe void OnTaken()
+        {
+            base.OnTaken();
+            ulong child;
+            FerroAbi.Check(FerroAbi.ferro_popup_child(FerroHandle, &child));
+            using (Adopting(ChildProperty)) SetCurrentValue(ChildProperty, FerroObjects.Take<Control>(child));
+        }
+
         /// <summary>The popup FerroUI has made for a flyout.</summary>
         internal static Popup Of(ulong handle) => Existing(handle, static () => new Popup())!;
 

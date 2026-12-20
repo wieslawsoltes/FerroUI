@@ -396,6 +396,12 @@ impl InputElementImpl for AutoCompleteBox {
     }
 
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
+        // The drop-down is a popup of its own, so picking an item moves focus into it without the box being left.
+        if this.is_inside_drop_down(e.new_focused_element.as_ref()) {
+            Self::parent_on_lost_focus(this, e);
+            return;
+        }
+
         this.set_current_value(Self::is_drop_down_open_property(), false);
 
         this.user_called_populate.set(false);
@@ -1331,6 +1337,11 @@ impl AutoCompleteBox {
         self.drop_down_popup.borrow().as_ref().map(|(popup, _)| popup.clone())
     }
 
+    fn is_inside_drop_down(&self, element: Option<&Ref<InputElement>>) -> bool {
+        let content = self.drop_down_popup().and_then(|popup| popup.child());
+        content.zip(element).is_some_and(|(content, element)| content.is_visual_ancestor_of(element))
+    }
+
     /// The text box template part.
     fn text_box(&self) -> Option<Ref<TextBox>> {
         self.text_box.borrow().clone()
@@ -2251,7 +2262,7 @@ impl AutoCompleteBox {
 
 /// A predefined set of filter functions for the known, built-in
 /// [`AutoCompleteFilterMode`] enumeration values.
-struct AutoCompleteSearch;
+pub(super) struct AutoCompleteSearch;
 
 impl AutoCompleteSearch {
     /// Index function that retrieves the filter for the provided
@@ -2260,7 +2271,7 @@ impl AutoCompleteSearch {
     ///
     /// The filter of a mode is one object per thread, so that two requests
     /// for a mode give equal filters.
-    fn get_filter(filter_mode: AutoCompleteFilterMode) -> Option<AutoCompleteFilterPredicate<Option<String>>> {
+    pub(super) fn get_filter(filter_mode: AutoCompleteFilterMode) -> Option<AutoCompleteFilterPredicate<Option<String>>> {
         type Filter = fn(Option<&str>, &Option<String>) -> bool;
 
         ferroui_base::ferro_thread_local! {

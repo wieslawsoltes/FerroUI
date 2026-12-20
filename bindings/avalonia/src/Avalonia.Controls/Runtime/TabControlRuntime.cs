@@ -23,10 +23,10 @@ namespace Avalonia.Controls
         private protected override void OnOwnTemplateApplied(Primitives.TemplateAppliedEventArgs e)
         {
             base.OnOwnTemplateApplied(e);
-            _contentPart = null;
-            if (e.NameScope.Find<ContentPresenter>("PART_SelectedContentHost") is { } part) RegisterContentPresenter(part);
             ShowSelected();
         }
+
+        private protected override void RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
