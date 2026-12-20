@@ -69,14 +69,6 @@ namespace Avalonia.Controls
     public partial class ContentPage
     {
         protected override Type StyleKeyOverride => typeof(ContentPage);
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property != ContentProperty && change.Property != TopCommandBarProperty && change.Property != BottomCommandBarProperty) return;
-            if (change.OldValue is ILogical before) LogicalChildren.Remove(before);
-            if (change.NewValue is ILogical now) LogicalChildren.Add(now);
-        }
     }
 
     public partial class ToolTip

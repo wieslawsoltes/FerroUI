@@ -1317,6 +1317,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Layout.VerticalAlignment VerticalContentAlignment { get => GetValue(VerticalContentAlignmentProperty); set => SetValue(VerticalContentAlignmentProperty, value); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ContentPageAutomationPeer(this);
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void UpdateContentSafeAreaPadding() { base.UpdateContentSafeAreaPadding(); }
     }
     public partial class ContextMenu : global::Avalonia.Controls.MenuBase

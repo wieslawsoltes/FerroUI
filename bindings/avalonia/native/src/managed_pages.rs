@@ -17,7 +17,7 @@ use std::rc::Rc;
 use std::task::{Poll, Waker};
 
 /// What happens to a page of .NET. `what`: 0 it is shown, 1 it is about to be left (the answer tells whether it stays), 2 it was left, 3 its
-/// navigation is another (`kind` 1) or none, 11 `page` is its current one, 12 `page` is a child now, 13 not any more; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// navigation is another (`kind` 1) or none, 11 `page` is its current one, 12 the element `page` is a logical child now, 13 not any more; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
 /// 10 popped from there. `page` and `before` are the .NET objects of other pages.
 #[repr(C)]
 pub struct FerroPageEvent {
@@ -180,8 +180,8 @@ fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static
     .detach();
     page.logical_children().add_collection_changed(Rc::new(move |change| {
         for (what, children) in [(13, change.old_items), (12, change.new_items)] {
-            for child in children.iter().filter_map(|child| child.clone().cast::<Page>()) {
-                tell(event(what, NavigationType::Push, Some(child), None));
+            for data in children.iter().filter_map(|child| peer_data((**child).upcast())) {
+                tell(FerroPageEvent { page: data, ..event(what, NavigationType::Push, None, None) });
             }
         }
     }));

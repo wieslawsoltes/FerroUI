@@ -65,11 +65,9 @@ namespace Avalonia.Controls
                 case 11:
                     using (Adopting(CurrentPageProperty)) SetCurrentValue(CurrentPageProperty, other);
                     break;
-                case 12 when other != null:
-                    AdoptLogicalChild(other);
-                    break;
-                case 13 when other != null:
-                    ReleaseLogicalChild(other);
+                case 12 or 13 when GCHandle.FromIntPtr((nint)e.Page).Target is StyledElement child:
+                    if (e.What == 13) ReleaseLogicalChild(child);
+                    else if (child.Parent != this) AdoptLogicalChild(child);
                     break;
             }
             return 0;
