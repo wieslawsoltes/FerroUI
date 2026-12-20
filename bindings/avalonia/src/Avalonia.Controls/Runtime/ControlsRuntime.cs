@@ -471,14 +471,15 @@ namespace Avalonia.Controls
             finally { _adoptingContainers = false; }
         }
 
-        /// <summary>Takes children out of both trees that are one range of each, as of the panel of FerroUI; false where they are not.</summary>
-        private bool ReleaseChildren(System.Collections.IList children, int index)
+        /// <summary>Has FerroUI remove children at once, or one by one where its panel does not have them all any more.</summary>
+        private static void RemoveFromFerro(ulong panel, System.Collections.IList children, int index)
         {
-            foreach (Control child in children)
-                if (child.NativePanelParentHandle != FerroHandle) return false;
-            if (!ReleaseRange(children, index)) return false;
+            if (!FerroNative.PanelRemoveRange(panel, index, children.Count, ((Control)children[0]!).FerroHandle, ((Control)children[^1]!).FerroHandle))
+            {
+                foreach (Control child in children) NativeDetachChild(panel, child, null, useRing: false);
+                return;
+            }
             foreach (Control child in children) child.NativePanelParentHandle = 0;
-            return true;
         }
 
         /// <summary>FerroUI and both trees follow the list. It says what it removes, also when it is cleared.</summary>
@@ -493,7 +494,7 @@ namespace Avalonia.Controls
                 return;
             }
             // Each one is where the list had it, as those before it are gone already. Many go at once, or all that follow move up for each.
-            if (e.OldItems is { Count: > 1 } many && ring == null && ReleaseChildren(many, e.OldStartingIndex)) FerroNative.PanelRemoveRange(handle, e.OldStartingIndex, many.Count);
+            if (e.OldItems is { Count: > 1 } many && ring == null && ReleaseRange(many, e.OldStartingIndex)) RemoveFromFerro(handle, many, e.OldStartingIndex);
             else for (int i = 0; i < e.OldItems?.Count; i++)
             {
                 var child = (Control)e.OldItems[i]!;

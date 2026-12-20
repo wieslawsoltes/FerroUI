@@ -15,7 +15,7 @@ use ferroui_base::utilities::UriRef;
 use ferroui_base::{Rect, Ref, Size, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
 use ferroui_controls::{
@@ -901,9 +901,10 @@ pub extern "C" fn ferro_avalonia_panel_move_child(
     FERRO_OK
 }
 
-/// Removes `count` children of a native `Panel` from `index` on, at once: one by one the others would move up for each. UI thread only.
+/// Removes `count` children of a native `Panel` from `index` on, at once: one by one the others would move up for each. They go from `first`
+/// to `last`, or nothing is removed (`FERRO_NOT_FOUND`): the panel may have lost some already. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_remove_range(parent: FerroHandle, index: i32, count: i32) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_panel_remove_range(parent: FerroHandle, index: i32, count: i32, first: FerroHandle, last: FerroHandle) -> FerroStatus {
     let Some(pobj) = object_of(parent) else {
         return FERRO_BAD_HANDLE;
     };
@@ -914,8 +915,9 @@ pub extern "C" fn ferro_avalonia_panel_remove_range(parent: FerroHandle, index: 
     let (Ok(index), Ok(count)) = (usize::try_from(index), usize::try_from(count)) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    if index.checked_add(count).is_none_or(|end| end > children.count()) {
-        return FERRO_INVALID_ARGUMENT;
+    let is_at = |at: usize, child| at < children.count() && object_of(child).and_then(|child| child.cast::<Control>()).is_some_and(|child| children.get(at).ptr_eq(&child));
+    if count == 0 || !is_at(index, first) || index.checked_add(count - 1).is_none_or(|at| !is_at(at, last)) {
+        return FERRO_NOT_FOUND;
     }
     call(|| children.remove_range(index, count))
 }

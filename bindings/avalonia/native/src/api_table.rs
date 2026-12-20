@@ -38,7 +38,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 12;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 13;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -140,7 +140,7 @@ pub struct FerroAvaloniaApiTable {
     pub add_font_bytes: unsafe extern "C" fn(*const c_char, i64, *const u8, i64) -> FerroStatus,
     pub panel_insert_child: extern "C" fn(FerroHandle, i32, FerroHandle) -> FerroStatus,
     pub panel_move_child: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
-    pub panel_remove_range: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
+    pub panel_remove_range: extern "C" fn(FerroHandle, i32, i32, FerroHandle, FerroHandle) -> FerroStatus,
     pub text_block_set_inlines: unsafe extern "C" fn(FerroHandle, *const FerroHandle, i32) -> FerroStatus,
     pub scroll_to_end: extern "C" fn(FerroHandle) -> FerroStatus,
     pub scroll_on_changed: extern "C" fn(FerroHandle, FerroScrollChangedFn, i64) -> FerroStatus,
