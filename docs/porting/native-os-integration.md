@@ -102,6 +102,84 @@ Users set a larger text size, bold text, higher contrast or reduced motion in th
 1. #1832 Windows, macOS and Linux: text scaling, contrast, motion and scroll bar settings
 1. #1833 Browser: prefers-reduced-motion, prefers-contrast and forced-colors
 
+The core (#1829) is in place:
+
+- **Contract.** `IPlatformAccessibilitySettings`, a trait of its own beside `IPlatformSettings`
+  (whose vtable, created at start-up by every application, stays as it was: docs/binary-size.md,
+  section 10, rule 10). A platform that reports the settings registers its settings object as this
+  service too, and a consumer reaches it with `IPlatformAccessibilitySettings::current()`; a
+  platform that registers none reports the defaults. It has `get_accessibility_values()`, one
+  query that answers
+  `PlatformAccessibilityValues` (the text scale factor, WinUI's `UISettings.TextScaleFactor`, 1;
+  bold text; the contrast the platform reports, `PlatformContrast`: normal, more, forced colors;
+  and the scroll bar setting below), and `text_scale(font_size)` (the size text is drawn with, a
+  function so that Android's non-linear curve and iOS's curves per text style are exact; by
+  default WinUI's curve `scaled_font_size`). A change of any of these values raises the existing
+  `accessibility_settings_changed`, as motion and transparency do; each consumer reads the values
+  again and acts only when what it follows changed. `contrast()` of `dyn IPlatformSettings` adds
+  forced colors where a platform reports only a high contrast theme in its colour values. Reduced
+  motion is the existing `animations_enabled`.
+- **Controls.** `IsTextScaleFactorEnabled` (inherited, `true`) on `TextElement`, `TextBlock`,
+  `RichTextBlock`, `Control` (`TemplatedControl`, so `TextBox` and the icons), `ContentPresenter`
+  and `FontIconSource`. Where it is `true`, text is drawn at `text_scale(FontSize)` and, with bold
+  text, one weight heavier. As in WinUI the glyph of `FontIcon` and `SymbolIcon` keeps its size.
+  The property is registered on the first use of one of its accessors, and with the other
+  properties of its classes where the build looks properties up by name
+  (`TypeInfo::LOOKUP_BY_NAME`: the feature `type-tables` of `ferroui-base`, which the run-time
+  XAML loader, hot reload, the designer, the tools, the behaviors and the declarative View API
+  enable, or `compiler-metadata`, the markup compiler). Compiled markup and the declarative
+  builders name its accessor, so `IsTextScaleFactorEnabled="False"` works everywhere without an
+  xmlns prefix; a build without either feature finds it by name once it was used, as a type is
+  found once it was used (docs/binary-size.md, section 4.34).
+- **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
+  users of a phone expect; a desktop or browser application turns it on with one call,
+  `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
+  `ferroui-desktop`, which the `ferroui` prelude re-exports, or `BrowserAppBuilder` of
+  `ferroui-browser`). The call does two things: it registers the accessibility settings of the
+  platform (`IPlatformAccessibilitySettings`) once the platform is set up, which is
+  `with_accessibility_settings()` of the same extension, a step only a crate that knows the
+  backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). An application that follows
+  only the contrast and the scroll bar style of the system calls `with_accessibility_settings()`
+  alone. Enabling states the two
+  functions the common paths call (the subscription of a top level and the scaling of a size and
+  a weight), and the top levels and the text elements reach text scaling only through them, so an
+  application that does not call it links none of it, the platform's part included: hello world
+  does not grow (docs/binary-size.md, section 10, rule 10). No Cargo feature is involved.
+- **Changes.** With text scaling on, each top level reads the settings when it is made and, on
+  `accessibility_settings_changed`, lays its text out again when the text scale factor or bold
+  text changed; nothing re-creates the tree.
+- **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
+  nothing else; no platform call, property read or allocation is added.
+- **Override.** An application overrides a setting by registering its own
+  `IPlatformAccessibilitySettings` (wrapping the platform's) before its windows are made.
+- **Property changes.** A change of `IsTextScaleFactorEnabled` lays the text out again through
+  class handlers of the text classes, so the change handlers of the text classes, which every
+  application links, do not name the property. The first top level of a thread that follows the
+  settings adds them for that thread: properties and their class handlers belong to a thread.
+- **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
+  character formats; contrast `More` is reported but no theme reacts to it yet.
+
+Scroll bars (#1832, in the core). `PlatformAccessibilityValues::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default), whose change raises
+`accessibility_settings_changed` (WinUI's `AutoHideScrollBarsChanged`), reports whether the user wants scroll bars that hide while they are not used ("Always show
+scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks for scroll bars that
+are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
+`AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
+keeps its indicators expanded. The setting is read when the first scroll bar of the UI thread is
+attached and kept in one thread-local flag, and the same first read subscribes to the change
+event; a scroll bar that is attached keeps the root of its tree (the top level or the popup root)
+in a short thread-local list, and a change expands or collapses the scroll bars of those trees
+again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
+a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
+name it, so an application without scroll bars links none of it. The platform parts report the
+setting in `get_accessibility_values` of their `IPlatformAccessibilitySettings` and raise
+`accessibility_settings_changed` when it changes; a platform that does not keeps the default, and
+scroll bars hide as before. On the desktop and in the browser an application follows the setting
+with `with_accessibility_settings()` of the builder extension of its platform (or
+`with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
+theirs for every application.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.
