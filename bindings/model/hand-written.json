@@ -215,6 +215,7 @@
     "ferro_headless_pointer",
     "ferro_headless_render",
     "ferro_headless_resize",
+    "ferro_headless_set_text",
     "ferro_headless_text",
     "ferro_headless_time",
     "ferro_headless_touch",

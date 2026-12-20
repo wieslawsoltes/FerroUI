@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -7130281976017107715
+let ferroApiFingerprintOfBindings: Int64 = 1250064495861740355
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -3338,6 +3338,15 @@ extension TextBlockProtocol {
         get { ferroGetStringValue(handle, 415) }
         nonmutating set { ferroSetStringValue(handle, 415, newValue) }
     }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `TextBlock.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
+    }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
     public var isTextTrimmed: Bool { ferroGetBoolValue(handle, 503) }
@@ -3682,6 +3691,14 @@ extension TemplatedControlProtocol {
     public var foreground: String {
         get { ferroGetStringValue(handle, 333) }
         nonmutating set { ferroSetStringValue(handle, 333, newValue) }
+    }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
+    /// Registered on its first use, and with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
     }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
@@ -4520,6 +4537,21 @@ public struct TextElement: TextElementProtocol, Hashable {
     /// TextElement.Foreground (attached). Defines the `Foreground` property.
     public static func getForeground(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 966) }
     public static func setForeground(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 966, newValue) }
+    /// TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
+    /// property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
+    /// `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system
+    /// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+    /// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+    /// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
+    /// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
+    /// accessor of the property, and with the properties of the class where the build looks
+    /// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+    /// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+    /// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+    /// [`PlatformAccessibilityValues::bold_text_enabled`]:
+    /// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+    public static func getIsTextScaleFactorEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1163) }
+    public static func setIsTextScaleFactorEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1163, newValue) }
     /// TextElement.Language (attached). The inherited text language, a locale. Markup accepts a
     /// BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant
     /// culture, the unknown locale `und`) resolves to the preferred application language when text
@@ -6609,6 +6641,15 @@ extension ContentPresenterProtocol {
         get { HorizontalAlignment(rawValue: ferroGetI64Value(handle, 381)) }
         nonmutating set { ferroSetI64Value(handle, 381, newValue.rawValue) }
     }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `ContentPresenter.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
+    }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
         get { ferroGetF64Value(handle, 568) }
@@ -7806,6 +7847,24 @@ extension TopLevelProtocol {
         get { ferroGetStringValue(handle, 1041) }
         nonmutating set { ferroSetStringValue(handle, 1041, newValue) }
     }
+    /// BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled`
+    /// event: a running back gesture is cancelled.
+    @discardableResult
+    public func onBackGestureCancelled(_ handler: @escaping (Self) -> Void) -> Subscription {
+        ferroSubscribe(handle, 105) { handler(Self(handle: $0)) }
+    }
+    /// BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed`
+    /// event: a running back gesture moves.
+    @discardableResult
+    public func onBackGestureProgressed(_ handler: @escaping (Self) -> Void) -> Subscription {
+        ferroSubscribe(handle, 106) { handler(Self(handle: $0)) }
+    }
+    /// BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted`
+    /// event: a back gesture of the platform starts.
+    @discardableResult
+    public func onBackGestureStarted(_ handler: @escaping (Self) -> Void) -> Subscription {
+        ferroSubscribe(handle, 107) { handler(Self(handle: $0)) }
+    }
     /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
     @discardableResult
     public func onBackRequested(_ handler: @escaping (Self) -> Void) -> Subscription {
@@ -8099,8 +8158,10 @@ public struct IconElement: IconElementProtocol, Hashable {
 /// set by the theme, where WinUI takes it from the default font of a font icon. The font is not
 /// bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or
 /// the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the
-/// template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md,
-/// FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
+/// template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of
+/// the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the
+/// glyph keeps its size and weight with the text size and bold text settings of the system: the
+/// text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 public protocol FontIconProtocol: IconElementProtocol {}
 
 public struct FontIcon: FontIconProtocol, Hashable {
@@ -8148,8 +8209,7 @@ extension IconSourceProtocol {
     }
 }
 
-/// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+/// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
 public protocol FontIconSourceProtocol: IconSourceProtocol {}
 
 public struct FontIconSource: FontIconSourceProtocol, Hashable {
@@ -8185,6 +8245,13 @@ extension FontIconSourceProtocol {
     public var glyph: String {
         get { ferroGetStringValue(handle, 346) }
         nonmutating set { ferroSetStringValue(handle, 346, newValue) }
+    }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of the
+    /// property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`).
+    /// `true` by default.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
     }
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.
     public var mirroredWhenRightToLeft: Bool {
@@ -14130,6 +14197,15 @@ extension RichTextBlockProtocol {
     }
     /// HasOverflowContent.
     public var hasOverflowContent: Bool { ferroGetBoolValue(handle, 362) }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `RichTextBlock.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1162) }
+        nonmutating set { ferroSetBoolValue(handle, 1162, newValue) }
+    }
     /// IsTextSelectionEnabled.
     public var isTextSelectionEnabled: Bool {
         get { ferroGetBoolValue(handle, 502) }
