@@ -15,28 +15,56 @@ public interface IFerroHolder
 public struct FerroHeld
 {
     private const int PlaceBits = 16;
-    private static readonly object s_free = new();
-    private object?[]? _places;
+    /// <summary>The objects with what each is kept for: a property or a source of values; 0 for none, <see cref="Empty"/> for a free place.</summary>
+    private (object? Value, int Key)[]? _places;
+    private const int Empty = int.MaxValue;
 
-    /// <summary>Keeps an object and gives its place, which is never 0.</summary>
-    public int Keep(object? value)
+    /// <summary>Keeps an object for <paramref name="key"/> and gives its place, which is never 0.</summary>
+    public int Keep(object? value, int key)
     {
-        var places = _places ??= [s_free, s_free];
-        int at = Array.IndexOf(places, s_free);
-        if (at < 0)
+        var places = _places ??= [(null, Empty), (null, Empty)];
+        int at = 0;
+        while (at < places.Length && places[at].Key != Empty) at++;
+        if (at == places.Length)
         {
-            at = places.Length;
             if (at >= ushort.MaxValue) throw new InvalidOperationException("An object has too many values that are objects.");
             Array.Resize(ref _places, at * 2);
-            _places.AsSpan(at).Fill(s_free);
             places = _places;
+            for (int i = at; i < places.Length; i++) places[i].Key = Empty;
         }
-        places[at] = value;
+        places[at] = (value, key);
         return at + 1;
     }
 
-    public readonly void Free(int place) => _places![place - 1] = s_free;
-    public readonly object? this[int place] => _places![place - 1];
+    /// <summary>Keeps an object instead of the one before, whose place is <paramref name="before"/>: it is freed once FerroUI has the new one.</summary>
+    public int Replace(int key, object? value, out int before)
+    {
+        before = Find(key);
+        if (before != 0) _places![before - 1].Key = 0;
+        return Keep(value, key);
+    }
+
+    /// <summary>The place of what is kept for <paramref name="key"/>, or 0.</summary>
+    public readonly int Find(int key)
+    {
+        if (_places is { } places)
+            for (int i = 0; i < places.Length; i++)
+                if (places[i].Key == key) return i + 1;
+        return 0;
+    }
+
+    public readonly void Rename(int key, int other)
+    {
+        if (Find(key) is not 0 and var place) _places![place - 1].Key = other;
+    }
+
+    /// <summary>Frees a place; 0 is none.</summary>
+    public readonly void Free(int place)
+    {
+        if (place != 0) _places![place - 1] = (null, Empty);
+    }
+
+    public readonly object? this[int place] => _places![place - 1].Value;
 
     /// <summary>The number FerroUI has for a place; <paramref name="holder"/> is the weak handle of the one that keeps the object, 0 for the
     /// object whose value it is.</summary>

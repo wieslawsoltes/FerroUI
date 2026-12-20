@@ -14,16 +14,18 @@ public static unsafe partial class FerroClasses
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type")] private static partial nint TypeOf(long id);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class")] private static partial nint Class(byte* name, int length, nint parent);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class_style_key")] private static partial void StyleKey(nint type, nint key);
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")] private static partial ulong Make(nint type, nint* address);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")] private static partial ulong Make(nint type, nint data, nint* address);
 
-    /// <summary>The type of a class, or 0 for one that derives from none of FerroUI. A class of this package is the one of its name.</summary>
+    /// <summary>The type of a class. A class of this package is the one of its name.</summary>
     public static nint Of(Type type) => s_types.TryGetValue(type, out var known) ? known : s_types.GetOrAdd(type, Find);
 
     private static nint Find(Type type)
     {
         bool isOwn = IsOwn?.Invoke(type) == true;
         if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return TypeOf(id);
-        if (type.BaseType is not { } parent || Of(parent) is not (not 0 and var above)) return 0;
+        // 0 is the class of all objects.
+        if (type.BaseType is not { } parent || parent == typeof(object)) return TypeOf(0);
+        nint above = Of(parent);
         // A class of this package that FerroUI has no counterpart of is its base class there.
         if (isOwn) return above;
         var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
@@ -39,11 +41,23 @@ public static unsafe partial class FerroClasses
         if (Of(type) is not 0 and var one && Of(key) is not 0 and var other && one != other) StyleKey(one, other);
     }
 
-    /// <summary>Makes the object of FerroUI for one of a class, and gives its address.</summary>
-    public static ulong Make(Type type, out nint address)
+    private static readonly ConcurrentDictionary<Type, nint> s_made = new();
+
+    /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
+    /// happens to them.</summary>
+    private static nint MadeAs(Type type)
+    {
+        nint known = Of(type);
+        if (IsOwn?.Invoke(type) != true) return known;
+        var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
+        fixed (byte* text = name) return Class(text, name.Length, known);
+    }
+
+    /// <summary>Makes the object of FerroUI for one of .NET, whose weak handle is <paramref name="data"/>, and gives its address.</summary>
+    public static ulong Make(Type type, nint data, out nint address)
     {
         nint at = 0;
-        ulong handle = Of(type) is not 0 and var known ? Make(known, &at) : 0;
+        ulong handle = Make(s_made.GetOrAdd(type, MadeAs), data, &at);
         address = at;
         return handle;
     }
