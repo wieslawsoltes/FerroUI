@@ -622,7 +622,12 @@ namespace Avalonia.Styling
             *form = default;
             if (property.IsDirect) { form->What = 3; Put(this); return; }
             form->Property = (void*)property.Slot.Address;
-            if (Value is BindingBase) { form->What = 1; Put(Value); }
+            if (Value is BindingBase)
+            {
+                FerroBindingExpression.Start();
+                form->What = 1;
+                Put(Value);
+            }
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else
             {
