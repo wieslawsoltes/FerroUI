@@ -114,6 +114,8 @@ pub const DRAG_ENTER: i32 = 24;
 pub const DRAG_OVER: i32 = 25;
 pub const DRAG_LEAVE: i32 = 26;
 pub const DROP: i32 = 27;
+pub const SWIPE_GESTURE: i32 = 28;
+pub const SWIPE_GESTURE_ENDED: i32 = 29;
 
 const ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
 
@@ -259,6 +261,16 @@ pub(crate) fn listen(kind: i32) {
             let event = DragDrop::drop_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DROP), ROUTES, true).detach();
             event.route_finished().subscribe(|args| route_finished(args, DROP)).detach();
+        }
+        SWIPE_GESTURE => {
+            let event = InputElement::swipe_gesture_event();
+            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, SWIPE_GESTURE), ROUTES, true).detach();
+            event.route_finished().subscribe(|args| route_finished(args, SWIPE_GESTURE)).detach();
+        }
+        SWIPE_GESTURE_ENDED => {
+            let event = InputElement::swipe_gesture_ended_event();
+            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, SWIPE_GESTURE_ENDED), ROUTES, true).detach();
+            event.route_finished().subscribe(|args| route_finished(args, SWIPE_GESTURE_ENDED)).detach();
         }
         _ => {}
     }

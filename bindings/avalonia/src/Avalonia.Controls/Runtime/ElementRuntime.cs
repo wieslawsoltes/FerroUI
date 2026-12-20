@@ -159,6 +159,7 @@ namespace Avalonia.Controls
         static Spinner()
         {
             InputElement.SpinArgs = static (direction, wheel) => new SpinEventArgs((SpinDirection)direction, wheel);
+            InputElement.SpinOf = static e => e is SpinEventArgs spin ? ((int)spin.Direction, spin.UsingMouseWheel ? 1 : 0) : default;
             RouteInput(FerroInput.Spin, SpinEvent);
         }
     }

@@ -1810,6 +1810,8 @@ namespace Avalonia.Interactivity
         {
             if (e?.RoutedEvent is null) return;
             e.Source ??= this;
+            // FerroUI has handlers of its own for an event of one of its classes, whoever raises it.
+            if (e.RoutedEvent.InputKind == -1) e.RoutedEvent.Listen(inClass: false);
             if (e.RoutedEvent.InputKind >= 0 && RaiseInput(e)) return;
             if (!e.RoutedEvent.IsHeard) return;
             if (e.RoutedEvent.RoutingStrategies == RoutingStrategies.Direct && (_handlers is null || !_handlers.ContainsKey(e.RoutedEvent)))

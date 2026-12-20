@@ -15,7 +15,7 @@ use ferroui_base::input::{
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationDirection,
     NavigationMethod, PhysicalKey, Pointer, PointerCaptureLostEventArgs, PointerEventArgs, PointerPointProperties,
     PointerPressedEventArgs, PointerReleasedEventArgs, PointerType, PointerUpdateKind, PointerWheelEventArgs,
-    RawInputModifiers, TappedEventArgs, TextInputEventArgs, VectorEventArgs,
+    RawInputModifiers, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_controls::primitives::Thumb;
@@ -223,6 +223,13 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
         event.count = holding.holding_state() as i32;
     } else if let Some(vector) = args.downcast_ref::<VectorEventArgs>() {
         (event.x, event.y) = (vector.vector.x, vector.vector.y);
+    } else if let Some(swipe) = args.downcast_ref::<SwipeGestureEventArgs>() {
+        event.pointer = swipe.id();
+        (event.x, event.y) = (swipe.delta().x, swipe.delta().y);
+        (event.delta_x, event.delta_y) = (swipe.velocity().x, swipe.velocity().y);
+    } else if let Some(swipe) = args.downcast_ref::<SwipeGestureEndedEventArgs>() {
+        event.pointer = swipe.id();
+        (event.delta_x, event.delta_y) = (swipe.velocity().x, swipe.velocity().y);
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
@@ -739,6 +746,10 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
             args.vector = Vector::new(event.x, event.y);
             Some(Box::new(args))
         }
+        events::SWIPE_GESTURE => Some(Box::new(SwipeGestureEventArgs::new(
+            event.pointer, Vector::new(event.x, event.y), Vector::new(event.delta_x, event.delta_y),
+        ))),
+        events::SWIPE_GESTURE_ENDED => Some(Box::new(SwipeGestureEndedEventArgs::new(event.pointer, Vector::new(event.delta_x, event.delta_y)))),
         events::SPIN => {
             let direction = if event.count == 0 { SpinDirection::Increase } else { SpinDirection::Decrease };
             Some(Box::new(SpinEventArgs::with_event_and_mouse_wheel(Some(Spinner::spin_event()), direction, event.button != 0)))

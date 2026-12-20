@@ -377,6 +377,12 @@ namespace Avalonia.Input
                 case FerroInput.ContextRequested when input.HasPosition == 0:
                     e = new ContextRequestedEventArgs();
                     break;
+                case FerroInput.SwipeGesture:
+                    e = new SwipeGestureEventArgs(input.Pointer, new Vector(input.X, input.Y), new Vector(input.DeltaX, input.DeltaY));
+                    break;
+                case FerroInput.SwipeGestureEnded:
+                    e = new SwipeGestureEndedEventArgs(input.Pointer, new Vector(input.DeltaX, input.DeltaY));
+                    break;
                 case FerroInput.PointerCaptureLost:
                     e = new PointerCaptureLostEventArgs(source!, PointerOf(in input));
                     break;
@@ -409,6 +415,7 @@ namespace Avalonia.Input
 
         /// <summary>The arguments of a spin, a class of the controls.</summary>
         internal static Func<int, bool, RoutedEventArgs>? SpinArgs { get; set; }
+        internal static Func<RoutedEventArgs, (int Direction, int Wheel)> SpinOf { get; set; } = static _ => default;
 
         private static IPointer PointerOf(in FerroInputEvent input) => Pointer.Of(input.Pointer, (PointerType)input.PointerType, input.IsPrimary != 0);
 
@@ -453,6 +460,15 @@ namespace Avalonia.Input
                     break;
                 case VectorEventArgs vector when kind is FerroInput.DragStarted or FerroInput.DragDelta or FerroInput.DragCompleted:
                     (input.X, input.Y) = (vector.Vector.X, vector.Vector.Y);
+                    break;
+                case SwipeGestureEventArgs swipe:
+                    (input.Pointer, input.X, input.Y, input.DeltaX, input.DeltaY) = (swipe.Id, swipe.Delta.X, swipe.Delta.Y, swipe.Velocity.X, swipe.Velocity.Y);
+                    break;
+                case SwipeGestureEndedEventArgs swipe:
+                    (input.Pointer, input.DeltaX, input.DeltaY) = (swipe.Id, swipe.Velocity.X, swipe.Velocity.Y);
+                    break;
+                case not null when kind == FerroInput.Spin:
+                    (input.Count, input.Button) = SpinOf(e);
                     break;
                 default:
                     if (kind != FerroInput.ContextCanceled && (int)kind < RoutedEvent.PlainEvents) return false;
