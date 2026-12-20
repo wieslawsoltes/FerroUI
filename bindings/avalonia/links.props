@@ -277,6 +277,7 @@
     <Linked Include="Avalonia.Controls/Converters/TreeViewItemIndentConverter.cs" />
     <Linked Include="Avalonia.Controls/DateTimePickers/DatePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DateTimePickers/TimePickerSelectedValueChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/Design.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
     <Linked Include="Avalonia.Controls/FlexPanel/FlexBasis.cs" />
     <Linked Include="Avalonia.Controls/Generators/ItemContainerGenerator.cs" />

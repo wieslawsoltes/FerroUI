@@ -1511,25 +1511,6 @@ namespace Avalonia.Controls
     {
         public DefinitionList() { }
     }
-    public static unsafe partial class Design
-    {
-        public static readonly global::Avalonia.AttachedProperty<object> DataContextProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, object>("DataContext", typeof(global::Avalonia.Controls.Design));
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Styling.IStyle> DesignStyleProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Styling.IStyle>("DesignStyle", typeof(global::Avalonia.Controls.Design));
-        public static readonly global::Avalonia.AttachedProperty<double> HeightProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, double>("Height", typeof(global::Avalonia.Controls.Design));
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Control> PreviewWithProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Control>("PreviewWith", typeof(global::Avalonia.Controls.Design));
-        public static readonly global::Avalonia.AttachedProperty<double> WidthProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, double>("Width", typeof(global::Avalonia.Controls.Design));
-        public static bool IsDesignMode { get { byte __result; FerroAbi.Check(FerroAbi.ferro_design_is_design_mode(&__result)); return __result != 0; } }
-        public static object GetDataContext(global::Avalonia.Controls.Control control) => control.GetValue(DataContextProperty);
-        public static global::Avalonia.Styling.IStyle GetDesignStyle(global::Avalonia.Controls.Control control) => control.GetValue(DesignStyleProperty);
-        public static double GetHeight(global::Avalonia.Controls.Control control) => control.GetValue(HeightProperty);
-        public static global::Avalonia.Controls.Control GetPreviewWith(global::Avalonia.AvaloniaObject target) => target.GetValue(PreviewWithProperty);
-        public static double GetWidth(global::Avalonia.Controls.Control control) => control.GetValue(WidthProperty);
-        public static void SetDataContext(global::Avalonia.Controls.Control control, object value) => control.SetValue(DataContextProperty, value);
-        public static void SetDesignStyle(global::Avalonia.Controls.Control control, global::Avalonia.Styling.IStyle value) => control.SetValue(DesignStyleProperty, value);
-        public static void SetHeight(global::Avalonia.Controls.Control control, double value) => control.SetValue(HeightProperty, value);
-        public static void SetPreviewWith(global::Avalonia.AvaloniaObject target, global::Avalonia.Controls.Control control) => target.SetValue(PreviewWithProperty, control);
-        public static void SetWidth(global::Avalonia.Controls.Control control, double value) => control.SetValue(WidthProperty, value);
-    }
     public enum Dock : int
     {
         Left = unchecked((int)0),
