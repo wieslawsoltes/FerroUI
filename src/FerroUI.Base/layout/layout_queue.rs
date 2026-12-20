@@ -3,7 +3,6 @@ use super::Layoutable;
 use crate::utilities::ReleaseAtRest;
 use crate::Ref;
 use std::any::Any;
-use std::cell::Cell;
 use rustc_hash::FxHashMap;
 use std::collections::VecDeque;
 use std::fmt;
@@ -12,10 +11,63 @@ use std::hash::Hash;
 /// An item of a [`LayoutQueue`]: what the queue needs of the C# `T` (a
 /// reference type compared by identity, and its `ToString()` for the layout
 /// cycle warning).
-pub(crate) trait LayoutQueueItem: Clone + Eq + Hash + 'static {
+pub(crate) trait LayoutQueueItem: Clone + Eq + 'static {
     /// Writes the item as C# `ToString()` would: an object that does not
     /// override it is written as the full name of its type.
     fn fmt_item(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result;
+}
+
+/// Where the entries of a loop are, by their items.
+pub(crate) trait Places<T>: Default {
+    /// Where the entry of an item may be; whether it is there, the entry tells.
+    fn find(&self, item: &T) -> Option<usize>;
+    fn set(&mut self, item: &T, place: usize);
+    /// The entries are gone, and their storage beyond what an emptied buffer keeps: whether there was some.
+    fn clear(&mut self) -> bool;
+    fn release_at_rest(&mut self);
+}
+
+/// The places of elements: each knows its own in both queues of a layout (not upstream, which looks each up in a dictionary). What an element
+/// says is true only where the entry at that place is its own: nothing has to be taken back when a loop ends, or when the element goes to the
+/// queue of another window.
+#[derive(Default)]
+pub(crate) struct ElementPlaces<const QUEUE: usize>;
+
+impl<const QUEUE: usize> Places<Ref<Layoutable>> for ElementPlaces<QUEUE> {
+    #[inline]
+    fn find(&self, item: &Ref<Layoutable>) -> Option<usize> {
+        Some(item.queue_place(QUEUE))
+    }
+
+    #[inline]
+    fn set(&mut self, item: &Ref<Layoutable>, place: usize) {
+        item.set_queue_place(QUEUE, place);
+    }
+
+    fn clear(&mut self) -> bool {
+        false
+    }
+
+    fn release_at_rest(&mut self) {}
+}
+
+impl<T: Clone + Eq + Hash> Places<T> for FxHashMap<T, usize> {
+    fn find(&self, item: &T) -> Option<usize> {
+        self.get(item).copied()
+    }
+
+    fn set(&mut self, item: &T, place: usize) {
+        self.insert(item.clone(), place);
+    }
+
+    fn clear(&mut self) -> bool {
+        FxHashMap::clear(self);
+        self.release_burst()
+    }
+
+    fn release_at_rest(&mut self) {
+        ReleaseAtRest::release_at_rest(self);
+    }
 }
 
 impl LayoutQueueItem for Ref<Layoutable> {
@@ -48,40 +100,31 @@ struct Info {
 /// The per-loop information of the items of a [`LayoutQueue`], enumerated in
 /// insertion order as the C# `Dictionary<T, Info>` is (entries are only added
 /// and updated between two clears, never removed one by one).
-struct LoopQueueInfo<T> {
+struct LoopQueueInfo<T, P> {
     entries: Vec<(T, Info)>,
-    index: FxHashMap<T, usize>,
+    places: P,
 }
 
-crate::ferro_thread_local! {
-    /// How many entries the last loop of this thread had: the next one takes the room for them at once. The storage of a loop over many
-    /// elements is given back after it, and the queue of a new window has none, so each would grow step by step and hash all entries again
-    /// at every step.
-    static LAST_ENTRIES: Cell<usize> = const { Cell::new(0) };
-}
-
-/// The most entries room is taken for before they are there.
-const MAX_EXPECTED_ENTRIES: usize = 4096;
-
-impl<T: Clone + Eq + Hash> LoopQueueInfo<T> {
+impl<T: Clone + Eq, P: Places<T>> LoopQueueInfo<T, P> {
     fn new() -> Self {
-        Self { entries: Vec::new(), index: FxHashMap::default() }
+        Self { entries: Vec::new(), places: P::default() }
+    }
+
+    /// Where the entry of an item is.
+    #[inline]
+    fn find(&self, item: &T) -> Option<usize> {
+        self.places.find(item).filter(|&place| self.entries.get(place).is_some_and(|(there, _)| there == item))
     }
 
     fn try_get_value(&self, item: &T) -> Option<Info> {
-        self.index.get(item).map(|&i| self.entries[i].1)
+        self.find(item).map(|place| self.entries[place].1)
     }
 
     fn set(&mut self, item: T, info: Info) {
-        match self.index.get(&item) {
-            Some(&i) => self.entries[i].1 = info,
+        match self.find(&item) {
+            Some(place) => self.entries[place].1 = info,
             None => {
-                if self.entries.is_empty() {
-                    let expected = LAST_ENTRIES.with(Cell::get);
-                    self.entries.reserve(expected);
-                    self.index.reserve(expected);
-                }
-                self.index.insert(item.clone(), self.entries.len());
+                self.places.set(&item, self.entries.len());
                 self.entries.push((item, info));
             }
         }
@@ -90,32 +133,30 @@ impl<T: Clone + Eq + Hash> LoopQueueInfo<T> {
     /// Empties the entries, and tells whether a pass over a large tree filled them (their storage
     /// beyond what an emptied buffer keeps was given back).
     fn clear(&mut self) -> bool {
-        LAST_ENTRIES.with(|last| last.set(self.entries.len().min(MAX_EXPECTED_ENTRIES)));
         self.entries.clear();
-        self.index.clear();
         // A pass over a large tree (its first layout, or the layout that follows its removal)
         // has an entry for every element of it; no later pass comes near.
         let entries = self.entries.release_burst();
-        self.index.release_burst() | entries
+        self.places.clear() | entries
     }
 
     fn release_at_rest(&mut self) {
         self.entries.release_at_rest();
-        self.index.release_at_rest();
+        self.places.release_at_rest();
     }
 }
 
 /// A queue of items awaiting layout that limits how many times an item can be
 /// enqueued within one layout loop, to break layout cycles.
-pub(crate) struct LayoutQueue<T> {
+pub(crate) struct LayoutQueue<T, P = FxHashMap<T, usize>> {
     should_enqueue: fn(&T) -> bool,
     inner: VecDeque<T>,
-    loop_queue_info: LoopQueueInfo<T>,
+    loop_queue_info: LoopQueueInfo<T, P>,
     not_finalized_buffer: Vec<(T, Info)>,
     max_enqueue_count_per_loop: i32,
 }
 
-impl<T: LayoutQueueItem> LayoutQueue<T> {
+impl<T: LayoutQueueItem, P: Places<T> + 'static> LayoutQueue<T, P> {
     pub fn new(should_enqueue: fn(&T) -> bool) -> Self {
         Self {
             should_enqueue,
@@ -219,7 +260,7 @@ impl<T: LayoutQueueItem> LayoutQueue<T> {
 }
 
 /// C# `GetEnumerator()`: the queued items, in queue order.
-impl<'a, T> IntoIterator for &'a LayoutQueue<T> {
+impl<'a, T, P> IntoIterator for &'a LayoutQueue<T, P> {
     type Item = &'a T;
     type IntoIter = std::collections::vec_deque::Iter<'a, T>;
 

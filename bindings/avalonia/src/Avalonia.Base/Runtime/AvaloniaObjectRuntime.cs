@@ -495,7 +495,11 @@ namespace Avalonia
             FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, room, current));
             GC.KeepAlive(value);
             FerroFreed.Take();
+            if (property.IsElement) OnElementWritten();
         }
+
+        /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
+        private protected virtual void OnElementWritten() { }
 
         public void ClearValue(AvaloniaProperty property)
         {

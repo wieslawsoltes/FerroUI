@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Styling;
@@ -82,6 +83,13 @@ internal static partial class Program
         Assert(ReferenceEquals(bound.Child, first) && first.Parent == bound, $"The child comes from a binding: {bound.Child}");
         source.Tag = null;
         Assert(bound.Child is null && first.Parent == null, $"And goes with it: {bound.Child}");
+        // A template in a style makes one for each element.
+        var styled = new Decorator();
+        var setting = new Style(x => x.OfType<Decorator>()) { Setters = { new Setter(Decorator.ChildProperty, new FuncTemplate<Control>(() => new Canvas { Name = "made" })) } };
+        window.Styles.Add(setting);
+        window.Content = styled;
+        window.UpdateLayout();
+        Assert(styled.Child is Canvas { Name: "made" } made && made.Parent == styled, $"The template of a style made the child: {styled.Child}");
         var popup = new global::Avalonia.Controls.Primitives.Popup { Child = first };
         Assert(ReferenceEquals(popup.Child, first) && first.Parent == popup, $"A popup has its child: {popup.Child}, {first.Parent}");
         popup.Child = null;

@@ -8,7 +8,8 @@
 use crate::managed::managed_of;
 use crate::managed_binding::ManagedBinding;
 use crate::managed_object::{Form, ManagedObject};
-use crate::slots::take;
+use crate::slots::{kind_of, take};
+use crate::store::number_of;
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::{Animatable, AnimationTask, IAnimation, IClock};
 use ferroui_base::controls::{IResourceNode, IResourceProvider, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs, WeakResourceHost};
@@ -30,8 +31,8 @@ pub struct StyleCalls {
     /// Gives the setters of a style, by its weak handle, with [`ferro_avalonia_style_setters`]: 0 when that failed. Then the style has none
     /// and asks again at the next element.
     pub setters: unsafe extern "C" fn(*mut c_void, *const StyleBase) -> u8,
-    /// Builds what the template of a setter makes for an element, which keeps it.
-    pub build: unsafe extern "C" fn(*const Form, *mut c_void, *mut Form),
+    /// Builds what the template of a setter makes for an element, which keeps it, as a value of the property with a number of .NET.
+    pub build: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut c_void),
     /// Gives an element the value of a setter whose property .NET keeps (the last argument: whether the style has an activator), or starts
     /// an animation on it and ends it (whether it runs).
     pub apply: unsafe extern "C" fn(*const Form, *mut c_void, u8),
@@ -149,7 +150,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             let value = match given.what {
                 0 => unsafe { take(property, given.kind, place) }.map(SetterValue::Value),
                 1 => Some(SetterValue::BindingBase(Rc::new(ManagedBinding(object())))),
-                _ => Some(SetterValue::Template(Rc::new(Template(object())))),
+                _ => Some(SetterValue::Template(Rc::new(Template { template: object(), property }))),
             };
             match value {
                 Some(value) => style.add_setter(Setter::with_value(property, value)),
@@ -161,7 +162,10 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
 }
 
 /// A template in a setter: each element gets an object of its own.
-struct Template(ManagedObject);
+struct Template {
+    template: ManagedObject,
+    property: &'static FerroProperty,
+}
 
 impl ITemplate for Template {
     fn build(&self) -> BoxedValue {
@@ -170,12 +174,13 @@ impl ITemplate for Template {
     }
 
     fn build_for(&self, target: &StyledElement) -> BoxedValue {
-        let mut built = Form::default();
+        let mut built = [0u64; 4];
         if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), CALLS.with(Cell::get)) {
-            // SAFETY: .NET gave the function and the data; both forms live through the call.
-            unsafe { (calls.build)(&self.0.form(), data, &mut built) };
+            // SAFETY: .NET gave the function and the data; the form and the room, which takes a value of every kind, live through the call.
+            unsafe { (calls.build)(&self.template.form(), data, number_of(self.property), built.as_mut_ptr().cast()) };
         }
-        Rc::new(ManagedObject::new(built))
+        // SAFETY: .NET wrote a value of the property, or left the room empty, which is none of an object.
+        unsafe { take(self.property, kind_of(self.property), built.as_ptr().cast()) }.unwrap_or_else(|| self.build())
     }
 }
 

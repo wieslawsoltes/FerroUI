@@ -296,7 +296,7 @@ public unsafe struct BindingInstance
 public unsafe struct StyleCalls
 {
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, FerroObjectForm*, void> Build;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
     public delegate* unmanaged[Cdecl]<void*, ResourceQuestion*, FoundResource*, byte> Find;

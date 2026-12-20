@@ -1,5 +1,5 @@
 use rustc_hash::FxHashMap;
-use super::layout_queue::LayoutQueue;
+use super::layout_queue::{ElementPlaces, LayoutQueue};
 use super::window_layout_arena;
 use super::{
     BringIntoViewRequest, EffectiveViewportChangedEventArgs, IBringIntoViewLayoutManager, ILayoutManager, ILayoutRoot,
@@ -54,8 +54,8 @@ pub struct LayoutManager {
     has_viewport_listeners: Cell<bool>,
     /// Last `visual::geometry_version()` at which every viewport listener was evaluated cleanly.
     last_viewport_geometry_version: Cell<Option<u64>>,
-    to_measure: RefCell<LayoutQueue<Ref<Layoutable>>>,
-    to_arrange: RefCell<LayoutQueue<Ref<Layoutable>>>,
+    to_measure: RefCell<LayoutQueue<Ref<Layoutable>, ElementPlaces<0>>>,
+    to_arrange: RefCell<LayoutQueue<Ref<Layoutable>, ElementPlaces<1>>>,
     to_arrange_after_measure: RefCell<Vec<Ref<Layoutable>>>,
     effective_viewport_changed_listeners: RefCell<Vec<Rc<EffectiveViewportChangedListener>>>,
     /// Not upstream: the copy of the listeners and the viewports of their ancestors that

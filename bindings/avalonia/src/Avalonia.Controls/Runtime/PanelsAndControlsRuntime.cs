@@ -25,14 +25,13 @@ namespace Avalonia.Controls
         public static void SetAlignSelf(Layoutable layoutable, FlexAlignItems? value) => layoutable.SetValue(AlignSelfProperty, value);
     }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears("Child")]
     public partial class LayoutTransformControl
     {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnElementWritten()
         {
-            base.OnOwnPropertyChanged(change);
+            base.OnElementWritten();
             // FerroUI turns the child: the transform is one of its own.
-            if (change.Property == ChildProperty && change.NewValue is Control child) RenderTransformProperty.ReadBack(child);
+            if (Child is { } child) RenderTransformProperty.ReadBack(child);
         }
 
         public Control? TransformRoot => Child;

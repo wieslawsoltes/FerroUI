@@ -483,9 +483,16 @@ namespace Avalonia.Styling
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Build(FerroObjectForm* template, void* data, FerroObjectForm* built)
+        private static void Build(FerroObjectForm* template, void* data, int property, void* built)
         {
-            try { if (Of(template) is ITemplate known && Of(data) is AvaloniaObject target) *built = target.KeepValue(known.Build()); }
+            try
+            {
+                if (Of(template) is not ITemplate known || Of(data) is not AvaloniaObject target) return;
+                var (of, value) = (AvaloniaProperty.OfNumber(property), known.Build());
+                // An element is kept by who has it as a child, and here as long as a stronger value hides it.
+                if (of.IsElement) target.KeepValue(value);
+                of.WriteGiven(target, value, built);
+            }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
 
