@@ -59,6 +59,13 @@ impl StyleActivator for AndQueryActivator {
         result
     }
 
+    fn look_at_sources(&self) {
+        let sources = self.sources.borrow();
+        for source in sources.iter() {
+            source.look();
+        }
+    }
+
     fn initialize(&self) {
         for source in self.sources.borrow().iter() {
             source.subscribe(self.sink());

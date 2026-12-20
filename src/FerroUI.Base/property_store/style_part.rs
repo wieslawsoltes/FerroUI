@@ -788,7 +788,9 @@ impl ValueStore {
             }
             let Some(state) = self.rare.state().filter(|state| std::ptr::eq(state.set(), &*met.set)) else { return };
             let now = is_on(&state.on, rule);
-            if !is_on(&met.met.borrow(), rule) || is_on(&met.told.borrow(), rule) == now {
+            // It reacts to what it was told last, and to what a look saw since.
+            let knows = is_on(&met.told.borrow(), rule) == now && is_on(&met.seen.borrow(), rule) == now;
+            if !is_on(&met.met.borrow(), rule) || knows {
                 continue;
             }
             set_on(&mut met.told.borrow_mut(), rule, now);

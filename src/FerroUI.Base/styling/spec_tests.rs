@@ -106,8 +106,8 @@ fn class_of(key: usize) -> &'static TypeInfo {
     [Class1::TYPE, Class2::TYPE, TestPanel::TYPE, Class3::TYPE][key]
 }
 
-/// What happens when a property of an element is told to have a value, once.
-type Handlers = Rc<RefCell<Vec<(usize, usize, i32, String)>>>;
+/// What happens when a property of an element is told to have a value, once: the event, and the styles it adds.
+type Handlers = Rc<RefCell<Vec<(usize, usize, i32, String, Vec<Rc<dyn IStyle>>)>>>;
 
 /// An event that a handler may have happen, too.
 fn change(elements: &[Ref<Layoutable>], what: &str, words: &mut Words) {
@@ -280,13 +280,17 @@ impl Case {
                     if change.is_effective_value_change() {
                         let value = change.get_new_value::<i32>();
                         told.borrow_mut().push((at, property, value));
-                        let known = handlers.borrow().iter().position(|(element, of, to, _)| (*element, *of, *to) == (at, property, value));
-                        let event = known.map(|known| handlers.borrow_mut().remove(known).3);
-                        if let Some(event) = event {
+                        let known = handlers.borrow().iter().position(|(element, of, to, ..)| (*element, *of, *to) == (at, property, value));
+                        let known = known.map(|known| handlers.borrow_mut().remove(known));
+                        if let Some((_, _, _, event, styles)) = known {
                             let mut words = Words::of(&event);
                             let what = words.word();
                             let elements = all.upgrade().expect("the elements").borrow().clone();
-                            self::change(&elements, what, &mut words);
+                            if what == "style+" {
+                                elements[words.index()].styles().insert_range(words.index(), styles);
+                            } else {
+                                self::change(&elements, what, &mut words);
+                            }
                         }
                     }
                 }
@@ -409,7 +413,14 @@ fn replay(lines: &[&str], tells: bool) -> Result<(), String> {
             "when" => {
                 let of = (words.index(), words.index(), words.number());
                 let event = words.0.by_ref().collect::<Vec<_>>().join(" ");
-                case.handlers.borrow_mut().push((of.0, of.1, of.2, event));
+                let styles = if event.starts_with("style+ ") {
+                    let mut words = Words::of(&event);
+                    (0..3).for_each(|_| _ = words.word());
+                    case.document(&mut words)
+                } else {
+                    Vec::new()
+                };
+                case.handlers.borrow_mut().push((of.0, of.1, of.2, event, styles));
             }
             word => panic!("the line {word}"),
         }

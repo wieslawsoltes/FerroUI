@@ -33,6 +33,9 @@ pub(crate) trait StyleActivator: 'static {
     /// subscriptions to fire in order to be up-to-date.
     fn evaluate_is_active(&self) -> bool;
 
+    /// Has the activators this one is made of know what a look sees ([`IStyleActivator::look`]).
+    fn look_at_sources(&self) {}
+
     /// Called in response to a subscription to allow the activator to
     /// subscribe to its inputs.
     fn initialize(&self);
@@ -82,6 +85,7 @@ impl<T: StyleActivator> IStyleActivator for T {
     }
 
     fn look(&self) -> bool {
+        self.look_at_sources();
         let value = self.evaluate_and_record();
         self.base().seen.set(Some(value));
         value
