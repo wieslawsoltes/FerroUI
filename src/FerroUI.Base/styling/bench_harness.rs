@@ -113,11 +113,13 @@ fn measure(case: &mut Case, rounds: usize, budget: u128) -> Figures {
 }
 
 /// A run of one of the two engines, or of both: `FERROUI_STYLE_ENGINE` (old, new), the cases whose names contain one of
-/// the parts in `FERROUI_STYLE_BENCH`, and `FERROUI_STYLE_BENCH_MS` milliseconds for a case.
+/// the parts in `FERROUI_STYLE_BENCH`, `FERROUI_STYLE_BENCH_MS` milliseconds for a case and at most
+/// `FERROUI_STYLE_BENCH_ROUNDS` rounds (15).
 pub struct Run {
     parts: Vec<String>,
     engines: Vec<(&'static str, bool)>,
     milliseconds: u128,
+    rounds: usize,
     choose: fn(bool),
 }
 
@@ -129,6 +131,7 @@ impl Run {
             parts: of("FERROUI_STYLE_BENCH").split(';').map(str::to_string).collect(),
             engines: [("old", false), ("new", true)].into_iter().filter(|(name, _)| only.is_empty() || only == *name).collect(),
             milliseconds: of("FERROUI_STYLE_BENCH_MS").parse().unwrap_or(120),
+            rounds: of("FERROUI_STYLE_BENCH_ROUNDS").parse().unwrap_or(15),
             choose,
         }
     }
@@ -142,7 +145,12 @@ impl Run {
     pub fn case(&self, name: &str, make: impl Fn() -> Case) {
         for (engine, is_new) in self.engines.iter().filter(|_| self.asks_for(name)) {
             (self.choose)(*is_new);
-            let f = measure(&mut make(), 15, self.milliseconds);
+            // A case that fails says so, and the others run.
+            let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| measure(&mut make(), self.rounds, self.milliseconds)));
+            let Ok(f) = found else {
+                println!("failed\t{name}\t{engine}");
+                continue;
+            };
             println!(
                 "case\t{name}\t{engine}\t{:.1}\t{:.1}\t{:.0}\t{:.0}\t{:.2}",
                 f.least, f.middle, f.instructions, f.bytes, f.blocks
@@ -154,7 +162,10 @@ impl Run {
     pub fn held(&self, name: &str, bytes: impl Fn() -> f64) {
         for (engine, is_new) in self.engines.iter().filter(|_| self.asks_for(name)) {
             (self.choose)(*is_new);
-            println!("held\t{name}\t{engine}\t{:.0}", bytes());
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(&bytes)) {
+                Ok(bytes) => println!("held\t{name}\t{engine}\t{bytes:.0}"),
+                Err(_) => println!("failed\t{name}\t{engine}"),
+            }
         }
     }
 }

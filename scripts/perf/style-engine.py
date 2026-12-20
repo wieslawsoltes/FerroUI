@@ -30,6 +30,7 @@ SHORT = ["restyle: ", "attach: ", "detach: ", "pointer: ", "focus: ", "select: "
 # An operation that grows by less than either of these has not grown: what the allocator and the system do is in the count.
 GROWTH = 1.03
 SMALL = 25
+FAILED = []
 
 
 def build(profile):
@@ -59,6 +60,8 @@ def measure(commands, parts, milliseconds):
                 cases.setdefault(words[1], {})[words[2]] = [float(word) for word in words[3:]]
             elif words[0].endswith("held") and len(words) == 4:
                 held.setdefault(words[1], {})[words[2]] = float(words[3])
+            elif words[0].endswith("failed"):
+                FAILED.append(f"{words[1]} ({words[2]})")
         if process.wait():
             sys.exit(f"{command[0]} failed")
     return cases, held
@@ -160,6 +163,8 @@ def main():
     parts = options.only.split(";") if options.only else SHORT if options.short else [""]
     cases, held = measure(build(options.profile), parts, options.ms)
     table(cases, held, options.markdown)
+    if FAILED:
+        sys.exit("failed: " + "; ".join(FAILED))
     if options.update:
         update(cases, held)
     if options.check and not check(cases, held):

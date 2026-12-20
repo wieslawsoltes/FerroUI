@@ -578,6 +578,13 @@ impl ValueStore {
         Some(made)
     }
 
+    /// The entry of a rule that the element made for itself, if it did.
+    fn made_rule_entry(&self, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn IValueEntry>> {
+        let place = state.set().own_entry(rule, place)?;
+        let extra = self.rare.get()?.style_extra.borrow();
+        extra.as_ref()?.entries.get(place)?.as_ref()?.get()
+    }
+
     /// The entries the element made for itself.
     pub(super) fn own_style_entries(&self) -> Vec<Rc<dyn IValueEntry>> {
         let Some(rare) = self.rare.get() else { return Vec::new() };
@@ -948,6 +955,25 @@ impl ValueStore {
             self.end_evaluation_of(owner, change.property, &value);
         }
         true
+    }
+
+    /// Whether a look would give the property the value of `entry`: a rule of the state that is on and the strongest of
+    /// those with a value has it, and no frame of a style is there.
+    pub(super) fn is_given_by_a_look(&self, property: &'static FerroProperty, entry: &Rc<dyn IValueEntry>) -> bool {
+        let Some(state) = self.rare.state().filter(|_| !self.has_style_frames() && !self.flag(FLAG_STYLE_GOING)) else { return false };
+        for (rule, place) in state.on_for(property.id()) {
+            // One that is not made yet is not asked: making it begins a binding.
+            let giver = match &state.set().rules[rule as usize].entries[place as usize].kind {
+                EntryKind::Shared { entry, .. } => Some(entry.clone()),
+                EntryKind::Own(_) => self.made_rule_entry(&state, rule, place),
+            };
+            match giver {
+                Some(giver) if giver.has_value() => return std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry)),
+                Some(_) => {}
+                None => return false,
+            }
+        }
+        false
     }
 
     /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, and

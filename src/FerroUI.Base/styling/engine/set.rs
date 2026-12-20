@@ -690,6 +690,7 @@ impl Edge {
                 [entry] => {
                     let id = entry.property.id();
                     let mut found = held(id);
+                    let mut is_given = false;
                     for (_, rule, _) in set.of_property(id).iter().rev() {
                         let rule = *rule as usize;
                         let priority = set.rules[rule].priority;
@@ -702,13 +703,17 @@ impl Edge {
                         }
                         if is_on(&to.on, rule) && found.is_none_or(|found| priority < found) {
                             found = Some(priority);
+                            is_given = true;
                         }
                     }
-                    if !is_full {
+                    // The look gave the value before it met the other rule.
+                    if !is_full || is_given {
                         if !changes.iter().any(|change| change.property.id() == id) {
                             let change = Self::of(entry.property, Some(from), Some(to), set.class);
                             changes.extend(change.map(|change| Change { by: index as u32, ..change }));
                         }
+                    }
+                    if !is_full {
                         continue;
                     }
                 }
