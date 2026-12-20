@@ -18,7 +18,7 @@ use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, Ferro
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
@@ -247,12 +247,23 @@ macro_rules! kinds {
         ///
         /// # Safety
         /// `default` is the address of a value of the type of `kind`.
-        unsafe fn register(name: &str, owner: Option<&'static TypeInfo>, kind: u32, default: *const c_void, inherits: bool) -> Option<&'static FerroProperty> {
+        unsafe fn register(name: &str, owner: Option<&'static TypeInfo>, kind: u32, default: *const c_void, flags: u32) -> Option<&'static FerroProperty> {
             Some(match kind {
                 $($number => {
                     // SAFETY: the caller's.
                     let default = unsafe { taken::<$type>(default) };
-                    let property = FerroProperty::register_with::<ManagedProperties, $type>(name, StyledPropertyOptions::new(default).inherits(inherits));
+                    let mut options = StyledPropertyOptions::new(default).inherits(flags & INHERITS != 0);
+                    let known = Rc::new(OnceCell::new());
+                    if flags & DATA_CONTEXT != 0 {
+                        let known = known.clone();
+                        options = options.notifying(move |object, started| {
+                            if let Some(property) = known.get() {
+                                ferroui_base::language_binding::notify_data_context(object, property, started);
+                            }
+                        });
+                    }
+                    let property = FerroProperty::register_with::<ManagedProperties, $type>(name, options);
+                    let _ = known.set(property.as_property());
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
                     }
@@ -414,6 +425,9 @@ pub struct SlotProperty {
     holders: *const u32,
 }
 
+const INHERITS: u32 = 1;
+const DATA_CONTEXT: u32 = 2;
+
 /// The owner of the properties .NET registers: a class of its own, so that no class of FerroUI finds them by name.
 #[repr(C)]
 pub struct ManagedProperties {
@@ -423,18 +437,19 @@ pub struct ManagedProperties {
 ferroui_base::ferro_class!(ManagedProperties: FerroObject);
 ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
 
-/// Registers the property `name` of the class `owner` of .NET, null for one that is no object of FerroUI. UI thread only.
+/// Registers the property `name` of the class `owner` of .NET, null for one that is no object of FerroUI. `flags` are 1 for one that is
+/// inherited and 2 for the data context, whose update FerroUI begins and ends. UI thread only.
 ///
 /// # Safety
 /// `name` has `length` bytes, `default` is the address of a value of the type of `kind`, and `out` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_property(
-    name: *const u8, length: i32, owner: *const TypeInfo, kind: u32, default: *const c_void, inherits: bool, out: *mut SlotProperty,
+    name: *const u8, length: i32, owner: *const TypeInfo, kind: u32, default: *const c_void, flags: u32, out: *mut SlotProperty,
 ) -> bool {
     // SAFETY: the caller's.
     let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name, length as usize) }).unwrap_or_default();
     // SAFETY: the caller's; a type lives as long as the process.
-    let Some(property) = (unsafe { register(name, owner.as_ref::<'static>(), kind, default, inherits) }) else {
+    let Some(property) = (unsafe { register(name, owner.as_ref::<'static>(), kind, default, flags) }) else {
         return false;
     };
     if property.id() >= u32::from(u16::MAX) {

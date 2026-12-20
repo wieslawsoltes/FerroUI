@@ -1470,11 +1470,13 @@ impl StyledElement {
 
     fn data_context_notifying(o: &FerroObject, update_started: bool) {
         if let Some(element) = o.downcast_ref::<StyledElement>() {
-            element.data_context_notifying_core(update_started);
+            element.data_context_notifying_core(Self::data_context_property(), update_started);
         }
     }
 
-    fn data_context_notifying_core(&self, update_started: bool) {
+    /// Begins or ends the update of the data context, which `property` has, for the element and
+    /// those that inherit it from the element.
+    pub(crate) fn data_context_notifying_core(&self, property: &'static FerroProperty, update_started: bool) {
         if update_started {
             if !self.data_context_updating.get() {
                 self.data_context_updating.set(true);
@@ -1483,9 +1485,9 @@ impl StyledElement {
                 if let Some(children) = self.logical_children.get() {
                     let this: &FerroObject = self;
                     for child in children.snapshot().iter() {
-                        if child.is_inheritance_parent(this) && !child.is_set(Self::data_context_property())
+                        if child.is_inheritance_parent(this) && !child.is_set(property)
                         {
-                            child.data_context_notifying_core(update_started);
+                            child.data_context_notifying_core(property, update_started);
                         }
                     }
                 }

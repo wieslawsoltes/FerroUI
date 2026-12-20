@@ -108,6 +108,7 @@ impl Reader<'_> {
 pub struct ManagedTypes {
     this: Weak<Self>,
     types: RefCell<HashMap<i32, Rc<ManagedType>>>,
+    /// The numbers of the types by their names; 0 for a name that is none, until another assembly is there.
     names: RefCell<HashMap<String, i32>>,
     assemblies: RefCell<Vec<Rc<Assembly>>>,
     assignable: RefCell<HashMap<(i32, i32), bool>>,
@@ -181,10 +182,7 @@ impl ManagedTypes {
         if id == 0 {
             id = find_type(name, assembly);
         }
-        // A type that is not there yet can come with an assembly that is loaded later.
-        if id != 0 {
-            self.names.borrow_mut().insert(key, id);
-        }
+        self.names.borrow_mut().insert(key, id);
         id
     }
 
@@ -193,7 +191,12 @@ impl ManagedTypes {
         let known = self.assemblies.borrow().len();
         let bytes = describe(known as i32, ASSEMBLIES);
         let mut reader = Reader(&bytes);
-        for index in 0..reader.number() {
+        let more = reader.number();
+        if more > 0 {
+            // One of them can have a type that was not there before.
+            self.names.borrow_mut().retain(|_, id| *id != 0);
+        }
+        for index in 0..more {
             let name = reader.text();
             let namespaces = reader.list(|reader| (reader.text().replace(NET_XML_NAMESPACE, FERRO_XML_NAMESPACE), ferro_name(&reader.text())));
             self.assemblies.borrow_mut().push(Rc::new(Assembly { system: self.this.clone(), index: known as i32 + index, name, namespaces }));

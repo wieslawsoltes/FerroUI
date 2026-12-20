@@ -251,6 +251,23 @@ fn measure_invalidated_slot(this: &Layoutable) {
     }
 }
 
+fn data_context_begin_slot(this: &StyledElement) {
+    (original_table(this).on_data_context_begin_update)(this);
+    tell_data_context(this, true);
+}
+
+fn data_context_end_slot(this: &StyledElement) {
+    (original_table(this).on_data_context_end_update)(this);
+    tell_data_context(this, false);
+}
+
+fn tell_data_context(this: &StyledElement, is_begin: bool) {
+    if let Some((peer, calls)) = managed(this.upcast()) {
+        // SAFETY: as in `measure_slot`.
+        unsafe { (calls.data_context)(peer.data, is_begin) };
+    }
+}
+
 fn render_slot(this: &Visual, context: &mut DrawingContext<'_>) {
     (original_table(this).render)(this, context);
     if let Some((peer, calls)) = managed(this.upcast()) {
@@ -434,6 +451,10 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             root.on_property_changed_core = crate::store::changed_slot;
             if object.is::<StyledElement>() {
                 (*(table as *mut StyledTable)).style_key_override = style_key_slot;
+                if hooks & HOOK_DATA_CONTEXT != 0 {
+                    (*(table as *mut StyledTable)).on_data_context_begin_update = data_context_begin_slot;
+                    (*(table as *mut StyledTable)).on_data_context_end_update = data_context_end_slot;
+                }
             }
         }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {

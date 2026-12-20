@@ -10,7 +10,8 @@
     ["Items", "The items of the items control are objects of .NET."],
     ["Scroll", "The object implements `ILogicalScrollable`."],
     ["Input", "The class overrides an `On…` member of the input."],
-    ["Members", "The class overrides one of `members` (one with `call` is only called)."]
+    ["Members", "The class overrides one of `members` (one with `call` is only called)."],
+    ["DataContext", "The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`."]
   ],
   "classes": {
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
@@ -253,6 +254,7 @@
     {"name": "render", "args": ["context i64"], "doc": "Draws the element; the token is the context while the call runs."},
     {"name": "bounds_changed", "args": ["before rect", "after rect"], "doc": "The layout gave the element other bounds."},
     {"name": "measure_invalidated", "doc": "The measure of the element is no longer valid."},
+    {"name": "data_context", "args": ["is_begin bool"], "doc": "The update of the data context of the element begins, or ends."},
     {"name": "build_template", "args": ["template object", "scope i64"], "returns": "handle", "custom": true, "doc": "Builds the control template `template` for the object, registers its names in `scope`, and returns the element of its root (0 for none). Null for `template`: what it built last is removed."},
     {"name": "template_applied", "doc": "The template of the element is applied."},
     {"name": "build_panel", "returns": "handle", "custom": true, "doc": "Builds the panel of an items control: the object is its .NET template (0 for none)."},

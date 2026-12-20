@@ -25,6 +25,8 @@ pub const HOOK_SCROLL: u32 = 1 << 7;
 pub const HOOK_INPUT: u32 = 1 << 8;
 /// The class overrides one of `members` (one with `call` is only called).
 pub const HOOK_MEMBERS: u32 = 1 << 9;
+/// The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`.
+pub const HOOK_DATA_CONTEXT: u32 = 1 << 10;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -40,6 +42,8 @@ pub struct ManagedCallbacks {
     pub bounds_changed: unsafe extern "C" fn(*mut c_void, before: *const f64, after: *const f64),
     /// The measure of the element is no longer valid.
     pub measure_invalidated: unsafe extern "C" fn(*mut c_void),
+    /// The update of the data context of the element begins, or ends.
+    pub data_context: unsafe extern "C" fn(*mut c_void, is_begin: bool),
     /// Builds the control template `template` for the object, registers its names in `scope`, and returns
     /// the element of its root (0 for none). Null for `template`: what it built last is removed.
     pub build_template: unsafe extern "C" fn(*mut c_void, template: *mut c_void, scope: i64) -> FerroHandle,
@@ -124,6 +128,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn render(_: *mut c_void, _: i64) {}
         unsafe extern "C" fn bounds_changed(_: *mut c_void, _: *const f64, _: *const f64) {}
         unsafe extern "C" fn measure_invalidated(_: *mut c_void) {}
+        unsafe extern "C" fn data_context(_: *mut c_void, _: bool) {}
         unsafe extern "C" fn build_template(_: *mut c_void, _: *mut c_void, _: i64) -> FerroHandle {
             0
         }
@@ -181,6 +186,7 @@ impl ManagedCallbacks {
             render,
             bounds_changed,
             measure_invalidated,
+            data_context,
             build_template,
             template_applied,
             build_panel,
