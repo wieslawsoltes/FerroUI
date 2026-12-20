@@ -25,6 +25,7 @@ pub mod managed_events;
 pub mod managed_binding;
 mod managed_culture;
 mod managed_fonts;
+mod managed_gestures;
 mod managed_grid;
 mod managed_made;
 pub mod managed_markup;

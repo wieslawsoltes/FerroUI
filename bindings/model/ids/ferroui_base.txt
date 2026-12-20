@@ -12340,3 +12340,8 @@
 12339	method ferroui_base::media::DrawingCollection::value_equals
 12340	method ferroui_base::media::FontFeatureCollection::value_equals
 12341	method ferroui_base::media::TextDecorationCollection::value_equals
+12342	method ferroui_base::input::gesture_recognizers::GestureRecognizer::pointer_released_internal
+12343	method ferroui_base::input::gesture_recognizers::GestureRecognizer::pointer_moved_internal
+12344	method ferroui_base::input::gesture_recognizers::GestureRecognizerCollection::add
+12345	constructor ferroui_base::input::ScrollGestureInertiaStartingEventArgs::new
+12346	method ferroui_base::media::PolylineGeometry::set_fill_rule

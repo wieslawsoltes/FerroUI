@@ -13,10 +13,12 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
+use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
 use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
+use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
@@ -406,8 +408,14 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     if std::ptr::eq(class, FerroObject::TYPE) {
         return Some(std::mem::size_of::<FerroObjectVTable>());
     }
-    // It adds no function to the table.
-    let class = if std::ptr::eq(class, ManagedRange::TYPE) { RangeBase::TYPE } else { class };
+    // They add no function to the table.
+    let class = if std::ptr::eq(class, ManagedRange::TYPE) {
+        RangeBase::TYPE
+    } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
+        GestureRecognizer::TYPE
+    } else {
+        class
+    };
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
@@ -457,6 +465,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if object.is::<InputElement>() && hooks & HOOK_INPUT != 0 {
             crate::managed_events::patch(&mut *(table as *mut InputTable));
+        }
+        if object.is::<GestureRecognizer>() && hooks & HOOK_GESTURES != 0 {
+            crate::managed_gestures::patch(&mut *(table as *mut GestureTable));
         }
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
@@ -565,6 +576,8 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
     if is(RangeBase::TYPE) {
         ManagedRange::TYPE
+    } else if is(GestureRecognizer::TYPE) {
+        ManagedRecognizer::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
     } else if is(PopupFlyoutBase::TYPE) {

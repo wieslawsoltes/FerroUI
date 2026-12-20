@@ -92,9 +92,6 @@
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
-    <Linked Include="Avalonia.Base/Input/GestureRecognizers/PinchGestureRecognizer.cs" />
-    <Linked Include="Avalonia.Base/Input/GestureRecognizers/PullGestureRecognizer.cs" />
-    <Linked Include="Avalonia.Base/Input/GestureRecognizers/SwipeGestureRecognizer.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/IDataTransfer.cs" />
@@ -103,6 +100,7 @@
     <Linked Include="Avalonia.Base/Input/KeyGesture.cs" />
     <Linked Include="Avalonia.Base/Input/NavigationDirection.cs" />
     <Linked Include="Avalonia.Base/Input/PhysicalKeyExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/PinchEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/ClipboardExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/KeyGestureFormatInfo.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/PlatformHotkeyConfiguration.cs" />

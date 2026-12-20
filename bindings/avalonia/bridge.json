@@ -10,7 +10,8 @@
     ["Items", "The items of the items control are objects of .NET."],
     ["Scroll", "The object implements `ILogicalScrollable`."],
     ["Input", "The class overrides an `On…` member of the input."],
-    ["Members", "The class overrides one of `members` (one with `call` is only called)."]
+    ["Members", "The class overrides one of `members` (one with `call` is only called)."],
+    ["Gestures", "The class overrides a member of a gesture recognizer."]
   ],
   "classes": {
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
@@ -225,6 +226,7 @@
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_event_listeners"],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
+    "bindings/avalonia/native/src/managed_gestures.rs": [],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],

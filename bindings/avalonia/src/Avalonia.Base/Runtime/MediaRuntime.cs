@@ -310,10 +310,13 @@ namespace Avalonia.Media
 
     public partial class PolylineGeometry
     {
-        public FillRule FillRule { get; private set; }
         public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule) => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
+        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule) 
+        {
+            (IsFilled, Points) = (isFilled, new Points(points));
+            FerroAbi.Check(FerroAbi.ferro_polyline_geometry_set_fill_rule(FerroHandle, (int)fillRule));
+        }
 
         public override Geometry Clone() => new PolylineGeometry((IEnumerable<Point>)Points, IsFilled, FillRule) { Transform = Transform };
     }

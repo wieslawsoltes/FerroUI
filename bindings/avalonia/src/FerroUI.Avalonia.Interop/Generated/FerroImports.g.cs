@@ -6,6 +6,11 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>The recognizer of a class of .NET.</summary>
+public unsafe struct ManagedRecognizer
+{
+}
+
 /// <summary>What .NET keeps of a bitmap.</summary>
 public unsafe struct FerroBitmapInfo
 {
@@ -346,6 +351,19 @@ public static unsafe partial class FerroImports
     /// <summary>Names a family among those of a collection. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_family_add")]
     public static partial int FontFamilyAdd(ulong collection, ulong family);
+
+    /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
+    /// with, and for a lost capture the pointer. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_base")]
+    public static partial int RecognizerBase(ulong recognizer, int kind, long sequence, int pointer);
+
+    /// <summary>Captures a pointer to a recognizer. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_capture")]
+    public static partial int RecognizerCapture(ulong recognizer, int pointer, int kind, [MarshalAs(UnmanagedType.U1)] bool isPrimary);
+
+    /// <summary>The recognizer that captured a pointer, <c>0</c> for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
+    public static partial ulong PointerRecognizer(int pointer);
 
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the

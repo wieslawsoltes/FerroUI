@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 829] = [
+static TABLE: [Bound; 840] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -74,6 +74,8 @@ static TABLE: [Bound; 829] = [
     Bound(ferroui_capi_controls::ferro_control_automation_peer_create_peer_for_element as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_children as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_parent as *const ()),
+    Bound(ferroui_capi_controls::ferro_control_bring_into_view as *const ()),
+    Bound(ferroui_capi_controls::ferro_control_bring_into_view_rect as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_is_uniform as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_parse as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
@@ -213,6 +215,12 @@ static TABLE: [Bound; 829] = [
     Bound(ferroui_capi_base::ferro_geometry_transform as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_add as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_count as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_new as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_remove as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_to_vec as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_target as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_baseline_origin as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_bidi_level as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_bounds as *const ()),
@@ -309,6 +317,7 @@ static TABLE: [Bound; 829] = [
     Bound(ferroui_capi_controls::ferro_i_selection_model_set_selected_index as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_set_single_select as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_single_select as *const ()),
+    Bound(ferroui_capi_base::ferro_input_element_gesture_recognizers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_container_from_index as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_get_realized_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_index_from_container as *const ()),
@@ -517,6 +526,7 @@ static TABLE: [Bound; 829] = [
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state_and_contact_rect as *const ()),
     Bound(ferroui_capi_base::ferro_polyline_geometry_fill_rule as *const ()),
+    Bound(ferroui_capi_base::ferro_polyline_geometry_set_fill_rule as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_close as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_inside_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_pointer_over_popup as *const ()),
@@ -604,6 +614,7 @@ static TABLE: [Bound; 829] = [
     Bound(ferroui_capi_controls::ferro_row_definition_actual_height as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_bar_on_scroll as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_content_presenter_bring_descendant_into_view as *const ()),
+    Bound(ferroui_capi_base::ferro_scroll_gesture_event_args_get_next_free_id as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontal_scroll_percent as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontal_view_size as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontally_scrollable as *const ()),
@@ -843,7 +854,7 @@ static TABLE: [Bound; 829] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 146245891599493381 {
+    if fingerprint == 1224081151252742308 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

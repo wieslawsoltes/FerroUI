@@ -14,6 +14,23 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.AvaloniaObject.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
+    "Avalonia.Input.PullGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PullGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PullGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PullGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
     "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);",
     "Avalonia.Input.KeyGesture.ToString(String,IFormatProvider)": "=> format switch { null or \"\" or \"g\" => ToString(), \"p\" => global::Avalonia.Input.Platform.KeyGestureFormatInfo.GetInstance(formatProvider).Format(this), _ => throw new global::System.FormatException(\"Unknown format specifier\") };",
@@ -39,7 +56,8 @@
     "Avalonia.Media.GlyphRun",
     "Avalonia.Media.GlyphTypeface",
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap",
-    "Avalonia.Media.TextFormatting.TextLayout"
+    "Avalonia.Media.TextFormatting.TextLayout",
+    "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -61,6 +79,7 @@
     "Avalonia.Media.PolylineGeometry": "Points"
   },
   "asked": [
+    "Avalonia.Input.ScrollGestureEventArgs",
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",
     "Avalonia.Media.RectangleGeometry",
@@ -138,9 +157,15 @@
   },
   "calls": {
     "Avalonia.Base": [
+      "ferro_gesture_recognizer_collection_add",
+      "ferro_gesture_recognizer_collection_new",
+      "ferro_gesture_recognizer_collection_remove",
+      "ferro_gesture_recognizer_collection_to_vec",
+      "ferro_gesture_recognizer_target",
+      "ferro_input_element_gesture_recognizers",
       "ferro_geometry_transform",
       "ferro_matrix_transform_matrix",
-      "ferro_polyline_geometry_fill_rule",
+      "ferro_polyline_geometry_set_fill_rule",
       "ferro_path_command_numbers_view",
       "ferro_font_manager_current",
       "ferro_font_manager_try_get_glyph_typeface",
@@ -170,6 +195,7 @@
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
   },
   "extends": {
+    "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },

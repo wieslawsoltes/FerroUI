@@ -1160,6 +1160,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (Binder?.Net(owner, m) is { } net)
+        {
+            sb.AppendLine($"{indent}{sig} {net}");
+            return;
+        }
+
         if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
             sb.AppendLine($"{indent}{sig} {called}");
@@ -1218,6 +1224,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{sig} {ofObject}");
             return;
         }
+        if (_table.Extends.ContainsKey(owner.FullName ?? "")) Binder!.Unbound.Add($"{owner.FullName}.{Signature(m)}: {Binder.Why}");
 
         if (IsCalled(owner) && Binder!.Method(owner, m) is { } asked)
         {
