@@ -6,12 +6,17 @@ import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
+import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.StyleSharing
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
+import FerroLean.Src.FerroUIBase.StyleEdges
+import FerroLean.Src.FerroUIBase.StyleHandlerEquality
+import FerroLean.Src.FerroUIBase.StyleSets
+import FerroLean.Src.FerroUIBase.StyleSharingDeviation
 
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryPlaces
@@ -76,7 +81,7 @@ def placesOf : Area → Places
       code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestPropertySystem"], laws := [``SourceTable.an_old_number_finds_no_other_source]
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
-      contracts := ["last_value_is_repeated", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
+      contracts := ["given_at_a_priority", "last_value_is_repeated", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
   | .bindings => {
       code := [native "managed_binding" "BindingCalls", native "managed_binding" "ferro_avalonia_binding_changed",
         base "BindingExpression" "FerroBindingExpression"]
@@ -84,14 +89,17 @@ def placesOf : Area → Places
       laws := [``BareHandles.careful_reuse_never_goes_astray, ``BareHandles.reuse_under_a_running_call_goes_astray]
       contracts := ["changes_are_calls", "handle_is_reused_at_dispose"] }
   | .styles => {
-      code := [base "StylingEngine" "TryAttach", base "StylingEngine" "StyleAttachment", base "AvaloniaObject" "StyleValueFrame",
+      code := [native "managed_styles" "StyleCalls", native "managed_styles" "connect", native "managed_styles" "ferro_avalonia_style_setters",
+        base "StylingEngine" "NativeStyles", base "StylingEngine" "Give",
         ⟨"src/FerroUI.Base/styling/style_base.rs", "try_attach_instance"⟩, ⟨"src/FerroUI.Base/property_store/value_store.rs", "insert_frame"⟩]
-      tests := ["TestResourcesAndThemes", "TestConverters"]
+      tests := ["TestStyles", "TestStylesThatChange", "TestResourcesAndThemes"]
       laws := [``StyleFrames.winner_is_the_strongest, ``StyleFrames.last_of_equals_wins, ``StyleFrames.turning_changes_only_its_properties,
         ``StyleFrames.frame_may_be_split, ``StyleSharing.shared_bit_reaches_other_elements, ``StyleSharing.one_rank_for_all_elements_is_wrong,
-        ``StyleSharing.order_of_time_is_not_the_order_of_the_document, ``StyleSharing.current_value_outlives_its_frame]
-      costs := [``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
-      contracts := ["made_for_each_element", "values_are_sources", "equal_frames_in_order", "current_value_yields", "shared_without_an_activator", "appended_when_added"] }
+        ``StyleSharing.current_value_outlives_its_frame, ``FerroLean.Src.FerroUIBase.StyleSets.a_set_is_what_the_element_gets,
+        ``FerroLean.Src.FerroUIBase.StyleEdges.a_look_tells_its_step, ``FerroLean.Src.FerroUIBase.StyleSharingDeviation.shared_frames_are_the_same_without_a_condition,
+        ``FerroLean.Src.FerroUIBase.StyleHandlerEquality.equal_to_upstream_where_no_repair_acts]
+      costs := [``OperationLaws.plain_styles_cost_net_nothing, ``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
+      contracts := ["given_last", "asked_again_after_a_failure", "equal_frames_in_order", "current_value_yields", "shared_without_an_activator"] }
   | .classes => {
       code := [base "CollectionsAndData" "SyncNative", native "managed_reports" "tell_class"]
       tests := ["TestControlsAndLayout"], contracts := ["sent_as_text"] }
@@ -120,12 +128,12 @@ def placesOf : Area → Places
       tests := ["TestSingleDispatcher"], contracts := ["static_table"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
-        interop "FerroClasses" "SetHooks", base "StylingAndVisual" "HooksOf"]
+        interop "FerroClasses" "SetHooks", base "StylingAndVisual" "OverriddenMembers"]
       tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object"] }
   | .layoutResults => {
-      code := [native "managed" "ferro_avalonia_layout_info", interop "FerroElementBridge" "LayoutInfo"]
-      tests := ["TestControlsAndLayout"], contracts := ["copied"] }
+      code := [native "managed" "ferro_avalonia_layout_places", ⟨"src/FerroUI.Base/layout/layoutable.rs", "LayoutPlaces"⟩, interop "FerroElementBridge" "FerroLayout"]
+      tests := ["TestControlsAndLayout"], costs := [``OperationLaws.bounds_cost_no_call], contracts := ["read_in_place"] }
   | .drawing => {
       code := [native "custom_draw" "run_managed_render", native "drawing" "FerroDrawRecord", native "drawing" "draw", base "StylingAndVisual" "FerroDrawingContext"]
       tests := ["TestForeignControl", "TestSpans"], laws := [``CommandRing.records_run_in_the_order_they_were_written, ``CommandRing.after_a_flush_nothing_waits]
@@ -150,12 +158,13 @@ def placesOf : Area → Places
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "InitializeNativeHandle"]
       tests := ["TestBuiltPartsLive"]
-      laws := [``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
+      laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
+        ``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
         ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
         ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move,
         ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
-      contracts := ["found_by_number", "release_asks_for_its_record", "weak_handle", "finalizer"] }
+      contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
       tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }

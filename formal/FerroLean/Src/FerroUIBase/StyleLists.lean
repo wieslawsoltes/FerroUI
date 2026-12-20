@@ -30,7 +30,7 @@ theorem lists_are_compiled_one_by_one (w : World) (f : Facts) (at_ : Side → Na
     (hosts : List Nat) (sets : Nat → List Entry)
     (made : ∀ h, h ∈ hosts → setOf w f (some h == some (at_ .own)) bare (stylesOf h) = some (sets h)) :
     hosts.flatMap (fun h => hits w (some h) (at_ .own) outside (stylesOf h)) =
-      (hosts.flatMap sets).flatMap (Entry.hit (fun s => (w.get (at_ s)).classes)) := by
+      (hosts.flatMap sets).flatMap (Entry.hit (classesOf w at_) (placeOf w at_)) := by
   induction hosts with
   | nil => rfl
   | cons h rest ih =>
