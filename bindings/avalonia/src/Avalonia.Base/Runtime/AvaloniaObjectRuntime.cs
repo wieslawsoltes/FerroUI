@@ -165,7 +165,7 @@ namespace Avalonia
         }
 
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
-        private nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
+        private protected nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
 
         protected virtual void OnNativeHandleCreated(ulong handle) { }
 
@@ -352,6 +352,7 @@ namespace Avalonia
             if (property is null) throw new ArgumentNullException(nameof(property));
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
+            if (typeof(T) == typeof(decimal) || typeof(T) == typeof(decimal?)) return ReadElsewhere(property);
             return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property) : property.GetDefaultValue(this);
         }
 
@@ -646,6 +647,10 @@ namespace Avalonia
             }
         }
 
+        /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
+        private protected unsafe bool IsHeard(AvaloniaProperty property)
+            => _propertyChanged != null || _inpcHandler != null || _record == 0 || property.IsHeardByClass(this, _address, ((FerroRecord*)_record)->Class);
+
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(newValue), BindingPriority.LocalValue);
@@ -728,6 +733,8 @@ namespace Avalonia
                     case int or long: FerroNative.SetI64(handle, id, Convert.ToInt64(value)); break;
                     case Matrix matrix: GiveMatrix(id, matrix); break;
                     case Styling.ThemeVariant variant: AskFor(variant); break;
+                    case NumberFormatInfo numbers: FerroSharedRing.FlushIfPending(); FerroCulture.Give(handle, id, numbers); break;
+                    case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); FerroBindingExpression.Give(this, id, converter); break;
                     case Enum when prop.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed): FerroNative.SetI64(handle, id, Convert.ToInt64(value, CultureInfo.InvariantCulture)); break;
                     case ISolidColorBrush and not AvaloniaObject when prop.PropertyType != typeof(object): FerroNative.SetI64(handle, id, Media.NativeMedia.Paint((IBrush)value!).Argb); break;
                     // A family of a collection of .NET has its name there.

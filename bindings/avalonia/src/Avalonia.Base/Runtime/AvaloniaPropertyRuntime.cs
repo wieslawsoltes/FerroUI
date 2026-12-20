@@ -74,7 +74,12 @@ namespace Avalonia
 
         private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
 
-        public static bool Contains(Type type) => s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
+        private static readonly HashSet<Type> s_linked = new();
+
+        /// <summary>Takes the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
+        public static void Linked(Type[] types) => s_linked.UnionWith(types);
+
+        public static bool Contains(Type type) => !s_linked.Contains(type) && s_known.GetOrAdd(type.Assembly, static a => s_names.Contains(a.GetName().Name ?? string.Empty));
     }
 
     public abstract partial class AvaloniaProperty
@@ -86,11 +91,12 @@ namespace Avalonia
         internal int Id { get; private set; }
         /// <summary>The properties a class of an application gives another default: FerroUI has the one of its own class.</summary>
         private protected static readonly ConcurrentDictionary<Type, ConcurrentBag<AvaloniaProperty>> s_defaults = new();
+        private protected static volatile bool s_hasDefaults;
 
         /// <summary>Gives a new element the defaults of its class of .NET.</summary>
         internal static void SendDefaults(AvaloniaObject element, Type type)
         {
-            if (s_defaults.IsEmpty || OwnAssemblies.Contains(type)) return;
+            if (!s_hasDefaults || OwnAssemblies.Contains(type)) return;
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
@@ -297,12 +303,15 @@ namespace Avalonia
         /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
         internal void ComesUnheard(AvaloniaObject target, nint address, int type)
         {
-            if (AnswerFor(target, address, type) == ByClass) return;
+            if (IsHeardByClass(target, address, type)) return;
             _isUnheard = true;
             FerroChanges.Unheard(_slot.Address, (uint)type);
             System.Threading.Interlocked.MemoryBarrier();
             if (_isHeard) FerroChanges.Heard(_slot.Address);
         }
+
+        /// <summary>Whether somebody hears a change of the property on the objects of a class, whichever object it is.</summary>
+        internal bool IsHeardByClass(AvaloniaObject target, nint address, int type) => AnswerFor(target, address, type) == ByClass;
 
         /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -314,8 +323,7 @@ namespace Avalonia
 
         private long Ask(AvaloniaObject target, nint address, int type)
         {
-            ref readonly var slot = ref Slot;
-            long answer = _isHeard || IsHeardBy(target) ? ByClass : NeedsSync ? InFerro : FerroChanges.Quiet(address, slot.Address, slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
+            long answer = _isHeard || IsHeardBy(target) ? ByClass : NeedsSync ? InFerro : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
             var answers = _answers;
@@ -538,13 +546,15 @@ namespace Avalonia
             2 => typeof(TValue) == typeof(double), 3 => typeof(TValue) == typeof(bool), 4 => typeof(TValue) == typeof(int),
             5 => typeof(TValue) == typeof(Thickness), 6 => typeof(TValue) == typeof(CornerRadius), 7 => typeof(TValue) == typeof(Rect),
             8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
-            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true, _ => false,
+            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true,
+            14 => typeof(TValue) == typeof(decimal), 15 => typeof(TValue) == typeof(decimal?), _ => false,
         };
 
         private static uint KindOfValues => typeof(TValue) == typeof(double) ? 2u : typeof(TValue) == typeof(bool) ? 3u : typeof(TValue) == typeof(int) ? 4u
             : typeof(TValue) == typeof(Thickness) ? 5u : typeof(TValue) == typeof(CornerRadius) ? 6u : typeof(TValue) == typeof(Rect) ? 7u
             : typeof(TValue) == typeof(Point) ? 8u : typeof(TValue) == typeof(Size) ? 9u : typeof(TValue) == typeof(Vector) ? 10u
-            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u : FerroSlots.Object;
+            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u
+            : typeof(TValue) == typeof(decimal) ? 14u : typeof(TValue) == typeof(decimal?) ? 15u : FerroSlots.Object;
 
         /// <summary>Whether a value is an object to FerroUI, which has its place: what has no form both sides know.</summary>
         internal static bool HasObjects
@@ -559,7 +569,7 @@ namespace Avalonia
             *room = 0;
             // FerroUI knows no default that is an object: .NET has it.
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
-            return FerroSlots.Register((FerroPropertyId > 0 ? $"{_ownerType.FullName}:{_name}" : _name).Replace('.', ':'), FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
+            return FerroSlots.Register((FerroPropertyId > 0 ? $"{_ownerType.FullName}:{_name}" : _name).Replace('.', ':'), FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits, isDataContext: _ownerType == typeof(StyledElement) && _name == nameof(StyledElement.DataContext));
         }
 
         private protected override void SendCoercion(Type type)
@@ -645,7 +655,11 @@ namespace Avalonia
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
             bool hasDefault = !OwnAssemblies.Contains(type) && !EqualityComparer<TValue>.Default.Equals(metadata.DefaultValue, baseMeta.DefaultValue);
-            if (hasDefault) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+            if (hasDefault)
+            {
+                s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+                s_hasDefaults = true;
+            }
             SetMetadata(type, metadata);
             if (_slot.Address == 0) return;
             if (hasDefault) SendDefault(type);

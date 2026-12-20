@@ -10,7 +10,6 @@ namespace Avalonia
 {
     public partial class Application : IResourceListener
     {
-        private static Application? s_current;
         private IResourceDictionary? _resources;
         private Styles? _styles;
         private Controls.Templates.DataTemplates? _dataTemplates;
@@ -22,12 +21,10 @@ namespace Avalonia
 
         public unsafe Application()
         {
-            s_current = this;
-            NativeResources.Application = static () => s_current;
             FerroElementBridge.Call(() => FerroImports.Application((void*)NativeAddress));
         }
 
-        public static Application? Current => s_current;
+        public static Application? Current => AvaloniaLocator.Current.GetService<Application>();
         /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
         public Styles Styles
         {

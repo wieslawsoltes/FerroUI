@@ -93,7 +93,8 @@ internal static partial class Program
         Run("45. What Is at a Place: Points, Shapes, Filters & the Source of a Window", TestWhatIsAtAPlace);
         Run("46. Styles: Order, Shared Values, Classes, Current Values & Objects", TestStyles);
         Run("47. Styles That Fail, Change or Are Made Anew", TestStylesThatChange);
-        Run("48. Resources: Keys, Variants, Owners & What Follows Them", TestResources);
+        Run("48. Gestures, Requests to Show an Element, Fonts & Parts of FerroUI's Objects", TestGesturesAndFonts);
+        Run("49. Resources: Keys, Variants, Owners & What Follows Them", TestResources);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

@@ -60,7 +60,9 @@ pub struct StyledElement {
     styles_applied: Cell<bool>,
     theme_applied: Cell<bool>,
     templated_parent_theme_applied: Cell<bool>,
-    data_context_updating: Cell<bool>,
+    /// The number of the property whose update of the data context is running, and 1; 0 for none. A
+    /// binding has the data context in a property of its own, beside the one of the framework.
+    data_context_updating: Cell<u16>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
     /// True when this element has been removed from a logical children
@@ -389,7 +391,7 @@ impl StyledElement {
             styles_applied: Cell::new(false),
             theme_applied: Cell::new(false),
             templated_parent_theme_applied: Cell::new(false),
-            data_context_updating: Cell::new(false),
+            data_context_updating: Cell::new(0),
             implicit_theme_known: Cell::new(false),
             is_initialized: Cell::new(false),
             removed_from_logical_parent: Cell::new(false),
@@ -1470,30 +1472,38 @@ impl StyledElement {
 
     fn data_context_notifying(o: &FerroObject, update_started: bool) {
         if let Some(element) = o.downcast_ref::<StyledElement>() {
-            element.data_context_notifying_core(update_started);
+            element.data_context_notifying_core(Self::data_context_property(), update_started);
         }
     }
 
-    fn data_context_notifying_core(&self, update_started: bool) {
+    /// Begins or ends the update of the data context, which `property` has, for the element and
+    /// those that inherit it from the element.
+    pub(crate) fn data_context_notifying_core(&self, property: &'static FerroProperty, update_started: bool) {
+        let number = (property.id() as u16).wrapping_add(1);
         if update_started {
-            if !self.data_context_updating.get() {
-                self.data_context_updating.set(true);
+            if self.data_context_updating.get() == 0 {
+                self.data_context_updating.set(number);
                 self.on_data_context_begin_update();
 
                 if let Some(children) = self.logical_children.get() {
                     let this: &FerroObject = self;
                     for child in children.snapshot().iter() {
-                        if child.is_inheritance_parent(this) && !child.is_set(Self::data_context_property())
+                        if child.is_inheritance_parent(this) && !child.is_set(property)
                         {
-                            child.data_context_notifying_core(update_started);
+                            child.data_context_notifying_core(property, update_started);
                         }
                     }
                 }
             }
-        } else if self.data_context_updating.get() {
+        } else if self.data_context_updating.get() == number {
             self.on_data_context_end_update();
-            self.data_context_updating.set(false);
+            self.data_context_updating.set(0);
         }
+    }
+
+    /// Whether the update of the data context that is running is the one of `property`.
+    pub(crate) fn is_updating_data_context(&self, property: &'static FerroProperty) -> bool {
+        self.data_context_updating.get() == (property.id() as u16).wrapping_add(1)
     }
 
     /// The priority-aware setter used by templates.

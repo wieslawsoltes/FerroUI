@@ -131,7 +131,7 @@ namespace Avalonia
             "RangeBase" => ["Value", "Minimum", "Maximum", "SmallChange", "LargeChange"],
             "TextBox" => ["Text", "CaretIndex", "SelectionStart", "SelectionEnd", "CanCopy", "CanCut", "CanPaste", "CanUndo", "CanRedo"],
             "SelectableTextBlock" => ["SelectionStart", "SelectionEnd", "SelectedText", "CanCopy"],
-            "AutoCompleteBox" => ["Text", "SearchText", "IsDropDownOpen"],
+            "AutoCompleteBox" => ["Text", "SearchText", "IsDropDownOpen", "FilterMode"],
             "NumericUpDown" => ["Value", "Text"],
             "ListBoxItem" => ["IsSelected"],
             "TabItem" => ["IsSelected", "TabStripPlacement"],

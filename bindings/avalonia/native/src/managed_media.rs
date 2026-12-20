@@ -13,12 +13,12 @@ use ferroui_base::media::imaging::{
     RenderTargetBitmap, WriteableBitmap,
 };
 use ferroui_base::media::{
-    BaselinePixelAlignment, Drawing, DrawingGroup, EdgeMode, FillRule, FontManager, Geometry, GeometryGroup,
+    BaselinePixelAlignment, Drawing, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
-    RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
+    Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
 use ferroui_base::platform::{AlphaFormat, IGeometryContext, PixelFormat, PixelFormats};
-use ferroui_base::{BoxedValue, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Vector, Visual};
+use ferroui_base::{BoxedValue, FerroObject, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector, Visual};
 use ferroui_capi::images::{bitmap_of_handle as bitmap_of, invalidate_bitmap, issue_bitmap, issue_writeable};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -552,6 +552,48 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_path(
     FERRO_OK
 }
 
+/// Writes the parts of an object that has some (`ferro_avalonia_set_parts`), as handles that are the caller's, or its points. UI thread only.
+///
+/// # Safety
+/// `write` takes the bytes it is given with `state`.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
+    let Some(owner) = object_of(owner) else {
+        return FERRO_BAD_HANDLE;
+    };
+    fn handles<T: ObjectType + Upcast<FerroObject>>(list: &MediaCollection<Ref<T>>) -> Vec<FerroHandle> {
+        list.iter().filter_map(|part| handle_of(part.upcast())).collect()
+    }
+    let points = |points: Points| points.iter().flat_map(|point| [point.x.to_bits(), point.y.to_bits()]).collect::<Vec<u64>>();
+    let parts = guarded(None, || {
+        Some(if let Some(brush) = owner.cast::<GradientBrush>() {
+            handles(&brush.gradient_stops())
+        } else if let Some(group) = owner.cast::<DrawingGroup>() {
+            handles(&group.children())
+        } else if let Some(group) = owner.cast::<TransformGroup>() {
+            handles(&group.children())
+        } else if let Some(group) = owner.cast::<GeometryGroup>() {
+            handles(&group.children())
+        } else if let Some(path) = owner.cast::<PathGeometry>() {
+            path.figures().map_or_else(Vec::new, |figures| handles(&figures))
+        } else if let Some(figure) = owner.cast::<PathFigure>() {
+            figure.segments().map_or_else(Vec::new, |segments| handles(&segments))
+        } else if let Some(lines) = owner.cast::<PolylineGeometry>() {
+            points(lines.points())
+        } else if let Some(lines) = owner.cast::<PolyLineSegment>() {
+            points(lines.points())
+        } else {
+            points(owner.cast::<PolyBezierSegment>()?.points()?)
+        })
+    });
+    let Some(parts) = parts else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    // SAFETY: as the caller says; the parts live through the call.
+    unsafe { write(state, parts.as_ptr().cast(), (parts.len() * 8) as i64) };
+    FERRO_OK
+}
+
 /// A copy of a geometry. The handle, or `0`.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_geometry_clone(geometry: FerroHandle) -> FerroHandle {
@@ -727,24 +769,6 @@ fn text_rendering_of(number: i32) -> TextRenderingMode {
 }
 
 // ---- fonts --------------------------------------------------------------------------------------
-
-/// Gives the names of the fonts of the system to `write`, one in a line.
-///
-/// # Safety
-/// `write` takes `state`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_system_fonts(write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
-    let names = guarded(None, || {
-        let fonts = FontManager::current().system_fonts();
-        Some((0..fonts.count()).map(|at| fonts.get(at).name().to_owned()).collect::<Vec<_>>().join("\n"))
-    });
-    let Some(names) = names else {
-        return FERRO_INVALID_VALUE;
-    };
-    // SAFETY: as the caller says; the text lives through the call.
-    unsafe { write(state, names.as_ptr(), names.len() as i64) };
-    FERRO_OK
-}
 
 // ---- windows ------------------------------------------------------------------------------------
 

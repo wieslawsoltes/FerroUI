@@ -31,6 +31,12 @@ public enum FerroHooks : uint
     Input = 1 << 8,
     /// <summary>The class overrides one of <c>members</c> (one with <c>call</c> is only called).</summary>
     Members = 1 << 9,
+    /// <summary>FerroUI raises events of the class that have no arguments (<c>signal</c> in <c>members</c>).</summary>
+    Signals = 1 << 10,
+    /// <summary>The class overrides a member of a gesture recognizer.</summary>
+    Gestures = 1 << 11,
+    /// <summary>The class overrides <c>OnDataContextBeginUpdate</c> or <c>OnDataContextEndUpdate</c>.</summary>
+    DataContext = 1 << 12,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -50,6 +56,9 @@ public partial interface IFerroElement
 
     /// <summary>The measure of the element is no longer valid.</summary>
     void ElementMeasureInvalidated() { }
+
+    /// <summary>The update of the data context of the element begins, or ends.</summary>
+    void ElementDataContext(bool isBegin) { }
 
     /// <summary>The template of the element is applied.</summary>
     void ElementTemplateApplied() { }
@@ -84,6 +93,9 @@ public partial interface IFerroElement
     /// <summary>The window is closed.</summary>
     void ElementClosed() { }
 
+    /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
+    ulong ElementItemControl(int index) { return default; }
+
     /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
     ulong ElementBuildItem(int index) { return default; }
 
@@ -108,7 +120,7 @@ public partial interface IFerroElement
     /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
     bool ElementCoerce(int property, nint value) { return default; }
 
-    /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) or a list it fills of elements that are no children (4).</summary>
+    /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) a list it fills of elements that are no children (4) or what an element shows (5).</summary>
     void ElementMade(int what) { }
 }
 
@@ -227,6 +239,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, long, void> Render;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, FerroRect*, void> BoundsChanged;
     public delegate* unmanaged[Cdecl]<void*, void> MeasureInvalidated;
+    public delegate* unmanaged[Cdecl]<void*, byte, void> DataContext;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, ulong> BuildPanel;
@@ -242,6 +255,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void> Closed;
     public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Scroll;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> BuildItem;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
@@ -254,6 +268,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int*, int, int, void> SelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, void*, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, ulong*, int, void> FindElement;
 }
@@ -267,6 +282,7 @@ public static unsafe partial class FerroElementBridge
         Render = &OnRender,
         BoundsChanged = &OnBoundsChanged,
         MeasureInvalidated = &OnMeasureInvalidated,
+        DataContext = &OnDataContext,
         BuildTemplate = &OnBuildTemplate,
         TemplateApplied = &OnTemplateApplied,
         BuildPanel = &OnBuildPanel,
@@ -282,6 +298,7 @@ public static unsafe partial class FerroElementBridge
         Closed = &OnClosed,
         Scroll = &OnScroll,
         ItemText = &OnItemText,
+        ItemControl = &OnItemControl,
         BuildItem = &OnBuildItem,
         Input = &OnInput,
         Member = &OnMember,
@@ -294,6 +311,7 @@ public static unsafe partial class FerroElementBridge
         SelectionChanged = &OnSelectionChanged,
         TreeSelectionChanged = &OnTreeSelectionChanged,
         ClassChanged = &OnClassChanged,
+        Search = &OnSearch,
         Made = &OnMade,
         FindElement = &OnFindElement,
     };
@@ -338,6 +356,13 @@ public static unsafe partial class FerroElementBridge
     private static void OnMeasureInvalidated(void* data)
     {
         try { Of(data)?.ElementMeasureInvalidated(); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnDataContext(void* data, byte isBegin)
+    {
+        try { Of(data)?.ElementDataContext(isBegin != 0); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -420,6 +445,13 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementClosed(); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static ulong OnItemControl(void* data, int index)
+    {
+        try { return Of(data)?.ElementItemControl(index) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -560,9 +592,10 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Tells an items control how the items of .NET changed. <c>change</c> is 0 (added at
-    /// <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at <c>index</c>), 3 (moved from
-    /// <c>index</c> to <c>target</c>) or 4 (all new). UI thread only.</summary>
+    /// <summary>Tells an items control, or a box that completes what is typed, how the items of .NET
+    /// changed. <c>change</c> is 0 (added at <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at
+    /// <c>index</c>), 3 (moved from <c>index</c> to <c>target</c>) 4 (all new) or 5 (another list; with a
+    /// count of -1 there are no items to select from). UI thread only.</summary>
     public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
     {
         Enter();

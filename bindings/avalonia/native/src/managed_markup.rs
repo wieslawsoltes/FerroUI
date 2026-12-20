@@ -6,8 +6,10 @@
 //! value of FerroUI is an object of .NET because it crosses the boundary.
 
 use crate::managed_object::{Form, ManagedObject};
+use crate::slots::ManagedDecimal;
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, ManagedType, ManagedTypes};
+use ferroui_base::utilities::Decimal;
 use ferroui_base::metadata::{IServiceProvider, MarkupInvokeError, MarkupValue};
 use ferroui_base::data::BindingOperations;
 use ferroui_base::{BoxedValue, FerroProperty, UnsetValueType};
@@ -232,6 +234,10 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
     if BindingOperations::is_do_nothing(Some(value)) {
         return number(201, 0);
     }
+    if let Some(value) = value.downcast_ref::<Decimal>() {
+        let (bits, length) = ManagedDecimal::of(value).halves();
+        return ManagedItem { kind: 15, type_id: 0, bits, length };
+    }
     numbers!(3 bool 4 char 5 i8 6 u8 7 i16 8 u16 9 i32 10 u32 11 i64 12 u64);
     ManagedItem::default()
 }
@@ -251,6 +257,7 @@ pub(crate) fn value(item: ManagedItem) -> MarkupValue {
         12 => Rc::new(item.bits as u64),
         13 => Rc::new(f64::from_bits(item.bits as u64) as f32),
         14 => Rc::new(f64::from_bits(item.bits as u64)),
+        15 => Rc::new(ManagedDecimal::of_halves(item.bits, item.length).value()),
         101 => Rc::new(ManagedEnum { type_id: item.type_id, value: item.bits }),
         103 => Rc::new(ManagedObject::new(Form { number: item.bits as u64, serial: item.length as u64 })),
         200 => FerroProperty::unset_value(),
@@ -323,6 +330,7 @@ impl ForeignTypes for Types {
             12 => "System.UInt64",
             13 => "System.Single",
             14 => "System.Double",
+            15 => "System.Decimal",
             18 => "System.String",
             _ => "System.Object",
         };

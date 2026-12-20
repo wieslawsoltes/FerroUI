@@ -22,6 +22,8 @@ using Avalonia.Input.Raw;
 using Avalonia.Layout;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
+using Avalonia.Input.GestureRecognizers;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -372,7 +374,7 @@ internal static partial class Program
         }
         var alone = new Window { Content = "Text" };
         alone.Show();
-        Assert(alone.Presenter is { Child: null }, "A window has its presenter");
+        Assert(alone.Presenter is { Child: TextBlock { Text: "Text" } }, "A window has its presenter");
         alone.Close();
     }
 
@@ -721,6 +723,72 @@ internal static partial class Program
         bool IsSet(int x, int y) => pixels[(y * 40 + x) * 4 + 3] != 0;
         Assert(IsSet(10, 10) && IsSet(30, 30) && IsSet(21, 38) && !IsSet(20, 20) && !IsSet(30, 10), "The shapes of a drawing: two corners are round, two are not");
         Assert(IsSet(5, 25) && !IsSet(15, 25) && !IsSet(5, 35), "A clip ends with its scope and cuts a geometry");
+    }
+
+    /// <summary>A recognizer of an application: it captures a pointer that moves.</summary>
+    private sealed class DragRecognizer : GestureRecognizer
+    {
+        public List<string> Told { get; } = [];
+        public InputElement? On => Target as InputElement;
+        protected override void PointerPressed(PointerPressedEventArgs e) => Told.Add($"down {e.GetPosition(null).X}");
+        protected override void PointerMoved(PointerEventArgs e) { Told.Add($"move {e.GetPosition(null).X}"); Capture(e.Pointer); }
+        protected override void PointerReleased(PointerReleasedEventArgs e) => Told.Add("up");
+        protected override void PointerCaptureLost(IPointer pointer) => Told.Add($"lost {pointer.Id}");
+    }
+
+    private static void TestGesturesAndFonts()
+    {
+        var target = new Border { Width = 100, Height = 100, Background = Brushes.Red };
+        var (drag, scroll) = (new DragRecognizer(), new ScrollGestureRecognizer { CanVerticallyScroll = true });
+        target.GestureRecognizers.Add(drag);
+        target.GestureRecognizers.Add(scroll);
+        Assert(target.GestureRecognizers.Count == 2 && target.GestureRecognizers.SequenceEqual([drag, scroll]) && drag.On == target && drag.Parent == target, "An element has the recognizers it was given");
+        var window = new Window { Width = 100, Height = 100, Content = target };
+        window.Show();
+        var pointer = new Pointer(77, PointerType.Touch, true);
+        target.RaiseEvent(new PointerPressedEventArgs(target, pointer, window, new Point(5, 5), 0, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+        target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, target, pointer, window, new Point(6, 5), 1, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other), KeyModifiers.None));
+        target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, target, pointer, window, new Point(7, 5), 2, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other), KeyModifiers.None));
+        Assert(string.Join(", ", drag.Told) == "down 5, move 6", $"A recognizer captures the pointer, whose events are its own from then on: {string.Join(", ", drag.Told)}");
+        Assert(target.GestureRecognizers.Remove(drag) && drag.On is null && target.GestureRecognizers.Single() == scroll, "A recognizer leaves its element");
+        pointer.Capture(null);
+        Assert(new NavigationPage().GestureRecognizers.OfType<SwipeGestureRecognizer>().Count() == 1, "A control shows the recognizers FerroUI gave it");
+
+        var scrolled = new List<Vector>();
+        target.ScrollGesture += (_, e) => { scrolled.Add(e.Delta); e.ShouldEndScrollGesture = e.Delta.Y > 1; };
+        var gesture = new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 2));
+        target.RaiseEvent(gesture);
+        Assert(scrolled.SequenceEqual([new Vector(0, 2)]) && gesture.ShouldEndScrollGesture, "The handler of a gesture ends it");
+        window.Close();
+
+        var (inner, asked) = (new Border { Width = 40, Height = 20 }, new List<(object?, Rect)>());
+        var outer = new Canvas { Children = { inner } };
+        var shown = new Window { Width = 100, Height = 100, Content = outer };
+        outer.AddHandler(Control.RequestBringIntoViewEvent, (_, e) => { asked.Add((e.TargetObject, e.TargetRect)); e.Handled = true; });
+        shown.Show();
+        inner.Width = 50;
+        inner.BringIntoView(); // Before the layout: it is asked at the end of it.
+        Assert(asked.Count == 0, "Where an element is, is known after the layout");
+        inner.UpdateLayout();
+        inner.BringIntoView(new Rect(1, 2, 3, 4));
+        Assert(asked.Count == 2 && asked[0] == (inner, new Rect(0, 0, 50, 20)) && asked[1] == (inner, new Rect(1, 2, 3, 4)), $"An element asks to be shown: {string.Join("; ", asked)}");
+        shown.Close();
+
+        var system = FontManager.Current.SystemFonts;
+        Assert(system.Count > 0 && system[0].Name.Length > 0 && system.Count() == system.Count, "The fonts of the system are a list");
+        Assert(FontManager.Current.TryMatchCharacter('a', FontStyle.Normal, FontWeight.Bold, FontStretch.Normal, null, null, out var match) && match.Weight == FontWeight.Bold, "A font for a character has the weight that is asked for");
+        var empty = new EmbeddedFontCollection(new Uri("fonts:Empty"), new Uri("avares://FerroUI.Avalonia.Tests/None"));
+        FontManager.Current.AddFontCollection(empty);
+        Assert(empty.Count == 0 && !empty.TryGetGlyphTypeface("None", FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, out _), "A collection without fonts finds none");
+        FontManager.Current.RemoveFontCollection(empty.Key);
+
+        var path = PathGeometry.Parse("M1,2 L3,4 5,6 Z");
+        Assert(path.Figures is [{ IsClosed: true, StartPoint: { X: 1, Y: 2 }, Segments: { Count: > 0 } segments }] && segments[0] is LineSegment { Point: { X: 3, Y: 4 } }, $"The figures of a path FerroUI read are there: {path.Figures?.Count}");
+        path.Figures!.Add(new PathFigure { StartPoint = new Point(50, 50), Segments = { new LineSegment { Point = new Point(60, 70) } } });
+        Assert(path.Bounds == new Rect(1, 2, 59, 68), $"A figure that is added is one of the path: {path.Bounds}");
+        var copy = (PolylineGeometry)new PolylineGeometry([new Point(0, 0), new Point(5, 5)], true, FillRule.NonZero).Clone();
+        Assert(copy is { FillRule: FillRule.NonZero, IsFilled: true, Points: [_, { X: 5, Y: 5 }] }, $"A copy of a polyline has its points and its rule: {copy.FillRule}, {copy.Points.Count}");
+        Assert(new Animation() is { IterationCount: { Value: 1 }, SpeedRatio: 1 }, "An animation runs once");
     }
 
     private static void TestConverters()

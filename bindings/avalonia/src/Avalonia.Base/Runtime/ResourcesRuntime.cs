@@ -198,10 +198,7 @@ namespace Avalonia.Controls
 
         private static IResourceHost? HostOf(OwnerForm* owner)
             => owner->IsThere == 0 ? null : owner->Element != null ? GCHandle.FromIntPtr((nint)owner->Element).Target as IResourceHost
-                : default(FerroHeld).Read(in owner->Object, 0) as IResourceHost ?? Application?.Invoke();
-
-        /// <summary>The application, which is in another assembly.</summary>
-        internal static Func<IResourceHost?>? Application;
+                : default(FerroHeld).Read(in owner->Object, 0) as IResourceHost;
 
         internal static IResourceHost? OwnerOf(AvaloniaObject provider)
         {

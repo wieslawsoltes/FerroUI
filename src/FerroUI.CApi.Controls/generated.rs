@@ -25522,6 +25522,28 @@ pub unsafe extern "C" fn ferro_text_selector_layer_get_text_selector_layer(visua
     })
 }
 
+/// Calls `ferroui_controls::primitives::TextSelectorLayer::add` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_selector_layer_add(object: FerroHandle, control: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::primitives::TextSelectorLayer>(object)?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::primitives::TextSelectorLayer::add(&receiver, control);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TextSelectorLayer::remove` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_selector_layer_remove(object: FerroHandle, control: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::primitives::TextSelectorLayer>(object)?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::primitives::TextSelectorLayer::remove(&receiver, control);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::primitives::VisualLayerManager::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_layer_manager_new(out: *mut FerroHandle) -> FerroStatus {
@@ -33166,6 +33188,19 @@ pub extern "C" fn ferro_control_set_tag(object: FerroHandle, value: FerroHandle)
     })
 }
 
+/// Calls `ferroui_controls::Control::boxed` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_control_boxed(control: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::Control::boxed(control);
+        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Control::from_boxed` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_control_from_boxed(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -33241,6 +33276,60 @@ pub unsafe extern "C" fn ferro_controls_from_items(items: *const FerroHandle, it
         let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_controls::Control>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_controls::Controls::from_items(items);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::Controls>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Controls::add` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_controls_add(this: FerroHandle, item: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let item = shim::object::<::ferroui_controls::Control>(item)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::Controls, _>(this, |receiver| {
+            ::ferroui_controls::Controls::add(receiver, item);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Controls::insert` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_controls_insert(this: FerroHandle, index: i64, item: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let item = shim::object::<::ferroui_controls::Control>(item)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::Controls, _>(this, |receiver| {
+            ::ferroui_controls::Controls::insert(receiver, shim::index(index)?, item);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Controls::remove` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_controls_remove(this: FerroHandle, item: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let item = shim::object::<::ferroui_controls::Control>(item)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::Controls, _>(this, |receiver| {
+            let result = ::ferroui_controls::Controls::remove(receiver, item);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Controls::set` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_controls_set(this: FerroHandle, index: i64, item: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let item = shim::object::<::ferroui_controls::Control>(item)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::Controls, _>(this, |receiver| {
+            ::ferroui_controls::Controls::set(receiver, shim::index(index)?, item);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -38372,6 +38461,17 @@ pub unsafe extern "C" fn ferro_native_menu_to_exporter_events_bridge(object: Fer
         let receiver = shim::object::<::ferroui_controls::NativeMenu>(object)?;
         let result = ::ferroui_controls::NativeMenu::to_exporter_events_bridge(&receiver);
         out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::INativeMenuExporterEventsImplBridge>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NativeMenu::add` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_native_menu_add(object: FerroHandle, item: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::NativeMenu>(object)?;
+        let item = shim::object::<::ferroui_controls::NativeMenuItemBase>(item)?;
+        ::ferroui_controls::NativeMenu::add(&receiver, item);
         Ok(())
     })
 }
@@ -51907,6 +52007,60 @@ pub unsafe extern "C" fn ferro_block_collection_new(out: *mut FerroHandle) -> Fe
     })
 }
 
+/// Calls `ferroui_controls::documents::BlockCollection::add` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_block_collection_add(this: FerroHandle, block: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let block = shim::object::<::ferroui_controls::documents::Block>(block)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::BlockCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::BlockCollection::add(receiver, block);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::BlockCollection::insert` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_block_collection_insert(this: FerroHandle, index: i64, block: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let block = shim::object::<::ferroui_controls::documents::Block>(block)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::BlockCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::BlockCollection::insert(receiver, shim::index(index)?, block);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::BlockCollection::remove` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_block_collection_remove(this: FerroHandle, block: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let block = shim::object::<::ferroui_controls::documents::Block>(block)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::BlockCollection, _>(this, |receiver| {
+            let result = ::ferroui_controls::documents::BlockCollection::remove(receiver, block);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::BlockCollection::set` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_block_collection_set(this: FerroHandle, index: i64, block: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let block = shim::object::<::ferroui_controls::documents::Block>(block)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::BlockCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::BlockCollection::set(receiver, shim::index(index)?, block);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::BlockCollection::text` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_block_collection_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -52902,6 +53056,19 @@ pub unsafe extern "C" fn ferro_inline_collection_text(this: FerroHandle, buffer:
     })
 }
 
+/// Calls `ferroui_controls::documents::InlineCollection::add` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_inline_collection_add(this: FerroHandle, inline_: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let inline_ = shim::object::<::ferroui_controls::documents::Inline>(inline_)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::InlineCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::InlineCollection::add(receiver, inline_);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::InlineCollection::add_text` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_inline_collection_add_text(this: FerroHandle, text: *const c_char, text_length: i64) -> FerroStatus {
@@ -52909,6 +53076,19 @@ pub unsafe extern "C" fn ferro_inline_collection_add_text(this: FerroHandle, tex
         let text = unsafe { shim::text(text, text_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::InlineCollection, _>(this, |receiver| {
             ::ferroui_controls::documents::InlineCollection::add_text(receiver, text);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::InlineCollection::add_control` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_inline_collection_add_control(this: FerroHandle, control: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::InlineCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::InlineCollection::add_control(receiver, control);
             Ok(())
         })?;
         Ok(())
@@ -53027,6 +53207,19 @@ pub unsafe extern "C" fn ferro_inline_ui_container_new(out: *mut FerroHandle) ->
     })
 }
 
+/// Calls `ferroui_controls::documents::InlineUIContainer::with_child` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inline_ui_container_with_child(child: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let child = shim::object::<::ferroui_controls::Control>(child)?;
+        let result = ::ferroui_controls::documents::InlineUIContainer::with_child(child);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::InlineUIContainer::child` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_inline_ui_container_child(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -53112,6 +53305,17 @@ pub unsafe extern "C" fn ferro_paragraph_inlines(object: FerroHandle, out: *mut 
     })
 }
 
+/// Calls `ferroui_controls::documents::Paragraph::add_child` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_paragraph_add_child(object: FerroHandle, child: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::Paragraph>(object)?;
+        let child = shim::object::<::ferroui_controls::documents::Inline>(child)?;
+        ::ferroui_controls::documents::Paragraph::add_child(&receiver, child);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::Paragraph::add_child_text` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_paragraph_add_child_text(object: FerroHandle, text: *const c_char, text_length: i64) -> FerroStatus {
@@ -53119,6 +53323,17 @@ pub unsafe extern "C" fn ferro_paragraph_add_child_text(object: FerroHandle, tex
         let receiver = shim::object::<::ferroui_controls::documents::Paragraph>(object)?;
         let text = unsafe { shim::text(text, text_length) }?;
         ::ferroui_controls::documents::Paragraph::add_child_text(&receiver, text);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::Paragraph::add_child_control` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_paragraph_add_child_control(object: FerroHandle, child: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::Paragraph>(object)?;
+        let child = shim::object::<::ferroui_controls::Control>(child)?;
+        ::ferroui_controls::documents::Paragraph::add_child_control(&receiver, child);
         Ok(())
     })
 }
@@ -53838,6 +54053,28 @@ pub extern "C" fn ferro_span_set_inlines(object: FerroHandle, value: FerroHandle
         let receiver = shim::object::<::ferroui_controls::documents::Span>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::documents::InlineCollection>(value)?;
         ::ferroui_controls::documents::Span::set_inlines(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::Span::add_child` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_span_add_child(object: FerroHandle, inline_: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::Span>(object)?;
+        let inline_ = shim::object::<::ferroui_controls::documents::Inline>(inline_)?;
+        ::ferroui_controls::documents::Span::add_child(&receiver, inline_);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::Span::add_child_control` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_span_add_child_control(object: FerroHandle, child: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::Span>(object)?;
+        let child = shim::object::<::ferroui_controls::Control>(child)?;
+        ::ferroui_controls::documents::Span::add_child_control(&receiver, child);
         Ok(())
     })
 }
@@ -54989,6 +55226,62 @@ pub unsafe extern "C" fn ferro_text_highlighter_collection_downgrade(this: Ferro
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlighterCollection, _>(this, |receiver| {
             let result = ::ferroui_controls::documents::TextHighlighterCollection::downgrade(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::WeakTextHighlighterCollection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextHighlighterCollection::add` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_text_highlighter_collection_add(this: FerroHandle, highlighter: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let highlighter = shim::object::<::ferroui_controls::documents::TextHighlighter>(highlighter)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlighterCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::TextHighlighterCollection::add(receiver, highlighter);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextHighlighterCollection::insert` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_text_highlighter_collection_insert(this: FerroHandle, index: i64, highlighter: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let highlighter = shim::object::<::ferroui_controls::documents::TextHighlighter>(highlighter)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlighterCollection, _>(this, |receiver| {
+            ::ferroui_controls::documents::TextHighlighterCollection::insert(receiver, shim::index(index)?, highlighter);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextHighlighterCollection::set` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_highlighter_collection_set(this: FerroHandle, index: i64, highlighter: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let highlighter = shim::object::<::ferroui_controls::documents::TextHighlighter>(highlighter)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlighterCollection, _>(this, |receiver| {
+            let result = ::ferroui_controls::documents::TextHighlighterCollection::set(receiver, shim::index(index)?, highlighter);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextHighlighterCollection::remove` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_highlighter_collection_remove(this: FerroHandle, highlighter: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let highlighter = shim::object::<::ferroui_controls::documents::TextHighlighter>(highlighter)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlighterCollection, _>(this, |receiver| {
+            let result = ::ferroui_controls::documents::TextHighlighterCollection::remove(receiver, highlighter);
+            out.set(result);
             Ok(())
         })?;
         Ok(())
@@ -57596,6 +57889,17 @@ pub unsafe extern "C" fn ferro_rich_text_block_text_highlighters(object: FerroHa
         let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
         let result = ::ferroui_controls::RichTextBlock::text_highlighters(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TextHighlighterCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::add_child` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_rich_text_block_add_child(object: FerroHandle, block: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let block = shim::object::<::ferroui_controls::documents::Block>(block)?;
+        ::ferroui_controls::RichTextBlock::add_child(&receiver, block);
         Ok(())
     })
 }
@@ -76132,6 +76436,29 @@ pub extern "C" fn ferro_navigation_page_set_is_back_button_enabled(page: FerroHa
         shim::ui()?;
         let page = shim::object::<::ferroui_controls::Page>(page)?;
         ::ferroui_controls::NavigationPage::set_is_back_button_enabled(&page, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NavigationPage::remove_page` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_navigation_page_remove_page(object: FerroHandle, page: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::NavigationPage>(object)?;
+        let page = shim::object::<::ferroui_controls::Page>(page)?;
+        ::ferroui_controls::NavigationPage::remove_page(&receiver, page);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::NavigationPage::insert_page` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_navigation_page_insert_page(object: FerroHandle, page: FerroHandle, before: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::NavigationPage>(object)?;
+        let page = shim::object::<::ferroui_controls::Page>(page)?;
+        let before = shim::object::<::ferroui_controls::Page>(before)?;
+        ::ferroui_controls::NavigationPage::insert_page(&receiver, page, before);
         Ok(())
     })
 }

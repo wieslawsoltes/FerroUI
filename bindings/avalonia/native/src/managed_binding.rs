@@ -18,7 +18,7 @@ use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, Bind
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::utilities::{CultureInfo, Decimal};
 use ferroui_base::media::Color;
 use ferroui_base::{AnyValue, BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
@@ -65,11 +65,11 @@ pub struct BindingCalls {
     pub open: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut ManagedItem, *mut BindingFailure),
     /// Hears of a step no more.
     pub close: unsafe extern "C" fn(*mut c_void, i32),
-    /// Writes a step: whether it could.
-    pub write: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem) -> i32,
-    /// Makes a value what the target takes, or (1) what the source takes.
-    pub convert: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut ManagedItem, *mut BindingFailure),
-    /// Gives the target a value.
+    /// Writes the value of the target to a step: whether it could.
+    pub write: unsafe extern "C" fn(*mut c_void, i32) -> i32,
+    /// Whether an object of .NET stands for a truth: 1 or 0, and -1 for none.
+    pub truth: unsafe extern "C" fn(*mut c_void, *const ManagedItem) -> i32,
+    /// Gives a target that has its values in .NET the one of the source, which .NET converts, or tells the error of one in the store.
     pub publish: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *const BindingFailure),
     /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value, 3 for the
     /// one made last for the source. The first number is
@@ -77,6 +77,9 @@ pub struct BindingCalls {
     pub shape: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
     /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
     pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> u8,
+    /// Has a converter of .NET convert a value, or convert it back, to the type with the number of .NET: 18 for a text, 15 for a decimal
+    /// or none, 1 for an object. What it gives is a value or a text (18), which lives until the next call.
+    pub convert: unsafe extern "C" fn(*const Form, i32, *const ManagedItem, i32, *mut ManagedItem, *mut BindingFailure),
 }
 
 /// An expression for the store: it, and the object of .NET it goes with, which the target keeps.
@@ -397,14 +400,10 @@ impl ISettableNode for Member {
         self.state.source().map(|_| ValueType::object())
     }
     fn write_value_to_source(&self, value: Option<&BoxedValue>, _: &[Rc<dyn ExpressionNode>]) -> Result<bool, BindingError> {
+        debug_assert!(value.is_some_and(|value| value.is::<OfTarget>()), "a step takes the value of the target");
         let Some(owner) = self.owner.get() else { return Ok(false) };
-        let given = match value {
-            // .NET has the target, and takes its value as it is there.
-            Some(value) if value.is::<OfTarget>() => ManagedItem { kind: 202, ..Default::default() },
-            _ => item(&value.cloned()),
-        };
         // SAFETY: as above.
-        Ok(unsafe { (calls().write)(owner, self.step, &given) } != 0)
+        Ok(unsafe { (calls().write)(owner, self.step) } != 0)
     }
 }
 
@@ -422,10 +421,9 @@ impl Opposite {
             13 | 14 => Some(f64::from_bits(given.bits as u64) == 0.0),
             3..=12 => Some(given.bits == 0),
             _ => {
-                let (mut truth, mut failure) = (ManagedItem::default(), BindingFailure::none());
                 // SAFETY: .NET gave the function, and its expression is not released.
-                unsafe { (calls().convert)(self.owner.get()?, 2, &given, &mut truth, &mut failure) };
-                (truth.kind == 3).then_some(truth.bits == 0)
+                let truth = unsafe { (calls().truth)(self.owner.get()?, &given) };
+                (truth >= 0).then_some(truth == 0)
             }
         }
     }
@@ -457,13 +455,10 @@ impl ISettableNode for Opposite {
         Some(ValueType::object())
     }
     fn write_value_to_source(&self, value: Option<&BoxedValue>, nodes: &[Rc<dyn ExpressionNode>]) -> Result<bool, BindingError> {
-        let before = self.state.index().checked_sub(1).and_then(|before| nodes[before].as_settable());
-        if let (Some(before), Some(value)) = (before, value.filter(|value| value.is::<OfTarget>())) {
-            return before.write_value_to_source(Some(value), nodes);
-        }
-        match (before, self.of(value)) {
-            (Some(before), Some(opposite)) => before.write_value_to_source(Some(&(Rc::new(opposite) as BoxedValue)), nodes),
-            _ => Ok(false),
+        // .NET turns the value of the target for each of these.
+        match self.state.index().checked_sub(1).and_then(|before| nodes[before].as_settable()) {
+            Some(before) => before.write_value_to_source(value, nodes),
+            None => Ok(false),
         }
     }
 }
@@ -473,19 +468,6 @@ impl ISettableNode for Opposite {
 /// The value the target has, for a step that writes it.
 #[derive(PartialEq)]
 struct OfTarget;
-
-/// The converter of .NET, its format, and its value for null: in one call.
-struct Conversion(Owner);
-
-impl Conversion {
-    fn call(&self, back: i32, from: Option<&BoxedValue>) -> Result<MarkupValue, BindingError> {
-        let Some(owner) = self.0.get() else { return Ok(Some(BindingOperations::do_nothing())) };
-        let (mut made, mut failure) = (ManagedItem::default(), BindingFailure::none());
-        // SAFETY: .NET gave the function, and its expression is not released.
-        unsafe { (calls().convert)(owner, back, &item(&from.cloned()), &mut made, &mut failure) };
-        given(value(made), &failure)
-    }
-}
 
 /// A value with the error there was, if there was one.
 fn given(value: MarkupValue, failure: &BindingFailure) -> Result<MarkupValue, BindingError> {
@@ -545,13 +527,47 @@ impl IValueConverter for Shape {
     }
 }
 
-impl IValueConverter for Conversion {
-    fn convert(&self, value: Option<&BoxedValue>, _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
-        self.call(0, value)
+/// A converter of .NET, which a control of FerroUI calls.
+struct ManagedConverter(ManagedObject);
+
+impl ManagedConverter {
+    fn ask(&self, value: Option<&BoxedValue>, to: ValueType, is_back: bool) -> Result<MarkupValue, BindingError> {
+        let (mut made, mut failure) = (ManagedItem::default(), BindingFailure::none());
+        let to = if to == ValueType::of::<String>() {
+            18
+        } else if to == ValueType::of::<Option<Decimal>>() {
+            15
+        } else {
+            1
+        };
+        // SAFETY: .NET gave the function; the value and its text live through the call.
+        unsafe { (calls().convert)(&self.0.form(), i32::from(is_back), &item(&value.cloned()), to, &mut made, &mut failure) };
+        if let Some(error) = failure.error() {
+            return Err(error);
+        }
+        // SAFETY: the text lives until .NET is called again.
+        Ok(if made.kind == 18 { unsafe { text_of(made.bits as *const u8, made.length) }.map(|text| Rc::new(text) as BoxedValue) } else { crate::managed_markup::value(made) })
     }
-    fn convert_back(&self, value: Option<&BoxedValue>, _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
-        self.call(1, value)
+}
+
+impl IValueConverter for ManagedConverter {
+    fn convert(&self, value: Option<&BoxedValue>, to: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
+        self.ask(value, to, false)
     }
+    fn convert_back(&self, value: Option<&BoxedValue>, to: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
+        self.ask(value, to, true)
+    }
+}
+
+/// Gives a property of FerroUI a converter of .NET. UI thread only.
+///
+/// # Safety
+/// `converter` is the place of an object of .NET, which is this side's from now on.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_converter(object: FerroHandle, property: i64, converter: *const Form) -> FerroStatus {
+    // SAFETY: the caller's.
+    let converter = Rc::new(ManagedConverter(ManagedObject::new(unsafe { converter.read() }))) as Rc<dyn IValueConverter>;
+    crate::values::give(object, property, Some(converter))
 }
 
 /// Gives .NET the values of an expression.
@@ -613,11 +629,10 @@ pub struct Binding {
     data: RefCell<Option<Subscription>>,
     delay: Duration,
     timer: RefCell<Option<(Rc<DispatcherTimer>, Subscription)>>,
-    awaiting: RefCell<MarkupValue>,
 }
 
 /// Makes an expression over a path, for the one of .NET with the weak handle `target`. `mode` is the `BindingMode`, `trigger` the
-/// `UpdateSourceTrigger`; `flags` are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
+/// `UpdateSourceTrigger`; `flags` are 1 for the validation of data, 2 for values of the store only .NET makes, 4 for a source that is a data context.
 /// With a property the expression is for the store, which gives the property its values; without, it publishes them to .NET.
 ///
 /// # Safety
@@ -651,10 +666,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         Some(shape) if !BindingOperations::is_unset(fallback.as_ref()) => shape.of(fallback.as_ref(), false).unwrap_or_else(|_| Some(FerroProperty::unset_value())),
         _ => fallback,
     };
-    let converter = match shape {
-        Some(shape) => Some(Rc::new(shape) as Rc<dyn IValueConverter>),
-        None => (flags & 2 != 0).then(|| Rc::new(Conversion(owner.clone())) as Rc<dyn IValueConverter>),
-    };
+    let converter = shape.map(|shape| Rc::new(shape) as Rc<dyn IValueConverter>);
     let expression = BindingExpression::new(
         Some(Rc::new(Started)),
         nodes,
@@ -693,7 +705,6 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         data: RefCell::new(None),
         delay: Duration::from_millis(u64::try_from(delay).unwrap_or_default()),
         timer: RefCell::new(None),
-        awaiting: RefCell::default(),
     }))
 }
 
@@ -719,14 +730,18 @@ impl Binding {
         if !base.is_running() {
             return;
         }
+        // Without data there is nothing to miss yet.
+        if !self.validates && self.root.upgrade().is_some_and(|root| root.is_data_context && matches!(&*root.first.borrow(), Some(None))) {
+            return;
+        }
         let error = base.error().map(|error| (error.exception, error.error_type));
         if self.has_error.replace(error.is_some()) || error.is_some() || self.validates {
             publish(&self.owner, &ManagedItem { kind: 202, ..Default::default() }, error.as_ref());
         }
     }
 
-    fn write(&self, given: MarkupValue) -> bool {
-        self.expression.upgrade().is_some_and(|expression| expression.write_value_to_source(given))
+    fn write(&self) -> bool {
+        self.expression.upgrade().is_some_and(|expression| expression.write_value_to_source(Some(Rc::new(OfTarget))))
     }
 }
 
@@ -795,18 +810,17 @@ pub unsafe extern "C" fn ferro_avalonia_binding_changed(binding: *const Binding,
 /// Writes the value of the target to the source, at once or after the delay of the binding. Whether it was written.
 ///
 /// # Safety
-/// `binding` is an expression, and `given` a value.
+/// `binding` is an expression.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, given: *const ManagedItem, at_once: bool) -> bool {
+pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, at_once: bool) -> bool {
     // SAFETY: the caller's.
-    let (binding, given) = unsafe { (held(binding), value(*given)) };
+    let binding = unsafe { held(binding) };
     if at_once || binding.delay.is_zero() {
         if let Some((timer, _)) = &*binding.timer.borrow() {
             timer.stop();
         }
-        return binding.write(given);
+        return binding.write();
     }
-    *binding.awaiting.borrow_mut() = given;
     if let Some((timer, _)) = &*binding.timer.borrow() {
         timer.stop();
         timer.start();
@@ -819,8 +833,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, g
             if let Some((timer, _)) = &*binding.timer.borrow() {
                 timer.stop();
             }
-            let awaiting = binding.awaiting.borrow_mut().take();
-            binding.write(awaiting);
+            binding.write();
         }
     });
     timer.start();
@@ -1000,7 +1013,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_link(source: FerroHandle, from: 
         ($($type:ty),*) => { None$(.or_else(|| link::<$type>(&source, from, &target, to, priority, is_two_way)))* };
     }
     let mut made = None;
-    call(|| made = first!(f64, bool, i32, Thickness, CornerRadius, Rect, Point, Size, Vector, Color));
+    call(|| made = first!(f64, bool, i32, Thickness, CornerRadius, Rect, Point, Size, Vector, Color, Decimal, Option<Decimal>));
     made.map_or(std::ptr::null(), |link| Box::into_raw(Box::new(link)).cast_const())
 }
 

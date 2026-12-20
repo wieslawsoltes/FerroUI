@@ -15922,6 +15922,14 @@ FerroStatus ferro_value_store_diagnostic_applied_frames(FerroHandle this, FerroH
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gesture_recognizer_target(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_base::input::gesture_recognizers::GestureRecognizer::pointer_released_internal`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_gesture_recognizer_pointer_released_internal(FerroHandle object, FerroHandle e);
+
+// Calls `ferroui_base::input::gesture_recognizers::GestureRecognizer::pointer_moved_internal`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_gesture_recognizer_pointer_moved_internal(FerroHandle object, FerroHandle e);
+
 // Calls `ferroui_base::input::gesture_recognizers::GestureRecognizer::capture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gesture_recognizer_capture(FerroHandle object, FerroHandle pointer);
@@ -15929,6 +15937,10 @@ FerroStatus ferro_gesture_recognizer_capture(FerroHandle object, FerroHandle poi
 // Calls `ferroui_base::input::gesture_recognizers::GestureRecognizerCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gesture_recognizer_collection_new(FerroHandle input_element, FerroHandle* out);
+
+// Calls `ferroui_base::input::gesture_recognizers::GestureRecognizerCollection::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gesture_recognizer_collection_add(FerroHandle this, FerroHandle recognizer);
 
 // Calls `ferroui_base::input::gesture_recognizers::GestureRecognizerCollection::remove`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -18144,6 +18156,10 @@ FerroStatus ferro_scroll_gesture_ended_event_args_new(int32_t id, FerroHandle* o
 // Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_ended_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scroll_gesture_inertia_starting_event_args_new(int32_t id, FerroBaseVector inertia, FerroHandle* out);
 
 // Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
@@ -23951,6 +23967,10 @@ FerroStatus ferro_polyline_geometry_set_is_filled(FerroHandle object, bool value
 // Calls `ferroui_base::media::PolylineGeometry::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_geometry_fill_rule(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::media::PolylineGeometry::set_fill_rule`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_polyline_geometry_set_fill_rule(FerroHandle object, int32_t value);
 
 // Calls `ferroui_base::media::QuadraticBezierSegment::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

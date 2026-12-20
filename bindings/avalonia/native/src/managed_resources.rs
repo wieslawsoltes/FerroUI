@@ -58,7 +58,7 @@ pub struct ValueForm {
     pub length: i64,
 }
 
-/// Who has resources: an element by its weak handle, or another object of .NET; none of them is the application.
+/// Who has resources: an element or the application by its weak handle, or another object of .NET.
 #[repr(C)]
 pub struct OwnerForm {
     pub element: *mut c_void,
@@ -557,7 +557,11 @@ fn owner_form(owner: Option<&ResourceHostRef>) -> OwnerForm {
         Some(ResourceHostRef::Other(host)) => {
             let address = Rc::as_ptr(host).cast::<()>();
             let known = OWNERS.with(|owners| owners.borrow().values().find(|known| Rc::as_ptr(known).cast::<()>() == address).map(|known| known.object.form()));
-            form.object = known.unwrap_or_default();
+            match known {
+                Some(known) => form.object = known,
+                // The application of FerroUI stands for the one of .NET.
+                None => form.element = OWN.with(|own| own.borrow().object.as_ref().and_then(WeakRef::upgrade)).and_then(|object| managed_of(&object)).map_or(std::ptr::null_mut(), |known| known.0),
+            }
         }
         None => {}
     }

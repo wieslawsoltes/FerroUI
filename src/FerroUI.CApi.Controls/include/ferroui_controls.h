@@ -8194,6 +8194,14 @@ FerroStatus ferro_text_selector_layer_available_size(FerroHandle object, FerroBa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_selector_layer_get_text_selector_layer(FerroHandle visual, FerroHandle* out);
 
+// Calls `ferroui_controls::primitives::TextSelectorLayer::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_selector_layer_add(FerroHandle object, FerroHandle control);
+
+// Calls `ferroui_controls::primitives::TextSelectorLayer::remove`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_selector_layer_remove(FerroHandle object, FerroHandle control);
+
 // Calls `ferroui_controls::primitives::VisualLayerManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_new(FerroHandle* out);
@@ -10748,6 +10756,10 @@ FerroStatus ferro_control_tag(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_set_tag(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_controls::Control::boxed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_control_boxed(FerroHandle control, FerroHandle* out);
+
 // Calls `ferroui_controls::Control::from_boxed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_from_boxed(FerroHandle value, FerroHandle* out);
@@ -10775,6 +10787,22 @@ FerroStatus ferro_controls_new(FerroHandle* out);
 // Calls `ferroui_controls::Controls::from_items`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_controls_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
+
+// Calls `ferroui_controls::Controls::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_controls_add(FerroHandle this, FerroHandle item);
+
+// Calls `ferroui_controls::Controls::insert`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_controls_insert(FerroHandle this, int64_t index, FerroHandle item);
+
+// Calls `ferroui_controls::Controls::remove`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_controls_remove(FerroHandle this, FerroHandle item, bool* out);
+
+// Calls `ferroui_controls::Controls::set`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_controls_set(FerroHandle this, int64_t index, FerroHandle item);
 
 // Calls `ferroui_controls::Decorator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -12535,6 +12563,10 @@ FerroStatus ferro_native_menu_parent(FerroHandle object, FerroHandle* out);
 // Calls `ferroui_controls::NativeMenu::to_exporter_events_bridge`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_to_exporter_events_bridge(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::NativeMenu::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_menu_add(FerroHandle object, FerroHandle item);
 
 // The named parts expected in the control template. Any thread.
 //
@@ -17147,6 +17179,22 @@ FerroStatus ferro_block_set_flow_direction(FerroHandle object, int32_t value);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_block_collection_new(FerroHandle* out);
 
+// Calls `ferroui_controls::documents::BlockCollection::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_block_collection_add(FerroHandle this, FerroHandle block);
+
+// Calls `ferroui_controls::documents::BlockCollection::insert`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_block_collection_insert(FerroHandle this, int64_t index, FerroHandle block);
+
+// Calls `ferroui_controls::documents::BlockCollection::remove`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_block_collection_remove(FerroHandle this, FerroHandle block, bool* out);
+
+// Calls `ferroui_controls::documents::BlockCollection::set`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_block_collection_set(FerroHandle this, int64_t index, FerroHandle block);
+
 // Calls `ferroui_controls::documents::BlockCollection::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_block_collection_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -17455,9 +17503,17 @@ FerroStatus ferro_inline_collection_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_inline_collection_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::documents::InlineCollection::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_inline_collection_add(FerroHandle this, FerroHandle inline_);
+
 // Calls `ferroui_controls::documents::InlineCollection::add_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_inline_collection_add_text(FerroHandle this, const char* text, int64_t text_length);
+
+// Calls `ferroui_controls::documents::InlineCollection::add_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_inline_collection_add_control(FerroHandle this, FerroHandle control);
 
 // Calls `ferroui_controls::documents::InlineCollection::invalidated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -17491,6 +17547,10 @@ FerroStatus ferro_embedded_control_run_control(FerroHandle this, FerroHandle* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_ui_container_new(FerroHandle* out);
 
+// Calls `ferroui_controls::documents::InlineUIContainer::with_child`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inline_ui_container_with_child(FerroHandle child, FerroHandle* out);
+
 // Calls `ferroui_controls::documents::InlineUIContainer::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_ui_container_child(FerroHandle object, FerroHandle* out);
@@ -17519,9 +17579,17 @@ FerroStatus ferro_paragraph_with_text(const char* text, int64_t text_length, Fer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_inlines(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls::documents::Paragraph::add_child`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_paragraph_add_child(FerroHandle object, FerroHandle child);
+
 // Calls `ferroui_controls::documents::Paragraph::add_child_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_add_child_text(FerroHandle object, const char* text, int64_t text_length);
+
+// Calls `ferroui_controls::documents::Paragraph::add_child_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_paragraph_add_child_control(FerroHandle object, FerroHandle child);
 
 // Calls `ferroui_controls::documents::Paragraph::tab_stops`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17754,6 +17822,14 @@ FerroStatus ferro_span_inlines(FerroHandle object, FerroHandle* out);
 // Calls `ferroui_controls::documents::Span::set_inlines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_span_set_inlines(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::documents::Span::add_child`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_span_add_child(FerroHandle object, FerroHandle inline_);
+
+// Calls `ferroui_controls::documents::Span::add_child_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_span_add_child_control(FerroHandle object, FerroHandle child);
 
 // Calls `ferroui_controls::documents::Span::add_child_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -18122,6 +18198,22 @@ FerroStatus ferro_text_highlighter_collection_from_items(const FerroHandle* item
 // Calls `ferroui_controls::documents::TextHighlighterCollection::downgrade`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_highlighter_collection_downgrade(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::TextHighlighterCollection::add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_highlighter_collection_add(FerroHandle this, FerroHandle highlighter);
+
+// Calls `ferroui_controls::documents::TextHighlighterCollection::insert`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_highlighter_collection_insert(FerroHandle this, int64_t index, FerroHandle highlighter);
+
+// Calls `ferroui_controls::documents::TextHighlighterCollection::set`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_highlighter_collection_set(FerroHandle this, int64_t index, FerroHandle highlighter, bool* out);
+
+// Calls `ferroui_controls::documents::TextHighlighterCollection::remove`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_highlighter_collection_remove(FerroHandle this, FerroHandle highlighter, bool* out);
 
 // Calls `ferroui_controls::documents::TextHighlighterCollection::remove_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -19014,6 +19106,10 @@ FerroStatus ferro_rich_text_block_blocks(FerroHandle object, FerroHandle* out);
 // Calls `ferroui_controls::RichTextBlock::text_highlighters`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_text_highlighters(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::RichTextBlock::add_child`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_add_child(FerroHandle object, FerroHandle block);
 
 // Calls `ferroui_controls::RichTextBlock::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -25090,6 +25186,14 @@ FerroStatus ferro_navigation_page_get_is_back_button_enabled(FerroHandle page, b
 // Calls `ferroui_controls::NavigationPage::set_is_back_button_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_is_back_button_enabled(FerroHandle page, bool value);
+
+// Calls `ferroui_controls::NavigationPage::remove_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_navigation_page_remove_page(FerroHandle object, FerroHandle page);
+
+// Calls `ferroui_controls::NavigationPage::insert_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_navigation_page_insert_page(FerroHandle object, FerroHandle page, FerroHandle before);
 
 // Calls `ferroui_controls::Page::header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

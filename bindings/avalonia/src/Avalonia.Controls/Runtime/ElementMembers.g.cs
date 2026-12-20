@@ -63,6 +63,19 @@ namespace Avalonia.Controls
     public partial class CalendarDatePicker
     {
         public void Clear() => CallElementMember(7);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            switch (member)
+            {
+                case 49: CalendarOpened?.Invoke(this, System.EventArgs.Empty); break;
+                case 50: CalendarClosed?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
     }
 }
 
@@ -160,6 +173,19 @@ namespace Avalonia.Controls
     public partial class WindowBase
     {
         public void Activate() => CallElementMember(34);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            switch (member)
+            {
+                case 52: Activated?.Invoke(this, System.EventArgs.Empty); break;
+                case 53: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
     }
 }
 
@@ -177,6 +203,18 @@ namespace Avalonia.Controls.Presenters
     {
         public void HideCaret() => CallElementMember(36);
         public void ShowCaret() => CallElementMember(37);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            switch (member)
+            {
+                case 54: CaretBoundsChanged?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
     }
 }
 
@@ -195,5 +233,65 @@ namespace Avalonia.Controls.Primitives
         public void ScrollHere() => CallElementMember(46);
         public void ScrollToEnd() => CallElementMember(47);
         public void ScrollToHome() => CallElementMember(48);
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class MultiPage
+    {
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            switch (member)
+            {
+                case 51: CurrentPageChanged?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class DateTimePickerPanel
+    {
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            switch (member)
+            {
+                case 55: SelectionChanged?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class PickerPresenterBase
+    {
+        protected virtual void OnConfirmed() => Confirmed?.Invoke(this, System.EventArgs.Empty);
+        protected virtual void OnDismiss() => Dismissed?.Invoke(this, System.EventArgs.Empty);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            switch (member)
+            {
+                case 56: OnConfirmed(); break;
+                case 57: OnDismiss(); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
     }
 }

@@ -1,7 +1,8 @@
 //! The culture of .NET: the conventions it has, which may be of a region FerroUI has no data for, or changed by the user.
 
 use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, NumberFormatInfo};
-use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
+use std::rc::Rc;
 use std::str::Split;
 
 /// What separates the values, and the parts of one that has several.
@@ -84,6 +85,19 @@ fn dates_of(values: &mut Values<'_>, info: &mut DateTimeFormatInfo) {
     info.set_abbreviated_month_names(values.names());
     info.set_month_genitive_names(values.names());
     info.set_abbreviated_month_genitive_names(values.names());
+}
+
+/// Gives a property of FerroUI the conventions for numbers in `text` (UTF-8). UI thread only.
+///
+/// # Safety
+/// `text` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, property: i64, text: *const u8, length: i64) -> FerroStatus {
+    // SAFETY: the caller's.
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text, length as usize) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    crate::values::give(object, property, Some(Rc::new(numbers_of(&mut Values(text.split(VALUES))))))
 }
 
 /// Has FerroUI write and read numbers and dates as a culture of .NET does, and take the language of another: `text` (UTF-8) has the
