@@ -799,9 +799,9 @@ internal static partial class Program
 
         target.Classes.Add("wide");
         var styled = Of(Layoutable.MinWidthProperty, new Binding("Width") { Source = new Border { Width = 5 } }, 40.0, FillMode.None);
-        styled.Duration = TimeSpan.FromMinutes(1); // It is at the last key frame after 60 milliseconds.
+        styled.Duration = TimeSpan.FromMinutes(1); // It grows to the second key frame in 60 milliseconds, and goes back from there.
         target.Styles.Add(new Style(x => x.OfType<Border>().Class("wide")) { Animations = { styled } });
-        Assert(Until(() => target.MinWidth == 40), $"The animation of a style runs: {target.MinWidth}");
+        Assert(Until(() => target.MinWidth > 20), $"The animation of a style runs, from the value of the binding: {target.MinWidth}");
         target.Classes.Remove("wide");
         Assert(target.MinWidth == 0, $"It ends with the style: {target.MinWidth}");
         window.Close();

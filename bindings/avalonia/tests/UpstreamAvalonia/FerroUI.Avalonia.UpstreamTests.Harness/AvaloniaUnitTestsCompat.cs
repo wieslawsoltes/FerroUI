@@ -220,7 +220,7 @@ namespace Avalonia.UnitTests
         {
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
-            if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(app.Services.GlobalClock is MockGlobalClock));
+            if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
             if (app.Services.WindowingPlatform != null)
                 AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
@@ -260,7 +260,7 @@ namespace Avalonia.UnitTests
                 FerroElementBridge.ShowWindow(_host);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
                 FerroNative.AddChild(canvas, EnsureElement());
-                if (UnitTestApplication.Current.Services.GlobalClock is MockGlobalClock) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
+                if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroHandleRegistry.ScheduleRelease(canvas);
                 FerroElementBridge.UpdateLayout(_host);
             }
@@ -728,6 +728,7 @@ namespace Avalonia.UnitTests
     /// <summary>The clock of FerroUI a test advances itself: the roots of the test have it.</summary>
     internal class MockGlobalClock
     {
+        internal static bool IsUsed;
         private TimeSpan _now;
         public PlayState PlayState { get; set; } = PlayState.Run;
         public void Pulse(TimeSpan systemTime)
