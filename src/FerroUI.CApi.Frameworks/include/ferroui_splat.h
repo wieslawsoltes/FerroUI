@@ -392,6 +392,14 @@ FerroStatus ferro_modern_dependency_resolver_duplicate(FerroHandle this, FerroHa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_service_type_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_splat::ServiceType::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_type_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_splat::ServiceType::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_type_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

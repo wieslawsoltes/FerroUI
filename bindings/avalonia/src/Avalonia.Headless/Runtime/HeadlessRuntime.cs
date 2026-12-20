@@ -12,19 +12,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Headless
 {
-    public partial class AvaloniaHeadlessPlatformOptions
-    {
-        public AvaloniaHeadlessPlatformOptions() { }
-        public int Fps { get; set; } = 60;
-        public PixelFormat FrameBufferFormat { get; set; } = PixelFormats.Bgra8888;
-        public bool OverlayPopups { get; set; }
-        public bool ShouldRenderOnUIThread { get; set; } = true;
-        public bool SupportsWindowPositioning { get; set; } = true;
-        public bool UseHeadlessDrawing { get; set; } = true;
-        public bool UseLogicalDesktopCoordinates { get; set; }
-        public bool? UseSharedMouseDevice { get; set; }
-    }
-
     public static partial class AvaloniaHeadlessPlatform
     {
         internal static AvaloniaHeadlessPlatformOptions ActiveOptions { get; set; } = new();

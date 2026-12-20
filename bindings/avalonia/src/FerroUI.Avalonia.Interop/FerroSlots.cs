@@ -39,6 +39,26 @@ public static unsafe partial class FerroSlots
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")] public static partial int Read(nint target, nint property, uint kind, void* value);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_clear")] public static partial int Clear(nint target, nint property);
 
+    /// <summary>Names a property by its number in .NET, which is told its changes from then on.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_name")] public static partial void Name(nint property, int number);
+    /// <summary>Gives a property a value at a priority: the number of what holds it until <see cref="End"/>.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")] public static partial long Set(nint target, nint property, uint kind, void* value, int priority);
+    /// <summary>Opens a source of values of a property.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")] public static partial long Open(nint target, nint property, uint kind, int priority);
+    /// <summary>The next value of a source: 0 for none, 1 to leave it, 2 for the value, 3 when there are no more.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_next")] public static partial int Next(long source, int state, void* value);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_end")] public static partial int End(long source);
+    /// <summary>The value below an animation, where there is one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_base")] [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool Base(nint target, nint property, uint kind, void* value);
+    /// <summary>The priority of a value in 8 bits, 256 for an animated one, 512 for one that is set.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")] public static partial int State(nint target, nint property);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_coerce")] public static partial int CoerceValue(nint target, nint property);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_inherit")] public static partial int Inherit(nint target, nint parent);
+    /// <summary>Has FerroUI ask .NET what each value of a property is coerced to, for the objects of a class.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_coerce")] [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool Coerces(nint property, nint type, uint kind, int number);
+
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property")] [return: MarshalAs(UnmanagedType.U1)]
     private static partial bool Register(byte* name, int length, nint owner, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool inherits, FerroSlotProperty* property);
     /// <summary>Gives the objects of a class another default for a property.</summary>

@@ -31,6 +31,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_ios_device_kind(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_device_kind");
     assert!(unsafe { ferro_ios_pointer_event_type(0, 0, false, std::ptr::null_mut()) } < 0, "ferro_ios_pointer_event_type");
     assert!(unsafe { ferro_ios_pressure(0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ios_pressure");
+    assert!(unsafe { ferro_ios_convert_modifier_keys(false, 0, std::ptr::null_mut()) } < 0, "ferro_ios_convert_modifier_keys");
     assert!(unsafe { ferro_ios_ts(false, 0.0, std::ptr::null_mut()) } < 0, "ferro_ios_ts");
     assert!(unsafe { ferro_ios_is_final_phase(0, std::ptr::null_mut()) } < 0, "ferro_ios_is_final_phase");
     assert!(unsafe { ferro_ios_key_event_type(0, std::ptr::null_mut()) } < 0, "ferro_ios_key_event_type");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_ios_line_height_factor(std::ptr::null_mut()) } < 0, "ferro_ios_line_height_factor");
     assert!(unsafe { ferro_ios_pointer_shape(0, zeroed(), 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ios_pointer_shape");
     assert!(unsafe { ferro_ios_screen_orientation(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ios_screen_orientation");
-    assert!(unsafe { ferro_ios_unknown(std::ptr::null_mut()) } < 0, "ferro_ios_unknown");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_ios_unknown(std::ptr::null_mut()) } < 0, "ferro_ios_unknown");
     assert!(unsafe { ferro_ios_portrait(std::ptr::null_mut()) } < 0, "ferro_ios_portrait");
     assert!(unsafe { ferro_ios_portrait_upside_down(std::ptr::null_mut()) } < 0, "ferro_ios_portrait_upside_down");
     assert!(unsafe { ferro_ios_landscape_left(std::ptr::null_mut()) } < 0, "ferro_ios_landscape_left");
@@ -148,11 +149,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_ios_safe_area_padding_of(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ios_safe_area_padding_of");
     assert!(unsafe { ferro_activatable_lifetime_new(0, std::ptr::null_mut()) } < 0, "ferro_activatable_lifetime_new");
     assert!(unsafe { ferro_accessibility_scroll_direction_from_native(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_accessibility_scroll_direction_from_native");
-    assert!(unsafe { ferro_app_delegate_events_new(std::ptr::null_mut()) } < 0, "ferro_app_delegate_events_new");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_app_delegate_events_new(std::ptr::null_mut()) } < 0, "ferro_app_delegate_events_new");
     assert!(ferro_app_delegate_events_on_activated(0, 0) < 0, "ferro_app_delegate_events_on_activated");
     assert!(ferro_app_delegate_events_on_deactivated(0, 0) < 0, "ferro_app_delegate_events_on_deactivated");
     assert!(unsafe { ferro_app_delegate_events_continue_user_activity(0, std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_app_delegate_events_continue_user_activity");

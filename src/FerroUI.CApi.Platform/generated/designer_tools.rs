@@ -842,7 +842,7 @@ pub unsafe extern "C" fn ferro_designer_tools_breakpoints(document: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_tools::breakpoints::breakpoints(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::breakpoints::BreakpointRule>))?;
             Ok(())
         })?;
         Ok(())
@@ -1060,7 +1060,7 @@ pub unsafe extern "C" fn ferro_designer_tools_resolve_palette_color(document: Fe
         let key = unsafe { shim::text(key, key_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_tools::component_palette::resolve_palette_color(document, owner, key, crate::designer_tools::enums::palette_layer_from(theme)?);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_tools::component_palette::PaletteColor>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_tools::component_palette::PaletteColor>(result));
             Ok(())
         })?;
         Ok(())
@@ -1377,7 +1377,7 @@ pub unsafe extern "C" fn ferro_canvas_guide_settings_snap_settings(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_tools::CanvasGuideSettings, _>(this, |receiver| {
             let result = ::ferroui_designer_tools::CanvasGuideSettings::snap_settings(receiver, zoom);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::SnapSettings>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::SnapSettings>(result));
             Ok(())
         })?;
         Ok(())
@@ -1546,6 +1546,17 @@ pub unsafe extern "C" fn ferro_item_template_slot_can_copy_inline(this: FerroHan
     })
 }
 
+/// Calls `ferroui_designer_tools::component_palette::PaletteLayer::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_palette_layer_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_tools::component_palette::PaletteLayer::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_tools::enums::palette_layer_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_tools::component_palette::PaletteLayer::title` (generated; see `include/ferroui_designer_tools.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_palette_layer_title(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1565,7 +1576,7 @@ pub unsafe extern "C" fn ferro_palette_layer_resource_context(this: i32, out: *m
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::designer_tools::enums::palette_layer_from(this)?;
         let result = ::ferroui_designer_tools::component_palette::PaletteLayer::resource_context(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::ComponentResourceContext>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::ComponentResourceContext>(result));
         Ok(())
     })
 }
@@ -1825,7 +1836,7 @@ pub unsafe extern "C" fn ferro_layout_helper_request_new(panel: u64, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_designer_tools::LayoutHelperRequest::new(panel);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::LayoutHelperRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::LayoutHelperRequest>(result));
         Ok(())
     })
 }
@@ -1863,6 +1874,17 @@ pub unsafe extern "C" fn ferro_layout_helper_scene_label(this: FerroHandle, posi
             ::ferroui_designer_tools::LayoutHelperScene::label(receiver, position.into_rust()?, text, crate::designer_tools::enums::layout_guide_role_from(role)?);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_tools::WrapKind::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wrap_kind_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_tools::WrapKind::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_tools::enums::wrap_kind_to))?;
         Ok(())
     })
 }
@@ -1910,7 +1932,7 @@ pub unsafe extern "C" fn ferro_selection_wrap_child_edits(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_tools::SelectionWrap, _>(this, |receiver| {
             let result = ::ferroui_designer_tools::SelectionWrap::child_edits(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Edit>))?;
             Ok(())
         })?;
         Ok(())
@@ -1938,7 +1960,7 @@ pub unsafe extern "C" fn ferro_selection_unwrap_xaml_patches(this: FerroHandle, 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_tools::SelectionUnwrap, _>(this, |receiver| {
             let result = ::ferroui_designer_tools::SelectionUnwrap::xaml_patches(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?;
             Ok(())
         })?;
         Ok(())
@@ -1954,7 +1976,7 @@ pub unsafe extern "C" fn ferro_property_descriptor_new(name: *const c_char, name
         let category = unsafe { shim::text(category, category_length) }?;
         let kind = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_tools::PropertyKind>(kind)?;
         let result = ::ferroui_designer_tools::PropertyDescriptor::new(name, category, kind);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::PropertyDescriptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::PropertyDescriptor>(result));
         Ok(())
     })
 }
@@ -2001,7 +2023,7 @@ pub unsafe extern "C" fn ferro_property_registry_register(this: FerroHandle, own
         let property = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_tools::PropertyDescriptor>(property)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_tools::PropertyRegistry, _>(this, |receiver| {
             let result = ::ferroui_designer_tools::PropertyRegistry::register(receiver, owner, property);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_tools::PropertyDescriptor>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_tools::PropertyDescriptor>(result));
             Ok(())
         })?;
         Ok(())
@@ -2027,7 +2049,7 @@ pub unsafe extern "C" fn ferro_property_component_type_for_type(name: *const c_c
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_designer_tools::PropertyComponentType::for_type(name);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_tools::PropertyComponentType>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_tools::PropertyComponentType>(result));
         Ok(())
     })
 }
@@ -2141,6 +2163,17 @@ pub extern "C" fn ferro_selection_prune(this: FerroHandle, document: FerroHandle
     })
 }
 
+/// Calls `ferroui_designer_tools::theme_variants::HighContrastProvider::ALL` (generated; see `include/ferroui_designer_tools.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_high_contrast_provider_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_tools::theme_variants::HighContrastProvider::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_tools::enums::high_contrast_provider_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_tools::theme_variants::HighContrastProvider::label` (generated; see `include/ferroui_designer_tools.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_high_contrast_provider_label(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -2184,7 +2217,7 @@ pub unsafe extern "C" fn ferro_component_resource_context_for_authored_theme(the
         let out = unsafe { shim::out(out) }?;
         let theme = unsafe { shim::text(theme, theme_length) }?;
         let result = ::ferroui_designer_tools::ComponentResourceContext::for_authored_theme(theme);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_tools::ComponentResourceContext>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_tools::ComponentResourceContext>(result));
         Ok(())
     })
 }

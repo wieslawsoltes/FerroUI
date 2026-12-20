@@ -6,7 +6,7 @@
 
 namespace Avalonia.OpenGL
 {
-    public static partial class OpenGlCompositionInterop
+    public static unsafe partial class OpenGlCompositionInterop
     {
         public static global::System.Threading.Tasks.ValueTask<global::Avalonia.OpenGL.ICompositionGlContext> TryCreateCompatibleGlContextAsync(this global::Avalonia.Rendering.Composition.Compositor compositor, global::Avalonia.OpenGL.CompositionGlContextOptions options = null) { return default!; }
     }

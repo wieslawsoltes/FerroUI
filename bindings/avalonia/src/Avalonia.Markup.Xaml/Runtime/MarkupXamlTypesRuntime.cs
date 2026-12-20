@@ -26,8 +26,6 @@ namespace Avalonia.Markup.Xaml.Converters
 {
     public partial class PointsListTypeConverter
     {
-        public PointsListTypeConverter() { }
-
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
             => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
 
@@ -57,8 +55,6 @@ namespace Avalonia.Markup.Xaml.Converters
 
     public partial class AvaloniaPropertyTypeConverter
     {
-        public AvaloniaPropertyTypeConverter() { }
-
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
             => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
 
@@ -159,14 +155,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     public abstract partial class OnFormFactorExtensionBase<TReturn, TOn>
     {
         protected OnFormFactorExtensionBase() { }
-        [MarkupExtensionDefaultOption]
-        public TReturn Default { get; set; } = default!;
-        [MarkupExtensionOption(FormFactorType.Desktop)]
-        public TReturn Desktop { get; set; } = default!;
-        [MarkupExtensionOption(FormFactorType.Mobile)]
-        public TReturn Mobile { get; set; } = default!;
-        [MarkupExtensionOption(FormFactorType.TV)]
-        public TReturn TV { get; set; } = default!;
 
         public object ProvideValue() => Default!;
         void IAddChild<TOn>.AddChild(TOn child) { }
@@ -207,11 +195,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
     public sealed partial class DynamicResourceExtension
     {
-        public DynamicResourceExtension() { }
-        public DynamicResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
-        [global::Avalonia.Metadata.ConstructorArgument("resourceKey")]
-        public object? ResourceKey { get; set; }
-
         private BindingPriority _ownPriority = BindingPriority.LocalValue;
         private object? _anchor;
         private ThemeVariant? _theme;
@@ -370,10 +353,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
     public partial class StaticResourceExtension
     {
-        public StaticResourceExtension() { }
-        public StaticResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
-        public object? ResourceKey { get; set; }
-
         public object? ProvideValue(IServiceProvider? serviceProvider)
         {
             if (ResourceKey == null) throw new ArgumentException("StaticResourceExtension.ResourceKey must be set.");

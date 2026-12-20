@@ -350,6 +350,12 @@ FerroStatus ferro_designer_hit_test_layout_handle(FerroHandle snapshot, FerroBas
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_hover_layout_handle(FerroHandle snapshot, FerroBasePoint point, double zoom, int64_t* out, bool* present);
 
+// Generic logical sizes deliberately avoid claiming a particular device's scale factor. Any thread.
+//
+// Calls `ferroui_designer::PREVIEW_SIZE_PRESETS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_preview_size_presets(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_designer::raster_asset_fragment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_raster_asset_fragment(const char* source, int64_t source_length, char* buffer, int64_t capacity, int64_t* length);
@@ -2381,6 +2387,10 @@ FerroStatus ferro_designer_session_preview_status(FerroHandle this, FerroHandle*
 // Calls `ferroui_designer::DesignerSession::preview_host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_designer_session_preview_host(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_designer::DesignerSession::select`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_session_select(FerroHandle this, const uint64_t* ids, int64_t ids_count);
 
 // Calls `ferroui_designer::DesignerSession::update_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

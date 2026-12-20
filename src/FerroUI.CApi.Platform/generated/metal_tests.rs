@@ -25,6 +25,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_metal_platform_surface_rendering_session_scaling(0, std::ptr::null_mut()) } < 0, "ferro_i_metal_platform_surface_rendering_session_scaling");
     assert!(unsafe { ferro_i_metal_platform_surface_rendering_session_is_y_flipped(0, std::ptr::null_mut()) } < 0, "ferro_i_metal_platform_surface_rendering_session_is_y_flipped");
     assert!(ferro_i_metal_platform_surface_rendering_session_dispose(0) < 0, "ferro_i_metal_platform_surface_rendering_session_dispose");
+    assert!(unsafe { ferro_i_metal_external_objects_feature_get_synchronization_capabilities(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_i_metal_external_objects_feature_get_synchronization_capabilities");
     assert!(unsafe { ferro_i_metal_external_objects_feature_import_image(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_i_metal_external_objects_feature_import_image");
     assert!(unsafe { ferro_i_metal_external_objects_feature_import_shared_event(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_metal_external_objects_feature_import_shared_event");
     assert!(ferro_i_metal_external_objects_feature_submit_wait(0, 0, 0) < 0, "ferro_i_metal_external_objects_feature_submit_wait");

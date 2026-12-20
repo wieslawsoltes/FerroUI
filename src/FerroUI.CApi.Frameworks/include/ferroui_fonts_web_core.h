@@ -506,6 +506,18 @@ FerroStatus ferro_font_display_timeline_next_transition(FerroHandle this, uint64
 // ferro_last_error(). Any thread.
 FerroStatus ferro_fvar_table_has(FerroHandle this, const uint8_t* tag, int64_t tag_count, bool* out);
 
+// Calls `ferroui_fonts_web_core::css::FontTechs::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_techs_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_fonts_web_core::css::FontTechs::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_techs_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_fonts_web_core::css::FontTechs::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_techs_value_default(FerroHandle* out);
+
 #ifdef __cplusplus
 }
 #endif

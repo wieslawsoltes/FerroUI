@@ -288,7 +288,24 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 
-### 4.4 Recorded Facts
+### 4.4 Calls of the C ABI
+
+`AbiBinder` writes a member as a call when FerroUI has one of its name whose parameters it can pass. How a type crosses:
+
+| Form | What .NET has | Examples |
+|---|---|---|
+| Struct | A struct with the layout of C | `Point`, `Color`, `Codepoint`, `PixelFormat` |
+| Inline | A class with such a struct in it | `KeyGesture` |
+| Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
+| Object | An object of the property system, which has its handle | `Visual`, `Geometry` |
+
+The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
+
+`bind.json` says what names cannot: `members`, `owned`, `inline`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
+
+**Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
+
+### 4.5 Recorded Facts
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
 

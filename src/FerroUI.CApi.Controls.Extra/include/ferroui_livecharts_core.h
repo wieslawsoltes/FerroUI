@@ -418,9 +418,17 @@ FerroStatus ferro_livecharts_core_control_points(FerroBasePoint previous, FerroB
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_livecharts_core_as_date(double ticks, FerroHandle* out);
 
+// Calls `ferroui_livecharts::as_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_livecharts_core_as_date_by_value(double ticks, FerroBaseDateTime* out);
+
 // Calls `ferroui_livecharts::as_time_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_livecharts_core_as_time_span(double ticks, FerroHandle* out);
+
+// Calls `ferroui_livecharts::as_time_span`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_livecharts_core_as_time_span_by_value(double ticks, FerroBaseSignedDuration* out);
 
 // Calls `ferroui_livecharts::paint::snapshot_brush`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1753,6 +1761,10 @@ FerroStatus ferro_series_new(int32_t kind, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_series_default_data_padding(int32_t kind, FerroBasePoint* out);
 
+// Calls `ferroui_livecharts::Series::from_values`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_series_from_values(int32_t kind, const double* values, int64_t values_count, FerroHandle* out);
+
 // Calls `ferroui_livecharts::Series::color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_series_color(FerroHandle this, int64_t index, FerroBaseColor* out);
@@ -1828,6 +1840,10 @@ FerroStatus ferro_drawn_property_setter_erased(const char* property_name, int64_
 // Calls `ferroui_livecharts::DrawnPropertySetter::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawn_property_setter_text(const char* property_name, int64_t property_name_length, const char* value, int64_t value_length_, FerroHandle* out);
+
+// Calls `ferroui_livecharts::DrawnPropertiesDictionary::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drawn_properties_dictionary_new(const FerroHandle* setters, int64_t setters_count, FerroHandle* out);
 
 // Calls `ferroui_livecharts::DrawnPropertiesDictionary::with_origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

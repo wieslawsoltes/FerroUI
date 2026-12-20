@@ -664,7 +664,7 @@ pub unsafe extern "C" fn ferro_i_text_input_target_text(this: FerroHandle, out: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroboard_core::editor::ITextInputTarget, _>(this, |receiver| {
             let result = ::ferroboard_core::editor::ITextInputTarget::text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -763,7 +763,7 @@ pub unsafe extern "C" fn ferro_abstract_key_data_as_string(this: FerroHandle, is
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -901,7 +901,7 @@ pub unsafe extern "C" fn ferro_i_text_key_data_to_text(this: FerroHandle, out: *
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -980,7 +980,7 @@ pub unsafe extern "C" fn ferro_i_composer_id(this: FerroHandle, out: *mut FerroH
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroboard_core::text::IComposer, _>(this, |receiver| {
             let result = ::ferroboard_core::text::IComposer::id(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -995,7 +995,7 @@ pub unsafe extern "C" fn ferro_i_composer_label(this: FerroHandle, out: *mut Fer
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroboard_core::text::IComposer, _>(this, |receiver| {
             let result = ::ferroboard_core::text::IComposer::label(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -1030,7 +1030,7 @@ pub unsafe extern "C" fn ferro_i_composer_get_actions(this: FerroHandle, precedi
                     let result = ::ferroboard_core::text::IComposer::get_actions(receiver, preceding_text, to_insert);
                     let tuple_result = result;
                     { let result = tuple_result.0; out.set(result); }
-                    { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result)); }
+                    { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result)); }
                     Ok(())
                 })?;
                 Ok(())
@@ -1385,7 +1385,7 @@ pub unsafe extern "C" fn ferro_text_buffer_target_to_text(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::TextBufferTarget, _>(this, |receiver| {
             let result = ::ferroboard_core::editor::TextBufferTarget::to_text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -2111,7 +2111,7 @@ pub unsafe extern "C" fn ferro_editor_controller_text(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::EditorController, _>(this, |receiver| {
             let result = ::ferroboard_core::editor::EditorController::text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -2467,7 +2467,7 @@ pub unsafe extern "C" fn ferro_emoji_info_to_text(this: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::emoji::EmojiInfo, _>(this, |receiver| {
             let result = ::ferroboard_core::emoji::EmojiInfo::to_text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -2481,7 +2481,7 @@ pub unsafe extern "C" fn ferro_emoji_catalog_locale(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::emoji::EmojiCatalog, _>(this, |receiver| {
             let result = ::ferroboard_core::emoji::EmojiCatalog::locale(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -2684,7 +2684,7 @@ pub unsafe extern "C" fn ferro_language_models_languages(this: FerroHandle, buff
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::engine::LanguageModels, _>(this, |receiver| {
             let result = ::ferroboard_core::engine::LanguageModels::languages(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>))?;
             Ok(())
         })?;
         Ok(())
@@ -5932,7 +5932,7 @@ pub unsafe extern "C" fn ferro_text_key_data_label(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::TextKeyData, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::TextKeyData::label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -6157,7 +6157,7 @@ pub unsafe extern "C" fn ferro_text_key_data_popup_lookup_label(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::TextKeyData, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::TextKeyData::popup_lookup_label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -6288,7 +6288,7 @@ pub unsafe extern "C" fn ferro_auto_text_key_data_to_upper_with_culture(text: Fe
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
                 Ok(())
             })?;
             Ok(())
@@ -6305,7 +6305,7 @@ pub unsafe extern "C" fn ferro_auto_text_key_data_to_upper(text: FerroHandle, cu
         let culture = ::ferroui_capi_base::opaque::clone_value::<::ferroboard_core::text::TextCulture>(culture)?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(text, |text| {
             let result = ::ferroboard_core::layouts::AutoTextKeyData::to_upper(text, culture);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -6485,7 +6485,7 @@ pub unsafe extern "C" fn ferro_subtype_layout_map_values(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::SubtypeLayoutMap::values(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::SubtypeLayoutMapValues>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::SubtypeLayoutMapValues>(result));
             Ok(())
         })?;
         Ok(())
@@ -6502,7 +6502,7 @@ pub unsafe extern "C" fn ferro_subtype_layout_map_get(this: FerroHandle, kind: c
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
             Ok(())
         })?;
         Ok(())
@@ -6598,7 +6598,7 @@ pub unsafe extern "C" fn ferro_subtype_id(this: FerroHandle, out: *mut FerroHand
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::Subtype::id(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -6612,7 +6612,7 @@ pub unsafe extern "C" fn ferro_subtype_short_label(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::Subtype::short_label(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -6813,7 +6813,7 @@ pub unsafe extern "C" fn ferro_component_name_new(extension_id: FerroHandle, com
         let extension_id = ::ferroui_capi_base::opaque::clone_value::<::ferroboard_core::text::Utf16Text>(extension_id)?;
         let component_id = ::ferroui_capi_base::opaque::clone_value::<::ferroboard_core::text::Utf16Text>(component_id)?;
         let result = ::ferroboard_core::layouts::ComponentName::new(extension_id, component_id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
         Ok(())
     })
 }
@@ -6826,7 +6826,7 @@ pub unsafe extern "C" fn ferro_component_name_new_nullable(extension_id: FerroHa
         let extension_id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroboard_core::text::Utf16Text>(extension_id)?;
         let component_id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroboard_core::text::Utf16Text>(component_id)?;
         let result = ::ferroboard_core::layouts::ComponentName::new_nullable(extension_id, component_id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
         Ok(())
     })
 }
@@ -6842,7 +6842,7 @@ pub unsafe extern "C" fn ferro_component_name_parse_nullable(value: FerroHandle,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
                 Ok(())
             })?;
             Ok(())
@@ -6859,7 +6859,7 @@ pub unsafe extern "C" fn ferro_component_name_parse(value: FerroHandle, default_
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(value, |value| {
             ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(default_extension, |default_extension| {
                 let result = ::ferroboard_core::layouts::ComponentName::parse(value, default_extension);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
                 Ok(())
             })?;
             Ok(())
@@ -6875,7 +6875,7 @@ pub unsafe extern "C" fn ferro_component_name_to_text(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::ComponentName::to_text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -6928,7 +6928,7 @@ pub unsafe extern "C" fn ferro_keyboard_layout_name(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardLayout, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::KeyboardLayout::name(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
             Ok(())
         })?;
         Ok(())
@@ -6954,7 +6954,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_values(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::values(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::PunctuationRuleValues>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::PunctuationRuleValues>(result));
             Ok(())
         })?;
         Ok(())
@@ -6979,7 +6979,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_extension_id(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::extension_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7006,7 +7006,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_id(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7033,7 +7033,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_label(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7060,7 +7060,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_symbols_preceding_auto_space(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::symbols_preceding_auto_space(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7087,7 +7087,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_symbols_following_auto_space(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::symbols_following_auto_space(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7114,7 +7114,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_symbols_preceding_phantom_space(
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::symbols_preceding_phantom_space(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7141,7 +7141,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_symbols_following_phantom_space(
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::symbols_following_phantom_space(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7168,7 +7168,7 @@ pub unsafe extern "C" fn ferro_punctuation_rule_symbols_terminating_sentence(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PunctuationRule::symbols_terminating_sentence(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7295,7 +7295,7 @@ pub unsafe extern "C" fn ferro_json_element_string(this: FerroHandle, out: *mut 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7416,7 +7416,7 @@ pub unsafe extern "C" fn ferro_keyboard_resources_popup_mapping_names(this: Ferr
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardResources, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::KeyboardResources::popup_mapping_names(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>))?;
             Ok(())
         })?;
         Ok(())
@@ -7496,7 +7496,7 @@ pub unsafe extern "C" fn ferro_keyboard_resources_get_layout_names(this: FerroHa
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardResources, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::KeyboardResources::get_layout_names(receiver, layout_type.into_rust()?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>))?;
             Ok(())
         })?;
         Ok(())
@@ -7779,7 +7779,7 @@ pub unsafe extern "C" fn ferro_computed_key_output(this: FerroHandle, out: *mut 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -7796,7 +7796,7 @@ pub unsafe extern "C" fn ferro_computed_key_to_text(this: FerroHandle, out: *mut
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -8028,7 +8028,7 @@ pub unsafe extern "C" fn ferro_key_labels_get_phone_sub_label(code: i32, out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_core::layouts::KeyLabels::get_phone_sub_label(code);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -8127,7 +8127,7 @@ pub unsafe extern "C" fn ferro_layout_computer_default_modifier(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::LayoutComputer, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::LayoutComputer::default_modifier(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::ComponentName>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
             Ok(())
         })?;
         Ok(())
@@ -8773,7 +8773,7 @@ pub unsafe extern "C" fn ferro_key_compute_context_space_bar_label(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyComputeContext, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::KeyComputeContext::space_bar_label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -8890,7 +8890,7 @@ pub unsafe extern "C" fn ferro_currency_set_extension_id(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::CurrencySet, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::CurrencySet::extension_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -8904,7 +8904,7 @@ pub unsafe extern "C" fn ferro_currency_set_id(this: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::CurrencySet, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::CurrencySet::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -8918,7 +8918,7 @@ pub unsafe extern "C" fn ferro_currency_set_label(this: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::CurrencySet, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::CurrencySet::label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -8971,7 +8971,7 @@ pub unsafe extern "C" fn ferro_currency_set_to_text(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::CurrencySet, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::CurrencySet::to_text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -8997,7 +8997,7 @@ pub unsafe extern "C" fn ferro_popup_mapping_extension_id(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PopupMapping, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PopupMapping::extension_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -9011,7 +9011,7 @@ pub unsafe extern "C" fn ferro_popup_mapping_id(this: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PopupMapping, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PopupMapping::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -9131,7 +9131,7 @@ pub unsafe extern "C" fn ferro_popup_mapping_to_text(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PopupMapping, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::PopupMapping::to_text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -9283,7 +9283,7 @@ pub unsafe extern "C" fn ferro_strict_json_value_array(this: FerroHandle, buffer
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroboard_core::serialization::StrictJsonValue>))?;
             Ok(())
         })?;
         Ok(())
@@ -9318,7 +9318,7 @@ pub unsafe extern "C" fn ferro_strict_json_value_string(this: FerroHandle, out: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -9335,7 +9335,7 @@ pub unsafe extern "C" fn ferro_strict_json_value_valid_string(value: FerroHandle
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -11902,7 +11902,7 @@ pub unsafe extern "C" fn ferro_text_culture_to_upper(this: FerroHandle, text: Fe
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(text, |text| {
                 let result = ::ferroboard_core::text::TextCulture::to_upper(receiver, text);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
                 Ok(())
             })?;
             Ok(())
@@ -11918,7 +11918,7 @@ pub unsafe extern "C" fn ferro_text_culture_to_lower_invariant(text: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(text, |text| {
             let result = ::ferroboard_core::text::TextCulture::to_lower_invariant(text);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12035,7 +12035,7 @@ pub unsafe extern "C" fn ferro_text_utils_get_current_word(text: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(text, |text| {
             let result = ::ferroboard_core::text::TextUtils::get_current_word(text);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12079,7 +12079,7 @@ pub unsafe extern "C" fn ferro_text_utils_match_case(word: FerroHandle, pattern:
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(word, |word| {
             ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(pattern, |pattern| {
                 let result = ::ferroboard_core::text::TextUtils::match_case(word, pattern, culture);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
                 Ok(())
             })?;
             Ok(())
@@ -12100,7 +12100,7 @@ pub unsafe extern "C" fn ferro_text_utils_match_case_nullable(word: FerroHandle,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
                 Ok(())
             })?;
             Ok(())
@@ -12117,7 +12117,7 @@ pub unsafe extern "C" fn ferro_text_utils_capitalize(word: FerroHandle, culture:
         let culture = ::ferroui_capi_base::opaque::clone_value::<::ferroboard_core::text::TextCulture>(culture)?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(word, |word| {
             let result = ::ferroboard_core::text::TextUtils::capitalize(word, culture);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12135,7 +12135,7 @@ pub unsafe extern "C" fn ferro_text_utils_capitalize_nullable(word: FerroHandle,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12152,7 +12152,7 @@ pub unsafe extern "C" fn ferro_text_utils_remove_diacritics(text: FerroHandle, o
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12252,7 +12252,7 @@ pub unsafe extern "C" fn ferro_word_dictionary_language_tag(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::WordDictionary, _>(this, |receiver| {
             let result = ::ferroboard_core::text::WordDictionary::language_tag(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12294,7 +12294,7 @@ pub unsafe extern "C" fn ferro_word_dictionary_words(this: FerroHandle, buffer: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::WordDictionary, _>(this, |receiver| {
             let result = ::ferroboard_core::text::WordDictionary::words(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>))?;
             Ok(())
         })?;
         Ok(())
@@ -12311,7 +12311,7 @@ pub unsafe extern "C" fn ferro_word_dictionary_normalize(word: FerroHandle, out:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12716,7 +12716,7 @@ pub unsafe extern "C" fn ferro_suggestion_request_word(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionRequest, _>(this, |receiver| {
             let result = ::ferroboard_core::text::SuggestionRequest::word(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12743,7 +12743,7 @@ pub unsafe extern "C" fn ferro_suggestion_request_preceding_text(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionRequest, _>(this, |receiver| {
             let result = ::ferroboard_core::text::SuggestionRequest::preceding_text(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -12849,7 +12849,7 @@ pub unsafe extern "C" fn ferro_suggestion_values_new(text: FerroHandle, kind: cr
         let out = unsafe { shim::out(out) }?;
         let text = ::ferroui_capi_base::opaque::clone_value::<::ferroboard_core::text::Utf16Text>(text)?;
         let result = ::ferroboard_core::text::SuggestionValues::new(text, kind.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::SuggestionValues>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::SuggestionValues>(result));
         Ok(())
     })
 }
@@ -12861,7 +12861,7 @@ pub unsafe extern "C" fn ferro_suggestion_values_new_nullable(text: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let text = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroboard_core::text::Utf16Text>(text)?;
         let result = ::ferroboard_core::text::SuggestionValues::new_nullable(text, kind.into_rust()?, confidence, is_auto_commit);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::SuggestionValues>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::SuggestionValues>(result));
         Ok(())
     })
 }
@@ -12909,7 +12909,7 @@ pub unsafe extern "C" fn ferro_suggestion_values(this: FerroHandle, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
             let result = ::ferroboard_core::text::Suggestion::values(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::SuggestionValues>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::SuggestionValues>(result));
             Ok(())
         })?;
         Ok(())
@@ -12923,7 +12923,7 @@ pub unsafe extern "C" fn ferro_suggestion_text(this: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
             let result = ::ferroboard_core::text::Suggestion::text(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -13028,7 +13028,7 @@ pub unsafe extern "C" fn ferro_suggestion_description(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
             let result = ::ferroboard_core::text::Suggestion::description(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -13443,6 +13443,508 @@ pub extern "C" fn ferro_prediction_list_buffer_push_nullable(this: FerroHandle, 
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroboard_core::text::Utf16Text>(value)?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::PredictionListBuffer, _>(this, |receiver| {
             ::ferroboard_core::text::PredictionListBuffer::push_nullable(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::InputAttributes::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::InputAttributes::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::InputAttributes::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::editor::InputAttributes>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_values_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMapValues, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMapValues, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_values_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMapValues, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_values_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::SubtypeLayoutMapValues>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeLayoutMap, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_layout_map_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::SubtypeLayoutMap>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeValues::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_values_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeValues, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeValues, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeValues::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_values_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::SubtypeValues, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::SubtypeValues::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_values_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::SubtypeValues>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::Subtype::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::Subtype::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::Subtype, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::Subtype::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_subtype_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::Subtype>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ComponentName::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_name_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ComponentName::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_name_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ComponentName, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ComponentName::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_name_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::layouts::ComponentName>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_geometry_options_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardGeometryOptions, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardGeometryOptions, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_geometry_options_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardGeometryOptions, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_geometry_options_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::KeyboardGeometryOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Utf16Text::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_utf16_text_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Utf16Text::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_utf16_text_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Utf16Text::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_utf16_text_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::TextCulture::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_culture_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::TextCulture::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_culture_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCulture, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::OrdinalKey::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferroboard_core_ordinal_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::OrdinalKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::OrdinalKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::OrdinalKey::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferroboard_core_ordinal_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::OrdinalKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionary::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionary, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionary, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionary::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionary, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionary::value_default` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::UserDictionary>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::SuggestionValues::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_values_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionValues, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionValues, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::SuggestionValues::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_values_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionValues, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Suggestion::value_equals` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::Suggestion::value_hash` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Suggestion, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

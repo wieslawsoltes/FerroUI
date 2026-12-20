@@ -206,6 +206,14 @@ FerroStatus ferro_invoke_command_action_base_set_pass_event_args_to_command(Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_invoke_command_action_base_resolve_parameter(FerroHandle object, FerroHandle parameter, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_behavior_base_routing_strategies(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_behavior_base_set_routing_strategies(FerroHandle object, int32_t value);
+
 // Calls `ferroui_xaml_interactivity::InvokeCommandBehaviorBase::command`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_invoke_command_behavior_base_command(FerroHandle object, FerroHandle* out);
@@ -657,6 +665,14 @@ FerroStatus ferro_event_trigger_base_set_source_object(FerroHandle object, Ferro
 // Calls `ferroui_xaml_interactivity::EventTriggerBase::resolved_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_event_trigger_base_resolved_source(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_trigger_base_routing_strategies(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_trigger_base_set_routing_strategies(FerroHandle object, int32_t value);
 
 // Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::execute`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

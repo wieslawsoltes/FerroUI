@@ -1711,8 +1711,65 @@ impl Workspace {
                 }
             }
         }
+        for (d, def) in api.defs.iter().enumerate() {
+            if def.kind != DefKind::Struct || self.has_any_generics(krate, d) {
+                continue;
+            }
+            let Some(Item::Struct(declared)) = api.code.modules[def.module].items.get(def.item)
+            else {
+                continue;
+            };
+            for function in value_functions(&self.traits_of(krate, d, &declared.attrs)) {
+                members.push(Member {
+                    def: d,
+                    module: def.module,
+                    kind: MemberKind::MacroFn(function),
+                    impl_generics: None,
+                    impl_cfg: Vec::new(),
+                });
+            }
+        }
         members
     }
+
+    /// The traits a type derives or implements.
+    fn traits_of(&self, krate: usize, def: usize, attrs: &[syn::Attribute]) -> Vec<String> {
+        let mut traits = self.crates[krate].implements.get(&def).cloned().unwrap_or_default();
+        for attribute in attrs.iter().filter(|attribute| attribute.path().is_ident("derive")) {
+            let _ = attribute.parse_nested_meta(|meta| {
+                traits.extend(meta.path.segments.last().map(|segment| segment.ident.to_string()));
+                Ok(())
+            });
+        }
+        traits
+    }
+}
+
+/// What compares and makes the values of a type that properties and keys hold, as if the type had
+/// these methods: `value_equals`, `value_hash` and `value_default` of its `PartialEq`, `Hash` and
+/// `Default`.
+fn value_functions(traits: &[String]) -> Vec<syn::ItemFn> {
+    let has = |name: &str| traits.iter().any(|known| known.rsplit("::").next() == Some(name));
+    if !has("PartialEq") || !(has("Hash") || has("ValueTypeRegistration")) {
+        return Vec::new();
+    }
+    let mut functions = vec![syn::parse_quote!(
+        /// Whether two values are equal.
+        pub fn value_equals(&self, other: &Self) -> bool {}
+    )];
+    if has("Hash") {
+        functions.push(syn::parse_quote!(
+            /// A number that is the same for equal values.
+            pub fn value_hash(&self) -> i32 {}
+        ));
+    }
+    if has("Default") {
+        functions.push(syn::parse_quote!(
+            /// The value a type has before anything is set.
+            pub fn value_default() -> Self {}
+        ));
+    }
+    functions
 }
 
 /// The traits of `std::ops` whose implementations are functions of the ABI.
@@ -1727,6 +1784,12 @@ const OPERATORS: [(&str, &str); 6] = [
 
 /// What a shim of the operator `name` (`operator_add_vector`) calls: `::std::ops::Add::add`.
 pub fn operator_call(name: &str) -> Option<String> {
+    match name {
+        "value_equals" => return Some("::std::cmp::PartialEq::eq".to_string()),
+        "value_hash" => return Some("shim::hash".to_string()),
+        "value_default" => return Some("::std::default::Default::default".to_string()),
+        _ => {}
+    }
     let rest = name.strip_prefix("operator_")?;
     OPERATORS
         .iter()

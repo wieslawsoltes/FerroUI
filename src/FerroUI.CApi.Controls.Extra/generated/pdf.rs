@@ -156,7 +156,7 @@ pub unsafe extern "C" fn ferro_pdf_page_links(this: FerroHandle, buffer: *mut Fe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfPage::links(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfLink>))?;
             Ok(())
         })?;
         Ok(())
@@ -403,7 +403,7 @@ pub unsafe extern "C" fn ferro_pdf_view_error(object: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
         let result = ::ferroui_controls_pdf::PdfView::error(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_pdf::PdfError>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_pdf::PdfError>(result));
         Ok(())
     })
 }

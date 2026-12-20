@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::sync::Arc;
 use std::str::FromStr;
 
 use crate::utilities::FormatError;
@@ -8,7 +8,7 @@ use crate::utilities::FormatError;
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct UnicodeRange {
     single: UnicodeRangeSegment,
-    segments: Option<Rc<[UnicodeRangeSegment]>>,
+    segments: Option<Arc<[UnicodeRangeSegment]>>,
 }
 
 impl UnicodeRange {
@@ -30,7 +30,7 @@ impl UnicodeRange {
             panic!("segments must not be empty");
         }
 
-        Self { single: segments[0], segments: Some(Rc::from(segments)) }
+        Self { single: segments[0], segments: Some(Arc::from(segments)) }
     }
 
     /// The default range, `0-10FFFD`.

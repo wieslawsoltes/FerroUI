@@ -114,5 +114,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_modern_dependency_resolver_new(std::ptr::null_mut()) } < 0, "ferro_modern_dependency_resolver_new");
     assert!(unsafe { ferro_modern_dependency_resolver_duplicate(0, std::ptr::null_mut()) } < 0, "ferro_modern_dependency_resolver_duplicate");
     assert!(unsafe { ferro_service_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_service_type_name");
+    assert!(unsafe { ferro_service_type_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_service_type_value_equals");
+    assert!(unsafe { ferro_service_type_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_service_type_value_hash");
 }
 

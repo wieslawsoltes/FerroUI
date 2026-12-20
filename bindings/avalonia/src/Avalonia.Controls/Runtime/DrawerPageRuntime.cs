@@ -26,6 +26,7 @@ namespace Avalonia.Controls
     public partial class DrawerClosingEventArgs
     {
         internal override bool IsCanceled => Cancel;
+        protected internal DrawerClosingEventArgs() { }
     }
 
     public abstract partial class Page

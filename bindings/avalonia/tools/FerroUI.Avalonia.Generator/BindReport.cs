@@ -10,10 +10,10 @@ internal static class BindReport
 {
     public static readonly string[] Crates = ["ferroui_base", "ferroui_controls", "ferroui_system", "ferroui_markup", "ferroui_markup_xaml", "ferroui_controls_color_picker", "ferroui_headless", "ferroui_themes_fluent", "ferroui_themes_simple", "ferroui_skia"];
 
-    public static int Run(AbiModel model, IReadOnlyList<Assembly> assemblies)
+    public static int Run(AbiModel model, string root, IReadOnlyList<Assembly> assemblies)
     {
         Console.WriteLine($"{model.Types.Count} types, {model.Functions.Count} C functions, {model.Structs.Count} C structs");
-        var binder = new AbiBinder(model, static t => "global::" + (t.FullName ?? t.Name).Replace('+', '.'), new BindTable());
+        var binder = new AbiBinder(model, static t => "global::" + (t.FullName ?? t.Name).Replace('+', '.'), BindTable.Load(System.IO.Path.Combine(root, "bindings", "avalonia", "bind.json")));
         var reasons = new Dictionary<string, (int Count, string Example)>(StringComparer.Ordinal);
         var samples = new List<string>();
         var missing = new List<(string Why, string Type, string Name)>();

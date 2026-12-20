@@ -9,11 +9,7 @@ using Avalonia.Media.Immutable;
 
 namespace Avalonia
 {
-    public sealed partial class UnsetValueType
-    {
-        internal static readonly UnsetValueType Instance = new();
-        public override string ToString() => "(unset)";
-    }
+    public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }
 }
 
 namespace Avalonia.Media
@@ -39,9 +35,6 @@ namespace Avalonia.Media
 
     public partial class FontFamily
     {
-        private readonly string _name;
-        private readonly (string? Path, string Name)[] _parts;
-        private readonly Uri? _baseUri;
         private string? _nativeName;
 
         /// <summary>The families as the native font manager finds them: a family of a registered collection keeps
@@ -53,73 +46,18 @@ namespace Avalonia.Media
             {
                 if (_nativeName != null) return _nativeName;
                 bool isFinal = true;
-                var name = string.Join(", ", _parts.Select(part => Fonts.AssetFonts.CollectionOf(part.Path, _baseUri, ref isFinal) is { } collection ? collection + "#" + part.Name : part.Name));
-                if (isFinal) _nativeName = name;
-                return name;
+                var (source, names) = (Key is { } key ? Uri.UnescapeDataString(key.Source.OriginalString) : null, FamilyNames.ToString());
+                if (source != null)
+                    names = !source.StartsWith(FontManager.CompositeFontScheme, StringComparison.Ordinal) ? Fonts.AssetFonts.CollectionOf(source, Key!.BaseUri, ref isFinal) is { } collection ? collection + "#" + names : names
+                        : string.Join(", ", source[(FontManager.CompositeFontScheme.Length + 1)..].Split(',', StringSplitOptions.TrimEntries).Select(name =>
+                        {
+                            int at = name.IndexOf('#');
+                            return at > 0 && Fonts.AssetFonts.CollectionOf(name[..at], Key!.BaseUri, ref isFinal) is { } part ? part + name[at..] : name[(at + 1)..];
+                        }));
+                if (isFinal) _nativeName = names;
+                return names;
             }
         }
-
-        public static FontFamily Default { get; } = new(DefaultFontFamilyName);
-
-        public FontFamily(string name) : this(null, name) { }
-
-        public FontFamily(Uri? baseUri, string name)
-        {
-            if (string.IsNullOrEmpty(name))
-                throw new ArgumentNullException(nameof(name));
-            if (baseUri != null && !baseUri.IsAbsoluteUri)
-                throw new ArgumentException("Base uri must be an absolute uri.", nameof(baseUri));
-
-            var parts = name.Split(',', StringSplitOptions.TrimEntries);
-            var cleanNames = new string[parts.Length];
-            (_parts, _baseUri) = (new (string?, string)[parts.Length], baseUri);
-            Uri? firstSource = null;
-            for (int i = 0; i < parts.Length; i++)
-            {
-                var seg = parts[i];
-                int hash = seg.IndexOf('#');
-                if (hash != -1 && seg.IndexOf('#', hash + 1) == -1)
-                {
-                    var pathPart = seg[..hash].Trim();
-                    var inner = seg[(hash + 1)..].Trim();
-                    cleanNames[i] = inner;
-                    _parts[i] = (pathPart.Length == 0 ? null : pathPart, inner);
-                    if (i == 0 && pathPart.Length > 0 && Uri.TryCreate(pathPart, UriKind.RelativeOrAbsolute, out var u))
-                        firstSource = u;
-                }
-                else
-                {
-                    cleanNames[i] = seg;
-                    _parts[i] = (null, seg);
-                }
-            }
-
-            FamilyNames = Fonts.FamilyNameCollection.FromNames(cleanNames);
-            _name = FamilyNames.PrimaryFamilyName;
-            if (parts.Length == 1 && firstSource != null)
-            {
-                Key = firstSource.IsAbsoluteUri
-                    ? new Fonts.FontFamilyKey(firstSource)
-                    : new Fonts.FontFamilyKey(firstSource, baseUri);
-            }
-            else if (parts.Length > 1)
-            {
-                Key = new Fonts.FontFamilyKey(new Uri(FontManager.CompositeFontScheme + ":" + name, UriKind.Absolute));
-            }
-        }
-
-        public string Name => _name;
-        public Fonts.FamilyNameCollection FamilyNames { get; }
-        public Fonts.FontFamilyKey? Key { get; }
-        public IReadOnlyList<Typeface> FamilyTypefaces => Array.Empty<Typeface>();
-        public static FontFamily Parse(string s) => new(s);
-        public static FontFamily Parse(string s, Uri? baseUri) => new(baseUri, s);
-        public override string ToString() => Key != null ? $"{Key}#{FamilyNames}" : FamilyNames.ToString();
-        public override bool Equals(object? obj) => obj is FontFamily f && FamilyNames == f.FamilyNames && Key == f.Key;
-        public override int GetHashCode() => HashCode.Combine(FamilyNames, Key);
-        public static bool operator ==(FontFamily? a, FontFamily? b) => ReferenceEquals(a, b) || (a is not null && a.Equals(b));
-        public static bool operator !=(FontFamily? a, FontFamily? b) => !(a == b);
-        public static implicit operator FontFamily(string s) => new(s);
     }
 }
 
@@ -135,19 +73,17 @@ namespace Avalonia.Media.Immutable
             _color = color;
             _opacity = opacity;
         }
-        public ImmutableSolidColorBrush(uint color) : this(Color.FromUInt32(color)) { }
         public ImmutableSolidColorBrush(ISolidColorBrush source) : this(source.Color, source.Opacity) { }
 
         public Color Color => _color;
         public double Opacity => _opacity;
         public override string ToString() => _color.ToString();
-        public override bool Equals(object? obj) => obj is ImmutableSolidColorBrush b && _color == b._color && _opacity.Equals(b._opacity);
-        public override int GetHashCode() => HashCode.Combine(_color, _opacity);
     }
 }
 
 namespace Avalonia
 {
+
     internal static class FerroTypeConverter
     {
         public static object? Convert(object? value, Type targetType)

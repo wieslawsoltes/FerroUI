@@ -6,16 +6,25 @@
 
 namespace Avalonia.Headless
 {
-    public static partial class AvaloniaHeadlessPlatform
+    public static unsafe partial class AvaloniaHeadlessPlatform
     {
     }
-    public static partial class AvaloniaHeadlessPlatformExtensions
+    public static unsafe partial class AvaloniaHeadlessPlatformExtensions
     {
     }
     public partial class AvaloniaHeadlessPlatformOptions
     {
+        public AvaloniaHeadlessPlatformOptions() { }
+        public int Fps { get; set; } = 60;
+        public global::Avalonia.Platform.PixelFormat FrameBufferFormat { get; set; } = global::Avalonia.Platform.PixelFormat.Rgba8888;
+        public bool OverlayPopups { get; set; } = true;
+        public bool ShouldRenderOnUIThread { get; set; } = true;
+        public bool SupportsWindowPositioning { get; set; } = true;
+        public bool UseHeadlessDrawing { get; set; } = true;
+        public bool UseLogicalDesktopCoordinates { get; set; }
+        public global::System.Nullable<bool> UseSharedMouseDevice { get; set; }
     }
-    public static partial class HeadlessWindowExtensions
+    public static unsafe partial class HeadlessWindowExtensions
     {
     }
 }

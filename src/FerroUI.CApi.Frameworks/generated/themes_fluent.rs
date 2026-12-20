@@ -20,7 +20,7 @@ pub unsafe extern "C" fn ferro_themes_fluent_excluded_documents(buffer: *mut Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_themes_fluent::excluded_documents();
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_themes_fluent::ExcludedDocument>))?;
         Ok(())
     })
 }
@@ -903,7 +903,7 @@ pub unsafe extern "C" fn ferro_color_palette_resources_collection_keys(object: F
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_themes_fluent::ColorPaletteResourcesCollection>(object)?;
         let result = ::ferroui_themes_fluent::ColorPaletteResourcesCollection::keys(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_base::styling::ThemeVariant>))?;
         Ok(())
     })
 }

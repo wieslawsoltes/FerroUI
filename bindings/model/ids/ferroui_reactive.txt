@@ -119,3 +119,4 @@
 118	method ferroui_reactive::linq::ArgumentOutOfRangeError::to_string
 119	method ferroui_reactive::linq::SequenceError::to_string
 120	method ferroui_reactive::linq::InvalidCastError::to_string
+121	assoc_const ferroui_reactive::concurrency::SchedulerOptimization::ALL

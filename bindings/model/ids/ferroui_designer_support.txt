@@ -27,3 +27,4 @@
 26	method ferroui_designer_support::remote::html_transport::SimpleWebSocket::send_message
 27	method ferroui_designer_support::remote::html_transport::SimpleWebSocket::receive_message
 28	method ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage::as_string
+29	static_method ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new

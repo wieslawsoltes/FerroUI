@@ -6,7 +6,7 @@
 
 namespace Avalonia
 {
-    public static partial class SkiaApplicationExtensions
+    public static unsafe partial class SkiaApplicationExtensions
     {
     }
 }
@@ -50,15 +50,17 @@ namespace Avalonia.Skia
          global::SkiaSharp.SKSurface Surface { get; }
          void Blit(global::SkiaSharp.SKCanvas canvas);
     }
-    public static partial class SkiaPlatform
+    public static unsafe partial class SkiaPlatform
     {
+        public static void Initialize() { global::Avalonia.Skia.SkiaPlatform.Initialize(new global::Avalonia.SkiaOptions()); }
     }
 }
 
 namespace Avalonia.Skia.Helpers
 {
-    public static partial class DrawingContextHelper
+    public static unsafe partial class DrawingContextHelper
     {
+        public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual) => global::Avalonia.Skia.Helpers.DrawingContextHelper.RenderAsync(canvas, visual, visual.Bounds, global::Avalonia.Skia.SkiaPlatform.DefaultDpi);
     }
 }
 

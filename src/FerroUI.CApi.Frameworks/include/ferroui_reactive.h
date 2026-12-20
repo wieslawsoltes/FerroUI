@@ -74,6 +74,12 @@ FerroStatus ferro_current_thread_scheduler_instance(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_current_thread_scheduler_is_schedule_required(bool* out);
 
+// Every service a scheduler may offer (`Scheduler.Optimizations`). Any thread.
+//
+// Calls `ferroui_reactive::concurrency::SchedulerOptimization::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scheduler_optimization_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_reactive::concurrency::ImmediateScheduler::instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immediate_scheduler_instance(FerroHandle* out);

@@ -10,6 +10,16 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The flags of `ferroribbon_core::commands::RibbonModifierKeys` with the bits `value`.
+    pub fn ribbon_modifier_keys_from(value: i32) -> Outcome<::ferroribbon_core::commands::RibbonModifierKeys> {
+        Ok(::ferroribbon_core::commands::RibbonModifierKeys::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroribbon_core::commands::RibbonModifierKeys`.
+    pub fn ribbon_modifier_keys_to(value: ::ferroribbon_core::commands::RibbonModifierKeys) -> i32 {
+        value.bits() as i32
+    }
+
     /// The member of `ferroribbon_core::customization_editor::RibbonCustomizationRowKind` with the value `value`.
     pub fn ribbon_customization_row_kind_from(value: i32) -> Outcome<::ferroribbon_core::customization_editor::RibbonCustomizationRowKind> {
         match value {
@@ -223,7 +233,7 @@ pub unsafe extern "C" fn ferro_ribbon_node_model_impl_to_ribbon_string(this: Fer
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonNodeModelImpl, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonNodeModelImpl::to_ribbon_string(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -299,7 +309,7 @@ pub unsafe extern "C" fn ferro_ribbon_toggle_button_model_ext_group_name(this: F
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonToggleButtonModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonToggleButtonModelExt::group_name(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -527,7 +537,7 @@ pub unsafe extern "C" fn ferro_ribbon_combo_box_model_ext_text(this: FerroHandle
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonComboBoxModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonComboBoxModelExt::text(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -612,7 +622,7 @@ pub unsafe extern "C" fn ferro_ribbon_combo_box_model_ext_placeholder(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonComboBoxModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonComboBoxModelExt::placeholder(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -641,7 +651,7 @@ pub unsafe extern "C" fn ferro_ribbon_combo_box_model_ext_display_member_path(th
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonComboBoxModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonComboBoxModelExt::display_member_path(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -866,7 +876,7 @@ pub unsafe extern "C" fn ferro_ribbon_spinner_model_ext_format(this: FerroHandle
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonSpinnerModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonSpinnerModelExt::format(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -895,7 +905,7 @@ pub unsafe extern "C" fn ferro_ribbon_spinner_model_ext_unit(this: FerroHandle, 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonSpinnerModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonSpinnerModelExt::unit(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -924,7 +934,7 @@ pub unsafe extern "C" fn ferro_ribbon_text_box_model_ext_text(this: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonTextBoxModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonTextBoxModelExt::text(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -953,7 +963,7 @@ pub unsafe extern "C" fn ferro_ribbon_text_box_model_ext_placeholder(this: Ferro
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonTextBoxModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonTextBoxModelExt::placeholder(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1235,7 +1245,7 @@ pub unsafe extern "C" fn ferro_ribbon_custom_item_model_ext_template_key(this: F
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonCustomItemModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonCustomItemModelExt::template_key(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1322,7 +1332,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_model_ext_items_layout(this: FerroHa
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonGroupModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonGroupModelExt::items_layout(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
             Ok(())
         })?;
         Ok(())
@@ -1379,7 +1389,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_model_ext_dialog_launcher_command_id
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonGroupModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonGroupModelExt::dialog_launcher_command_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1493,7 +1503,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_model_ext_simplified_visibility(this
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonGroupModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonGroupModelExt::simplified_visibility(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
             Ok(())
         })?;
         Ok(())
@@ -1522,7 +1532,7 @@ pub unsafe extern "C" fn ferro_ribbon_tab_model_ext_contextual_group_id(this: Fe
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonTabModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonTabModelExt::contextual_group_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1594,7 +1604,7 @@ pub unsafe extern "C" fn ferro_ribbon_contextual_group_model_ext_activation(this
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonContextualGroupModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonContextualGroupModelExt::activation(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonContextualActivation>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonContextualActivation>(result));
             Ok(())
         })?;
         Ok(())
@@ -1652,7 +1662,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_item_model_ext_command_id(this: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonBackstageItemModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonBackstageItemModelExt::command_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1710,7 +1720,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_item_model_ext_placement(this: F
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonBackstageItemModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonBackstageItemModelExt::placement(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonBackstagePlacement>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonBackstagePlacement>(result));
             Ok(())
         })?;
         Ok(())
@@ -1870,7 +1880,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_model_ext_title(this: FerroHandl
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonBackstageModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonBackstageModelExt::title(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1899,7 +1909,7 @@ pub unsafe extern "C" fn ferro_ribbon_gallery_item_model_ext_category(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::model::RibbonGalleryItemModelExt, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonGalleryItemModelExt::category(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -2521,7 +2531,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_requests_get(this: FerroHandle, in
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::keytips::RibbonKeyTipRequests, _>(this, |receiver| {
             let result = ::ferroribbon_core::keytips::RibbonKeyTipRequests::get(receiver, index);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipRequest>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipRequest>(result));
             Ok(())
         })?;
         Ok(())
@@ -2536,7 +2546,7 @@ pub unsafe extern "C" fn ferro_ribbon_culture_info_name(this: FerroHandle, out: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::localization::RibbonCultureInfo, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonCultureInfo::name(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -2551,7 +2561,7 @@ pub unsafe extern "C" fn ferro_ribbon_culture_info_two_letter_iso_language_name(
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon_core::localization::RibbonCultureInfo, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonCultureInfo::two_letter_iso_language_name(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -2571,7 +2581,7 @@ pub unsafe extern "C" fn ferro_ribbon_culture_info_format_numeric(this: FerroHan
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                    out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+                    out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
                     Ok(())
                 })?;
                 Ok(())
@@ -2588,7 +2598,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_size_large(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonItemSize::Large;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -2599,7 +2609,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_size_medium(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonItemSize::Medium;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -2610,7 +2620,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_size_small(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonItemSize::Small;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -2621,7 +2631,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_size_from_raw(value: i32, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonItemSize::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -2658,7 +2668,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_state_large(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupState::Large;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
         Ok(())
     })
 }
@@ -2669,7 +2679,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_state_medium(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupState::Medium;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
         Ok(())
     })
 }
@@ -2680,7 +2690,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_state_small(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupState::Small;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
         Ok(())
     })
 }
@@ -2691,7 +2701,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_state_collapsed(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupState::Collapsed;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
         Ok(())
     })
 }
@@ -2702,7 +2712,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_state_from_raw(value: i32, out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupState::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
         Ok(())
     })
 }
@@ -2739,7 +2749,7 @@ pub unsafe extern "C" fn ferro_ribbon_display_mode_classic(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDisplayMode::Classic;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDisplayMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDisplayMode>(result));
         Ok(())
     })
 }
@@ -2750,7 +2760,7 @@ pub unsafe extern "C" fn ferro_ribbon_display_mode_simplified(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDisplayMode::Simplified;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDisplayMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDisplayMode>(result));
         Ok(())
     })
 }
@@ -2761,7 +2771,7 @@ pub unsafe extern "C" fn ferro_ribbon_display_mode_from_raw(value: i32, out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDisplayMode::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDisplayMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDisplayMode>(result));
         Ok(())
     })
 }
@@ -2798,7 +2808,7 @@ pub unsafe extern "C" fn ferro_ribbon_visibility_mode_always_show(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonVisibilityMode::AlwaysShow;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -2809,7 +2819,7 @@ pub unsafe extern "C" fn ferro_ribbon_visibility_mode_tabs_only(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonVisibilityMode::TabsOnly;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -2820,7 +2830,7 @@ pub unsafe extern "C" fn ferro_ribbon_visibility_mode_full_screen(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonVisibilityMode::FullScreen;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -2831,7 +2841,7 @@ pub unsafe extern "C" fn ferro_ribbon_visibility_mode_panel_buttons(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonVisibilityMode::PanelButtons;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -2842,7 +2852,7 @@ pub unsafe extern "C" fn ferro_ribbon_visibility_mode_panel_titles(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonVisibilityMode::PanelTitles;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -2853,7 +2863,7 @@ pub unsafe extern "C" fn ferro_ribbon_visibility_mode_from_raw(value: i32, out: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonVisibilityMode::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -2890,7 +2900,7 @@ pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_tabs(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMinimizeBehavior::Tabs;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
         Ok(())
     })
 }
@@ -2901,7 +2911,7 @@ pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_panel_titles(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMinimizeBehavior::PanelTitles;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
         Ok(())
     })
 }
@@ -2912,7 +2922,7 @@ pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_panel_buttons(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMinimizeBehavior::PanelButtons;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
         Ok(())
     })
 }
@@ -2923,7 +2933,7 @@ pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_cycle_all(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMinimizeBehavior::CycleAll;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
         Ok(())
     })
 }
@@ -2934,7 +2944,7 @@ pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_from_raw(value: i32, out
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMinimizeBehavior::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
         Ok(())
     })
 }
@@ -2971,7 +2981,7 @@ pub unsafe extern "C" fn ferro_ribbon_quick_access_position_above_ribbon(out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonQuickAccessPosition::AboveRibbon;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
         Ok(())
     })
 }
@@ -2982,7 +2992,7 @@ pub unsafe extern "C" fn ferro_ribbon_quick_access_position_below_ribbon(out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonQuickAccessPosition::BelowRibbon;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
         Ok(())
     })
 }
@@ -2993,7 +3003,7 @@ pub unsafe extern "C" fn ferro_ribbon_quick_access_position_from_raw(value: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonQuickAccessPosition::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
         Ok(())
     })
 }
@@ -3030,7 +3040,7 @@ pub unsafe extern "C" fn ferro_ribbon_density_comfortable(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDensity::Comfortable;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDensity>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDensity>(result));
         Ok(())
     })
 }
@@ -3041,7 +3051,7 @@ pub unsafe extern "C" fn ferro_ribbon_density_compact(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDensity::Compact;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDensity>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDensity>(result));
         Ok(())
     })
 }
@@ -3052,7 +3062,7 @@ pub unsafe extern "C" fn ferro_ribbon_density_touch(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDensity::Touch;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDensity>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDensity>(result));
         Ok(())
     })
 }
@@ -3063,7 +3073,7 @@ pub unsafe extern "C" fn ferro_ribbon_density_from_raw(value: i32, out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonDensity::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDensity>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDensity>(result));
         Ok(())
     })
 }
@@ -3100,7 +3110,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_auto(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonSimplifiedVisibility::Auto;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -3111,7 +3121,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_pinned(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonSimplifiedVisibility::Pinned;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -3122,7 +3132,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_overflow(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonSimplifiedVisibility::Overflow;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -3133,7 +3143,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_hidden(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonSimplifiedVisibility::Hidden;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -3144,7 +3154,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_from_raw(value: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonSimplifiedVisibility::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -3181,7 +3191,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_items_layout_columns(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupItemsLayout::Columns;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
         Ok(())
     })
 }
@@ -3192,7 +3202,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_items_layout_rows(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupItemsLayout::Rows;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
         Ok(())
     })
 }
@@ -3203,7 +3213,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_items_layout_from_raw(value: i32, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonGroupItemsLayout::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
         Ok(())
     })
 }
@@ -3240,7 +3250,7 @@ pub unsafe extern "C" fn ferro_ribbon_contextual_activation_none(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonContextualActivation::None;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonContextualActivation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonContextualActivation>(result));
         Ok(())
     })
 }
@@ -3251,7 +3261,7 @@ pub unsafe extern "C" fn ferro_ribbon_contextual_activation_select_on_show(out: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonContextualActivation::SelectOnShow;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonContextualActivation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonContextualActivation>(result));
         Ok(())
     })
 }
@@ -3262,7 +3272,7 @@ pub unsafe extern "C" fn ferro_ribbon_contextual_activation_from_raw(value: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonContextualActivation::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonContextualActivation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonContextualActivation>(result));
         Ok(())
     })
 }
@@ -3299,7 +3309,7 @@ pub unsafe extern "C" fn ferro_ribbon_merge_action_merge(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMergeAction::Merge;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMergeAction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMergeAction>(result));
         Ok(())
     })
 }
@@ -3310,7 +3320,7 @@ pub unsafe extern "C" fn ferro_ribbon_merge_action_replace(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMergeAction::Replace;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMergeAction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMergeAction>(result));
         Ok(())
     })
 }
@@ -3321,7 +3331,7 @@ pub unsafe extern "C" fn ferro_ribbon_merge_action_remove(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMergeAction::Remove;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMergeAction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMergeAction>(result));
         Ok(())
     })
 }
@@ -3332,7 +3342,7 @@ pub unsafe extern "C" fn ferro_ribbon_merge_action_add(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMergeAction::Add;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMergeAction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMergeAction>(result));
         Ok(())
     })
 }
@@ -3343,7 +3353,7 @@ pub unsafe extern "C" fn ferro_ribbon_merge_action_from_raw(value: i32, out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonMergeAction::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonMergeAction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMergeAction>(result));
         Ok(())
     })
 }
@@ -3380,7 +3390,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_placement_top(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonBackstagePlacement::Top;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonBackstagePlacement>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonBackstagePlacement>(result));
         Ok(())
     })
 }
@@ -3391,7 +3401,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_placement_bottom(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonBackstagePlacement::Bottom;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonBackstagePlacement>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonBackstagePlacement>(result));
         Ok(())
     })
 }
@@ -3402,7 +3412,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_placement_from_raw(value: i32, o
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonBackstagePlacement::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonBackstagePlacement>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonBackstagePlacement>(result));
         Ok(())
     })
 }
@@ -3439,7 +3449,7 @@ pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_horizontal(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonToolBarOrientation::Horizontal;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonToolBarOrientation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonToolBarOrientation>(result));
         Ok(())
     })
 }
@@ -3450,7 +3460,7 @@ pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_vertical(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonToolBarOrientation::Vertical;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonToolBarOrientation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonToolBarOrientation>(result));
         Ok(())
     })
 }
@@ -3461,7 +3471,7 @@ pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_from_raw(value: i32, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::RibbonToolBarOrientation::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonToolBarOrientation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonToolBarOrientation>(result));
         Ok(())
     })
 }
@@ -3617,7 +3627,7 @@ pub unsafe extern "C" fn ferro_ribbon_command_descriptor_id(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonCommandDescriptor, _>(this, |receiver| {
             let result = ::ferroribbon_core::commands::RibbonCommandDescriptor::id(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -3644,7 +3654,7 @@ pub unsafe extern "C" fn ferro_ribbon_command_state_changed_event_args_id(this: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonCommandStateChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroribbon_core::commands::RibbonCommandStateChangedEventArgs::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -3658,7 +3668,7 @@ pub unsafe extern "C" fn ferro_ribbon_command_state_changed_event_args_property_
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonCommandStateChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroribbon_core::commands::RibbonCommandStateChangedEventArgs::property_name(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -3672,7 +3682,7 @@ pub unsafe extern "C" fn ferro_ribbon_command_executed_event_args_id(this: Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonCommandExecutedEventArgs, _>(this, |receiver| {
             let result = ::ferroribbon_core::commands::RibbonCommandExecutedEventArgs::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -3737,6 +3747,53 @@ pub extern "C" fn ferro_ribbon_command_catalog_set_checked(this: FerroHandle, id
     })
 }
 
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::from_raw` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_from_raw(value: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::from_raw(value);
+        out.set(crate::ribbon_core::enums::ribbon_modifier_keys_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::raw` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_raw(this: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::ribbon_core::enums::ribbon_modifier_keys_from(this)?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::raw(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::has_flag` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_has_flag(this: i32, flag: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::ribbon_core::enums::ribbon_modifier_keys_from(this)?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::has_flag(receiver, crate::ribbon_core::enums::ribbon_modifier_keys_from(flag)?);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonModifierKeys::to_string` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_modifier_keys_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ribbon_core::enums::ribbon_modifier_keys_from(this)?;
+        let result = ::ferroribbon_core::commands::RibbonModifierKeys::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon_core::commands::RibbonKeyGestureFormatError::to_string` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_key_gesture_format_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -3747,6 +3804,18 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_format_error_to_string(this: F
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::new` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_new(modifiers: i32, key: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let key = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(key)?;
+        let result = ::ferroribbon_core::commands::RibbonKeyGesture::new(crate::ribbon_core::enums::ribbon_modifier_keys_from(modifiers)?, key);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::commands::RibbonKeyGesture>(result));
         Ok(())
     })
 }
@@ -3781,7 +3850,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_parse(text: FerroHandle, out: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::commands::RibbonKeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::commands::RibbonKeyGesture>(result));
             Ok(())
         })?;
         Ok(())
@@ -3805,6 +3874,23 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_try_parse(text: FerroHandle, g
     })
 }
 
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::matches` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_matches(this: FerroHandle, key: FerroHandle, modifiers: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(key, |key| {
+                let result = ::ferroribbon_core::commands::RibbonKeyGesture::matches(receiver, key, crate::ribbon_core::enums::ribbon_modifier_keys_from(modifiers)?);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon_core::commands::RibbonKeyGesture::to_ribbon_string` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_key_gesture_to_ribbon_string(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -3812,7 +3898,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_to_ribbon_string(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
             let result = ::ferroribbon_core::commands::RibbonKeyGesture::to_ribbon_string(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -3826,7 +3912,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_gesture_to_display_string(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
             let result = ::ferroribbon_core::commands::RibbonKeyGesture::to_display_string(receiver, mac_style);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -3866,7 +3952,7 @@ pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_stepwise(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonReductionStrategy::Stepwise;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
         Ok(())
     })
 }
@@ -3877,7 +3963,7 @@ pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_group_by_group(out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonReductionStrategy::GroupByGroup;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
         Ok(())
     })
 }
@@ -3888,7 +3974,7 @@ pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_from_raw(value: i32, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonReductionStrategy::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
         Ok(())
     })
 }
@@ -3926,7 +4012,7 @@ pub unsafe extern "C" fn ferro_ribbon_adaptive_layout_compute(groups: *const Fer
         let out = unsafe { shim::out(out) }?;
         let groups = unsafe { shim::slice(groups, groups_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonGroupLayoutInfo>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonAdaptiveLayout::compute(&groups, available_width);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonAdaptiveLayoutResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonAdaptiveLayoutResult>(result));
         Ok(())
     })
 }
@@ -3938,7 +4024,7 @@ pub unsafe extern "C" fn ferro_ribbon_adaptive_layout_compute_with_spacing(group
         let out = unsafe { shim::out(out) }?;
         let groups = unsafe { shim::slice(groups, groups_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonGroupLayoutInfo>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonAdaptiveLayout::compute_with_spacing(&groups, available_width, spacing);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonAdaptiveLayoutResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonAdaptiveLayoutResult>(result));
         Ok(())
     })
 }
@@ -3951,7 +4037,7 @@ pub unsafe extern "C" fn ferro_ribbon_adaptive_layout_compute_with_strategy(grou
         let groups = unsafe { shim::slice(groups, groups_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonGroupLayoutInfo>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let strategy = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonReductionStrategy>(strategy)?;
         let result = ::ferroribbon_core::layout::RibbonAdaptiveLayout::compute_with_strategy(&groups, available_width, spacing, strategy);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonAdaptiveLayoutResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonAdaptiveLayoutResult>(result));
         Ok(())
     })
 }
@@ -3974,7 +4060,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_items_arranger_arrange(items: *const
         let out = unsafe { shim::out(out) }?;
         let items = unsafe { shim::slice(items, items_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonGroupItemsArranger::arrange(&items, content_height);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonArrangeResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonArrangeResult>(result));
         Ok(())
     })
 }
@@ -3986,7 +4072,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_items_arranger_arrange_with_options(
         let out = unsafe { shim::out(out) }?;
         let items = unsafe { shim::slice(items, items_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonGroupItemsArranger::arrange_with_options(&items, content_height, rows, column_spacing, distribute_rows);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonArrangeResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonArrangeResult>(result));
         Ok(())
     })
 }
@@ -3998,7 +4084,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_group_new(items: *const FerroHa
         let out = unsafe { shim::out(out) }?;
         let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonSimplifiedItem>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonSimplifiedGroup::new(items);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSimplifiedGroup>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSimplifiedGroup>(result));
         Ok(())
     })
 }
@@ -4010,7 +4096,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_layout_compute(groups: *const F
         let out = unsafe { shim::out(out) }?;
         let groups = unsafe { shim::slice(groups, groups_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonSimplifiedGroup>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonSimplifiedLayout::compute(&groups, available_width, overflow_button_width);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSimplifiedLayoutResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSimplifiedLayoutResult>(result));
         Ok(())
     })
 }
@@ -4022,7 +4108,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_layout_compute_with_spacing(gro
         let out = unsafe { shim::out(out) }?;
         let groups = unsafe { shim::slice(groups, groups_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonSimplifiedGroup>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroribbon_core::layout::RibbonSimplifiedLayout::compute_with_spacing(&groups, available_width, overflow_button_width, group_spacing);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSimplifiedLayoutResult>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSimplifiedLayoutResult>(result));
         Ok(())
     })
 }
@@ -4036,7 +4122,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_new(large: FerroHandle, me
         let medium = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::RibbonItemSize>(medium)?;
         let small = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::RibbonItemSize>(small)?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::new(large, medium, small);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4047,7 +4133,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_large_medium_small(out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::large_medium_small();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4058,7 +4144,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_always_large(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::always_large();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4069,7 +4155,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_medium_small(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::medium_small();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4080,7 +4166,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_always_medium(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::always_medium();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4091,7 +4177,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_always_small(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::always_small();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4103,7 +4189,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_for_preferred_size(size: F
         let out = unsafe { shim::out(out) }?;
         let size = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::RibbonItemSize>(size)?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::for_preferred_size(size);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4116,7 +4202,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_get_size(this: FerroHandle
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(this)?;
         let state = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::RibbonGroupState>(state)?;
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::get_size(receiver, state);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -4131,7 +4217,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_parse(text: *const c_char,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4143,7 +4229,7 @@ pub unsafe extern "C" fn ferro_ribbon_size_definition_try_parse(has_text: bool, 
         let out = unsafe { shim::out(out) }?;
         let text = if has_text { Some(unsafe { shim::text(text, text_length) }?) } else { None };
         let result = ::ferroribbon_core::layout::RibbonSizeDefinition::try_parse(text);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4182,7 +4268,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_kind_glyph(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::model::RibbonIconKind::Glyph;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
         Ok(())
     })
 }
@@ -4193,7 +4279,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_kind_path(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::model::RibbonIconKind::Path;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
         Ok(())
     })
 }
@@ -4204,7 +4290,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_kind_image(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::model::RibbonIconKind::Image;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
         Ok(())
     })
 }
@@ -4215,7 +4301,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_kind_text(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::model::RibbonIconKind::Text;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
         Ok(())
     })
 }
@@ -4226,7 +4312,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_kind_from_raw(value: i32, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::model::RibbonIconKind::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
         Ok(())
     })
 }
@@ -4277,7 +4363,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_new(kind: FerroHandle, value: FerroHa
         let kind = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::model::RibbonIconKind>(kind)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(value)?;
         let result = ::ferroribbon_core::model::RibbonIcon::new(kind, value);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4289,7 +4375,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_glyph(value: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(value)?;
         let result = ::ferroribbon_core::model::RibbonIcon::glyph(value);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4301,7 +4387,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_path(data: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         let data = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(data)?;
         let result = ::ferroribbon_core::model::RibbonIcon::path(data);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4313,7 +4399,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_stroke(data: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         let data = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(data)?;
         let result = ::ferroribbon_core::model::RibbonIcon::stroke(data);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4325,7 +4411,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_text(value: FerroHandle, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(value)?;
         let result = ::ferroribbon_core::model::RibbonIcon::text(value);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4340,7 +4426,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_new_with_options(kind: FerroHandle, v
         let font_family = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(font_family)?;
         let foreground = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(foreground)?;
         let result = ::ferroribbon_core::model::RibbonIcon::new_with_options(kind, value, font_family, foreground, view_box_size);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4354,7 +4440,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_glyph_with_options(value: FerroHandle
         let font_family = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(font_family)?;
         let foreground = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(foreground)?;
         let result = ::ferroribbon_core::model::RibbonIcon::glyph_with_options(value, font_family, foreground);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4367,7 +4453,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_path_with_options(data: FerroHandle, 
         let data = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(data)?;
         let foreground = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(foreground)?;
         let result = ::ferroribbon_core::model::RibbonIcon::path_with_options(data, view_box_size, foreground);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4380,7 +4466,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_stroke_with_options(data: FerroHandle
         let data = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(data)?;
         let foreground = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(foreground)?;
         let result = ::ferroribbon_core::model::RibbonIcon::stroke_with_options(data, thickness, view_box_size, foreground);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4392,7 +4478,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_image(uri: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         let uri = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(uri)?;
         let result = ::ferroribbon_core::model::RibbonIcon::image(uri);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4405,7 +4491,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_text_with_foreground(text: FerroHandl
         let text = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(text)?;
         let foreground = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(foreground)?;
         let result = ::ferroribbon_core::model::RibbonIcon::text_with_foreground(text, foreground);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
         Ok(())
     })
 }
@@ -4418,7 +4504,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_with_foreground(this: FerroHandle, co
         let color = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(color)?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIcon, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonIcon::with_foreground(receiver, color);
-            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIcon>(result));
+            out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIcon>(result));
             Ok(())
         })?;
         Ok(())
@@ -4432,7 +4518,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_layer_new(data: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let data = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(data)?;
         let result = ::ferroribbon_core::model::RibbonIconLayer::new(data);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIconLayer>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIconLayer>(result));
         Ok(())
     })
 }
@@ -4445,7 +4531,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_layer_with_options(data: FerroHandle,
         let data = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(data)?;
         let color = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(color)?;
         let result = ::ferroribbon_core::model::RibbonIconLayer::with_options(data, stroke_thickness, color, opacity);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonIconLayer>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::model::RibbonIconLayer>(result));
         Ok(())
     })
 }
@@ -4457,7 +4543,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_layer_data(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconLayer, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonIconLayer::data(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -4485,7 +4571,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_layer_color(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconLayer, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonIconLayer::color(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -4513,7 +4599,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_layer_to_text(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconLayer, _>(this, |receiver| {
             let result = ::ferroribbon_core::model::RibbonIconLayer::to_text(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -6804,7 +6890,7 @@ pub unsafe extern "C" fn ferro_ribbon_screen_tip_model_format_title(title: Ferro
         ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(title, |title| {
             ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(shortcut, |shortcut| {
                 let result = ::ferroribbon_core::model::RibbonScreenTipModel::format_title(title, shortcut);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
                 Ok(())
             })?;
             Ok(())
@@ -6941,7 +7027,7 @@ pub unsafe extern "C" fn ferro_ribbon_drop_down_button_model_with_options(id: Fe
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(id)?;
         let label = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(label)?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroribbon_core::model::RibbonIcon>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_value::<::ferroribbon_core::model::RibbonIcon>(icon)?;
         let size = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::RibbonItemSize>(size)?;
         let result = ::ferroribbon_core::model::RibbonDropDownButtonModel::with_options(id, label, icon, size);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonDropDownButtonModel>(result));
@@ -7400,7 +7486,7 @@ pub unsafe extern "C" fn ferro_ribbon_grid_size_to_ribbon_string(this: *const cr
         let out = unsafe { shim::out(out) }?;
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroribbon_core::model::RibbonGridSize::to_ribbon_string(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
         Ok(())
     })
 }
@@ -7450,7 +7536,7 @@ pub unsafe extern "C" fn ferro_ribbon_segment_model_with_options(id: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(id)?;
         let label = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(label)?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroribbon_core::model::RibbonIcon>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_value::<::ferroribbon_core::model::RibbonIcon>(icon)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::model::RibbonObject>(value)?;
         let result = ::ferroribbon_core::model::RibbonSegmentModel::with_options(id, label, icon, value);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonSegmentModel>(result));
@@ -7517,7 +7603,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_model_with_options(id: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(id)?;
         let label = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(label)?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroribbon_core::model::RibbonIcon>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_value::<::ferroribbon_core::model::RibbonIcon>(icon)?;
         let result = ::ferroribbon_core::model::RibbonGroupModel::with_options(id, label, icon);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonGroupModel>(result));
         Ok(())
@@ -7609,7 +7695,7 @@ pub unsafe extern "C" fn ferro_ribbon_backstage_item_model_with_options(id: Ferr
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(id)?;
         let label = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(label)?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroribbon_core::model::RibbonIcon>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_value::<::ferroribbon_core::model::RibbonIcon>(icon)?;
         let content = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::model::RibbonObject>(content)?;
         let result = ::ferroribbon_core::model::RibbonBackstageItemModel::with_options(id, label, icon, content);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::model::RibbonBackstageItemModel>(result));
@@ -7672,7 +7758,7 @@ pub unsafe extern "C" fn ferro_ribbon_gallery_item_model_with_options(id: FerroH
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(id)?;
         let label = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(label)?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroribbon_core::model::RibbonIcon>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_value::<::ferroribbon_core::model::RibbonIcon>(icon)?;
         let category = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(category)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::model::RibbonObject>(value)?;
         let result = ::ferroribbon_core::model::RibbonGalleryItemModel::with_options(id, label, icon, category, value);
@@ -8140,7 +8226,7 @@ pub unsafe extern "C" fn ferro_ribbon_color_swatch_new(color: crate::ribbon_core
         let out = unsafe { shim::out(out) }?;
         let name = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(name)?;
         let result = ::ferroribbon_core::theming::RibbonColorSwatch::new(color.into_rust()?, name);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonColorSwatch>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonColorSwatch>(result));
         Ok(())
     })
 }
@@ -8152,7 +8238,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_new(name: FerroHandle, accen
         let out = unsafe { shim::out(out) }?;
         let name = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(name)?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::new(name, accent.into_rust()?, accent_dark.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8163,7 +8249,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_word(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::word();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8174,7 +8260,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_excel(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::excel();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8185,7 +8271,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_power_point(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::power_point();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8196,7 +8282,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_outlook(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::outlook();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8207,7 +8293,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_one_note(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::one_note();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8218,7 +8304,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_access(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::access();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8229,7 +8315,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_visio(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::visio();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8240,7 +8326,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_project(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::project();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8251,7 +8337,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_publisher(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::publisher();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8262,7 +8348,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_teams(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::teams();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8273,7 +8359,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_graphite(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::graphite();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8284,7 +8370,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_cad(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::cad();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8295,7 +8381,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_from_accent(accent: crate::r
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::from_accent(accent.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8307,7 +8393,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette_from_accent_named(accent: cr
         let out = unsafe { shim::out(out) }?;
         let name = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(name)?;
         let result = ::ferroribbon_core::theming::RibbonThemePalette::from_accent_named(accent.into_rust()?, name);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -8376,7 +8462,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_request_new(label: FerroHandle, ex
         let label = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(label)?;
         let explicit = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(explicit)?;
         let result = ::ferroribbon_core::keytips::RibbonKeyTipRequest::new(label, explicit);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipRequest>(result));
         Ok(())
     })
 }
@@ -8388,7 +8474,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_request_to_ribbon_string(this: Fer
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(this, |receiver| {
             let result = ::ferroribbon_core::keytips::RibbonKeyTipRequest::to_ribbon_string(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8404,8 +8490,8 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_request_deconstruct(this: FerroHan
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(this, |receiver| {
             let result = ::ferroribbon_core::keytips::RibbonKeyTipRequest::deconstruct(receiver);
             let tuple_result = result;
-            { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result)); }
-            { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result)); }
+            { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result)); }
+            { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result)); }
             Ok(())
         })?;
         Ok(())
@@ -8419,7 +8505,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_assigner_normalize(key_tip: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(key_tip, |key_tip| {
             let result = ::ferroribbon_core::keytips::RibbonKeyTipAssigner::normalize(key_tip);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8432,7 +8518,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_match_none(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::keytips::RibbonKeyTipMatch::None;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
         Ok(())
     })
 }
@@ -8443,7 +8529,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_match_partial(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::keytips::RibbonKeyTipMatch::Partial;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
         Ok(())
     })
 }
@@ -8454,7 +8540,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_match_complete(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::keytips::RibbonKeyTipMatch::Complete;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
         Ok(())
     })
 }
@@ -8465,7 +8551,7 @@ pub unsafe extern "C" fn ferro_ribbon_key_tip_match_from_raw(value: i32, out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon_core::keytips::RibbonKeyTipMatch::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
         Ok(())
     })
 }
@@ -8530,7 +8616,7 @@ pub unsafe extern "C" fn ferro_ribbon_search_entry_id(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::search::RibbonSearchEntry, _>(this, |receiver| {
             let result = ::ferroribbon_core::search::RibbonSearchEntry::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8544,7 +8630,7 @@ pub unsafe extern "C" fn ferro_ribbon_search_entry_label(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::search::RibbonSearchEntry, _>(this, |receiver| {
             let result = ::ferroribbon_core::search::RibbonSearchEntry::label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8558,7 +8644,7 @@ pub unsafe extern "C" fn ferro_ribbon_search_entry_path(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::search::RibbonSearchEntry, _>(this, |receiver| {
             let result = ::ferroribbon_core::search::RibbonSearchEntry::path(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8572,7 +8658,7 @@ pub unsafe extern "C" fn ferro_ribbon_search_entry_description(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::search::RibbonSearchEntry, _>(this, |receiver| {
             let result = ::ferroribbon_core::search::RibbonSearchEntry::description(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8586,7 +8672,7 @@ pub unsafe extern "C" fn ferro_ribbon_search_entry_shortcut(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::search::RibbonSearchEntry, _>(this, |receiver| {
             let result = ::ferroribbon_core::search::RibbonSearchEntry::shortcut(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8776,7 +8862,7 @@ pub unsafe extern "C" fn ferro_ribbon_search_engine_normalize(text: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::optional_with::<::ferroribbon_core::RibbonString, _>(text, |text| {
             let result = ::ferroribbon_core::search::RibbonSearchEngine::normalize(text);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8846,7 +8932,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_file(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::file(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8860,7 +8946,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_collapse_ribbon(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::collapse_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8874,7 +8960,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_pin_ribbon(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::pin_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8888,7 +8974,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_ribbon_display_options(this: Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::ribbon_display_options(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8902,7 +8988,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_full_screen_mode(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::full_screen_mode(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8916,7 +9002,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_tabs_only(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_tabs_only(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8930,7 +9016,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_always_show_ribbon(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::always_show_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8944,7 +9030,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_panel_buttons(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_panel_buttons(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8958,7 +9044,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_panel_titles(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_panel_titles(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8972,7 +9058,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_minimize_to_tabs(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::minimize_to_tabs(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -8986,7 +9072,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_minimize_to_panel_titles(this: Fer
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::minimize_to_panel_titles(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9000,7 +9086,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_minimize_to_panel_buttons(this: Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::minimize_to_panel_buttons(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9014,7 +9100,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_cycle_through_all(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::cycle_through_all(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9028,7 +9114,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_minimize_ribbon(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::minimize_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9042,7 +9128,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_full_ribbon(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_full_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9056,7 +9142,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_tabs(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_tabs(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9070,7 +9156,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_panels(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_panels(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9084,7 +9170,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_group_titles(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_group_titles(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9098,7 +9184,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_float_panel(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::float_panel(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9112,7 +9198,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_return_panel_to_ribbon(this: Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::return_panel_to_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9126,7 +9212,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_return_panels_to_ribbon(this: Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::return_panels_to_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9140,7 +9226,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_pin_panel(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::pin_panel(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9154,7 +9240,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_unpin_panel(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::unpin_panel(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9168,7 +9254,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_expand_panel(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::expand_panel(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9182,7 +9268,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_recent_documents(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::recent_documents(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9196,7 +9282,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_search_commands(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::search_commands(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9210,7 +9296,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_use_simplified_ribbon(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::use_simplified_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9224,7 +9310,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_use_classic_ribbon(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::use_classic_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9238,7 +9324,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_quick_access_toolbar(this: Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_quick_access_toolbar(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9252,7 +9338,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_hide_quick_access_toolbar(this: Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::hide_quick_access_toolbar(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9266,7 +9352,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_above_ribbon(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_above_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9280,7 +9366,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_below_ribbon(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_below_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9294,7 +9380,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_show_command_labels(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::show_command_labels(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9308,7 +9394,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_customize_quick_access_toolbar(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::customize_quick_access_toolbar(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9322,7 +9408,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_more_commands(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::more_commands(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9336,7 +9422,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_add_to_quick_access_toolbar(this: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::add_to_quick_access_toolbar(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9350,7 +9436,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_remove_from_quick_access_toolbar(t
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::remove_from_quick_access_toolbar(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9364,7 +9450,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_customize_ribbon(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::customize_ribbon(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9378,7 +9464,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_more_options(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::more_options(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9392,7 +9478,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_split_button_options(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::split_button_options(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9406,7 +9492,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_zoom_in(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::zoom_in(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9420,7 +9506,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_zoom_out(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::zoom_out(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9434,7 +9520,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_zoom(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::zoom(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9448,7 +9534,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_invalid_import(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::invalid_import(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9462,7 +9548,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_search(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::search(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9476,7 +9562,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_search_placeholder(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::search_placeholder(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9490,7 +9576,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_search_no_results(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::search_no_results(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9504,7 +9590,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_search_recent(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::search_recent(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9518,7 +9604,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_search_actions(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::search_actions(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9532,7 +9618,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_back(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::back(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9546,7 +9632,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_automatic(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::automatic(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9560,7 +9646,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_no_color(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::no_color(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9574,7 +9660,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_more_colors(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::more_colors(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9588,7 +9674,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_theme_colors(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::theme_colors(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9602,7 +9688,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_standard_colors(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::standard_colors(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9616,7 +9702,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_recent_colors(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::recent_colors(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9630,7 +9716,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_scroll_left(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::scroll_left(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9644,7 +9730,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_scroll_right(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::scroll_right(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9658,7 +9744,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_gallery_up(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::gallery_up(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9672,7 +9758,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_gallery_down(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::gallery_down(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9686,7 +9772,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_gallery_more(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::gallery_more(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9700,7 +9786,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_gallery_filter(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::gallery_filter(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9714,7 +9800,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_dialog_launcher(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::dialog_launcher(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9728,7 +9814,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_table_picker_format(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::table_picker_format(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9742,7 +9828,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_insert_table(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::insert_table(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9756,7 +9842,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_ok(this: FerroHandle, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::ok(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9770,7 +9856,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_cancel(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::cancel(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9784,7 +9870,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_reset(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::reset(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9798,7 +9884,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_new_tab(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::new_tab(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9812,7 +9898,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_new_group(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::new_group(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9826,7 +9912,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_rename(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::rename(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9840,7 +9926,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_add(this: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::add(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9854,7 +9940,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_remove(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::remove(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9868,7 +9954,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_move_up(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::move_up(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9882,7 +9968,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_move_down(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::move_down(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9896,7 +9982,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_import_export(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::import_export(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9910,7 +9996,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_choose_commands(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::choose_commands(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9924,7 +10010,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_main_tabs(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::main_tabs(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9938,7 +10024,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_quick_access_toolbar(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::quick_access_toolbar(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9952,7 +10038,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_custom_group_suffix(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::custom_group_suffix(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9966,7 +10052,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_key_tips_hint(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::key_tips_hint(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9980,7 +10066,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_close(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::close(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -9994,7 +10080,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_account(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::account(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -10008,7 +10094,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_options(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::options(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -10022,7 +10108,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_command_palette(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::localization::RibbonStrings, _>(this, |receiver| {
             let result = ::ferroribbon_core::localization::RibbonStrings::command_palette(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -10177,7 +10263,7 @@ pub unsafe extern "C" fn ferro_ribbon_strings_get(this: FerroHandle, key: FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+                out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
                 Ok(())
             })?;
             Ok(())
@@ -10245,7 +10331,7 @@ pub unsafe extern "C" fn ferro_ribbon_customization_editor_commands(this: FerroH
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::customization_editor::RibbonCustomizationEditor, _>(this, |receiver| {
             let result = ::ferroribbon_core::customization_editor::RibbonCustomizationEditor::commands(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::customization_editor::RibbonCustomizationCommand>))?;
             Ok(())
         })?;
         Ok(())
@@ -10259,7 +10345,7 @@ pub unsafe extern "C" fn ferro_ribbon_customization_editor_selected(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::customization_editor::RibbonCustomizationEditor, _>(this, |receiver| {
             let result = ::ferroribbon_core::customization_editor::RibbonCustomizationEditor::selected(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroribbon_core::customization_editor::RibbonCustomizationRow>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_value::<::ferroribbon_core::customization_editor::RibbonCustomizationRow>(result));
             Ok(())
         })?;
         Ok(())
@@ -10277,6 +10363,939 @@ pub extern "C" fn ferro_ribbon_customization_editor_select(this: FerroHandle, id
             })?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonItemSize::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_size_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonItemSize, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonItemSize, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonItemSize::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_size_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonItemSize, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonItemSize::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_size_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupState::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_state_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupState, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupState, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupState::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_state_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupState, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupState::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_state_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDisplayMode::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_display_mode_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDisplayMode, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDisplayMode, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDisplayMode::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_display_mode_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDisplayMode, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDisplayMode::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_display_mode_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDisplayMode>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonVisibilityMode::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_visibility_mode_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonVisibilityMode, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonVisibilityMode, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonVisibilityMode::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_visibility_mode_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonVisibilityMode, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonVisibilityMode::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_visibility_mode_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMinimizeBehavior, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMinimizeBehavior, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMinimizeBehavior, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_minimize_behavior_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMinimizeBehavior>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_quick_access_position_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonQuickAccessPosition, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonQuickAccessPosition, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_quick_access_position_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonQuickAccessPosition, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_quick_access_position_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDensity::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_density_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDensity, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDensity, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDensity::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_density_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonDensity, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonDensity::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_density_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDensity>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonSimplifiedVisibility, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonSimplifiedVisibility, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonSimplifiedVisibility, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_simplified_visibility_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_items_layout_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupItemsLayout, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupItemsLayout, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_items_layout_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonGroupItemsLayout, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_group_items_layout_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonContextualActivation::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_contextual_activation_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonContextualActivation, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonContextualActivation, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonContextualActivation::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_contextual_activation_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonContextualActivation, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonContextualActivation::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_contextual_activation_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonContextualActivation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMergeAction::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_merge_action_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMergeAction, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMergeAction, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMergeAction::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_merge_action_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonMergeAction, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonMergeAction::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_merge_action_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonMergeAction>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonBackstagePlacement::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_backstage_placement_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonBackstagePlacement, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonBackstagePlacement, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonBackstagePlacement::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_backstage_placement_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonBackstagePlacement, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonBackstagePlacement::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_backstage_placement_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonBackstagePlacement>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonToolBarOrientation::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonToolBarOrientation, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonToolBarOrientation, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonToolBarOrientation::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonToolBarOrientation, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonToolBarOrientation::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_tool_bar_orientation_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonToolBarOrientation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::commands::RibbonKeyGesture, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_gesture_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::commands::RibbonKeyGesture>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonReductionStrategy, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonReductionStrategy, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonReductionStrategy, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_reduction_strategy_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonReductionStrategy>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_size_definition_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonSizeDefinition, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonSizeDefinition, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_size_definition_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::layout::RibbonSizeDefinition, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_size_definition_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::model::RibbonIconKind::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_icon_kind_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconKind, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconKind, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::model::RibbonIconKind::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_icon_kind_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::model::RibbonIconKind, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::model::RibbonIconKind::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_icon_kind_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonString::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_string_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonString::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_string_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::RibbonString::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_string_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ordinal_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ordinal_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonColorSwatch::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_color_swatch_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonColorSwatch, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonColorSwatch, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonColorSwatch::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_color_swatch_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonColorSwatch, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonThemePalette::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_palette_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonThemePalette, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonThemePalette, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::theming::RibbonThemePalette::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_palette_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::theming::RibbonThemePalette, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_request_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_request_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipRequest, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_request_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_equals` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_match_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipMatch, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipMatch, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_hash` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_match_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon_core::keytips::RibbonKeyTipMatch, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_default` (generated; see `include/ferroui_ribbon_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_key_tip_match_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::keytips::RibbonKeyTipMatch>(result));
         Ok(())
     })
 }

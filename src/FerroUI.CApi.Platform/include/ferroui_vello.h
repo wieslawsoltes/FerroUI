@@ -110,13 +110,25 @@ FerroStatus ferro_vello_get_hash_code(FerroHandle pen, bool include_brush, uint6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_is_supported(FerroHandle format, bool* out);
 
+// Calls `ferroui_vello::helpers::pixel_format_helper::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_is_supported_by_value(FerroBasePixelFormat format, bool* out);
+
 // Calls `ferroui_vello::helpers::pixel_format_helper::try_bytes_per_pixel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_try_bytes_per_pixel(FerroHandle format, int64_t* out, bool* present);
 
+// Calls `ferroui_vello::helpers::pixel_format_helper::try_bytes_per_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_try_bytes_per_pixel_by_value(FerroBasePixelFormat format, int64_t* out, bool* present);
+
 // Calls `ferroui_vello::helpers::pixel_format_helper::bytes_per_pixel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_bytes_per_pixel(FerroHandle format, int64_t* out);
+
+// Calls `ferroui_vello::helpers::pixel_format_helper::bytes_per_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_bytes_per_pixel_by_value(FerroBasePixelFormat format, int64_t* out);
 
 // Calls `ferroui_vello::helpers::pixel_format_helper::scene_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -130,9 +142,17 @@ FerroStatus ferro_vello_to_premul_rgba(const uint8_t* data, int64_t data_count, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_to_premul_rgba_view(const uint8_t* data, int64_t data_count, int64_t row_bytes, FerroBasePixelSize size, FerroHandle format, int32_t alpha_format, FerroSlice* out);
 
+// Calls `ferroui_vello::helpers::pixel_format_helper::to_premul_rgba`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_to_premul_rgba_by_value(const uint8_t* data, int64_t data_count, int64_t row_bytes, FerroBasePixelSize size, FerroBasePixelFormat format, int32_t alpha_format, uint8_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_vello::helpers::pixel_format_helper::from_premul_rgba`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_from_premul_rgba(const uint8_t* rgba, int64_t rgba_count, int64_t row_bytes, FerroBasePixelSize size, FerroHandle format, int32_t alpha_format, uint8_t* data, int64_t data_count);
+
+// Calls `ferroui_vello::helpers::pixel_format_helper::from_premul_rgba`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_from_premul_rgba_by_value(const uint8_t* rgba, int64_t rgba_count, int64_t row_bytes, FerroBasePixelSize size, FerroBasePixelFormat format, int32_t alpha_format, uint8_t* data, int64_t data_count);
 
 // Calls `ferroui_vello::helpers::script_tag::script_tag`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -524,6 +544,14 @@ FerroStatus ferro_vello_font_face_normalized_coord_bits_view(FerroHandle this, F
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_font_face_units_per_em(FerroHandle this, uint16_t* out);
 
+// Calls `ferroui_vello::VelloFontFace::font_simulations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_font_face_font_simulations(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_vello::VelloTypeface::from_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_typeface_from_bytes(const uint8_t* bytes, int64_t bytes_count, int32_t font_simulations, FerroHandle* out);
+
 // Calls `ferroui_vello::VelloTypeface::face`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_typeface_face(FerroHandle this, FerroHandle* out);
@@ -531,6 +559,10 @@ FerroStatus ferro_vello_typeface_face(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_vello::WriteableBitmapImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_writeable_bitmap_impl_new(FerroBasePixelSize size, FerroBaseVector dpi, FerroHandle format, int32_t alpha_format, FerroHandle* out);
+
+// Calls `ferroui_vello::WriteableBitmapImpl::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_writeable_bitmap_impl_new_by_value(FerroBasePixelSize size, FerroBaseVector dpi, FerroBasePixelFormat format, int32_t alpha_format, FerroHandle* out);
 
 #ifdef __cplusplus
 }

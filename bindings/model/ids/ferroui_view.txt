@@ -196,3 +196,4 @@
 195	static_method ferroui_view::mount_arena::MountArenaScope::depth
 196	method ferroui_view::Diagnostic::to_string
 197	method ferroui_view::RouteParamError::to_string
+198	function ferroui_view::any_of

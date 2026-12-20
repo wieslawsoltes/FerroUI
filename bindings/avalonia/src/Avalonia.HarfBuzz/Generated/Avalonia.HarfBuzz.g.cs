@@ -6,7 +6,7 @@
 
 namespace Avalonia
 {
-    public static partial class HarfBuzzApplicationExtensions
+    public static unsafe partial class HarfBuzzApplicationExtensions
     {
     }
 }

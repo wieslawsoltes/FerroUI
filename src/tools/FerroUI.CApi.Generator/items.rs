@@ -143,6 +143,21 @@ pub fn value_structs(workspace: &Workspace) -> HashSet<String> {
             candidates.insert(def.path().to_string(), shapes);
         }
     }
+    // A set of flags keeps its struct opaque, as it was before flags crossed as numbers.
+    let is_flags = |path: &str| {
+        workspace.crates.iter().any(|api| {
+            api.defs.iter().any(|def| {
+                def.path() == path
+                    && matches!(
+                        api.code.modules[def.module].items.get(def.item),
+                        Some(Item::Enum(declared)) if crate::code::flags_bits(declared).is_some()
+                    )
+            })
+        })
+    };
+    candidates.retain(|_, shapes| {
+        !shapes.iter().any(|shape| matches!(shape, Shape::Enum(path) if is_flags(path)))
+    });
     let mut values: HashSet<String> = HashSet::new();
     loop {
         let before = values.len();
@@ -206,6 +221,11 @@ pub fn opaque_types(workspace: &Workspace, values: &HashSet<String>) -> HashSet<
         }
     }
     opaques
+}
+
+/// Whether a path names the `Url` of the `url` crate, which crosses as its text.
+pub fn names_url(path: &str) -> bool {
+    matches!(path, "Url" | "url::Url")
 }
 
 /// The support of a shape at the boundary: `Ok` when the generator has a form for it.
@@ -284,6 +304,7 @@ pub fn support(
         Shape::Generic(name) => excluded(&format!(
             "generic over {name}: no concrete instantiation is listed"
         )),
+        Shape::Opaque(path) if names_url(path) => Ok(()),
         Shape::RawPointer => excluded("a raw pointer: a Rust-only contract"),
         Shape::Opaque(path) => {
             if [
@@ -775,6 +796,13 @@ pub fn crate_items(
         }
         let parent = def.path().to_string();
         let on_class = def.kind == DefKind::Class;
+        // A C struct is compared and made where it is.
+        if values.contains(&parent)
+            && member_sig(&member).is_some_and(|sig| sig.ident.to_string().starts_with("value_"))
+            && matches!(member.kind, MemberKind::MacroFn(_))
+        {
+            continue;
+        }
         let thread = if on_class { "ui" } else { "any" };
         let (kind, name, signature, const_type, detail, status, reason, place) = match &member.kind {
             MemberKind::Const(constant) => {

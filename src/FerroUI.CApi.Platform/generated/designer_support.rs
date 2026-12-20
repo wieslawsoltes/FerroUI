@@ -80,6 +80,22 @@ pub unsafe extern "C" fn ferro_design_window_loader_load_designer_window_with_sc
     })
 }
 
+/// Calls `ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_html_web_socket_transport_new(signal_transport: FerroHandle, listen_uri: *const c_char, listen_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let signal_transport = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(signal_transport)?;
+        let listen_uri = shim::parsed(unsafe { shim::text(listen_uri, listen_uri_length) }?)?;
+        let result = match ::ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new(signal_transport, &listen_uri) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_support::remote::html_transport::SimpleWebSocketHttpServer::accept` (generated; see `include/ferroui_designer_support.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_simple_web_socket_http_server_accept(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -249,7 +265,7 @@ pub unsafe extern "C" fn ferro_simple_web_socket_receive_message(this: FerroHand
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage>(result));
             Ok(())
         })?;
         Ok(())

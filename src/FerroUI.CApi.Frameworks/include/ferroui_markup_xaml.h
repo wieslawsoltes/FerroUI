@@ -220,6 +220,10 @@ FerroStatus ferro_markup_xaml_box_object(FerroHandle object_, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_duration(FerroHandle literal, int64_t* out);
 
+// Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_markup_xaml_duration_by_value(FerroBaseSignedDuration literal, int64_t* out);
+
 // Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::development_keys_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_development_keys_enabled(bool* out);
@@ -324,6 +328,14 @@ FerroStatus ferro_i_root_object_provider_root_object(FerroHandle this, FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_root_object_provider_intermediate_root_object(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_markup_xaml::IUriContext::base_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_uri_context_base_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_markup_xaml::IUriContext::set_base_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_uri_context_set_base_uri(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
+
 // Calls `ferroui_markup_xaml::IXamlTypeResolver::resolve`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_xaml_type_resolver_resolve(FerroHandle this, const char* qualified_type_name, int64_t qualified_type_name_length, FerroHandle* out);
@@ -367,6 +379,10 @@ FerroStatus ferro_xaml_source_info_source_revision(FerroHandle this, uint64_t* o
 // Calls `ferroui_markup_xaml::diagnostics::XamlSourceInfo::loader_uri`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xaml_source_info_loader_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_markup_xaml::diagnostics::XamlSourceInfo::source_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xaml_source_info_source_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
 // Calls `ferroui_markup_xaml::diagnostics::XamlSourceInfo::line_number`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -788,6 +804,10 @@ FerroStatus ferro_x_bind_extension_create_binding(FerroHandle this, FerroHandle 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x_bind_extension_provide_value(FerroHandle this, FerroHandle provider, FerroHandle* out);
 
+// Calls `ferroui_markup_xaml::styling::MergeResourceInclude::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_merge_resource_include_new(bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
+
 // Calls `ferroui_markup_xaml::styling::MergeResourceInclude::with_service_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_merge_resource_include_with_service_provider(FerroHandle service_provider, FerroHandle* out);
@@ -795,6 +815,10 @@ FerroStatus ferro_merge_resource_include_with_service_provider(FerroHandle servi
 // Calls `ferroui_markup_xaml::styling::MergeResourceInclude::base`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_merge_resource_include_base(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_markup_xaml::styling::ResourceInclude::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_resource_include_new(bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
 
 // Calls `ferroui_markup_xaml::styling::ResourceInclude::with_service_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -819,6 +843,10 @@ FerroStatus ferro_resource_include_as_resource_provider(FerroHandle this, FerroH
 // Calls `ferroui_markup_xaml::styling::ResourceInclude::as_theme_variant_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resource_include_as_theme_variant_provider(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_markup_xaml::styling::StyleInclude::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_include_new(bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
 
 // Calls `ferroui_markup_xaml::styling::StyleInclude::with_service_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1114,6 +1142,14 @@ FerroStatus ferro_xaml_il_context_set_inner_service_provider(FerroHandle this, F
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xaml_il_context_service_provider_below_inner(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::base_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xaml_il_context_base_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::set_base_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xaml_il_context_set_base_uri(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
+
 // Calls `ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::as_service_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xaml_il_context_as_service_provider(FerroHandle this, FerroHandle* out);
@@ -1210,6 +1246,10 @@ FerroStatus ferro_eager_parent_stack_enumerator_try_get_next(FerroHandle this, F
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_xaml_loader_unregister_compiled_xaml(const char* assembly_name, int64_t assembly_name_length, bool* out);
 
+// Calls `ferroui_markup_xaml::FerroXamlLoader::has_public_compiled_document`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_xaml_loader_has_public_compiled_document(FerroHandle uri, bool has_base_uri, const char* base_uri, int64_t base_uri_length, bool* out);
+
 // Calls `ferroui_markup_xaml::FerroXamlLoader::load_object`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_xaml_loader_load_object(FerroHandle obj);
@@ -1217,6 +1257,18 @@ FerroStatus ferro_ferro_xaml_loader_load_object(FerroHandle obj);
 // Calls `ferroui_markup_xaml::FerroXamlLoader::load_object_with_service_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_xaml_loader_load_object_with_service_provider(FerroHandle sp, FerroHandle obj);
+
+// Calls `ferroui_markup_xaml::FerroXamlLoader::load`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_xaml_loader_load(FerroHandle uri, bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
+
+// Calls `ferroui_markup_xaml::FerroXamlLoader::load_with_service_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_xaml_loader_load_with_service_provider(FerroHandle sp, FerroHandle uri, bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
+
+// Calls `ferroui_markup_xaml::FerroXamlLoader::try_load_with_service_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_xaml_loader_try_load_with_service_provider(FerroHandle sp, FerroHandle uri, bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
 
 // Calls `ferroui_markup_xaml::XamlResourceNode::has_resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1246,9 +1298,17 @@ FerroStatus ferro_runtime_xaml_diagnostic_new(const char* id, int64_t id_length,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_runtime_xaml_loader_document_new(const char* xaml, int64_t xaml_length, FerroHandle* out);
 
+// Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_runtime_xaml_loader_document_with_base_uri(bool has_base_uri, const char* base_uri, int64_t base_uri_length, const char* xaml, int64_t xaml_length, FerroHandle* out);
+
 // Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_root_instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_runtime_xaml_loader_document_with_root_instance(FerroHandle root_instance, const char* xaml, int64_t xaml_length, FerroHandle* out);
+
+// Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri_and_root_instance`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_runtime_xaml_loader_document_with_base_uri_and_root_instance(bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle root_instance, const char* xaml, int64_t xaml_length, FerroHandle* out);
 
 // Calls `ferroui_markup_xaml::RuntimeXamlLoaderDocument::set_authored_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

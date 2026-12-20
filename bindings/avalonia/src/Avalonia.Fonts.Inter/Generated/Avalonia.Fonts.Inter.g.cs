@@ -6,7 +6,7 @@
 
 namespace Avalonia
 {
-    public static partial class AppBuilderExtension
+    public static unsafe partial class AppBuilderExtension
     {
     }
 }

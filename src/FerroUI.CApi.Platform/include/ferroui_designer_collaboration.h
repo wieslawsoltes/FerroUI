@@ -115,6 +115,14 @@ FerroStatus ferro_document_replica_snapshot(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_document_replica_prune_presence(FerroHandle this, uint64_t now_millis, uint64_t ttl_millis);
 
+// Calls `ferroui_designer_collaboration::OperationId::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_operation_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_designer_collaboration::OperationId::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_operation_id_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

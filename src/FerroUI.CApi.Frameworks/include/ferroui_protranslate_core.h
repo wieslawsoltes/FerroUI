@@ -416,6 +416,18 @@ FerroStatus ferro_observable_localized_string_is_disposed(FerroHandle this, bool
 // ferro_last_error(). Any thread.
 FerroStatus ferro_observable_localized_string_refresh(FerroHandle this);
 
+// Calls `ferroui_protranslate_core::Culture::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_protranslate_core::Culture::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_protranslate_core::Culture::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_value_default(FerroHandle* out);
+
 #ifdef __cplusplus
 }
 #endif

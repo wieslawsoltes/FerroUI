@@ -10,6 +10,8 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using System.Linq;
+using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls
 {
@@ -87,17 +89,6 @@ namespace Avalonia.Controls
             });
         }
 
-        public static string? GetAppId(Window obj)
-        {
-            if (obj is null) throw new ArgumentNullException(nameof(obj));
-            return obj.GetValue(AppIdProperty);
-        }
-
-        public static void SetAppId(Window obj, string? value)
-        {
-            if (obj is null) throw new ArgumentNullException(nameof(obj));
-            obj.SetValue(AppIdProperty, value!);
-        }
     }
 
     /// <summary>FerroUI makes room for the input pane.</summary>
@@ -252,12 +243,21 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls.Primitives.PopupPositioning
 {
-    /// <summary>What <see cref="ManagedPopupPositioner"/> needs of the file it has in Avalonia with the classes of a window.</summary>
-    internal static class PopupPositioningEdgeHelper
+    /// <summary>Places a popup of .NET where FerroUI places its own.</summary>
+    public unsafe partial class ManagedPopupPositioner
     {
-        public static PopupAnchor FlipX(this PopupAnchor edge) => (edge & PopupAnchor.HorizontalMask) != 0 ? edge ^ PopupAnchor.HorizontalMask : edge;
-        public static PopupAnchor FlipY(this PopupAnchor edge) => (edge & PopupAnchor.VerticalMask) != 0 ? edge ^ PopupAnchor.VerticalMask : edge;
-        public static PopupGravity FlipX(this PopupGravity gravity) => (PopupGravity)((PopupAnchor)gravity).FlipX();
-        public static PopupGravity FlipY(this PopupGravity gravity) => (PopupGravity)((PopupAnchor)gravity).FlipY();
+        private readonly IManagedPopupPositionerPopup? _popup;
+        public ManagedPopupPositioner(IManagedPopupPositionerPopup popup) => _popup = popup;
+
+        public void Update(PopupPositionerParameters parameters)
+        {
+            if (_popup is null) return;
+            var screens = _popup.Screens?.Select(static screen => screen._held).ToArray() ?? [];
+            Rect place;
+            fixed (ManagedPopupPositionerScreenInfo.Held* first = screens)
+                FerroAbi.Check(FerroAbi.ferro_managed_popup_positioner_place_by_value(parameters.Size, parameters.Deflate, parameters.AnchorRectangle, (int)parameters.Anchor, (int)parameters.Gravity,
+                    (int)parameters.ConstraintAdjustment, parameters.Offset, _popup.ParentClientAreaScreenGeometry, _popup.Scaling, first, screens.Length, &place));
+            _popup.MoveAndResize(place.Position, place.Size);
+        }
     }
 }

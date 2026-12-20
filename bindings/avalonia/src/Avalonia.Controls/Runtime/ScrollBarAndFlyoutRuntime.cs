@@ -19,6 +19,7 @@ namespace Avalonia.Controls.Primitives
             ScrollEventType = eventType;
             NewValue = newValue;
         }
+        protected internal ScrollEventArgs() { }
     }
 
     /// <summary>FerroUI places the thumb and the two buttons.</summary>
@@ -45,7 +46,7 @@ namespace Avalonia.Controls.Primitives
     public abstract partial class FlyoutBase : IFerroElement
     {
         private protected override void OnNativeObjectCreated(ulong handle)
-            => SetNativePeer(System.Runtime.InteropServices.GCHandle.ToIntPtr(FerroElementBridge.Attach(handle, this, FerroHooks.None)));
+            => FerroElementBridge.Attach(handle, Weak, FerroHooks.None);
 
         public bool IsOpen
         {

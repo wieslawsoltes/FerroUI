@@ -7,14 +7,18 @@
 //! The types of the values are those with the same form on both sides ([`kind_of`]): numbers, states,
 //! enumerations by their number, structs with the layout of C, and the places of objects of .NET.
 
+use crate::managed::managed_of;
 use crate::managed_object::ManagedObject;
-use ferroui_base::data::BindingPriority;
+use crate::store::Source;
+use ferroui_base::data::{BindingOperations, BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyOptions, Thickness, TypeInfo, Vector};
+use ferroui_base::reactive::{IDisposable, IObserver, LightweightSubject};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector};
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
 use std::ffi::c_void;
+use std::rc::Rc;
 use std::mem::{offset_of, size_of};
 
 /// An enumeration: its number, in 64 bits.
@@ -65,7 +69,64 @@ macro_rules! kinds {
             }
         }
 
-        /// Registers a property with values of the type of `kind`.
+        /// Gives a property a value at a priority: what holds it there.
+        ///
+        /// # Safety
+        /// `value` is the address of a value of the type of `kind`.
+        pub(crate) unsafe fn put(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, priority: BindingPriority) -> Option<Rc<dyn IDisposable>> {
+            match kind {
+                // SAFETY: the caller's.
+                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { value.cast::<$type>().read() }, priority),)*
+                ENUMERATION => {
+                    // SAFETY: the caller's.
+                    let member = property.members()?.member(unsafe { value.cast::<i64>().read() })?;
+                    object.set_value_untyped(property, member, priority)
+                }
+                _ => None,
+            }
+        }
+
+        /// Opens a source of values of a property at a priority.
+        ///
+        /// # Safety
+        /// The source is given addresses of values of the type of `kind`.
+        pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
+            match kind {
+                $($number => {
+                    let values = Rc::new(LightweightSubject::<BindingValue<$type>>::new());
+                    let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
+                    // SAFETY: the caller's.
+                    Some(Source { next: Box::new(move |value| match value {
+                        Some(value) => values.on_next(value.map(|value| unsafe { value.cast::<$type>().read() })),
+                        None => values.on_completed(),
+                    }), lease })
+                })*
+                ENUMERATION => {
+                    let members = property.members()?;
+                    let values = Rc::new(LightweightSubject::<BoxedValue>::new());
+                    let lease = object.bind_property_untyped(property, values.clone(), priority);
+                    Some(Source {
+                        next: Box::new(move |value| {
+                            let Some(value) = value else { return values.on_completed() };
+                            let value = value.map(|value| {
+                                // SAFETY: the caller's.
+                                members.member(unsafe { value.cast::<i64>().read() })
+                            });
+                            values.on_next(match value.to_optional().flatten() {
+                                Some(member) => member,
+                                None if value.value_type() == BindingValueType::DO_NOTHING => BindingOperations::do_nothing(),
+                                None => FerroProperty::unset_value(),
+                            });
+                        }),
+                        lease,
+                    })
+                }
+                _ => None,
+            }
+        }
+
+        /// Registers a property with values of the type of `kind`; with `coerces` .NET is asked for what each value is
+        /// coerced to.
         ///
         /// # Safety
         /// `default` is the address of a value of the type of `kind`.
@@ -93,6 +154,32 @@ macro_rules! kinds {
                 $($number => match property.as_styled::<$type>() {
                     // SAFETY: the caller's.
                     Some(property) => { property.override_default_value_for(class, unsafe { default.cast::<$type>().read() }); true }
+                    None => false,
+                },)*
+                _ => false,
+            }
+        }
+
+        /// Has .NET coerce the values of a property for the objects of a class: whether the property has values of the type of
+        /// `kind`.
+        fn coerce(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, number: i32) -> bool {
+            match kind {
+                $($number => match property.as_styled::<$type>() {
+                    Some(styled) => {
+                        styled.override_metadata_for(class, StyledPropertyMetadata::<$type>::default().with_coerce(move |object, value| {
+                            let mut room: Room = [0; 8];
+                            let at = room.as_mut_ptr().cast::<$type>();
+                            // SAFETY: the room takes a value of every kind, before and after the call; .NET gave the function and the data.
+                            unsafe {
+                                at.write(value);
+                                if let Some((data, calls)) = managed_of(object) {
+                                    (calls.coerce)(data, number, at.cast());
+                                }
+                                at.read()
+                            }
+                        }));
+                        true
+                    }
                     None => false,
                 },)*
                 _ => false,
@@ -190,6 +277,16 @@ pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroP
     unsafe { give_default(&*property, &*class, kind, default) }
 }
 
+/// Has .NET coerce the values of the property `number` for the objects of a class. UI thread only.
+///
+/// # Safety
+/// The addresses are those of a property and a type of FerroUI.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property_coerce(property: *const FerroProperty, class: *const TypeInfo, kind: u32, number: i32) -> bool {
+    // SAFETY: the caller's.
+    unsafe { coerce(&*property, &*class, kind, number) }
+}
+
 /// Where the objects keep the values.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_store_layout() -> StoreLayout {
@@ -249,7 +346,11 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
     });
     match (status, given) {
         (FERRO_OK, false) => FERRO_INVALID_ARGUMENT,
-        (FERRO_OK, true) if object.is_set(property) => 2,
+        (FERRO_OK, true) => match object.value_priority(property) {
+            BindingPriority::Unset => 0,
+            BindingPriority::Inherited => 1,
+            _ => 2,
+        },
         (status, _) => status,
     }
 }

@@ -23,3 +23,4 @@
 22	method ferroui_markup_xaml_winui::WinUIXamlMigration::has_errors
 23	method ferroui_markup_xaml_winui::WinUIXamlMigration::into_xaml
 24	method ferroui_markup_xaml_winui::WinUIXamlMigrationError::to_string
+25	function ferroui_markup_xaml_winui::load_winui
