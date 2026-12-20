@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using FerroUI.Avalonia.Interop;
 
-namespace FerroUI.Avalonia.Benchmarks;
+namespace FerroUI.Avalonia.Budgets;
 
 /// <summary>The counts of the library between .NET and FerroUI (<c>tools/counting</c>), where it is the one that was loaded.</summary>
 internal static unsafe class Counting

@@ -8,7 +8,7 @@ export FERROUI_AVALONIA_LIBRARY="$library"
 if [ "$command" = budgets ]; then
     # The library between the two counts every crossing; it is made again when a function comes or goes.
     counting="$here/obj/libferroui_counting.${library##*.}"
-    python3 "$here/../tools/counting/build.py" "$counting" > /dev/null
+    python3 "$here/../../tools/counting/build.py" "$counting" > /dev/null
     export FERROUI_COUNTED_LIBRARY="$library" FERROUI_AVALONIA_LIBRARY="$counting"
 fi
-exec dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Benchmarks.dll" "$command" --files "$here" "$@"
+exec dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" "$command" --files "$here" "$@"

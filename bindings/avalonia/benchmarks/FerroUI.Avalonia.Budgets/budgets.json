@@ -1,0 +1,202 @@
+{
+  "a binding to a number, updated (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 168
+  },
+  "a binding to a number, updated (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 168
+  },
+  "a binding to a text, updated (100)": {
+    "Calls": 3,
+    "Callbacks": 1,
+    "Bytes": 176
+  },
+  "a binding to a text, updated (1000)": {
+    "Calls": 3,
+    "Callbacks": 1,
+    "Bytes": 176
+  },
+  "a class that turns three values on or off (100)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 344
+  },
+  "a class that turns three values on or off (1000)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 488
+  },
+  "attach an element a style gives two values, and take it away (100)": {
+    "Calls": 23,
+    "Callbacks": 0,
+    "Bytes": 1825.3
+  },
+  "attach an element a style gives two values, and take it away (1000)": {
+    "Calls": 23,
+    "Callbacks": 0,
+    "Bytes": 1824.1
+  },
+  "bring an item of a list into view (100)": {
+    "Calls": 186,
+    "Callbacks": 56,
+    "Bytes": 3840
+  },
+  "bring an item of a list into view (1000)": {
+    "Calls": 186,
+    "Callbacks": 56,
+    "Bytes": 3840
+  },
+  "inherit a value (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0.02,
+    "Bytes": 1.6
+  },
+  "inherit a value (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0.002,
+    "Bytes": 0.2
+  },
+  "lay out after all changed (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out after all changed (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out after one of a hundred changed (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out after one of a hundred changed (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "make an element (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 336
+  },
+  "make an element (1000)": {
+    "Calls": 0.016,
+    "Callbacks": 0,
+    "Bytes": 336
+  },
+  "make an element with five values (100)": {
+    "Calls": 2.02,
+    "Callbacks": 0,
+    "Bytes": 624
+  },
+  "make an element with five values (1000)": {
+    "Calls": 2.017,
+    "Callbacks": 0,
+    "Bytes": 336.3
+  },
+  "read a value that is inherited (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is inherited (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is not set (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is not set (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is set (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is set (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read the bounds (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read the bounds (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a brush (100)": {
+    "Calls": 1,
+    "Callbacks": 1,
+    "Bytes": 0
+  },
+  "set a brush (1000)": {
+    "Calls": 1,
+    "Callbacks": 1,
+    "Bytes": 0
+  },
+  "set a value a listener hears (100)": {
+    "Calls": 1,
+    "Callbacks": 1,
+    "Bytes": 80
+  },
+  "set a value a listener hears (1000)": {
+    "Calls": 1,
+    "Callbacks": 1,
+    "Bytes": 80
+  },
+  "set a value nobody hears (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a value nobody hears (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set an enumeration (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 48
+  },
+  "set an enumeration (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set the same value (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set the same value (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "show a window and close it (100)": {
+    "Calls": 154.1,
+    "Callbacks": 11,
+    "Bytes": 17584
+  },
+  "show a window and close it (1000)": {
+    "Calls": 154.17,
+    "Callbacks": 11,
+    "Bytes": 17584
+  }
+}

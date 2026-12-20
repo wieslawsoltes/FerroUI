@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace FerroUI.Avalonia.Benchmarks;
+namespace FerroUI.Avalonia.Budgets;
 
 /// <summary>The time of an operation for each thing: the fastest round, the middle one, and the middle half of them.</summary>
 internal sealed record Timed(double Least, double Middle, double Quarter, double ThreeQuarters, double Bytes);

@@ -14,7 +14,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 
-namespace FerroUI.Avalonia.Benchmarks;
+namespace FerroUI.Avalonia.Budgets;
 
 /// <summary>Histories after which nothing may be left: each is told three times, and what is alive must be what was alive after the first.</summary>
 internal static class Lives

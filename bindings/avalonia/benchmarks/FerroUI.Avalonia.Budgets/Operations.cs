@@ -12,7 +12,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
-namespace FerroUI.Avalonia.Benchmarks;
+namespace FerroUI.Avalonia.Budgets;
 
 /// <summary>Something an application does to <c>n</c> things. The same operation is counted for the budgets and timed for the benchmarks.</summary>
 /// <param name="Make">Makes what it is done to: the action, which may run many times, and what ends it.</param>

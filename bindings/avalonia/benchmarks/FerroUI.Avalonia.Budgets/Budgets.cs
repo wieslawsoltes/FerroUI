@@ -4,13 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace FerroUI.Avalonia.Benchmarks;
+namespace FerroUI.Avalonia.Budgets;
 
 /// <summary>What an operation may cost for each thing, for a small and a larger number of them.</summary>
 internal sealed record Budget(double Calls, double Callbacks, double Bytes);
 
 /// <summary>Counts each operation and compares it with its budget (<c>budgets.json</c>): more is an error, less asks for a lower budget.</summary>
-internal static class Budgets
+internal static class BudgetTests
 {
     private static readonly int[] s_sizes = [100, 1000];
     private static readonly JsonSerializerOptions s_format = new() { WriteIndented = true };
