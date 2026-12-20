@@ -11,6 +11,8 @@ namespace Avalonia.Controls
     /// <summary>What the box of a combo box shows of the selected item, for a template of .NET. FerroUI does this for its own.</summary>
     public partial class ComboBox
     {
+        static ComboBox() => SelectionBoxItemTemplateProperty.OverrideMetadata<ComboBox>(new StyledPropertyMetadata<IDataTemplate?>(coerce: static (box, template) => template ?? ((ComboBox)box).EffectiveItemTemplate)!);
+
         private object? _selectionBoxItem;
 
         public object? SelectionBoxItem
@@ -29,7 +31,7 @@ namespace Avalonia.Controls
         {
             base.OnPropertyChanged(change);
             if (change.Property == SelectedItemProperty) ShowInBox(change.NewValue);
-            else if (change.Property == ItemTemplateProperty) CoerceValue(SelectionBoxItemTemplateProperty);
+            else if (change.Property == ItemTemplateProperty || change.Property == DisplayMemberBindingProperty) CoerceValue(SelectionBoxItemTemplateProperty);
         }
 
         private void ShowInBox(object? item)
