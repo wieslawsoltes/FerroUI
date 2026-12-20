@@ -378,6 +378,14 @@ pub fn routed_event_of(owner: &str, name: &str) -> Option<RoutedEvent> {
     }
 }
 
+/// The registered or attached property `name` of the class `owner` (`Canvas`, `Left`). UI thread only.
+pub fn property_named(owner: &str, name: &str) -> Option<&'static FerroProperty> {
+    match find_property(find_type(owner).ok()?, &format!("{owner}.{name}"))? {
+        Property::Registered(property) => Some(property),
+        Property::Plain(_) => None,
+    }
+}
+
 /// The registered property the ID `id` stands for on the class of `object`. UI thread only.
 pub fn property_of(object: &FerroObject, id: i64) -> Option<&'static FerroProperty> {
     match property(object.get_type(), id).ok()? {

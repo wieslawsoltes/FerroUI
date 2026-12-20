@@ -50,6 +50,7 @@ TYPES = {
     "ints": ("*const i32", "int*", None, None),
     "utf8": ("*const u8", "byte*", None, None),
     "value": ("*const FerroValue", "FerroValue*", "in FerroValue", "in *{0}"),
+    "memory": ("*const c_void", "void*", "nint", "(nint){0}"),
 }
 # type of a field of the input event: Rust, C#
 FIELDS = {

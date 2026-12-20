@@ -11,6 +11,7 @@ use crate::{Thickness, Vector};
 
 /// Defines a size.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct Size {
     /// The width.
     pub width: f64,

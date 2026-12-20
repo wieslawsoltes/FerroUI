@@ -11,6 +11,7 @@ use crate::{Matrix, Point, Size, Thickness, Vector};
 
 /// Defines a rectangle.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct Rect {
     /// The X position.
     pub x: f64,

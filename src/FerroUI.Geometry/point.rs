@@ -11,6 +11,7 @@ use crate::{Matrix, Vector};
 
 /// Defines a point.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct Point {
     /// The X position.
     pub x: f64,

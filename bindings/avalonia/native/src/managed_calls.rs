@@ -84,8 +84,10 @@ pub struct ManagedCallbacks {
     pub popup_event: unsafe extern "C" fn(*mut c_void, what: i32) -> bool,
     /// An element whose place only FerroUI knows came into the tree of `root`, or left it.
     pub attached: unsafe extern "C" fn(*mut c_void, root: FerroHandle, is_attached: bool),
-    /// FerroUI gave a property another value (`reports`); the number is the one .NET gave the property.
-    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue),
+    /// FerroUI gave a property another value (`reports`); the number is the one .NET gave the property, and
+    /// old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory
+    /// (`slots.rs`), else NULL.
+    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue, old: *const c_void),
     /// The selection of an items control changed: pairs of a first and a last index.
     pub selection_changed: unsafe extern "C" fn(*mut c_void, ranges: *const i32, count: i32, selected_index: i32, anchor: i32),
     /// A pseudo class of an element whose classes are watched.
@@ -153,7 +155,7 @@ impl ManagedCallbacks {
             false
         }
         unsafe extern "C" fn attached(_: *mut c_void, _: FerroHandle, _: bool) {}
-        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue) {}
+        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue, _: *const c_void) {}
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}

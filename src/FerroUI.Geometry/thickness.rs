@@ -11,6 +11,7 @@ use crate::Size;
 
 /// Describes the thickness of a frame around a rectangle.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct Thickness {
     /// The thickness on the left.
     pub left: f64,

@@ -819,6 +819,12 @@ impl FerroObject {
         self.values.is_animating(property)
     }
 
+    /// Where every object keeps its property values, for a language binding that reads them there.
+    #[doc(hidden)]
+    pub const fn store_layout() -> crate::property_store::StoreLayout {
+        crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
+    }
+
     /// Checks whether a styled property has a value assigned to it or a
     /// binding targeting it.
     pub fn is_set(&self, property: &FerroProperty) -> bool {

@@ -33,6 +33,7 @@ pub mod managed_reports;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod ring;
+pub mod slots;
 mod table_sizes;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};

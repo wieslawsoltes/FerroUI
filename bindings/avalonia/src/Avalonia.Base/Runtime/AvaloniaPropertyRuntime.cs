@@ -126,6 +126,42 @@ namespace Avalonia
         internal long FerroPropertyId { get; private set; }
         internal FerroPropKind FerroKind { get; private set; }
 
+        private static readonly List<AvaloniaProperty> s_inSlots = [];
+        /// <summary>The properties found in the memory of FerroUI so far.</summary>
+        internal static List<AvaloniaProperty> InSlots => s_inSlots;
+
+        private FerroSlotProperty _slot;
+        private bool _isSlotKnown;
+
+        /// <summary>The property in the memory of FerroUI; the kind 0 for one whose values .NET keeps.</summary>
+        internal ref readonly FerroSlotProperty Slot
+        {
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if (!_isSlotKnown) FindSlot();
+                return ref _slot;
+            }
+        }
+
+        private void FindSlot()
+        {
+            _isSlotKnown = true;
+            // What an element inherits, and what FerroUI writes without telling, is still kept here.
+            if (FerroPropertyId <= 0 || _inherits || _isDirect || ReferenceEquals(this, Visual.IsVisibleProperty)) return;
+            var slot = FerroSlots.Property(_ownerType.Name, _name);
+            if (slot.Kind == 0 || !IsSlotKind(slot.Kind)) return;
+            _slot = slot;
+            s_inSlots.Add(this);
+        }
+
+        /// <summary>Whether the values have the form in memory the kind stands for.</summary>
+        private protected virtual bool IsSlotKind(uint kind) => false;
+
+        /// <summary>The value of an object in its slot, or the default one, as an object.</summary>
+        internal virtual object? ReadSlot(AvaloniaObject target, out bool isOwn) { isOwn = false; return null; }
+        internal virtual void WriteSlot(AvaloniaObject target, object? value, bool current) { }
+
         /// <summary>Whether a value can be an element of the tree.</summary>
         internal bool HoldsElement { get; private set; }
         internal FerroFastSyncKind FastSyncKind { get; private set; }
@@ -521,6 +557,18 @@ namespace Avalonia
         }
 
         public Func<TValue, bool>? ValidateValue => _validate;
+
+        private protected override bool IsSlotKind(uint kind) => kind switch
+        {
+            1 => typeof(TValue).IsEnum && FerroEnums.AreSame(typeof(TValue).FullName!),
+            2 => typeof(TValue) == typeof(double), 3 => typeof(TValue) == typeof(bool), 4 => typeof(TValue) == typeof(int),
+            5 => typeof(TValue) == typeof(Thickness), 6 => typeof(TValue) == typeof(CornerRadius), 7 => typeof(TValue) == typeof(Rect),
+            8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
+            11 => typeof(TValue) == typeof(Media.Color), _ => false,
+        };
+
+        internal override object? ReadSlot(AvaloniaObject target, out bool isOwn) => target.ReadSlot(this, out isOwn);
+        internal override void WriteSlot(AvaloniaObject target, object? value, bool current) => target.WriteSlot(this, (TValue)value!, current);
 
         /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);

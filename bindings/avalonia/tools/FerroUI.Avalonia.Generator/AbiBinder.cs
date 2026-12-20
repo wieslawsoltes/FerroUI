@@ -520,7 +520,7 @@ internal sealed class AbiBinder(AbiModel model, Func<Type, string> format, BindT
     }
 
     /// <summary>Whether the members of an enumeration have the same values in FerroUI.</summary>
-    private bool Same(Type t)
+    public bool Same(Type t)
     {
         if (FormOf(t) is not (Form.Enum, { } type)) return false;
         var theirs = type.Variants.ToDictionary(static v => v.Name, static v => v.Value, StringComparer.OrdinalIgnoreCase);

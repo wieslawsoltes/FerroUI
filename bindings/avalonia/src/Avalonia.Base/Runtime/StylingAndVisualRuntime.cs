@@ -1095,7 +1095,7 @@ namespace Avalonia
         /// <summary>FerroUI changed the children of a panel it fills itself (0), or the values a template reads of the control (1).</summary>
         internal virtual void OnMade(int what) { }
         void IFerroElement.ElementClassChanged(string name, bool has) => ClassList.Adopt(name, has);
-        void IFerroElement.ElementPropertyChanged(int property, in FerroValue value) => AvaloniaProperty.Reported(property).Adopt(this, in value);
+        void IFerroElement.ElementPropertyChanged(int property, in FerroValue value, nint old) => AvaloniaProperty.Reported(property).Adopt(this, in value, old);
         void IFerroElement.ElementInput(ref FerroInputEvent input) => OnElementInput(ref input);
         void IFerroElement.ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) => ElementSelectionChanged(ranges, selectedIndex, anchor);
         internal virtual void ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) { }

@@ -1,0 +1,77 @@
+using System;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Text;
+
+namespace FerroUI.Avalonia.Interop;
+
+/// <summary>A property whose values .NET reads in the memory of FerroUI (<c>slots.rs</c>).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct FerroSlotProperty
+{
+    public nint Address;
+    public uint Id;
+    /// <summary>The type of the values: 1 for an enumeration, as a number in 64 bits; 0 for none .NET reads.</summary>
+    public uint Kind;
+}
+
+/// <summary>The values of properties where FerroUI keeps them: an object has eight slots, each with the number of its property. Reading
+/// one takes no call and no copy.</summary>
+public static unsafe partial class FerroSlots
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare; }
+
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_layout")] private static partial Layout StoreLayout();
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_property")] [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool SlotProperty(byte* owner, int ownerLength, byte* name, int nameLength, FerroSlotProperty* property);
+
+    /// <summary>The address of the object a handle stands for. It stays the same as long as the handle is held.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_object_address")] public static partial nint AddressOf(ulong handle);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
+    public static partial int Write(nint target, nint property, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool current);
+    /// <summary>The value of a property whatever gives it: 2 for one of its own.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")] public static partial int Read(nint target, nint property, uint kind, void* value);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_clear")] public static partial int Clear(nint target, nint property);
+
+    private static readonly Layout s_layout = Load();
+    private static readonly nint s_presence = (nint)s_layout.Presence, s_ids = (nint)s_layout.Ids, s_meta = (nint)s_layout.Meta, s_payloads = (nint)s_layout.Payloads, s_rare = (nint)s_layout.Rare;
+    private static readonly ushort s_arena = (ushort)s_layout.ArenaBit;
+
+    private static Layout Load()
+    {
+        FerroNative.EnsureLoaded();
+        var layout = StoreLayout();
+        return layout.Slots == 8 ? layout : throw new InvalidOperationException("The library of FerroUI keeps its values in another way.");
+    }
+
+    /// <summary>What the library says of the property of a class, or the kind 0.</summary>
+    public static FerroSlotProperty Property(string owner, string name)
+    {
+        FerroSlotProperty property = default;
+        Span<byte> first = stackalloc byte[128], second = stackalloc byte[128];
+        if (owner.Length + name.Length > 120) return default;
+        fixed (byte* one = first, two = second)
+            return SlotProperty(one, Encoding.UTF8.GetBytes(owner, first), two, Encoding.UTF8.GetBytes(name, second), &property) ? property : default;
+    }
+
+    /// <summary>The address of the value an object has for a property, or null. <paramref name="elsewhere"/>: it may have one that is in no slot.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static byte* Find(nint target, uint id, out bool elsewhere)
+    {
+        var store = (byte*)target;
+        elsewhere = false;
+        if ((*(ulong*)(store + s_presence) & 1UL << (int)(id & 63)) == 0) return null;
+        uint hits = Vector128.Equals(Vector128.Load((ushort*)(store + s_ids)), Vector128.Create((ushort)id)).ExtractMostSignificantBits();
+        if (hits == 0)
+        {
+            elsewhere = *(nint*)(store + s_rare) != 0;
+            return null;
+        }
+        int slot = BitOperations.TrailingZeroCount(hits);
+        byte* payload = store + s_payloads + slot * 8;
+        return (*(ushort*)(store + s_meta + slot * 2) & s_arena) != 0 ? *(byte**)payload : payload;
+    }
+}
