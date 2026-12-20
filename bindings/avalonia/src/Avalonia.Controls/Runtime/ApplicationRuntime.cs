@@ -10,6 +10,8 @@ namespace Avalonia
 {
     public partial class Application
     {
+        /// <summary>The application made last: FerroUI has the styles of one.</summary>
+        private static Application? s_last;
         private IResourceDictionary? _resources;
         private Styles? _styles;
         private Controls.Templates.DataTemplates? _dataTemplates;
