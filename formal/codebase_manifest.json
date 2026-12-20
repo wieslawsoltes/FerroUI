@@ -255,7 +255,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1820,
+      "fileCount": 1821,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {

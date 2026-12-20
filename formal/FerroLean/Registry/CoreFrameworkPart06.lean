@@ -284,7 +284,11 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_module_exports_contract" "coreFramework" "src/FerroUI.Base/platform/web_resources/mod.rs" "L1-L40" "Universal web_resources module exports 16 pairwise-distinct public API symbols.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits.",
 LawEntry.mk "FerroLean.Src.FerroUIBase.SharePackage.share_ui_theme_discriminants_roundtrip" "coreFramework" "src/FerroUI.Base/platform/i_share_impl.rs" "L12-L44" "ShareUITheme has 3 contiguous discriminants 0..=2 with exact roundtrip and fail-closed rejection.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.SharePackage.data_package_empty_iff_no_payload" "coreFramework" "src/FerroUI.Base/input/data_package.rs" "L1-L45" "DataPackage has shareable payload iff at least one format slot (text, link, bitmap, file) is set."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharePackage.data_package_empty_iff_no_payload" "coreFramework" "src/FerroUI.Base/input/data_package.rs" "L1-L45" "DataPackage has shareable payload iff at least one format slot (text, link, bitmap, file) is set.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.every_shared_answer_is_a_fresh_lookup" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L77" "A shared answer for a key of a resource is always what a lookup through the dictionaries finds now.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.kept_answers_hold_until_a_change" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L37-L77" "Kept answers stay what a lookup finds whatever finds and changes come; a change takes all of them.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.a_step_keeps_the_answers_sound" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L77" "An answer is kept only from a lookup during which nothing changed and nothing was made anew.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedLookups.a_kept_answer_is_what_a_lookup_finds" "coreFramework" "src/FerroUI.Base/controls/shared_lookups.rs" "L50-L132" "The answer of find, kept or looked up, equals the lookup of the reference."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

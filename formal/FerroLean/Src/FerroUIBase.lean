@@ -93,6 +93,7 @@ import FerroLean.Src.FerroUIBase.RootPart01
 import FerroLean.Src.FerroUIBase.RootPart02
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
 import FerroLean.Src.FerroUIBase.SharePackage
+import FerroLean.Src.FerroUIBase.SharedLookups
 import FerroLean.Src.FerroUIBase.StyleBatches
 import FerroLean.Src.FerroUIBase.StyleCases
 import FerroLean.Src.FerroUIBase.StyleCompiled

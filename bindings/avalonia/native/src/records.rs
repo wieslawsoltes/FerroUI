@@ -201,7 +201,7 @@ mod tests {
         for is_told in [false, true] {
             let border = ferroui_controls::Border::new();
             border.measure(Size::new(100.0, 100.0));
-            let object: &FerroObject = border.upcast();
+            let object: &FerroObject = (*border).upcast();
             let handle = handle_of(object.to_ref()).unwrap();
             let record = give_record(object);
             // As .NET does when it writes a size nobody listens to.

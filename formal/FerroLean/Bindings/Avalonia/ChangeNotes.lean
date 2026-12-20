@@ -3,227 +3,267 @@
 
   What .NET wrote without a call and FerroUI has not looked at yet: the effects in the record of the object (`Dirty`), and
   the list of the records with any (`FerroChanges.cs`, `native/src/changes.rs`). FerroUI takes one record after the
-  other; what that calls may write more, which are steps between two of them.
+  other; what that calls may write or release more, which are steps between two of them.
 
-  1. A record with effects is in the list, after every step. So an empty list owes nothing to anybody.
-  2. What is given for a record is all that was noted for it since the last time, and is given once.
-  3. Three things lose a change: a record that is marked before the list has room for it, when making room fails; an
-     object that is released with a note; and a layout that ends without a look at the list.
+  What is owed belongs to the object, not to the record: the record goes to another object, and FerroUI may show the first
+  one on. `owed` is not in the code. Writing adds to it, and only giving takes from it, no more than is given: no other
+  step may touch it, so what a step loses stays there to be seen.
+
+  Whatever is owed to an object is in its record or among what released objects left, after every step, and an object is
+  given only what was written for it, also when it has the record of another one. `ChangeTakes` says what follows for a
+  take and for a layout.
 -/
 
 namespace FerroLean.Bindings.Avalonia.ChangeNotes
 
-/-- Measure, arrange, render. -/
-abbrev Effects := BitVec 3
+/-- Measure, arrange, render, by number. -/
+abbrev Effects := List Nat
 
 structure Notes where
   /-- The records with something to take, the next one first. -/
-  list : List Nat
-  dirty : Nat → Effects
-  /-- All that was noted for a record and not given yet (not in the code: what the other two have to amount to). -/
-  owed : Nat → Effects
+  list : List Nat := []
+  dirty : Nat → Effects := fun _ => []
+  /-- The object each record is of. -/
+  holder : Nat → Option Nat := fun _ => none
+  /-- Objects whose record went with effects that were not given, the last one first (`Changes.left`). -/
+  left : List (Nat × Effects) := []
+  /-- What was written for an object and not given yet. -/
+  owed : Nat → Effects := fun _ => []
+  /-- All that was ever written for it. -/
+  written : Nat → Effects := fun _ => []
 
-def start : Notes := ⟨[], fun _ => 0, fun _ => 0⟩
+def put {α : Type} (f : Nat → α) (r : Nat) (e : α) : Nat → α := fun x => if x = r then e else f x
 
-def put (f : Nat → Effects) (r : Nat) (e : Effects) : Nat → Effects := fun x => if x = r then e else f x
+/-- An object gets effects: these are paid, and nothing else. -/
+def pay (s : Notes) (o : Nat) (e : Effects) : Notes := { s with owed := put s.owed o ((s.owed o).filter (fun k => !e.contains k)) }
 
 inductive Step where
+  | attach (o r : Nat)
   /-- `Note`: the record comes into the list with its first effect. -/
-  | note (r : Nat) (e : Effects)
-  /-- One round of the loop of `take`. -/
+  | note (r k : Nat)
+  /-- One of those that were left. -/
+  | takeLeft
+  /-- One round of the loop over the list. -/
   | takeOne
-  /-- The object is released; its record is for another one. -/
+  /-- `take_record`: the record is for another object from now on. -/
   | release (r : Nat)
 
-def takeFirst (s : Notes) : List Nat → Notes
-  | [] => s
-  | r :: rest => ⟨rest, put s.dirty r 0, put s.owed r 0⟩
+/-- `leaves`: a record that goes leaves its effects to the object (`changes::leave`). -/
+def step (leaves : Bool) (s : Notes) : Step → Notes
+  | .attach o r => if s.holder r = none then { s with holder := put s.holder r (some o) } else s
+  | .note r k => match s.holder r with
+    | none => s
+    | some o =>
+      let s := { s with owed := put s.owed o (k :: s.owed o), written := put s.written o (k :: s.written o) }
+      if k ∈ s.dirty r then s else { s with list := if s.dirty r = [] then r :: s.list else s.list, dirty := put s.dirty r (k :: s.dirty r) }
+  | .takeLeft => match s.left with
+    | [] => s
+    | (o, e) :: rest => pay { s with left := rest } o e
+  | .takeOne => match s.list with
+    | [] => s
+    | r :: rest =>
+      let after := { s with list := rest, dirty := put s.dirty r [] }
+      match s.holder r with
+      | none => after
+      | some o => pay after o (s.dirty r)
+  | .release r => match s.holder r with
+    | none => s
+    | some o => { s with holder := put s.holder r none, dirty := put s.dirty r []
+                         left := if leaves ∧ s.dirty r ≠ [] then (o, s.dirty r) :: s.left else s.left }
 
-def step (s : Notes) : Step → Notes
-  | .note r e =>
-    let owed := put s.owed r (s.owed r ||| e)
-    if s.dirty r ||| e = s.dirty r then { s with owed }
-    else { list := if s.dirty r = 0 then r :: s.list else s.list, dirty := put s.dirty r (s.dirty r ||| e), owed }
-  | .takeOne => takeFirst s s.list
-  | .release r => { s with dirty := put s.dirty r 0, owed := put s.owed r 0 }
+def run (leaves : Bool) (steps : List Step) : Notes := steps.foldl (step leaves) {}
 
-/-- What `takeOne` gives FerroUI: the record and its effects. -/
-def given (s : Notes) : Option (Nat × Effects) := s.list.head?.map (fun r => (r, s.dirty r))
+/-- Where an effect for an object waits. -/
+def Waits (s : Notes) (o k : Nat) : Prop := (∃ r, s.holder r = some o ∧ k ∈ s.dirty r) ∨ ∃ e, (o, e) ∈ s.left ∧ k ∈ e
 
 structure Kept (s : Notes) : Prop where
-  listed : ∀ r, s.dirty r ≠ 0 → r ∈ s.list
-  whole : ∀ r, s.dirty r = s.owed r
+  listed : ∀ r, s.dirty r ≠ [] → r ∈ s.list
+  free : ∀ r, s.holder r = none → s.dirty r = []
+  waits : ∀ o k, k ∈ s.owed o → Waits s o k
+  own : ∀ o k, Waits s o k → k ∈ s.written o
 
-theorem start_is_kept : Kept start := ⟨fun _ h => absurd rfl h, fun _ => rfl⟩
+theorem start_is_kept : Kept {} := ⟨fun _ h => absurd rfl h, fun _ _ => rfl, fun _ _ h => by simp at h, fun _ _ h => by
+  rcases h with ⟨_, h, _⟩ | ⟨_, h, _⟩
+  · cases h
+  · simp at h⟩
 
-theorem step_is_kept (s : Notes) (h : Kept s) (a : Step) : Kept (step s a) := by
+theorem not_paid (s : Notes) (o x k : Nat) (e : Effects) : k ∈ (pay s o e).owed x ↔ k ∈ s.owed x ∧ (x = o → k ∉ e) := by
+  unfold pay put
+  by_cases c : x = o
+  · subst c; simp
+  · simp [c]
+
+theorem step_is_kept (s : Notes) (h : Kept s) (a : Step) : Kept (step true s a) := by
   cases a with
-  | note r e =>
-    unfold step
-    simp only
-    split
-    · rename_i same
-      refine ⟨h.listed, fun x => ?_⟩
-      by_cases c : x = r
-      · subst c; simp only [put, ite_true]; rw [← h.whole, same]
-      · simp [put, c, h.whole]
-    · refine ⟨fun x hx => ?_, fun x => ?_⟩
-      · by_cases c : x = r
+  | attach o r =>
+    simp only [step]; split
+    · rename_i free
+      have clean := h.free r free
+      refine ⟨h.listed, fun q hq => h.free q ?_, fun x k hk => ?_, fun x k hk => h.own x k ?_⟩
+      · by_cases c : q = r
+        · subst c; simp [put] at hq
+        · simpa [put, c] using hq
+      · rcases h.waits x k hk with ⟨q, hq, hd⟩ | l
+        · have c : q ≠ r := by rintro rfl; rw [free] at hq; cases hq
+          exact .inl ⟨q, by simpa [put, c] using hq, hd⟩
+        · exact .inr l
+      · rcases hk with ⟨q, hq, hd⟩ | l
+        · have c : q ≠ r := by rintro rfl; simp only at hd; rw [clean] at hd; cases hd
+          exact .inl ⟨q, by simpa [put, c] using hq, hd⟩
+        · exact .inr l
+    · exact h
+  | note r k =>
+    simp only [step]
+    cases held : s.holder r with
+    | none => exact h
+    | some o =>
+      simp only
+      have more : ∀ x j, j ∈ s.written x → j ∈ put s.written o (k :: s.written o) x := by
+        intro x j hj; by_cases c : x = o
+        · subst c; simp [put, hj]
+        · simpa [put, c] using hj
+      split
+      · rename_i here
+        refine ⟨h.listed, h.free, fun x j hj => ?_, fun x j hj => more x j (h.own x j hj)⟩
+        by_cases c : x = o
         · subst c
-          by_cases z : s.dirty x = 0
-          · simp [z]
-          · rw [ite_eq_right z]; exact h.listed x z
-        · have := h.listed x (by simpa [put, c] using hx)
-          simp only
-          split
-          · exact List.mem_cons_of_mem _ this
-          · exact this
-      · by_cases c : x = r
-        · subst c; simp [put, h.whole]
-        · simp [put, c, h.whole]
+          simp only [put, ite_true, List.mem_cons] at hj
+          rcases hj with rfl | hj
+          · exact .inl ⟨r, held, here⟩
+          · exact h.waits x j hj
+        · exact h.waits x j (by simpa [put, c] using hj)
+      · have grows : ∀ q j, j ∈ s.dirty q → j ∈ put s.dirty r (k :: s.dirty r) q := by
+          intro q j hj; by_cases c : q = r
+          · subst c; simp [put, hj]
+          · simpa [put, c] using hj
+        refine ⟨fun q hq => ?_, fun q hq => ?_, fun x j hj => ?_, fun x j hj => ?_⟩
+        · by_cases c : q = r
+          · subst c
+            by_cases z : s.dirty q = []
+            · simp [z]
+            · simp only [z, ite_false]; exact h.listed q z
+          · have := h.listed q (by simpa [put, c] using hq)
+            simp only; split
+            · exact List.mem_cons_of_mem _ this
+            · exact this
+        · have c : q ≠ r := by rintro rfl; simp only at hq; rw [held] at hq; cases hq
+          simpa [put, c] using h.free q hq
+        · have old : j ∈ s.owed x → Waits { s with dirty := put s.dirty r (k :: s.dirty r) } x j := by
+            intro hj
+            rcases h.waits x j hj with ⟨q, hq, hd⟩ | l
+            · exact .inl ⟨q, hq, grows q j hd⟩
+            · exact .inr l
+          by_cases c : x = o
+          · subst c
+            simp only [put, ite_true, List.mem_cons] at hj
+            rcases hj with rfl | hj
+            · exact .inl ⟨r, held, by simp [put]⟩
+            · exact old hj
+          · exact old (by simpa [put, c] using hj)
+        · rcases hj with ⟨q, hq, hd⟩ | l
+          · by_cases c : q = r
+            · subst c
+              simp only at hq; rw [held] at hq; cases hq
+              simp only [put, ite_true, List.mem_cons] at hd
+              rcases hd with rfl | hd
+              · simp [put]
+              · exact more _ j (h.own _ j (.inl ⟨q, held, hd⟩))
+            · exact more x j (h.own x j (.inl ⟨q, hq, by simpa [put, c] using hd⟩))
+          · exact more x j (h.own x j (.inr l))
+  | takeLeft =>
+    simp only [step]
+    cases eq : s.left with
+    | nil => exact h
+    | cons first rest =>
+      obtain ⟨o, e⟩ := first
+      refine ⟨h.listed, h.free, fun x k hk => ?_, fun x k hk => h.own x k ?_⟩
+      · obtain ⟨hk, other⟩ := (not_paid _ o x k e).mp hk
+        rcases h.waits x k hk with w | ⟨e', he, hke⟩
+        · exact .inl w
+        · rw [eq] at he
+          rcases List.mem_cons.mp he with same | he
+          · cases same; exact absurd hke (other rfl)
+          · exact .inr ⟨e', he, hke⟩
+      · rcases hk with w | ⟨e', he, hke⟩
+        · exact .inl w
+        · exact .inr ⟨e', by rw [eq]; exact List.mem_cons_of_mem _ he, hke⟩
   | takeOne =>
-    show Kept (takeFirst s s.list)
+    simp only [step]
     cases eq : s.list with
     | nil => exact h
     | cons r rest =>
-      refine ⟨fun x hx => ?_, fun x => ?_⟩
-      · by_cases c : x = r
-        · simp [takeFirst, put, c] at hx
-        · have := h.listed x (by simpa [takeFirst, put, c] using hx)
-          rw [eq] at this
-          simpa [takeFirst, c] using this
-      · by_cases c : x = r <;> simp [takeFirst, put, c, h.whole]
+      have shrinks : ∀ q j, j ∈ put s.dirty r [] q → q ≠ r ∧ j ∈ s.dirty q := by
+        intro q j hj; by_cases c : q = r
+        · subst c; simp [put] at hj
+        · exact ⟨c, by simpa [put, c] using hj⟩
+      have listed : ∀ q, put s.dirty r [] q ≠ [] → q ∈ rest := by
+        intro q hq
+        have c : q ≠ r := by rintro rfl; simp [put] at hq
+        have := h.listed q (by simpa [put, c] using hq)
+        rw [eq] at this
+        exact (List.mem_cons.mp this).resolve_left c
+      have clean : ∀ q, s.holder q = none → put s.dirty r [] q = [] := by
+        intro q hq; by_cases c : q = r
+        · simp [put, c]
+        · simpa [put, c] using h.free q hq
+      have own : ∀ x j, Waits { s with list := rest, dirty := put s.dirty r [] } x j → j ∈ s.written x := by
+        intro x j hj
+        rcases hj with ⟨q, hq, hd⟩ | l
+        · exact h.own x j (.inl ⟨q, hq, (shrinks q j hd).2⟩)
+        · exact h.own x j (.inr l)
+      cases held : s.holder r with
+      | none =>
+        simp only [held]
+        refine ⟨listed, clean, fun x j hj => ?_, own⟩
+        rcases h.waits x j hj with ⟨q, hq, hd⟩ | l
+        · have c : q ≠ r := by rintro rfl; rw [held] at hq; cases hq
+          exact .inl ⟨q, hq, by simpa [put, c] using hd⟩
+        · exact .inr l
+      | some o =>
+        simp only [held]
+        refine ⟨listed, clean, fun x j hj => ?_, own⟩
+        obtain ⟨hj, other⟩ := (not_paid _ o x j (s.dirty r)).mp hj
+        rcases h.waits x j hj with ⟨q, hq, hd⟩ | l
+        · by_cases c : q = r
+          · subst c; rw [held] at hq; cases hq; exact absurd hd (other rfl)
+          · exact .inl ⟨q, hq, by simpa [pay, put, c] using hd⟩
+        · exact .inr l
   | release r =>
-    refine ⟨fun x hx => ?_, fun x => ?_⟩
-    · by_cases c : x = r
-      · simp [step, put, c] at hx
-      · exact h.listed x (by simpa [step, put, c] using hx)
-    · by_cases c : x = r <;> simp [step, put, c, h.whole]
+    simp only [step]
+    cases held : s.holder r with
+    | none => exact h
+    | some o =>
+      refine ⟨fun q hq => ?_, fun q hq => ?_, fun x j hj => ?_, fun x j hj => h.own x j ?_⟩
+      · have c : q ≠ r := by rintro rfl; simp [put] at hq
+        exact h.listed q (by simpa [put, c] using hq)
+      · by_cases c : q = r
+        · simp [put, c]
+        · simpa [put, c] using h.free q (by simpa [put, c] using hq)
+      · rcases h.waits x j hj with ⟨q, hq, hd⟩ | ⟨e, he, hke⟩
+        · by_cases c : q = r
+          · subst c; rw [held] at hq; cases hq
+            have some_ : s.dirty q ≠ [] := by intro z; rw [z] at hd; cases hd
+            exact .inr ⟨s.dirty q, by simp [some_], hd⟩
+          · exact .inl ⟨q, by simpa [put, c] using hq, by simpa [put, c] using hd⟩
+        · refine .inr ⟨e, ?_, hke⟩
+          simp only; split
+          · exact List.mem_cons_of_mem _ he
+          · exact he
+      · rcases hj with ⟨q, hq, hd⟩ | ⟨e, he, hke⟩
+        · have c : q ≠ r := by rintro rfl; simp [put] at hq
+          exact .inl ⟨q, by simpa [put, c] using hq, by simpa [put, c] using hd⟩
+        · simp only at he; split at he
+          · rcases List.mem_cons.mp he with he | he
+            · simp only [Prod.mk.injEq] at he
+              obtain ⟨rfl, rfl⟩ := he
+              exact .inl ⟨r, held, hke⟩
+            · exact .inr ⟨e, he, hke⟩
+          · exact .inr ⟨e, he, hke⟩
 
-def run (steps : List Step) : Notes := steps.foldl step start
-
-theorem every_record_with_effects_is_listed (steps : List Step) : Kept (run steps) := by
-  suffices ∀ s, Kept s → Kept (steps.foldl step s) from this start start_is_kept
+theorem every_record_with_effects_is_listed (steps : List Step) : Kept (run true steps) := by
+  suffices ∀ s, Kept s → Kept (steps.foldl (step true) s) from this {} start_is_kept
   induction steps with
   | nil => exact fun _ h => h
   | cons a rest ih => exact fun s h => ih _ (step_is_kept s h a)
-
-/-- The question of `TakeIfPending`, whether the list is empty, is the whole question: nobody is owed anything then. -/
-theorem an_empty_list_owes_nothing (steps : List Step) (empty : (run steps).list = []) (r : Nat) :
-    (run steps).owed r = 0 := by
-  have h := every_record_with_effects_is_listed steps
-  rw [← h.whole]
-  by_cases c : (run steps).dirty r = 0
-  · exact c
-  · have := h.listed r c
-    rw [empty] at this
-    simp at this
-
-/-- What is given is all that was noted, whatever was written in between, and the next round gives none of it again. -/
-theorem a_round_gives_all_and_once (steps : List Step) (r : Nat) (e : Effects) (g : given (run steps) = some (r, e)) :
-    e = (run steps).owed r ∧ (step (run steps) .takeOne).dirty r = 0 := by
-  have h := every_record_with_effects_is_listed steps
-  unfold given at g
-  cases eq : (run steps).list with
-  | nil => simp [eq] at g
-  | cons a rest =>
-    rw [eq] at g
-    simp only [List.head?_cons, Option.map_some, Option.some.injEq, Prod.mk.injEq] at g
-    obtain ⟨same, value⟩ := g
-    subst same
-    exact ⟨by rw [← value]; exact h.whole a, by simp [step, takeFirst, eq, put]⟩
-
-/-- Each round takes one record away, so a take without writes in between ends after as many rounds as there are records. -/
-theorem a_round_takes_one_away (s : Notes) (some_ : s.list ≠ []) :
-    (step s .takeOne).list.length + 1 = s.list.length := by
-  cases eq : s.list with
-  | nil => exact absurd eq some_
-  | cons a rest => simp [step, takeFirst, eq]
-
-/-- `Note` when the list is full and making room fails: `TakeAll` throws, after `failed` rounds. Marked first, the
-    record has effects and is in no list. -/
-def failedNote (s : Notes) (failed : Nat) (markFirst : Bool) (r : Nat) (e : Effects) : Notes :=
-  let s := if markFirst then { s with dirty := put s.dirty r e, owed := put s.owed r e } else s
-  (List.replicate failed Step.takeOne).foldl step s
-
-/-- The next note finds a record with effects and does not list it: what the object changes is not seen until it is
-    released. -/
-theorem marking_before_there_is_room_loses_the_object :
-    let s := step (failedNote (run [.note 1 1]) 1 true 2 1) (.note 2 4)
-    (s.owed 2 ≠ 0, s.list) = (True, []) := by simp [failedNote, run, start, step, takeFirst, put]
-
-theorem making_room_first_keeps_it (steps : List Step) (failed r : Nat) (e : Effects) :
-    Kept (failedNote (run steps) failed false r e) := by
-  have h := every_record_with_effects_is_listed (steps ++ List.replicate failed .takeOne)
-  simpa [failedNote, run, List.foldl_append] using h
-
-/-- An object that is released with a note loses it, though it may be shown by FerroUI still: `DrainPendingReleases` takes
-    the list before it releases anything. -/
-theorem a_release_comes_after_a_take :
-    (given (run [.note 1 2, .release 1]), given (run [.note 1 2, .takeOne, .release 1]), given (run [.note 1 2]))
-      = (some (1, 0), none, some (1, 2)) := by decide
-
-/-- A call of .NET in a layout pass: what it writes, and whether FerroUI takes the list when it returns. -/
-structure Callback where
-  writes : List (Nat × Effects)
-  takes : Bool
-
-def takeAll (s : Notes) : Notes := (List.replicate s.list.length Step.takeOne).foldl step s
-
-def called (s : Notes) (c : Callback) : Notes :=
-  let s := c.writes.foldl (fun s w => step s (.note w.1 w.2)) s
-  if c.takes then takeAll s else s
-
-theorem take_all_empties (s : Notes) : (takeAll s).list = [] := by
-  suffices ∀ n s, s.list.length = n → ((List.replicate n Step.takeOne).foldl step s).list = [] from this _ s rfl
-  intro n
-  induction n with
-  | zero => exact fun s h => List.length_eq_zero_iff.mp h
-  | succ n ih =>
-    intro s h
-    refine ih _ ?_
-    have := a_round_takes_one_away s (by intro c; simp [c] at h)
-    omega
-
-/-- A pass whose last call was not one that takes (a size that changed, a viewport) ends with a note: the layout is called
-    done, and the frame is drawn without it. -/
-theorem a_pass_without_a_last_look_ends_too_early :
-    (([⟨[(1, 1)], true⟩, ⟨[(2, 1)], false⟩] : List Callback).foldl called start).list = [2] := by decide
-
-/-- With a look at the list before the question whether anything is left, nothing is. -/
-theorem a_last_look_misses_nothing (calls : List Callback) : (takeAll (calls.foldl called start)).list = [] :=
-  take_all_empties _
-
-/-- A round of `inner_layout_pass`: what waits to be measured and arranged before it, what its handlers wrote, and whether
-    the pass asks both lists before it ends. While a pass runs nobody asks for another one. -/
-structure Waiting where
-  measure : Nat
-  arrange : Nat
-  deriving DecidableEq, Repr
-
-/-- The rounds of a pass, one for each entry of what handlers wrote: what waits when it ends. -/
-def pass (asksBoth : Bool) : Waiting → List Waiting → Waiting
-  | before, [] => before
-  | _, wrote :: rest =>
-    if wrote.measure = 0 ∧ (asksBoth = false ∨ wrote.arrange = 0) then wrote else pass asksBoth wrote rest
-
-/-- A handler that writes a value with an effect on the arrangement alone leaves it to nobody: the pass ends, and no other
-    one is asked for. -/
-theorem a_pass_that_asks_for_measure_alone_forgets_an_arrange :
-    pass false ⟨1, 0⟩ [⟨0, 1⟩, ⟨0, 0⟩] = ⟨0, 1⟩ ∧ pass true ⟨1, 0⟩ [⟨0, 1⟩, ⟨0, 0⟩] = ⟨0, 0⟩ := by decide
-
-/-- A pass that asks both lists ends with nothing, once its handlers write no more. -/
-theorem a_pass_that_asks_both_ends_with_nothing (wrote : List Waiting) (before : Waiting) :
-    pass true before (wrote ++ [⟨0, 0⟩]) = ⟨0, 0⟩ := by
-  induction wrote generalizing before with
-  | nil => simp [pass]
-  | cons one rest ih =>
-    simp only [List.cons_append, pass]
-    split
-    · rename_i ends
-      obtain ⟨m, a⟩ := one
-      simp only [Bool.true_eq_false, false_or] at ends
-      simp [ends]
-    · exact ih one
 
 end FerroLean.Bindings.Avalonia.ChangeNotes
