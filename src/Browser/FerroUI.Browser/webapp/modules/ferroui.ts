@@ -23,6 +23,7 @@ import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
 import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
+import { ShareHelper } from "./ferroui/share";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -75,6 +76,7 @@ export {
     ElementBridge,
     BrowserWindowManager,
     AppStateHelper,
+    ShareHelper,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,

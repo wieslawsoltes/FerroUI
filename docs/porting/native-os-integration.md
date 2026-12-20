@@ -549,6 +549,124 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
 1. #1847 Share on Android and iOS: Sharesheet and UIActivityViewController
 1. #1848 Share on Windows, macOS and the browser: ShowShareUIForWindow, NSSharingServicePicker, navigator.share
 
+#### Share core (#1846)
+
+`DataTransferManager::for_top_level(top_level)` is the manager of a top level, created on first use and kept on the top level. `show_share_ui(ShareUIOptions)` raises `DataRequested`, whose handlers fill the `DataPackage` of the `DataRequest` (title, description, text, web and application links, a bitmap, storage items of the storage API, values of any clipboard format) or fail it with `fail_with_display_text`; a handler that needs time takes a `DataRequestDeferral`. The package then goes to `IShareImpl::show_share_ui`, an optional feature of the platform implementation of the top level, with the options (the anchor in device-independent pixels of the top level, `ShareUIOptions::selection_rect`, from `DataTransferManager::selection_rect_of(element)`, and the theme). The result is a future: shared (with the target where the platform tells), cancelled, or an error (`NotSupported`, `NoData`, `Failed`, `Platform`).
+
+- Without a deferral the platform is asked within the call to `show_share_ui`, inside the user's gesture; the browser part (#1848) relies on it, and a deferral there loses the gesture.
+- `DataPackage` keeps its values in a `DataTransferItem` under the clipboard's formats, so the platform parts reuse the clipboard conversions, and `to_data_transfer` puts the same package on the clipboard. `encoded_bitmap` reads and encodes the bitmap once (PNG) for the platforms that share an image as bytes or a file.
+- Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
+- Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
+- Linking: each platform part is the `share` feature of its backend crate. A feature arm of the top
+  level that makes the share UI names all of its code, so without the feature an application links
+  none of it, and `is_supported` is `false`. On by default on Android and iOS, as users of a phone
+  expect the share sheet; opt-in on the desktop and in the browser (`ferroui-desktop/share`,
+  `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
+  grow (docs/binary-size.md, section 10, rule 10).
+
+#### Share in the browser (#1848)
+
+The browser top level answers `IShareImpl` with `BrowserShare`
+(`src/Browser/FerroUI.Browser/browser_share.rs`, `webapp/modules/ferroui/share.ts`), made when
+the application shares; it keeps nothing.
+
+- **Data.** `navigator.share` gets the package's title, its text (or else its description), its
+  web link (or else its application link, or else the web link of its content source) and as
+  files its bitmap (encoded as PNG, `image.png`) and its storage items that are files of the page
+  (read with `getFile` first). Files the browser cannot share (`navigator.canShare({ files })`)
+  are left out; a share left with nothing fails.
+- **Gesture.** The browser shares only in a secure context and within the transient activation
+  of a user gesture. `DataTransferManager::show_share_ui` asks the platform within its call, so a
+  share started in a click or key handler is asked within that event; the activation is read
+  through the element bridge (`BrowserElementBridge::has_user_activation`: the page's
+  `navigator.userActivation`, or the pointer or key event being dispatched where the page cannot
+  tell). Without it the browser is not asked and the share fails with `ShareError::Platform`; a
+  `DataRequestDeferral` loses the gesture.
+- **Result.** A fulfilled promise is `Shared` (the browser does not tell the target), an
+  `AbortError` (the user closed the sheet) `Cancelled`, anything else `ShareError::Platform`.
+- **Support.** `is_supported` is `navigator.share` in a secure context: Chrome and Edge on
+  Android, Windows and ChromeOS, Safari on iOS, iPadOS and macOS; not desktop Firefox.
+- **Linking.** The Rust part is the `share` feature of `ferroui-browser` (or `ferroui/share`), off
+  by default, so a module that does not share carries none of it; without it `is_supported` is
+  `false`. The script helper stays in `ferroui.js`.
+
+#### Share on Windows and Linux (#1848)
+
+- **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:
+  `IDataTransferManagerInterop::GetForWindow` and `ShowShareUIForWindow`. The package is turned into
+  values of the Windows Runtime on the UI thread first (title, description, application name, text,
+  web and application links, the bitmap as a PNG stream, files as `StorageFile`), so `DataRequested`,
+  on whatever thread the system raises it, only fills the system's package. A title is always given,
+  since the share UI of Windows shows nothing without one. `ShareCompleted` resolves to shared with
+  the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
+  before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
+  theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
+  `DataTransferManager` and its interop interface are present. It is the `share` feature of
+  `ferroui-win32`, off by default; an application that shares turns it on through
+  `ferroui-desktop/share`.
+- **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
+  `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
+  without raising `DataRequested`. An application offers its own targets there (the Email portal is
+  reached through the launcher).
+
+#### macOS (#1848)
+
+The top level of the macOS backend answers `IShareImpl` with `MacShare`
+(`src/FerroUI.Native/mac_os_share.rs`), made at the first share. It shows the sharing service
+picker (`NSSharingServicePicker`, `showRelativeToRect:ofView:preferredEdge:`) at
+`ShareUIOptions::selection_rect`, or at the top of the view without one, through the optional
+native interface `IFrnSharePicker` of the top level (`FrnSharePicker.mm`, patch `0017`). The items
+are the text of the package as a string, its web and application links as URLs, its storage items
+of the local file system as file URLs and its bitmap as an image (`encoded_bitmap`, PNG); a package
+with none of them fails with `NoData`. The title of the package is the subject of the services
+that take one (mail). The share resolves `Shared` with the title of the service when the user
+chooses one (the end of the share for the framework, as not every service reports when it is
+done), `Cancelled` when the picker closes without one; a new share cancels an open one. The picker
+follows the appearance of the window; the theme of the options is not used. All of it, the Rust part
+and the Objective-C part (`FRN_SHARE`: the picker class, the interface of the top level and its
+methods), is the `share` feature of `ferroui-native`, off by default: an application that shares
+turns it on through `ferroui-desktop/share` (or `ferroui/share`).
+
+#### iOS (#1847)
+
+`IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It
+shows a `UIActivityViewController` with the activity items of the package: the text (a string), the
+web link and the application link (URLs), the bitmap as a `UIImage` of `encoded_bitmap` (so the
+targets get a picture, with no temporary file), and the storage items as their URLs (the files and
+folders of the iOS storage provider, or their `file:` paths). The sheet is presented from the top of
+the presented controllers of the view's window; on the iPad it is a popover whose source rectangle
+is `ShareUIOptions::selection_rect`, or the middle of the view without one. `ShareUITheme` sets
+the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
+the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
+description; a sheet released without calling it is a cancellation. A package without any of these
+items is `NoData`. The `share` feature of `ferroui-ios` (on by default) compiles it. Tests: the
+items of a package and the result mapping.
+
+#### Android (#1847)
+
+`AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:
+`ACTION_SEND` (one stream or none) or `ACTION_SEND_MULTIPLE` through `Intent.createChooser`
+(`org.ferroui.android.FerroShare`).
+
+| DataPackage | Intent |
+|---|---|
+| text, web link, application link | `EXTRA_TEXT`, one per line (a link the text holds is not repeated) |
+| `Properties.Title` | `EXTRA_SUBJECT` and `EXTRA_TITLE` (the title of the preview) |
+| bitmap | a PNG file in the share folder of the cache, as a content URI of `FerroShareProvider` |
+| storage items | `file:` items copied to the share folder and handed over as content URIs; `content:` items as they are; folders left out |
+
+Streams get `FLAG_GRANT_READ_URI_PERMISSION` and a `ClipData` with their URIs, which gives the
+Sharesheet its preview. The type is the type of the streams (`text/plain` for text only, the
+common major type, else `*/*`). The chooser reports the chosen target through its
+`IntentSender` (`ShareResult::Shared` with `package/activity`); when the chooser closes without
+one, the share is `Cancelled`. A new share cancels the running one and removes the files of the
+earlier shares; the files of the last share stay until the next one, since a target may read them
+after the Sharesheet closed. `FerroShareProvider` (read only, not exported, files directly in the
+share folder only) is declared by the manifest of `scripts/android/apk.sh`; an application with
+its own manifest declares it the same way. The theme of `ShareUIOptions` is not applied: the
+Sharesheet follows the system. The `share` feature of `ferroui-android` (on by default) compiles
+the Rust part. Tests: `android_share.rs`.
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.

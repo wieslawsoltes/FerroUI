@@ -50,6 +50,10 @@ progpu = []
 # none of it; it turns the feature on through the crate it depends on (`ferroui/haptics`). Without
 # it the controls play no haptic feedback in the browser.
 haptics = []
+# The share UI of the browser for `DataTransferManager` (#1848): `navigator.share` within the
+# user gesture (`browser_share.rs`). Off by default, so an application that does not share links
+# none of it; without it `DataTransferManager::is_supported` is `false`.
+share = []
 live-inspector = ["dep:ferroui-inspect", "dep:serde_json"]
 inspector-example = ["live-inspector", "dep:ferroui-themes-simple", "ferroui-view/xaml"]
 

@@ -55660,6 +55660,12 @@
       "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
     },
     {
+      "id": "src.ferro_ui_android.android_share_spec",
+      "file": "src/Android/FerroUI.Android/platform/android_share.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one",
+      "pattern": "pub\\(crate\\) fn share_spec\\(package: &DataPackage\\)"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_app_state_browser_window_snapshot_type_contract",
       "file": "src/Browser/FerroUI.Browser/browser_app_state.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_app_state_browser_window_snapshot_type_contract",
@@ -61533,6 +61539,96 @@
       "file": "src/FerroUI.CApi/handles.rs",
       "pattern": "if let Some\\(hook\\) = LAST_RELEASE\\.get\\(\\) \\{\\s*hook\\(object\\);\\s*\\}\\s*object\\.set_record_number\\(0\\);",
       "law": "FerroLean.Bindings.Avalonia.RecordNumbers.a_number_finds_no_record_of_another"
+    },
+    {
+      "id": "src.ferro_ui_base.data_package_property_set",
+      "file": "src/FerroUI.Base/input/data_package.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.data_package_empty_iff_no_payload",
+      "pattern": "pub struct DataPackagePropertySet"
+    },
+    {
+      "id": "src.ferro_ui_base.share_ui_theme_enum",
+      "file": "src/FerroUI.Base/platform/i_share_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.share_ui_theme_discriminants_roundtrip",
+      "pattern": "pub enum ShareUITheme"
+    },
+    {
+      "id": "src.ferro_ui_controls.data_transfer_manager_struct",
+      "file": "src/FerroUI.Controls/data_transfer_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced",
+      "pattern": "pub struct DataTransferManager"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_share_items",
+      "file": "src/iOS/FerroUI.iOS/ios_share.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source",
+      "pattern": "pub fn share_items\\(package: &DataPackage\\) -> Vec<ShareItem>"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_share_picker_header",
+      "file": "native/FerroUI.Native/src/OSX/FrnSharePicker.h",
+      "law": "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_fail_closed_empty_or_detached",
+      "pattern": "@interface FrnSharePicker : NSObject"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_share_picker_impl",
+      "file": "native/FerroUI.Native/src/OSX/FrnSharePicker.mm",
+      "law": "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_reports_once",
+      "pattern": "@implementation FrnSharePicker"
+    },
+    {
+      "id": "src.ferro_ui_native.macos_share_module",
+      "file": "src/FerroUI.Native/mac_os_share.rs",
+      "law": "FerroLean.Src.FerroUINative.Share.macos_share_requires_feature_and_top_level",
+      "pattern": "use ferroui_base::platform::\\{IShareImpl, ShareError, ShareRequest, ShareResult\\};"
+    },
+    {
+      "id": "src.ferro_ui_desktop.share_feature_gate",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive",
+      "pattern": "share = \\[[^\\]]*\"ferroui-native/share\""
+    },
+    {
+      "id": "src.ferro_ui_win32.win32_share_content",
+      "file": "src/Windows/FerroUI.Win32/win32_share.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Share.win32_share_title_never_empty",
+      "pattern": "pub\\(crate\\) struct ShareContent"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_share_content",
+      "file": "src/Browser/FerroUI.Browser/browser_share.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_requires_support_and_activation",
+      "pattern": "pub\\(crate\\) struct ShareContent"
+    },
+    {
+      "id": "src.ferro_ui_browser.share_helper_js_bridge",
+      "file": "src/Browser/FerroUI.Browser/interop/share_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_helper_support_identity",
+      "pattern": "js_namespace = ShareHelper, js_name = isSupported"
+    },
+    {
+      "id": "src.ferro_ui_browser.share_ts_data_of",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/share.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_filtered_files_bounded",
+      "pattern": "export function shareDataOf\\("
+    },
+    {
+      "id": "src.ferro_ui.share_facade_feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad",
+      "pattern": "share = \\[\"ferroui-desktop\\?/share\", \"ferroui-browser\\?/share\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.share_ui_theme_enum_conv",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub fn share_ui_theme_from\\(value: i32\\)"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.data_transfer_manager_selection_rect",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
+      "pattern": "pub unsafe extern \\\"C\\\" fn ferro_data_transfer_manager_selection_rect_of"
     }
   ]
 }

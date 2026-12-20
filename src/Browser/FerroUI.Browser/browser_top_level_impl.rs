@@ -5,6 +5,8 @@ use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
 #[cfg(feature = "haptics")]
 use crate::browser_platform_feedback::BrowserPlatformFeedback;
+#[cfg(feature = "share")]
+use crate::browser_share::BrowserShare;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
 #[cfg(target_arch = "wasm32")]
@@ -509,6 +511,15 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
             let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> =
                 Rc::new(BrowserPlatformFeedback::new());
             return Some(Rc::new(feedback));
+        }
+
+        // Not in the original: the share UI of the browser, `navigator.share` (#1848), made when
+        // the application shares; it keeps nothing. With the `share` feature only: this arm names
+        // the share, so an application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = Rc::new(BrowserShare::new(self.top_level_id));
+            return Some(Rc::new(share));
         }
 
         None

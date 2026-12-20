@@ -507,6 +507,6 @@
 506	method ferroui_livecharts::motion::PropertyError::to_string
 507	method ferroui_livecharts::paint::PaintError::to_string
 508	method ferroui_livecharts::ChartError::to_string
-509	method ferroui_livecharts::visual_states::StateError::to_string
-510	constructor ferroui_livecharts::Series::from_values
-511	constructor ferroui_livecharts::DrawnPropertiesDictionary::new
+509	constructor ferroui_livecharts::Series::from_values
+510	constructor ferroui_livecharts::DrawnPropertiesDictionary::new
+511	method ferroui_livecharts::visual_states::StateError::to_string
