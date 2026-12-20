@@ -28,6 +28,8 @@ use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell, UnsafeCell};
 use std::rc::{Rc, Weak};
 
+#[path = "side_cell.rs"]
+mod side_cell;
 #[path = "style_part.rs"]
 mod style_part;
 
@@ -119,6 +121,8 @@ struct ValueStoreRareExt {
     inherited_lookups_generation: Cell<u64>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
+    /// The state of an element that has this part; without it the store has the state itself.
+    style: OptionCell<crate::styling::engine::StateRef>,
 }
 
 // Bit layout of `ValueStore::packed`:
@@ -169,10 +173,9 @@ pub(crate) struct ValueStore {
     /// The nearest ancestor that holds inherited values. `Some(Weak)` pointing
     /// at the owner itself when the owner holds inherited values.
     inheritance_ancestor: OptionCell<WeakRef<FerroObject>>,
-    /// Lazily allocated overflow storage for frames, rare values, local bindings, and caches.
-    rare: OnceCell<Box<ValueStoreRareExt>>,
-    /// The state that the styles of the element give it, shared by all elements like it.
-    style: OptionCell<crate::styling::engine::StateRef>,
+    /// Lazily allocated overflow storage for frames, rare values, local bindings, and caches, and the state that the
+    /// styles of the element give it, which all elements like it share.
+    rare: side_cell::SideCell,
     /// Packed lengths, counters, flags, and frame generation.
     packed: Cell<u64>,
     /// Changes with every change of an effective value of the store: the kept copies of property
@@ -190,7 +193,7 @@ pub(crate) struct ValueStore {
     not(feature = "tagged-weak-references"),
     not(all(debug_assertions, feature = "hot-reload"))
 ))]
-const _: () = assert!(std::mem::size_of::<ValueStore>() == 152);
+const _: () = assert!(std::mem::size_of::<ValueStore>() == 144);
 
 /// Where an object keeps the property values a language binding reads in its memory
 /// (docs/c-abi.md): offsets in bytes from the address of the object, and the number of slots.
@@ -241,8 +244,7 @@ impl ValueStore {
             inline_meta: UnsafeCell::new([0; INLINE_SLOTS]),
             bloom_mask: Cell::new(0),
             inheritance_ancestor: OptionCell::new(),
-            rare: OnceCell::new(),
-            style: OptionCell::new(),
+            rare: side_cell::SideCell::new(),
             packed: Cell::new(0),
             value_generation: Cell::new(1),
             record_number: Cell::new(0),
@@ -343,7 +345,7 @@ impl ValueStore {
 
     #[inline]
     fn rare(&self) -> &ValueStoreRareExt {
-        self.rare.get_or_init(Default::default)
+        self.rare.get_or_make()
     }
 
     // --- Inline slot helpers -------------------------------------------------------------------

@@ -433,6 +433,39 @@ fn cases() -> Vec<(String, Make)> {
         }));
     }
 
+    // Rows that have styles of their own, beside a theme and the styles of the application. What is kept for one row must
+    // not take away what the others use.
+    for is_new in [false, true] {
+        let name = if is_new { "recycle.new_rows_with_own_styles" } else { "recycle.rows_with_own_styles" };
+        add(name, Box::new(move || {
+            let theme = theme(6);
+            let root = TestRoot::new();
+            same_type_rules(100)(&root);
+            hover(&root);
+            let panel = TestPanel::new();
+            set_child(&root, &panel);
+            let row = move || {
+                let row = Class1::new();
+                row.set_theme(theme.clone());
+                row.styles().add(rule(class1().class("own"), &two()));
+                row
+            };
+            let rows = Rc::new(std::cell::RefCell::new((0..ELEMENTS).map(|_| row()).collect::<Vec<_>>()));
+            let (on, above) = (rows.clone(), panel.clone());
+            Case::new(
+                ELEMENTS,
+                move || {
+                    let _ = &root;
+                    panel.logical_children().clear();
+                    if is_new {
+                        *rows.borrow_mut() = (0..ELEMENTS).map(|_| row()).collect();
+                    }
+                },
+                move || on.borrow().iter().for_each(|row| above.logical_children().add(row.clone().upcast())),
+            )
+        }));
+    }
+
     add("startup.theme_of_1000_rules", Box::new(|| {
         let made = Rc::new(std::cell::RefCell::new(None));
         let put = made.clone();

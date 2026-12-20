@@ -108,6 +108,9 @@ pub(crate) struct EffectiveValueState {
     base_value_entry: OptionCell<Rc<dyn IValueEntry>>,
     is_overriden_current_value: Cell<bool>,
     is_coerced_default_value: Cell<bool>,
+    /// The entry took the place of a value that was set over one of its priority (`set_current_value`): any entry of
+    /// that priority may, so it need not be the strongest. The next look finds that one.
+    took_current_value: Cell<bool>,
     explicit_coercion: bool,
     reuse_unmodified_coercion: Cell<bool>,
     reset_coercion_on_reevaluation: Cell<bool>,
@@ -127,6 +130,7 @@ impl EffectiveValueState {
             base_value_entry: OptionCell::new(),
             is_overriden_current_value: Cell::new(false),
             is_coerced_default_value: Cell::new(false),
+            took_current_value: Cell::new(false),
             explicit_coercion,
             reuse_unmodified_coercion: Cell::new(false),
             reset_coercion_on_reevaluation: Cell::new(false),
@@ -405,6 +409,12 @@ impl dyn EffectiveValueDyn {
         }
     }
 
+    /// Whether a look at the property can change the value though nothing that gives it a value did.
+    pub(crate) fn changes_by_a_look(&self) -> bool {
+        let state = self.state();
+        state.is_overriden_current_value.get() || state.took_current_value.get() || state.explicit_coercion
+    }
+
     pub(crate) fn clears_coercion_on_clear(&self) -> bool {
         self.state().explicit_coercion
     }
@@ -423,6 +433,7 @@ impl dyn EffectiveValueDyn {
     pub(crate) fn set_and_raise(&self, owner: &FerroObject, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
         debug_assert!(priority != BindingPriority::LocalValue);
         let state = self.state();
+        state.took_current_value.set(state.is_overriden_current_value.get());
         if state.explicit_coercion {
             let coercion = state.update_explicit_coercion_entry(owner, entry, priority);
             state.pending_coercion.set(coercion);

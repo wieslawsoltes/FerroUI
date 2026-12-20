@@ -190,7 +190,7 @@ pub struct FerroObject {
 // Every element of every application is as large as this: a field more is paid by all of them. (Of the build that ships: a
 // development build adds `DEVELOPMENT_OBJECT_BYTES`, the tracing of leak tests a word to each weak reference.)
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 216);
+const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 208);
 
 /// The identity of the root class, which type checks compare (#612).
 static FERRO_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("FerroObject");

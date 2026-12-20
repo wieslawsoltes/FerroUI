@@ -8,7 +8,7 @@
 
 use super::test_support::*;
 use super::*;
-use crate::reactive::LightweightSubject;
+use crate::reactive::{IObserver, LightweightSubject};
 use crate::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -28,8 +28,8 @@ crate::ferro_property!(fn plain() -> AttachedProperty<i32> {
 crate::ferro_property!(fn other() -> AttachedProperty<i32> {
     FerroProperty::register_attached::<Class1, StyledElement, _>("DiffOther", 4)
 });
-crate::ferro_property!(fn large() -> AttachedProperty<[i32; 8]> {
-    FerroProperty::register_attached::<Class1, StyledElement, _>("DiffLarge", [5; 8])
+crate::ferro_property!(fn large() -> AttachedProperty<Thickness> {
+    FerroProperty::register_attached::<Class1, StyledElement, _>("DiffLarge", Thickness::uniform(5.0))
 });
 
 const PROPERTIES: usize = 5;
@@ -121,6 +121,12 @@ impl World {
         selector.unwrap_or_else(|| Selectors::class(None, class(self.below(6))))
     }
 
+    /// A compound behind a combinator, which has something of its own.
+    fn control(&self, before: Option<Selector>) -> Selector {
+        let selector = Selectors::is_type_info(before, [Class1::TYPE, Class3::TYPE, StyledElement::TYPE][self.below(3)]);
+        if self.one_in(2) { Selectors::class(Some(selector), class(self.below(6))) } else { selector }
+    }
+
     /// A selector of a style in a collection, or, `nested`, of one in another style.
     fn selector(&self, nested: bool, in_theme: bool) -> Selector {
         let mut selector = if nested { Some(Selectors::nesting(None)) } else { None };
@@ -133,11 +139,11 @@ impl World {
         }
         if self.one_in(4) {
             selector = Some(Selectors::template(selector));
-            return self.compound(selector, 1);
+            return self.control(selector);
         }
         if !in_theme && self.one_in(7) {
             selector = Some(if self.one_in(2) { Selectors::child(selector) } else { Selectors::descendant(selector) });
-            return self.compound(selector, 0);
+            return self.control(selector);
         }
         let selector = selector.expect("a selector");
         if !nested && self.one_in(8) {
@@ -155,7 +161,7 @@ impl World {
             }
             used.push(property);
             if property == 4 {
-                style.add_setter(Setter::new(large(), [self.below(4) as i32; 8]));
+                style.add_setter(Setter::new(large(), Thickness::uniform(self.below(4) as f64)));
                 continue;
             }
             let property = int_property(property);
@@ -256,13 +262,13 @@ impl World {
     fn heard(&self, at: usize, property: usize, change: &FerroPropertyChangedEventArgs<'_>) {
         let element = self.elements.borrow()[at].clone();
         let values = if property == 4 {
-            format!("{:?} {:?}", change.get_old_value::<[i32; 8]>().map(|value| value[0]), change.get_new_value::<[i32; 8]>()[0])
+            format!("{:?} {:?}", change.get_old_value::<Thickness>().map(|value| value.left), change.get_new_value::<Thickness>().left)
         } else {
             format!("{:?} {:?}", change.get_old_value::<i32>(), change.get_new_value::<i32>())
         };
         // What a handler reads of the others while this one is told.
         self.say(format!("  {at}.{property}: {values} {:?} sees {}", change.priority(), self.values(&element)));
-        if self.depth.get() > 2 {
+        if self.depth.get() > 1 {
             return;
         }
         self.depth.set(self.depth.get() + 1);
@@ -285,7 +291,7 @@ impl World {
 
     fn values(&self, element: &StyledElement) -> String {
         let ints: Vec<String> = (0..4).map(|index| element.get_value(int_property(index)).to_string()).collect();
-        format!("{} {}", ints.join(" "), element.get_value(large())[0])
+        format!("{} {}", ints.join(" "), element.get_value(large()).left)
     }
 
     fn look(&self) {

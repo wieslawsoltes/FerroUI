@@ -4,12 +4,12 @@
 //! - [`compile`]: a selector against an element, with the condition under which it holds as a formula over classes.
 //! - [`set`]: the rules an element matches, the states of such a set (which rules are on, and the value of each
 //!   property), and what changes between two states.
-//! - This file: the sets by what elements have in common ([`Key`]), and how they are made from the styles.
+//! - This file: the sets by what elements have in common ([`Facts`]), and how they are made from the styles.
 //! - `property_store::style_part`: the state of one element, and going from one state to another.
 //!
-//! A set is made once for a key and holds for the generation of the styles: any change of a style, a selector, a
-//! collection or a setter that a set was made from begins a new one ([`touched`]). Elements keep the sets they have, as
-//! they keep the frames of their styles; the styling system tells them when to look again.
+//! The sets of a list of styles are made once for each kind of element. A change of a style, a selector, a collection
+//! or a setter takes away what was made from its list ([`Known::touched`]). Elements keep the sets they have, as they
+//! keep the frames of their styles; the styling system tells them when to look again.
 //!
 //! What a set can not express (a selector that looks at other elements, an animation, a setter of a direct property) is
 //! applied with a frame of its own for each style, `StyleInstance`. Both can be at one element, for different kinds of
@@ -20,7 +20,7 @@ mod names;
 mod set;
 
 pub(crate) use names::{class_bit, epoch as names_epoch, Mask};
-pub(crate) use set::{is_on, Change, Edge, EntryKind, StateRef, StyleSet, Winner};
+pub(crate) use set::{is_on, Change, Edge, EntryKind, StateRef, StyleSet, StyleState, Winner};
 
 use super::activators::StyleClassActivator;
 use super::{
@@ -36,58 +36,81 @@ use rustc_hash::FxHashMap;
 use set::{Rule, RuleEntry};
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
-/// What the elements of one set have in common: all that the selectors of their rules read of them, and where their
-/// rules come from.
-#[derive(Clone, PartialEq, Eq, Hash)]
-struct Key {
+/// What selectors read of an element that does not change while it is styled.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Facts {
     style_key: usize,
     class: usize,
     name: u32,
     parent_name: u32,
     parent_key: usize,
-    /// The numbers of the themes, 0 for none or one that is not asked for.
+}
+
+/// What a list of styles is to an element: the theme of it, the theme of its templated parent, the styles of a host,
+/// or its own styles.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Role {
+    Theme,
+    ParentTheme,
+    Host,
+    Own,
+}
+
+/// The lists that give an element its rules, by their numbers, 0 for a theme that there is none of.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Lists {
     theme: u32,
     parent_theme: u32,
-    /// The kinds of rules asked for, a bit for each, and whether the last host is the element.
-    asked: u32,
-    /// The collections of the hosts, the outermost first.
+    /// The hosts above the element, the outermost first.
     hosts: SmallVec<[u32; 6]>,
 }
 
-enum Found {
-    /// The set, `None` where no rule matches.
-    Set(Option<Rc<StyleSet>>),
-    /// The rules are applied one by one.
-    OneByOne,
-}
-
-impl Clone for Found {
-    fn clone(&self) -> Self {
-        match self {
-            Found::Set(set) => Found::Set(set.clone()),
-            Found::OneByOne => Found::OneByOne,
-        }
+impl Lists {
+    fn numbers(&self) -> impl Iterator<Item = u32> + '_ {
+        [self.theme, self.parent_theme].into_iter().chain(self.hosts.iter().copied()).filter(|number| *number != 0)
     }
 }
 
+/// The rules of one list, or of several, for elements with the same facts: a set (`None` where no rule matches), or an
+/// error when the rules are applied one by one.
+type Found = Result<Option<Rc<StyleSet>>, OneByOne>;
+
+/// The styles of a list can not be shared; each is applied with a frame of its own.
+#[derive(Clone, Copy)]
+pub(crate) struct OneByOne;
+
 type Foreign = (Rc<dyn IStyle>, Rc<Vec<Rc<dyn IStyle>>>);
 
+/// The sets, by where their rules come from.
+///
+/// A list of styles has sets of its own, one for each kind of element it was asked for, and the sets of an element's
+/// lists are joined ([`union`]). So a change of a list, or the end of one, takes away what was made from that list and
+/// nothing else: a list of a single control costs the others nothing.
 #[derive(Default)]
 struct Engine {
-    generation: (u32, u32, u32),
-    sets: FxHashMap<Key, Found>,
+    generation: (u32, u32),
+    /// The sets of each list.
+    parts: FxHashMap<u32, FxHashMap<(Facts, Role), Found>>,
+    /// The joined sets of the lists above an element, and which of them have a list in them.
+    joined: FxHashMap<(Facts, Lists), Found>,
+    joined_of: FxHashMap<u32, Vec<(Facts, Lists)>>,
+    /// The themes that are based on a theme.
+    based_on: FxHashMap<u32, SmallVec<[u32; 2]>>,
     /// The sets by their rules: equal rules are one set.
-    by_rules: FxHashMap<usize, SmallVec<[Rc<StyleSet>; 1]>>,
-    rules: FxHashMap<(usize, u8), SmallVec<[Rc<Rule>; 1]>>,
+    by_rules: FxHashMap<usize, SmallVec<[Weak<StyleSet>; 1]>>,
+    rules: FxHashMap<(usize, u8), SmallVec<[Weak<Rule>; 1]>>,
+    /// Sets that know others, which they were joined with or are a part of.
+    linked: Vec<Weak<StyleSet>>,
     /// Styles that say nothing of their changes, with the children a set was made from.
     foreign: Vec<Foreign>,
 }
 
 crate::ferro_thread_local! {
     static ENGINE: RefCell<Engine> = RefCell::new(Engine::default());
-    static GENERATION: Cell<u32> = const { Cell::new(1) };
+    /// Moves with every change of a list that sets were made from.
+    static CHANGES: Cell<u32> = const { Cell::new(0) };
     static NUMBER: Cell<u32> = const { Cell::new(0) };
     static ENABLED: Cell<bool> = const { Cell::new(true) };
 }
@@ -103,29 +126,36 @@ pub(crate) fn enable(value: bool) {
     ENABLED.with(|enabled| enabled.set(value));
 }
 
-/// The mark of a collection or a style that a set was made from.
+/// A style that is in more than one list.
+const SEVERAL: u32 = u32::MAX;
+
+/// What the engine knows of a style or a list of styles.
 #[derive(Default)]
 pub(crate) struct Known {
+    /// The number of a list: a collection of a host, or a theme.
     number: Cell<u32>,
-    is_marked: Cell<bool>,
+    /// The list it is in, 0 when no set was made from it, or [`SEVERAL`].
+    list: Cell<u32>,
 }
 
 impl Known {
-    /// Something of it changed: sets made from it are not given out again.
+    /// Something of it changed: what was made from its list is not given out again.
     #[inline]
-    pub(crate) fn touched(&self) {
-        if self.is_marked.get() {
-            touched();
+    pub(super) fn touched(&self) {
+        let (number, list) = (self.number.get(), self.list.get());
+        if number | list != 0 {
+            touched(number, list);
         }
     }
 
     #[inline]
-    pub(super) fn is_marked(&self) -> bool {
-        self.is_marked.get()
+    pub(super) fn list(&self) -> u32 {
+        self.list.get()
     }
 
-    fn mark(&self) -> bool {
-        !self.is_marked.replace(true)
+    fn join(&self, list: u32) {
+        let known = self.list.get();
+        self.list.set(if known == 0 || known == list { list } else { SEVERAL });
     }
 
     fn number(&self) -> u32 {
@@ -141,34 +171,52 @@ impl Known {
 
 impl Drop for Known {
     fn drop(&mut self) {
-        // The sets hold its setters.
-        self.touched();
+        // The sets hold the setters of the list. A style in it goes with the list, or was taken out of it.
+        if self.number.get() != 0 {
+            touched(self.number.get(), 0);
+        }
     }
 }
 
 #[cold]
-fn touched() {
-    let _ = GENERATION.try_with(|generation| generation.set(generation.get().wrapping_add(1)));
+fn touched(number: u32, list: u32) {
+    let _ = CHANGES.try_with(|changes| changes.set(changes.get().wrapping_add(1)));
     let _ = ENGINE.try_with(|engine| {
-        // While a set is made the generation alone says that what is there is old.
-        let old = engine.try_borrow_mut().ok().map(|mut engine| std::mem::take(&mut *engine));
-        if let Some(old) = old {
-            old.forget();
+        let mut gone = Vec::new();
+        if let Ok(mut engine) = engine.try_borrow_mut() {
+            if list == SEVERAL {
+                gone.push(std::mem::take(&mut *engine));
+            } else {
+                let mut left: SmallVec<[u32; 4]> = [number, list].into_iter().filter(|number| *number != 0).collect();
+                let mut rest = Engine::default();
+                while let Some(number) = left.pop() {
+                    rest.parts.extend(engine.parts.remove(&number).map(|sets| (number, sets)));
+                    for key in engine.joined_of.remove(&number).unwrap_or_default() {
+                        rest.joined.extend(engine.joined.remove_entry(&key));
+                    }
+                    left.extend(engine.based_on.remove(&number).unwrap_or_default());
+                }
+                if !rest.parts.is_empty() || !rest.joined.is_empty() {
+                    rest.linked = std::mem::take(&mut engine.linked);
+                }
+                gone.push(rest);
+            }
         }
+        gone.iter().for_each(Engine::cut);
     });
 }
 
-fn generation() -> (u32, u32, u32) {
-    (GENERATION.with(Cell::get), super::setter::setters_version(), crate::property_store::metadata_generation())
+fn generation() -> (u32, u32) {
+    (super::setter::setters_version(), crate::property_store::metadata_generation())
 }
 
 impl Engine {
-    /// Cuts the links between sets, which hold each other.
-    fn forget(self) {
-        self.by_rules.values().flatten().for_each(|set| set.forget());
+    /// Cuts the links between sets.
+    fn cut(&self) {
+        self.linked.iter().filter_map(Weak::upgrade).for_each(|set| set.forget());
     }
 
-    /// The set with these rules, weakest first; `None` without a rule.
+    /// The set with these rules; `None` without a rule.
     fn set_of(&mut self, mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo) -> Option<Rc<StyleSet>> {
         if rules.is_empty() {
             return None;
@@ -178,16 +226,22 @@ impl Engine {
             hash.rotate_left(5) ^ Rc::as_ptr(rule) as usize
         });
         let known = self.by_rules.entry(hash).or_default();
-        if let Some(set) = known.iter().find(|set| std::ptr::eq(set.class, class) && set.same_rules(&rules)) {
-            return Some(set.clone());
+        known.retain(|set| set.strong_count() > 0);
+        if let Some(set) = known.iter().filter_map(Weak::upgrade).find(|set| std::ptr::eq(set.class, class) && set.same_rules(&rules)) {
+            return Some(set);
         }
         let set = StyleSet::new(rules, class);
-        known.push(set.clone());
+        known.push(Rc::downgrade(&set));
+        // What is gone leaves an empty entry: they are looked for when there are as many as sets.
+        if self.by_rules.len() > 1024 && self.by_rules.len().is_power_of_two() {
+            self.by_rules.retain(|_, sets| sets.iter().any(|set| set.strong_count() > 0));
+            self.rules.retain(|_, rules| rules.iter().any(|rule| rule.strong_count() > 0));
+        }
         Some(set)
     }
 }
 
-/// Runs `work` with the sets of the generation that is now.
+/// Runs `work` with the sets that hold now.
 fn with_engine<R>(work: impl FnOnce(&mut Engine) -> R) -> R {
     let old = ENGINE.with(|engine| {
         let mut engine = engine.borrow_mut();
@@ -197,7 +251,7 @@ fn with_engine<R>(work: impl FnOnce(&mut Engine) -> R) -> R {
         is_old.then(|| std::mem::replace(&mut *engine, Engine { generation: now, ..Engine::default() }))
     });
     if let Some(old) = old {
-        old.forget();
+        old.cut();
     }
     ENGINE.with(|engine| work(&mut engine.borrow_mut()))
 }
@@ -211,49 +265,105 @@ pub(crate) struct Asked {
 }
 
 /// The rules of `element`, from its theme, the theme of its templated parent and the styles of `hosts` (the outermost
-/// first): a set, `None` without one, or `Err` when they are applied one by one.
+/// first, the element last if it has some): a set, `None` without one.
 pub(crate) fn find(
     element: &StyledElement,
-    asked: Asked,
     theme: Option<&Ref<ControlTheme>>,
     parent_theme: Option<&Ref<ControlTheme>>,
     hosts: &[StyleHostRef],
-) -> Result<Option<Rc<StyleSet>>, ()> {
-    let mut key = key(element, asked, theme, parent_theme, hosts);
-    if let Some(found) = with_engine(|engine| engine.sets.get(&key).cloned()) {
-        return match found {
-            Found::Set(set) => Ok(set),
-            Found::OneByOne => Err(()),
-        };
+) -> Found {
+    let is_own = hosts.last().and_then(StyleHostRef::as_element).is_some_and(|host| std::ptr::eq::<StyledElement>(&**host, element));
+    let (own, above) = if is_own { hosts.split_last().map_or((None, hosts), |(own, above)| (Some(own), above)) } else { (None, hosts) };
+    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
+    let lists = Lists {
+        theme: number(theme),
+        parent_theme: number(parent_theme),
+        hosts: above.iter().map(|host| host.styles().known().number()).collect(),
+    };
+    let key = (facts(element), lists);
+    let known = with_engine(|engine| engine.joined.get(&key).cloned());
+    let found = match known {
+        Some(found) => found?,
+        None => {
+            let changes = CHANGES.with(Cell::get);
+            let found = join(element, theme, parent_theme, above);
+            // A selector that was met for the first time may name this element.
+            let key = (facts(element), key.1);
+            if CHANGES.with(Cell::get) != changes || key.0.style_key != element.style_key() as *const TypeInfo as usize {
+                // Code of a style ran and changed one: the next element asks again.
+                return Err(OneByOne);
+            }
+            with_engine(|engine| {
+                if engine.joined.len() >= 8192 {
+                    engine.joined.clear();
+                    engine.joined_of.clear();
+                }
+                for number in key.1.numbers() {
+                    engine.joined_of.entry(number).or_default().push(key.clone());
+                }
+                engine.joined.insert(key, found.clone());
+            });
+            found?
+        }
+    };
+    let Some(own) = own else { return Ok(found) };
+    let own = part(element, own.styles().known().number(), Role::Own, |making| making.host(own))?;
+    own.iter().for_each(|own| own.is_single.set(true));
+    Ok(union(found, own))
+}
+
+/// The sets of the lists above an element, joined in the order their frames would be added in.
+fn join(
+    element: &StyledElement,
+    theme: Option<&Ref<ControlTheme>>,
+    parent_theme: Option<&Ref<ControlTheme>>,
+    above: &[StyleHostRef],
+) -> Found {
+    let mut all = None;
+    if let Some(theme) = theme {
+        all = part(element, theme.known().number(), Role::Theme, |making| making.theme(theme, FrameType::Theme, &mut Vec::new()))?;
     }
-    let before = generation();
-    let mut making = Making { element, rules: Vec::new(), foreign: Vec::new() };
-    let made = making.all(theme, parent_theme, hosts);
-    // A selector that was met for the first time may name this element.
-    key.name = element_name(element);
-    key.parent_name = parent(element).map_or(0, |parent| element_name(&parent));
-    if generation() != before || element.style_key() as *const TypeInfo as usize != key.style_key {
-        // Code of a style ran and changed one, or the key of the element: the next element asks again.
-        return Err(());
+    if let Some(theme) = parent_theme {
+        let of = FrameType::TemplatedParentTheme;
+        all = union(all, part(element, theme.known().number(), Role::ParentTheme, |making| making.theme(theme, of, &mut Vec::new()))?);
+    }
+    for host in above {
+        all = union(all, part(element, host.styles().known().number(), Role::Host, |making| making.host(host))?);
+    }
+    Ok(all)
+}
+
+/// The rules one list has for an element.
+fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut Making) -> Result<(), Open>) -> Found {
+    let key = facts(element);
+    if let Some(found) = with_engine(|engine| engine.parts.get(&list)?.get(&(key, role)).cloned()) {
+        return found;
+    }
+    let changes = CHANGES.with(Cell::get);
+    let mut making = Making { element, list, rules: Vec::new(), foreign: Vec::new(), themes: Vec::new() };
+    let made = make(&mut making);
+    let after = facts(element);
+    if CHANGES.with(Cell::get) != changes || after.style_key != key.style_key {
+        return Err(OneByOne);
     }
     with_engine(|engine| {
         let found = match made {
-            Ok(()) => Found::Set(engine.set_of(making.rules, element.get_type())),
-            Err(Open) => Found::OneByOne,
+            Ok(()) => Ok(engine.set_of(making.rules, element.get_type())),
+            Err(Open) => Err(OneByOne),
         };
         for foreign in making.foreign {
             if !engine.foreign.iter().any(|(known, _)| Rc::ptr_eq(known, &foreign.0)) {
                 engine.foreign.push(foreign);
             }
         }
-        if engine.sets.len() >= 8192 {
-            engine.sets.clear();
+        for theme in making.themes {
+            let of = engine.based_on.entry(theme).or_default();
+            if theme != list && !of.contains(&list) {
+                of.push(list);
+            }
         }
-        engine.sets.insert(key, found.clone());
-        match found {
-            Found::Set(set) => Ok(set),
-            Found::OneByOne => Err(()),
-        }
+        engine.parts.entry(list).or_default().insert((after, role), found.clone());
+        found
     })
 }
 
@@ -267,82 +377,77 @@ fn parent(element: &StyledElement) -> Option<Ref<StyledElement>> {
     element.templated_parent().and_then(|parent| parent.cast::<StyledElement>())
 }
 
-fn key(
-    element: &StyledElement,
-    asked: Asked,
-    theme: Option<&Ref<ControlTheme>>,
-    parent_theme: Option<&Ref<ControlTheme>>,
-    hosts: &[StyleHostRef],
-) -> Key {
+fn facts(element: &StyledElement) -> Facts {
     let (parent_key, parent_name) = match parent(element) {
         Some(parent) => (parent.style_key() as *const TypeInfo as usize, element_name(&parent)),
         None => (0, 0),
     };
-    let is_own = hosts.last().and_then(StyleHostRef::as_element).is_some_and(|host| std::ptr::eq::<StyledElement>(&**host, element));
-    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
-    Key {
+    Facts {
         style_key: element.style_key() as *const TypeInfo as usize,
         class: element.get_type() as *const TypeInfo as usize,
         name: element_name(element),
         parent_name,
         parent_key,
-        theme: number(theme),
-        parent_theme: number(parent_theme),
-        asked: u32::from(asked.theme) | u32::from(asked.parent_theme) << 1 | u32::from(asked.styles) << 2 | u32::from(is_own) << 3,
-        hosts: hosts.iter().map(|host| host.styles().known().number()).collect(),
     }
 }
 
-/// Marks a style and what is nested in it: a change of any of them is a change of the sets.
-pub(super) fn mark(style: &dyn IStyle) {
+/// Says of a style, and of what is nested in it, that it is in a list: a change of any of them is a change of the list.
+pub(super) fn mark(style: &dyn IStyle, list: u32) {
     if let Some(object) = style.as_object() {
         if let Some(styles) = object.downcast_ref::<Styles>() {
-            return mark_all(styles);
+            if styles.known().list() == list {
+                return;
+            }
+            styles.known().join(list);
+            return styles.snapshot().iter().for_each(|style| mark(&**style, list));
         }
         if let Some(base) = object.downcast_ref::<StyleBase>() {
-            base.known().mark();
+            if base.known().list() == list {
+                return;
+            }
+            base.known().join(list);
             if !base.has_children() {
                 return;
             }
         }
     }
-    style.children().iter().for_each(|child| mark(&**child));
+    style.children().iter().for_each(|child| mark(&**child, list));
 }
 
-/// Marks a collection. One that is marked already has every style marked, for each style that came to it since made it
-/// say so.
-fn mark_all(styles: &Styles) {
-    if styles.known().mark() {
-        styles.snapshot().iter().for_each(|style| mark(&**style));
+/// A style left its list, with what is nested in it.
+pub(super) fn unmark(style: &dyn IStyle) {
+    if let Some(object) = style.as_object() {
+        let known = match (object.downcast_ref::<Styles>(), object.downcast_ref::<StyleBase>()) {
+            (Some(styles), _) => Some(styles.known()),
+            (_, Some(base)) => Some(base.known()),
+            _ => None,
+        };
+        if known.is_some_and(|known| known.list.replace(0) == 0) {
+            return;
+        }
     }
+    style.children().iter().for_each(|child| unmark(&**child));
 }
 
 /// Collects the rules of an element, in the order their frames would be added in.
 struct Making<'a> {
     element: &'a StyledElement,
+    list: u32,
     rules: Vec<Rc<Rule>>,
     foreign: Vec<Foreign>,
+    /// The themes that the theme is based on.
+    themes: Vec<u32>,
 }
 
 impl Making<'_> {
-    fn all(
-        &mut self,
-        theme: Option<&Ref<ControlTheme>>,
-        parent_theme: Option<&Ref<ControlTheme>>,
-        hosts: &[StyleHostRef],
-    ) -> Result<(), Open> {
-        if let Some(theme) = theme {
-            self.theme(theme, FrameType::Theme, &mut Vec::new())?;
+    fn host(&mut self, host: &StyleHostRef) -> Result<(), Open> {
+        let styles = host.styles();
+        // One that is marked has every style marked: what came to it since was marked then.
+        if styles.known().list() != self.list {
+            styles.known().join(self.list);
+            styles.snapshot().iter().for_each(|style| mark(&**style, self.list));
         }
-        if let Some(theme) = parent_theme {
-            self.theme(theme, FrameType::TemplatedParentTheme, &mut Vec::new())?;
-        }
-        for host in hosts {
-            let styles = host.styles();
-            mark_all(&styles);
-            self.candidates(styles.candidates(self.element), Some(host), FrameType::Style)?;
-        }
-        Ok(())
+        self.candidates(styles.candidates(self.element), Some(host), FrameType::Style)
     }
 
     /// `StyledElement::apply_control_theme_visited`.
@@ -352,7 +457,12 @@ impl Making<'_> {
             return Ok(());
         }
         visited.push(address);
-        theme.known().mark();
+        let list = theme.known().number();
+        if theme.known().list() != list {
+            theme.known().join(list);
+            theme.children().snapshot().iter().for_each(|child| mark(&**child, list));
+        }
+        self.themes.push(list);
         if let Some(based_on) = theme.based_on() {
             self.theme(&based_on, type_, visited)?;
         }
@@ -364,7 +474,6 @@ impl Making<'_> {
             self.rule(theme, type_, None)?;
         }
         if theme.has_children() {
-            theme.children().snapshot().iter().for_each(|child| mark(&**child));
             self.candidates(theme.children().candidates(self.element), None, type_)?;
         }
         Ok(())
@@ -387,7 +496,7 @@ impl Making<'_> {
         let Some(object) = style.as_object() else {
             let children = style.children();
             self.foreign.push((style.clone(), children.clone()));
-            children.iter().for_each(|child| mark(&**child));
+            children.iter().for_each(|child| mark(&**child, self.list));
             return self.candidates(style.children_for_target(self.element), host, type_);
         };
         if let Some(own) = object.downcast_ref::<Style>() {
@@ -434,13 +543,13 @@ impl Making<'_> {
         let place = (style as *const StyleBase as usize, type_ as u8);
         let known = with_engine(|engine| {
             let known = engine.rules.get(&place)?;
-            known.iter().find(|rule| rule.when == when).cloned()
+            known.iter().filter_map(Weak::upgrade).find(|rule| rule.when == when)
         });
         let rule = match known {
             Some(rule) => rule,
             None => {
                 let rule = Rc::new(make_rule(style, type_, when)?);
-                with_engine(|engine| engine.rules.entry(place).or_default().push(rule.clone()));
+                with_engine(|engine| engine.rules.entry(place).or_default().push(Rc::downgrade(&rule)));
                 rule
             }
         };
@@ -503,8 +612,20 @@ pub(crate) fn union(one: Option<Rc<StyleSet>>, other: Option<Rc<StyleSet>>) -> O
         return Some(known);
     }
     let rules = one.rules.iter().chain(other.rules.iter()).cloned().collect();
-    let set = with_engine(|engine| engine.set_of(rules, one.class)).expect("there are rules");
-    one.remember_with(other, set.clone());
+    // A set with the styles of one element is not remembered by the sets of others.
+    let is_single = one.is_single.get() || other.is_single.get();
+    let set = with_engine(|engine| {
+        if !is_single && !one.has_links() {
+            engine.linked.push(Rc::downgrade(one));
+        }
+        engine.set_of(rules, one.class)
+    })
+    .expect("there are rules");
+    if is_single {
+        set.is_single.set(true);
+    } else {
+        one.remember_with(other, set.clone());
+    }
     Some(set)
 }
 
@@ -514,7 +635,12 @@ pub(crate) fn without(set: &Rc<StyleSet>, type_: FrameType) -> Option<Rc<StyleSe
         return known;
     }
     let rules = set.rules.iter().filter(|rule| rule.type_ != type_).cloned().collect();
-    let rest = with_engine(|engine| engine.set_of(rules, set.class));
+    let rest = with_engine(|engine| {
+        if !set.has_links() {
+            engine.linked.push(Rc::downgrade(set));
+        }
+        engine.set_of(rules, set.class)
+    });
     if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, set)) {
         set.remember_without(type_, rest.clone());
     }

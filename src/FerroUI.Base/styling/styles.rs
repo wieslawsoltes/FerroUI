@@ -466,8 +466,10 @@ impl Styles {
         }
 
         self.known.touched();
-        if self.known.is_marked() {
-            e.new_items.iter().for_each(|item| super::engine::mark(&**item));
+        let list = self.known.list();
+        if list != 0 && e.action != NotifyCollectionChangedAction::Move {
+            e.old_items.iter().for_each(|item| super::engine::unmark(&**item));
+            e.new_items.iter().for_each(|item| super::engine::mark(&**item, list));
         }
         // The candidate index first: the handlers below can apply styles.
         match e.action {

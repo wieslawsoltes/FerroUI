@@ -12,7 +12,7 @@
 use super::*;
 use crate::controls::{Classes, IClassesChangedListener};
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
-use crate::styling::engine::{self, is_on, Edge, EntryKind, StateRef, StyleSet, Winner};
+use crate::styling::engine::{self, is_on, Edge, EntryKind, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
 use std::rc::Rc;
@@ -116,14 +116,14 @@ pub(super) enum Giver {
 impl ValueStore {
     /// The state as it is, which a caller keeps no longer than it runs no code of others.
     #[inline(always)]
-    fn style_now(&self) -> Option<&StateRef> {
-        // SAFETY: nothing writes the cell while the reference is used (the rule above).
-        unsafe { self.style.peek() }
+    fn style_now(&self) -> Option<&StyleState> {
+        // SAFETY: nothing replaces the state while the reference is used (the rule above).
+        unsafe { self.rare.peek_state() }
     }
 
     #[inline(always)]
     pub(super) fn has_style(&self) -> bool {
-        self.style.is_some()
+        self.style_now().is_some()
     }
 
     #[inline(always)]
@@ -158,7 +158,7 @@ impl ValueStore {
         let untold = going.edge.changes.get(going.told.get()..).unwrap_or_default();
         match untold.iter().find(|change| change.property.id() == id) {
             Some(change) => change.old.as_ref().map(read),
-            None => self.style.get()?.winner(id).map(read),
+            None => self.rare.state()?.winner(id).map(read),
         }
     }
 
@@ -206,7 +206,7 @@ impl ValueStore {
                 return next;
             }
         }
-        self.style_now().map(StateRef::set_rc)
+        self.style_now().map(StyleState::set_rc)
     }
 
     /// Gives the element another set, at the end of the styling pass that runs.
@@ -269,7 +269,7 @@ impl ValueStore {
 
     /// The end of a styling pass. `is_pending`: something other than the set changed, and every value is looked at.
     pub(super) fn end_style_pass(&self, owner: &FerroObject, is_pending: bool) {
-        let Some(next) = self.take_next().or_else(|| is_pending.then(|| self.style_now().map(StateRef::set_rc))) else { return };
+        let Some(next) = self.take_next().or_else(|| is_pending.then(|| self.style_now().map(StyleState::set_rc))) else { return };
         self.go_to_set(owner, next);
         if !is_pending || self.has_style_frames() {
             return;
@@ -425,7 +425,7 @@ impl ValueStore {
 
     /// The classes of the element or of its templated parent changed.
     pub(crate) fn style_classes_changed(&self, owner: &FerroObject) {
-        let Some(state) = self.style.get() else { return };
+        let Some(state) = self.rare.state() else { return };
         if self.styling_count() > 0 {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
@@ -438,8 +438,9 @@ impl ValueStore {
 
     /// Gives the element another state and tells what changes by it.
     fn go(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool) {
-        let from = self.style.get();
-        if self.has_style_frames() {
+        let from = self.rare.state();
+        // A look has an effect on values that were set over the value of a style, and each look has one.
+        if self.has_style_frames() || self.has_current_values() {
             return self.go_by_looks(owner, from, to, turned);
         }
         let edge = if self.flag(FLAG_STYLE_GOING) { self.edge_from_told(owner, to.as_ref()) } else { None };
@@ -455,23 +456,11 @@ impl ValueStore {
             }
             Edge::between(from.as_deref(), to.as_deref(), turned)
         });
-        // A look at every value has an effect on those that were set over the value of a style, and each look has one.
-        if edge.is_full && self.has_current_values() {
-            return self.go_by_looks(owner, from, to, turned);
-        }
-
         crate::perf_count!(FullValueReevaluations);
-        self.style.set(to);
-        #[cfg(feature = "language-binding")]
-        if self.has_style() {
-            // A binding asks by a call for a property whose bit is there without a slot, when the store has this part.
-            self.rare();
-        }
+        self.rare.set_state(to);
         self.bump_frame_generation();
         self.advance_value_generation();
         self.rebuild_bloom_mask();
-        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
-        let _guard = EvaluatingGuard(self);
 
         if let [only] = &*edge.changes {
             self.tell(owner, only);
@@ -520,6 +509,8 @@ impl ValueStore {
             let known = known.or_else(|| change.old.as_ref().map(|old| self.keep_winner(owner, old)));
             self.reevaluate_effective_value(owner, change.property, known, None, false);
         } else if change.is_other {
+            self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+            let _guard = EvaluatingGuard(self);
             owner.raise_property_changed_values(
                 change.property,
                 Some(change.old_value().as_any()),
@@ -530,12 +521,13 @@ impl ValueStore {
         }
     }
 
-    /// Whether a value was set over that of a style (`set_current_value`), or is coerced only when it is asked for.
+    /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, and
+    /// where a value is coerced only when that is asked for.
     fn has_current_values(&self) -> bool {
         self.has_rare_values()
             && self.rare.get().is_some_and(|rare| {
                 let values = rare.effective_values.borrow();
-                values.iter().any(|(_, value)| value.is_overriden_current_value() || value.clears_coercion_on_clear())
+                values.iter().any(|(_, value)| value.changes_by_a_look())
             })
     }
 
@@ -544,7 +536,7 @@ impl ValueStore {
     fn edge_from_told(&self, owner: &FerroObject, to: Option<&StateRef>) -> Option<Rc<Edge>> {
         let going = self.going()?;
         let class = owner.get_type();
-        let now = self.style.get();
+        let now = self.rare.state();
         let mut properties: Vec<&'static FerroProperty> = Vec::new();
         for state in [to, now.as_ref()].into_iter().flatten() {
             Edge::order_of(state, &mut properties);
@@ -576,9 +568,7 @@ impl ValueStore {
         if let Some(going) = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)) {
             going.told.set(usize::MAX);
         }
-        self.style.set(to.clone());
-        #[cfg(feature = "language-binding")]
-        self.rare();
+        self.rare.set_state(to.clone());
         self.bump_frame_generation();
         self.advance_value_generation();
         // The values of the state are not told yet: until then they are not read from it.
@@ -592,7 +582,7 @@ impl ValueStore {
             (0..set.rules.len()).rev().filter(|rule| is_on(&from.on, *rule) != is_on(&to.on, *rule)).map(|rule| rule as u32).collect();
         let unseen = RefCell::new(turning.clone());
         for rule in turning {
-            if self.style.get().as_ref() != Some(&to) {
+            if self.rare.state().as_ref() != Some(&to) {
                 // A handler changed the state, and looked at what is left.
                 return;
             }
@@ -627,7 +617,7 @@ impl ValueStore {
 
     /// Makes every value of the state an effective value.
     pub(super) fn keep_style_winners(&self, owner: &FerroObject) {
-        let Some(state) = self.style.get() else { return };
+        let Some(state) = self.rare.state() else { return };
         let mut winners: Vec<Winner> = state.winners().to_vec();
         if self.flag(FLAG_STYLE_GOING) {
             if let Some(going) = self.going() {
@@ -651,7 +641,7 @@ impl ValueStore {
         let frames = self.rare.get().map_or(Vec::new(), |rare| rare.frames.borrow().clone());
         let mut frames = frames.into_iter().peekable();
         let mut all = SmallVec::new();
-        if let Some(state) = self.style.get() {
+        if let Some(state) = self.rare.state() {
             let set = state.set();
             let mut rule = |index: u32, place: u32| {
                 let rank = set.rules[index as usize].rank;
@@ -680,14 +670,14 @@ impl ValueStore {
 
     /// A rule of the state as the developer tools read a frame.
     pub(super) fn rule_diagnostic(&self, rule: u32) -> Option<crate::diagnostics::StyleRuleDiagnostic> {
-        let state = self.style.get()?;
+        let state = self.rare.state()?;
         let of = &state.set().rules[rule as usize];
         Some(crate::diagnostics::StyleRuleDiagnostic::new(of.style.upgrade()?, of.priority, is_on(&state.on, rule as usize)))
     }
 
     /// The expression that gives the property its value, from a frame or a rule, where no local binding does.
     pub(super) fn style_expression(&self, owner: &FerroObject, property: &'static FerroProperty, has_local: bool) -> Option<Option<Rc<dyn BindingExpressionBase>>> {
-        let state = self.style.get()?;
+        let state = self.rare.state()?;
         for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
             if rank.to_binding_priority() > BindingPriority::LocalValue && has_local {
                 return None;
@@ -735,7 +725,7 @@ impl ValueStore {
             if let Some(current) = &current {
                 current.begin_reevaluation(ignore_local_value, changed_value_entry.is_some());
             }
-            let Some(state) = self.style.get() else {
+            let Some(state) = self.rare.state() else {
                 return self.reevaluate_effective_value(owner, property, current, changed_value_entry, ignore_local_value);
             };
             let meets_off = !unseen.borrow().is_empty();
@@ -809,14 +799,14 @@ impl ValueStore {
     }
 
     fn look_at_all(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
-        let mut looked_at = self.style.get();
+        let mut looked_at = self.rare.state();
         'restart: loop {
-            if self.style.get() != looked_at {
+            if self.rare.state() != looked_at {
                 // A handler gave the element another state and told its values.
                 self.keep_style_winners(owner);
-                looked_at = self.style.get();
+                looked_at = self.rare.state();
             }
-            let Some(state) = self.style.get() else { return self.reevaluate_effective_values(owner, changed_value_entry) };
+            let Some(state) = self.rare.state() else { return self.reevaluate_effective_values(owner, changed_value_entry) };
             let rare = self.rare();
             let generation = self.frame_generation();
             crate::perf_count!(FullValueReevaluations);

@@ -92,6 +92,8 @@ pub(crate) struct StyleSet {
     pub own_entry_count: u32,
     states: RefCell<Vec<(Mask, Mask, NonNull<StyleState>)>>,
     all: RefCell<Vec<Box<StyleState>>>,
+    /// Some of the rules come from the styles of one element.
+    pub is_single: Cell<bool>,
     /// The set without the rules of a kind.
     without: RefCell<SmallVec<[(FrameType, Option<Rc<StyleSet>>); 1]>>,
     /// The set with the rules of another one as well.
@@ -170,6 +172,7 @@ impl StyleSet {
             own_entry_count,
             states: RefCell::default(),
             all: RefCell::default(),
+            is_single: Cell::new(false),
             without: RefCell::default(),
             with: RefCell::default(),
         })
@@ -290,6 +293,10 @@ impl StyleSet {
         with.push((Rc::as_ptr(other), other.clone(), set));
     }
 
+    pub(super) fn has_links(&self) -> bool {
+        !self.without.borrow().is_empty() || !self.with.borrow().is_empty()
+    }
+
     /// Lets go of other sets, which may hold this one.
     pub(super) fn forget(&self) {
         self.without.borrow_mut().clear();
@@ -298,6 +305,23 @@ impl StyleSet {
 }
 
 impl StyleState {
+    /// The set, held.
+    pub fn set_rc(&self) -> Rc<StyleSet> {
+        // SAFETY: the pointer came from `Rc::as_ptr`, and who has the state holds the set.
+        unsafe {
+            Rc::increment_strong_count(self.set);
+            Rc::from_raw(self.set)
+        }
+    }
+
+    /// A hold on the state.
+    #[inline]
+    pub fn hold(&self) -> StateRef {
+        // SAFETY: as in `set_rc`.
+        unsafe { Rc::increment_strong_count(self.set) };
+        StateRef(NonNull::from(self))
+    }
+
     #[inline]
     pub fn set(&self) -> &StyleSet {
         // SAFETY: a state is a part of its set, and who has the state (`StateRef`) holds the set.
@@ -333,20 +357,24 @@ impl StateRef {
         Self(state)
     }
 
-    pub fn set_rc(&self) -> Rc<StyleSet> {
-        // SAFETY: the pointer came from `Rc::as_ptr`, and this hold is one of its strong counts.
-        unsafe {
-            Rc::increment_strong_count(self.set);
-            Rc::from_raw(self.set)
-        }
+    /// Gives the hold away as the address of the state.
+    pub fn into_raw(self) -> *const StyleState {
+        let state = self.0.as_ptr() as *const StyleState;
+        std::mem::forget(self);
+        state
+    }
+
+    /// # Safety
+    /// `state` came from [`into_raw`](Self::into_raw), whose hold this takes.
+    pub unsafe fn from_raw(state: *const StyleState) -> Self {
+        // SAFETY: the address of a state.
+        Self(unsafe { NonNull::new_unchecked(state as *mut StyleState) })
     }
 }
 
 impl Clone for StateRef {
     fn clone(&self) -> Self {
-        // SAFETY: as in `set_rc`.
-        unsafe { Rc::increment_strong_count(self.set) };
-        Self(self.0)
+        self.hold()
     }
 }
 
