@@ -280,7 +280,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<long, int> CtxPop;
 
     // v4: Batched handle release (`unsafe extern "C" fn(*const FerroHandle, i64) -> i64`)
-    public delegate* unmanaged[Cdecl]<ulong*, long, long> BatchRelease;
+    public delegate* unmanaged[Cdecl]<ulong*, nint*, long, long> BatchRelease;
 
     // v5: gradient fills of the shapes a control draws itself, and the pending layout of a root
     public delegate* unmanaged[Cdecl]<ulong, int> ElementUpdateLayout;
@@ -613,7 +613,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 7;
+    private const uint ApiTableVersion = 8;
 
     public static bool TryEnsureLoaded()
     {

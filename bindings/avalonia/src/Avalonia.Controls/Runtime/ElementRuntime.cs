@@ -26,6 +26,8 @@ namespace Avalonia.Controls
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
+
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);

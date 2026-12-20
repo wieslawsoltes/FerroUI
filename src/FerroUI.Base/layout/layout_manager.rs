@@ -250,6 +250,9 @@ impl LayoutManager {
             crate::perf_count!(LayoutPassRounds);
             self.execute_measure_pass();
             self.execute_arrange_pass();
+            // What the handlers of the pass wrote.
+            #[cfg(feature = "language-binding")]
+            crate::language_binding::look();
 
             if self.to_measure.borrow().count() == 0 {
                 break;
@@ -391,6 +394,8 @@ impl LayoutManager {
         listeners.clear();
         ancestors.clear();
         *self.effective_viewport_scratch.borrow_mut() = (listeners, ancestors);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::look();
 
         let dirty = start_count != self.to_measure.borrow().count() + self.to_arrange.borrow().count();
         if !dirty && crate::visual::geometry_version() == initial_version {
@@ -546,7 +551,10 @@ impl ILayoutManager for LayoutManager {
                     // The layout is now stable: bring-into-view requests can
                     // execute against final bounds. Executing them typically
                     // changes scroll offsets, which invalidates layout again.
-                    if !self.process_bring_into_view_requests()
+                    let has_processed = self.process_bring_into_view_requests();
+                    #[cfg(feature = "language-binding")]
+                    crate::language_binding::look();
+                    if !has_processed
                         || (self.to_measure.borrow().count() == 0 && self.to_arrange.borrow().count() == 0)
                     {
                         break;

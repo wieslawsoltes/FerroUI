@@ -73,6 +73,12 @@ namespace Avalonia
 
             ~NativeElement()
             {
+                // A finalizer ran before this one that knows the object and may have given it to somebody: as long as it is there, its element is.
+                if (Peer != 0 && GCHandle.FromIntPtr(Peer).Target is not null)
+                {
+                    GC.ReRegisterForFinalize(this);
+                    return;
+                }
                 SetLeft(false);
                 FerroHandleRegistry.ScheduleRelease(handle, Peer);
             }
@@ -669,6 +675,12 @@ namespace Avalonia
             // An element the control did not take as its child is shown where FerroUI puts it.
             if (property.HoldsElement && args.NewValue is Visual { VisualParent: null } element) element.WatchAttachment();
         }
+
+        /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
+        private protected static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
+
+        /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
+        internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
 
         protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change) { }
         protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }

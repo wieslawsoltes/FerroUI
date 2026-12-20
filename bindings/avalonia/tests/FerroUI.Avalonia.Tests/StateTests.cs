@@ -135,6 +135,21 @@ internal static partial class Program
             Assert(sizing.Children[1].Bounds.Width == wanted && sizing.Children[1].DesiredSize == new Size(wanted, wanted), $"A panel that sizes its children: {sizing.Children[1].DesiredSize} for {wanted}");
         }
 
+        // Written by the handlers of a layout: the same pass takes them.
+        var follower = new Border { Width = 1, Height = 1 };
+        var leader = new Border { Width = 40, Height = 40 };
+        window.Content = new StackPanel { Children = { leader, follower } };
+        window.UpdateLayout();
+        leader.SizeChanged += (_, e) => follower.Width = e.NewSize.Width / 2;
+        follower.EffectiveViewportChanged += (_, _) => follower.Height = leader.Bounds.Width / 4;
+        leader.Width = 80;
+        window.UpdateLayout();
+        Assert(follower.Bounds.Size == new Size(40, 20), $"What the handlers of a layout write is laid out with it: {follower.Bounds}");
+        leader.Width = 120;
+        leader.Height = 60;
+        window.UpdateLayout();
+        Assert(follower.Bounds.Size == new Size(60, 30), $"What the handlers of a layout write is laid out with it: {follower.Bounds}");
+
         // Many objects at once, more than the list holds, and one that is gone before FerroUI looks.
         var many = new Border[5000];
         var all5000 = new Canvas();

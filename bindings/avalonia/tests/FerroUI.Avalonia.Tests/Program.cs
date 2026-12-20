@@ -720,7 +720,7 @@ internal static partial class Program
         for (int i = 0; i < 4; i++)
             handles[i] = FerroNative.Create(FerroIds.Types.Button);
         Assert(handles[0] != 0 && handles[3] != 0, "BatchRelease test object creation");
-        long released = FerroNative.Api->BatchRelease(handles, 4);
+        long released = FerroNative.Api->BatchRelease(handles, null, 4);
         Assert(released == 4, $"BatchRelease expected 4, got {released}");
 
         // 2. Control.Focus() returns bool (no void shadow!), integrates with FocusManager & GotFocus
