@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 788] = [
+static TABLE: [Bound; 789] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -350,6 +350,7 @@ static TABLE: [Bound; 788] = [
     Bound(ferroui_capi_base::ferro_matrix_to_radians as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_transform as *const ()),
+    Bound(ferroui_capi_base::ferro_matrix_transform_matrix as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_decompose_transform as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_invert as *const ()),
     Bound(ferroui_capi_base::ferro_media_extensions_calculate_scaling as *const ()),
@@ -802,7 +803,7 @@ static TABLE: [Bound; 788] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 8389753083253035315 {
+    if fingerprint == 16624201561533247580 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

@@ -73,6 +73,16 @@ namespace Avalonia.Media
         }
     }
 
+    public sealed partial class MatrixTransform
+    {
+        private protected override unsafe void OnTaken()
+        {
+            Matrix matrix;
+            FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));
+            using (Adopting(MatrixProperty)) SetCurrentValue(MatrixProperty, matrix);
+        }
+    }
+
     public partial class PolylineGeometry
     {
         private protected override unsafe void OnTaken()

@@ -128,6 +128,7 @@
   "calls": {
     "Avalonia.Base": [
       "ferro_geometry_transform",
+      "ferro_matrix_transform_matrix",
       "ferro_polyline_geometry_fill_rule",
       "ferro_path_command_numbers_view",
       "ferro_font_manager_current",
