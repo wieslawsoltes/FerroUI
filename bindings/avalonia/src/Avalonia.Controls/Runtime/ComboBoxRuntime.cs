@@ -11,7 +11,8 @@ namespace Avalonia.Controls
     /// <summary>What the box of a combo box shows of the selected item, for a template of .NET. FerroUI does this for its own.</summary>
     public partial class ComboBox
     {
-        static ComboBox() => SelectionBoxItemTemplateProperty.OverrideMetadata<ComboBox>(new StyledPropertyMetadata<IDataTemplate?>(coerce: static (box, template) => template ?? ((ComboBox)box).EffectiveItemTemplate)!);
+        public static readonly StyledProperty<IDataTemplate?> SelectionBoxItemTemplateProperty = AvaloniaProperty.Register<ComboBox, IDataTemplate?>(
+            nameof(SelectionBoxItemTemplate), defaultBindingMode: BindingMode.TwoWay, coerce: static (box, template) => template ?? (box as ComboBox)?.EffectiveItemTemplate);
 
         private object? _selectionBoxItem;
 

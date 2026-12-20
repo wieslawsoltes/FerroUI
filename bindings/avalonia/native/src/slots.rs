@@ -267,7 +267,6 @@ macro_rules! kinds {
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
                     }
-                    property.as_property().mark_foreign();
                     property.as_property()
                 })*
                 _ => return None,

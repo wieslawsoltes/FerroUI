@@ -27,8 +27,9 @@ structure Machine where
   /-- The kinds of frames each element has now; those that are not in it are added when styles are applied. -/
   applied : List (List Nat) := []
   serial : Nat := 1
-  /-- The styles, with the kind of their frame, that have a frame all elements share. -/
+  /-- As upstream: the styles, with the kind of their frame, that have a frame which any element gets. -/
   shared : List (Nat × Nat) := []
+  asUpstream : Bool := false
   deriving Repr
 
 variable (m : Machine)
@@ -37,7 +38,7 @@ def Machine.store (e : Nat) : Store := m.stores.getD e {}
 def Machine.default_ (p : Nat) : Int := m.defaults.getD p 0
 def Machine.value (e p : Nat) : Int := (m.store e).valueOf m.default_ p
 def Machine.src : Sources := fun s => m.sources.getD s none
-def Machine.world : World := ⟨m.base, m.elements, fun e p => m.value e p⟩
+def Machine.world : World := { base := m.base, elements := m.elements, prop := fun e p => m.value e p }
 def Machine.styling : Styling := ⟨m.themes, fun e => m.themeOf.getD e none, fun e => (m.stylesOf.getD e []).foldr Doc.then .done⟩
 def Machine.withStore (e : Nat) (f : Store → Store) : Machine := { m with stores := m.stores.modify e f }
 def Machine.withElement (e : Nat) (f : Element → Element) : Machine := { m with elements := m.elements.modify e f }
@@ -49,24 +50,33 @@ def Machine.below : Nat → Nat → List Nat
   | fuel + 1, e => e :: (m.world.get e).kids.flatMap (Machine.below fuel)
 def Machine.family (e : Nat) : List Nat := m.below m.elements.length e
 
-/-- `try_attach_instance`: the first element that a style matches without a condition leaves a frame behind, if all of the
-    setters are plain. Every later element gets that one, which is always on, also where the style has a condition for it:
-    below an `or`, or with a `:not` of a type and a class, what is a condition for one element is none for another. Only a
-    style whose own selector is an `or` does not share. So it matters who was styled first. -/
+/-- As upstream (`StyleBase.Attach`): the first element that a style matches without a condition leaves a frame behind, if
+    all of the setters are plain. Every later element gets that one, which is always on, also where the style has a
+    condition for it: below an `or`, or with a `:not` of a type and a class, what is a condition for one element is none
+    for another. Only a style whose own selector is an `or` does not share. So it matters who was styled first. FerroUI
+    does not do so (`docs/porting/DEVIATIONS.md`): a frame is shared only between elements for which it has no condition. -/
+def share (apart : List Nat) : List (Nat × Nat) → List Frame → List Frame × List (Nat × Nat)
+  | known, [] => ([], known)
+  | known, f :: rest =>
+    if apart.contains f.style then let (out, known) := share apart known rest; (f :: out, known)
+    else if known.contains (f.style, f.kind) then let (out, known) := share apart known rest; ({ f with rank := 9 + f.kind, on := true } :: out, known)
+    else
+      let leaves := f.rank / 3 = 3 ∧ f.setters.all (fun x => x.2 matches .plain _)
+      let (out, known) := share apart (if leaves then known ++ [(f.style, f.kind)] else known) rest
+      (f :: out, known)
 def Machine.sharing (fs : List Frame) : List Frame × List (Nat × Nat) :=
-  let apart := (m.stylesOf.flatten.flatMap Doc.alternatives) ++ m.themes.flatMap (·.nested.alternatives)
-  fs.foldl (fun (out, known) f =>
-    if apart.contains f.style then (out ++ [f], known)
-    else if known.contains (f.style, f.kind) then (out ++ [{ f with rank := 9 + f.kind, on := true }], known)
-    else (out ++ [f], if f.rank / 3 = 3 ∧ f.setters.all (fun x => x.2 matches .plain _) then known ++ [(f.style, f.kind)] else known)) ([], m.shared)
+  if m.asUpstream then share ((m.stylesOf.flatten.flatMap Doc.alternatives) ++ m.themes.flatMap (·.nested.alternatives)) m.shared fs else (fs, m.shared)
 
 /-- `apply_styling`: the kinds it has not, the theme first, and one look at the end. -/
-def Machine.apply (e : Nat) : Machine :=
+def Machine.apply (e : Nat) (coming : Option Nat := none) : Machine :=
+  -- A child is styled when it has its parent, before it is shown: until then no query finds a container above it.
+  let shown := m.elements.zipIdx.map (fun (x, i) => if some i = coming then none else x.parent)
+  let world := { m.world with shown := some (m.elements.zipIdx.map (fun (x, i) => { x with parent := shown.getD i none })) }
   let missing := [2, 1, 0].filter (fun k => !(m.applied.getD e []).contains k)
-  let (found, shared) := m.sharing (missing.flatMap (ofKind m.world m.styling e))
+  let (found, shared) := m.sharing (missing.flatMap (ofKind world m.styling e))
   let frames := ordered found
   -- The look asks the strongest first, and a frame listens from then on: so it hears of a change before the weaker ones.
-  let lives := frames.zipIdx.map (fun (f, i) => ({ frame := f, serial := m.serial + (frames.length - 1 - i) } : Live))
+  let lives := frames.zipIdx.map (fun (f, i) => ({ frame := f, serial := m.serial + (frames.length - 1 - i), parents := m.elements.map (·.parent), shown } : Live))
   let after := { m with shared, serial := m.serial + lives.length, applied := m.applied.set e [2, 1, 0] }
   if lives.isEmpty then after else
     (after.withStore e (fun s => { s with frames := lives.foldl (fun l f => addLive f l) s.frames })).lookAll e
@@ -83,7 +93,10 @@ def Machine.forget (e kind : Nat) : Machine :=
   { after with applied := after.applied.modify e (·.filter (· != kind)) }
 
 /-- Whether a frame is on now. One without a condition always is. -/
-def Machine.isOn (e : Nat) (f : Frame) : Bool := f.rank / 3 == 3 || (((ofKind m.world m.styling e f.kind).find? (·.style == f.style)).map (·.on)).getD f.on
+def Machine.isOn (e : Nat) (l : Live) : Bool :=
+  let of_ := fun (parents : List (Option Nat)) => m.elements.zipIdx.map (fun (x, i) => { x with parent := (parents[i]?).getD x.parent })
+  let world := { m.world with elements := of_ l.parents, shown := some (of_ l.shown) }
+  l.frame.rank / 3 == 3 || (((ofKind world m.styling e l.frame.kind).find? (·.style == l.frame.style)).map (·.on)).getD l.frame.on
 
 def older (l : Live) : List Live → List Live
   | [] => [l]
@@ -92,9 +105,9 @@ def older (l : Live) : List Live → List Live
 /-- The frames of an element that are not what their selectors say any more are turned, in the order in which they began to listen. -/
 def Machine.turn (e : Nat) : Machine :=
   let frames := (m.store e).frames
-  let changed := (frames.filter (fun l => m.isOn e l.frame != l.frame.on)).foldr older []
+  let changed := (frames.filter (fun l => m.isOn e l != l.frame.on)).foldr older []
   if changed.isEmpty then m else
-    let after := m.withStore e (fun s => { s with frames := s.frames.map (fun l => { l with frame := { l.frame with on := m.isOn e l.frame } }) })
+    let after := m.withStore e (fun s => { s with frames := s.frames.map (fun l => { l with frame := { l.frame with on := m.isOn e l } }) })
     changed.foldl (fun m l => m.withStore e (turned m.default_ m.src l.frame)) after
 
 /-- Values that change can turn more frames, of other elements too. -/
@@ -136,10 +149,10 @@ def Machine.sourceChanged (before : Machine) (s : Nat) (m : Machine) (e : Nat) :
 def Machine.step (m : Machine) (event : Event) : Machine :=
   let all := m.elements.length
   let after : Machine := match event with
-    | .enter e => (m.family e).foldl (·.apply) m
+    | .enter e => (m.family e).foldl (fun m x => m.apply x) m
     | .insert p at_ e =>
       let m := (m.withElement p (fun x => { x with kids := x.kids.insertIdx at_ e })).withElement e ({ · with parent := some p })
-      (m.family e).foldl (·.apply) m
+      (m.family e).foldl (fun m x => m.apply x (some e)) m
     | .leave e => match (m.world.get e).parent with
       | some p =>
         let m := (m.withElement p (fun x => { x with kids := x.kids.filter (· != e) })).withElement e ({ · with parent := none })
@@ -162,7 +175,7 @@ def Machine.step (m : Machine) (event : Event) : Machine :=
       let ids := (((m.stylesOf.getD h [])[at_]?).map Doc.ids).getD []
       let m := { m with stylesOf := m.stylesOf.modify h (·.eraseIdx at_) }
       (m.family h).foldl (fun m e => m.takeOff e (fun f => ids.contains f.style)) m
-    | .apply e => (m.family e).foldl (·.apply) m
+    | .apply e => (m.family e).foldl (fun m x => m.apply x) m
   after.settle (2 * all + 2)
 
 /-- Runs events, and gives what is told at each element with each of them. -/
