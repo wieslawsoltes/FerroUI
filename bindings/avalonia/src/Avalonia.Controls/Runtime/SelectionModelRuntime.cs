@@ -404,23 +404,6 @@ namespace Avalonia.Controls.Primitives
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext;
 
-        /// <summary>FerroUI waits with the selection while the data changes, too: the items and what is selected of them may come in any order.</summary>
-        protected override void OnDataContextBeginUpdate()
-        {
-            base.OnDataContextBeginUpdate();
-            _updates++;
-        }
-
-        protected override void OnDataContextEndUpdate()
-        {
-            base.OnDataContextEndUpdate();
-            if (_updates == 0 || --_updates > 0) return;
-            var (items, item, value) = TakeWanted();
-            if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
-            else if (item.Is || value.Is) Follow(() => Select(item.Value, value.Value));
-            else Follow(ShowSelectedItem);
-        }
-
         private (bool Items, (bool Is, object? Value) Item, (bool Is, object? Value) Value) TakeWanted()
         {
             var wanted = (_wantsItems, _wantedItem, _wantedValue);
