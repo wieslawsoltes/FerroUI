@@ -95,7 +95,7 @@
     "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})"
   },
   "made": {
-    "Avalonia.Media.Geometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
+    "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
   },
   "converters": {

@@ -24,7 +24,15 @@ namespace Avalonia
                 FerroElementBridge.Release(handle);
                 return null;
             }
-            return AvaloniaObject.Existing(handle, () => (T)s_classes[FerroNative.Api->TypeOf(handle)]());
+            return AvaloniaObject.Existing(handle, () =>
+            {
+                IsTaking = true;
+                try { return (T)s_classes[FerroNative.Api->TypeOf(handle)](); }
+                finally { IsTaking = false; }
+            });
         }
+
+        /// <summary>An object is being made for one FerroUI has: its values are there already.</summary>
+        [ThreadStatic] public static bool IsTaking;
     }
 }
