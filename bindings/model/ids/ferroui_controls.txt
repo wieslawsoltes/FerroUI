@@ -6507,15 +6507,4 @@
 6506	method ferroui_controls::NavigationView::set_shoulder_navigation_enabled
 6507	method ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled
 6508	method ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled
-6509	struct ferroui_controls::DataTransferManager
-6510	struct ferroui_controls::DataRequestedEventArgs
-6511	struct ferroui_controls::DataRequest
-6512	struct ferroui_controls::DataRequestDeferral
-6513	constructor ferroui_controls::DataTransferManager::for_top_level
-6514	method ferroui_controls::DataTransferManager::is_supported
-6515	static_method ferroui_controls::DataTransferManager::selection_rect_of
-6516	method ferroui_controls::DataRequest::data
-6517	method ferroui_controls::DataRequest::set_data
-6518	method ferroui_controls::DataRequest::fail_with_display_text
-6519	method ferroui_controls::DataRequest::get_deferral
-6520	method ferroui_controls::DataRequestDeferral::complete
+6509	enum ferroui_controls::DensityStyle

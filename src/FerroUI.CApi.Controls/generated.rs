@@ -281,6 +281,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_controls::DensityStyle` with the value `value`.
+    pub fn density_style_from(value: i32) -> Outcome<::ferroui_controls::DensityStyle> {
+        match value {
+            0 => Ok(::ferroui_controls::DensityStyle::Normal),
+            1 => Ok(::ferroui_controls::DensityStyle::Compact),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_controls::DensityStyle`.
+    pub fn density_style_to(value: ::ferroui_controls::DensityStyle) -> i32 {
+        match value {
+            ::ferroui_controls::DensityStyle::Normal => 0,
+            ::ferroui_controls::DensityStyle::Compact => 1,
+        }
+    }
+
     /// The member of `ferroui_controls::Dock` with the value `value`.
     pub fn dock_from(value: i32) -> Outcome<::ferroui_controls::Dock> {
         match value {
