@@ -682,7 +682,6 @@ impl Edge {
         let set = to.set();
         let turns = |index: usize| is_on(&from.on, index) != is_on(&to.on, index);
         let mut changes: Vec<Change> = Vec::new();
-        let mut is_full = false;
         let mut all_from = None;
         for index in set.in_told_order().filter(|index| turns(*index)) {
             match &*set.rules[index].entries {
@@ -691,6 +690,8 @@ impl Edge {
                     let id = entry.property.id();
                     let mut found = held(id);
                     let mut is_given = false;
+                    // Whether the look met a rule with several properties that turns: then every property is looked at.
+                    let mut is_full = false;
                     for (_, rule, _) in set.of_property(id).iter().rev() {
                         let rule = *rule as usize;
                         let priority = set.rules[rule].priority;
@@ -717,7 +718,8 @@ impl Edge {
                         continue;
                     }
                 }
-                _ => is_full = true,
+                // A rule with several properties: every property is looked at.
+                _ => {}
             }
             all_from = Some(changes.len());
             for change in Self::full(Some(from), Some(to), set.class).changes.into_vec() {
