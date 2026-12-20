@@ -826,6 +826,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
     public static partial LayoutPlaces LayoutPlaces();
 
+    /// <summary>Whether the box of a combo box has a template of .NET of its own. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_box_templated")]
+    public static partial int BoxTemplated(ulong handle, [MarshalAs(UnmanagedType.U1)] bool templated);
+
     /// <summary>Where the selected items of a control are after the change
     /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
     /// for one that is gone. UI thread only.</summary>

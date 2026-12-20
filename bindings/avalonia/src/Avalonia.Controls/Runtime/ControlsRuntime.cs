@@ -735,9 +735,11 @@ namespace Avalonia.Controls
             return Primitives.TextSearch.GetEffectiveText(item is HeaderedItemsControl { Header: { } header } headered && Primitives.TextSearch.GetText(headered) is null ? header : item, evaluator);
         }
 
-        internal override ulong ElementBuildItem(int index)
+        internal override ulong ElementBuildItem(int index) => BuildItem(EffectiveItemTemplate, index);
+
+        private protected ulong BuildItem(Templates.IDataTemplate? template, int index)
         {
-            if (EffectiveItemTemplate?.Build(ItemAt(index)) is not { } built) return 0;
+            if (template?.Build(ItemAt(index)) is not { } built) return 0;
             built.DataContext = ItemAt(index);
             AdoptLogicalChild(built);
             return built.EnsureElement();

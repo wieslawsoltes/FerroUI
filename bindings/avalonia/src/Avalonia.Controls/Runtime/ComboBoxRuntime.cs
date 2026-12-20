@@ -4,6 +4,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
@@ -33,9 +34,17 @@ namespace Avalonia.Controls
             base.OnPropertyChanged(change);
             if (change.Property == SelectedItemProperty) ShowInBox(change.NewValue);
             else if (change.Property == ItemTemplateProperty || change.Property == DisplayMemberBindingProperty) CoerceValue(SelectionBoxItemTemplateProperty);
-            else if (change.Property == SelectionBoxItemTemplateProperty) ShowInBox(SelectedItem);
+            else if (change.Property == SelectionBoxItemTemplateProperty)
+            {
+                // In a template of FerroUI too; that of the items it has already.
+                FerroNative.Check(FerroImports.BoxTemplated(FerroHandle, SelectionBoxItemTemplate is { } template && template != EffectiveItemTemplate));
+                ShowInBox(SelectedItem);
+            }
             else if (change.Property == IsDropDownOpenProperty) FollowDirection();
         }
+
+        internal override ulong ElementBuildItem(int index)
+            => index >= -1 ? base.ElementBuildItem(index) : BuildItem(SelectionBoxItemTemplate, -2 - index);
 
         protected internal override void InvalidateMirrorTransform()
         {
