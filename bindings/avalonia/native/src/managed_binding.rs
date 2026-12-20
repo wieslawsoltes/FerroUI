@@ -71,7 +71,8 @@ pub struct BindingCalls {
     pub convert: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut ManagedItem, *mut BindingFailure),
     /// Gives the target a value.
     pub publish: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *const BindingFailure),
-    /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value. The first number is
+    /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value, 3 for the
+    /// one made last for the source. The first number is
     /// 1 for a value of the source, which the converter gets, and 0 for one of the binding itself.
     pub shape: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
     /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
@@ -498,6 +499,8 @@ struct Shape {
     property: &'static FerroProperty,
     /// Whether nothing but the type of a value matters.
     is_plain: bool,
+    /// What .NET made last: the same object of .NET is the same value, so that the store sees no change.
+    last: RefCell<MarkupValue>,
 }
 
 impl Shape {
@@ -513,9 +516,14 @@ impl Shape {
         let made = match state {
             // SAFETY: .NET wrote a value of the kind of the property.
             2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.unwrap_or_else(FerroProperty::unset_value)),
+            3 => self.last.borrow().clone(),
             1 => Some(BindingOperations::do_nothing()),
             _ => Some(FerroProperty::unset_value()),
         };
+        if state == 2 && is_of_source {
+            let before = self.last.replace(made.clone());
+            drop(before);
+        }
         given(made, &failure)
     }
 }
@@ -588,8 +596,10 @@ pub struct Binding {
     /// What gives .NET the values; none for one in the store.
     subject: Option<Rc<ObservableSink>>,
     owner: Owner,
-    /// Whether .NET wants the errors of an expression the store has.
-    tells_errors: bool,
+    /// Whether .NET wants to know after each change that there is no error: the validation of data says so.
+    validates: bool,
+    /// Whether .NET knows of an error.
+    has_error: Cell<bool>,
     running: RefCell<Option<Rc<dyn IDisposable>>>,
     /// The element whose data is the source.
     data: RefCell<Option<Subscription>>,
@@ -624,7 +634,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         nodes.extend(member.map(|member| member as Rc<dyn ExpressionNode>));
     }
     nodes.extend(steps.iter().filter(|step| step.kind == NOT).map(|_| Rc::new(Opposite { state: NodeState::new(), owner: owner.clone() }) as Rc<dyn ExpressionNode>));
-    let shape = property.map(|property| Shape { owner: owner.clone(), property, is_plain: flags & 2 == 0 });
+    let shape = property.map(|property| Shape { owner: owner.clone(), property, is_plain: flags & 2 == 0, last: RefCell::default() });
     let fallback = match &shape {
         // In the store it has the form of the property, as each value.
         Some(shape) if !BindingOperations::is_unset(fallback.as_ref()) => shape.of(fallback.as_ref(), false).unwrap_or_else(|_| Some(FerroProperty::unset_value())),
@@ -666,7 +676,8 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         root: Rc::downgrade(&root),
         subject,
         owner,
-        tells_errors: flags & 1 != 0 && property.is_some(),
+        validates: flags & 1 != 0,
+        has_error: Cell::new(false),
         running: RefCell::new(None),
         data: RefCell::new(None),
         delay: Duration::from_millis(u64::try_from(delay).unwrap_or_default()),
@@ -692,10 +703,13 @@ impl Binding {
 
     /// Tells .NET the error of an expression in the store after it changed, or that there is none.
     fn tell_error(&self) {
-        let Some(expression) = self.expression.upgrade().filter(|_| self.tells_errors) else { return };
+        let Some(expression) = self.expression.upgrade().filter(|_| self.subject.is_none()) else { return };
         let base = UntypedBindingExpression::base(&*expression);
-        if base.is_running() {
-            let error = base.error().map(|error| (error.exception, error.error_type));
+        if !base.is_running() {
+            return;
+        }
+        let error = base.error().map(|error| (error.exception, error.error_type));
+        if self.has_error.replace(error.is_some()) || error.is_some() || self.validates {
             publish(&self.owner, &ManagedItem { kind: 202, ..Default::default() }, error.as_ref());
         }
     }

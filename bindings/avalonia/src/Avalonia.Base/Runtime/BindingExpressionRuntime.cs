@@ -147,9 +147,11 @@ namespace Avalonia.Data
         private IPropertyAccessor?[] _accessors => _native.Accessors;
         private int _opening = -1;
         private object? _opened, _root;
+        /// <summary>What the store got last, as an object.</summary>
+        private object? _made;
         /// <summary>The expression of a binding that finds its values itself, for the store.</summary>
         private readonly BindingExpressionBase? _inner;
-        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached;
+        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached, _hasMade;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => _native.Weak;
@@ -395,6 +397,11 @@ namespace Avalonia.Data
                 while (made is BindingNotification told) made = told.HasValue ? told.Value : AvaloniaProperty.UnsetValue;
                 if (ReferenceEquals(made, AvaloniaProperty.UnsetValue)) return 0;
                 if (ReferenceEquals(made, BindingOperations.DoNothing)) return 1;
+                if (isOfSource != 0)
+                {
+                    if (me._hasMade && TypeUtilities.IdentityEquals(made, me._made, me._targetProperty!.PropertyType)) return 3;
+                    (me._made, me._hasMade) = (made, true);
+                }
                 me._targetProperty!.WriteForm(me._target, made, room);
                 return 2;
             }
@@ -465,18 +472,19 @@ namespace Avalonia.Data
 
         private void Publish(object? value, Exception? error, BindingErrorType type)
         {
-            if (ReferenceEquals(value, s_ofTarget))
-            {
-                (_error, _errorType) = (error, type);
-                _target.Validate(_targetProperty!, type.ToBindingValueType(), error);
-                return;
-            }
             // A method of an object is a command where one is wanted.
             if (value is Delegate method && _targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand)) value = new MethodToCommandConverter(method);
-            (_value, _error, _errorType) = (value, error, type);
+            bool isInStore = ReferenceEquals(value, s_ofTarget);
+            (_error, _errorType) = (error, type);
+            if (!isInStore) _value = value;
             // Before there is a source nobody misses its values.
             if (type == BindingErrorType.Error && error is BindingChainException chain && (_root ?? (ReadsDataContext ? (Host ?? _target).GetValue(StyledElement.DataContextProperty) : null)) != null)
                 Logging.Logger.TryGet(Logging.LogEventLevel.Warning, Logging.LogArea.Binding)?.Log(_target, "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}", _targetProperty, chain.Expression, chain.ExpressionErrorPoint, chain.Message);
+            if (isInStore)
+            {
+                if (_validates) _target.Validate(_targetProperty!, type.ToBindingValueType(), error);
+                return;
+            }
             var given = error == null ? value : ReferenceEquals(value, AvaloniaProperty.UnsetValue) ? new BindingNotification(error, type) : new BindingNotification(error, type, value);
             bool outer = _isPublishing;
             _isPublishing = true;
