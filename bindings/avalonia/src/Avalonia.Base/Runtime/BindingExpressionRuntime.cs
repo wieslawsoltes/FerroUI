@@ -132,12 +132,11 @@ namespace Avalonia.Data
         private readonly bool _isGiven, _validates, _converts, _isLinkable, _isInStore, _isOfSetter;
 
         private FerroHeld _held;
-        private readonly IPropertyAccessor?[] _accessors;
-        private readonly GCHandle _self;
+        private readonly Native _native;
         private WeakReference<FerroBindingExpression>? _weak;
-        private nint _binding;
-        /// <summary>The binding in the store of FerroUI from its object to this one, which needs no expression.</summary>
-        private nint _link;
+        private ref nint _binding => ref _native.Binding;
+        private ref nint _link => ref _native.Link;
+        private IPropertyAccessor?[] _accessors => _native.Accessors;
         private int _opening = -1;
         private object? _opened, _root;
         /// <summary>The expression of a binding that finds its values itself, for the store.</summary>
@@ -145,7 +144,7 @@ namespace Avalonia.Data
         private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached;
 
         public ref FerroHeld Held => ref _held;
-        private nint Self => GCHandle.ToIntPtr(_self);
+        private nint Self => _native.Self;
         private object? ValueOf(in ManagedItem item) => item.Kind == 103 ? _held.Read(new FerroObjectForm((ulong)item.Bits, (ulong)item.Length), Self) : BindingItems.Read(item);
 
         static FerroBindingExpression()
@@ -201,8 +200,7 @@ namespace Avalonia.Data
             var defaults = property.GetMetadata(target.GetType());
             _mode = mode != BindingMode.Default ? mode : defaults.DefaultBindingMode is BindingMode.Default ? BindingMode.OneWay : defaults.DefaultBindingMode;
             _validates = defaults.EnableDataValidation == true;
-            _accessors = new IPropertyAccessor?[_path.Steps.Length];
-            _self = FerroWeak.For(this);
+            _native = new Native(new IPropertyAccessor?[_path.Steps.Length], GCHandle.ToIntPtr(FerroWeak.For(this)));
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
             _converts = converts;
@@ -697,29 +695,45 @@ namespace Avalonia.Data
         public override void Dispose()
         {
             if (_isEnded) return;
-            (var binding, _binding, _isEnded) = (_binding, 0, true);
-            Unlink();
+            _isEnded = true;
             Hear(false);
             _inner?.Dispose();
-            foreach (var accessor in _accessors) accessor?.Dispose();
-            if (binding != 0) FerroImports.BindingRelease((void*)binding);
-            GC.SuppressFinalize(this);
-            // A call of FerroUI may still be on its way: it finds nothing, and no other binding gets the handle before it is over.
-            var self = Self;
-            FerroWeak.Forget(self);
-            FerroNative.PostToUiThread(() => FerroWeak.Release(self));
+            _native.Release();
         }
 
-        ~FerroBindingExpression()
+        /// <summary>What FerroUI has of an expression, and the accessors, which a source refers to. It is an object of its own because a
+        /// finalizer keeps everything its object refers to for one more collection: on the expression that is the whole tree.</summary>
+        private sealed class Native(IPropertyAccessor?[] accessors, nint self)
         {
-            var (binding, link, self, accessors) = (_binding, _link, _self, _accessors);
-            if (_isEnded || !self.IsAllocated) return;
-            FerroNative.PostToUiThread(() =>
+            public nint Binding;
+            /// <summary>The binding in the store of FerroUI from its object to this one, which needs no expression.</summary>
+            public nint Link;
+            public readonly IPropertyAccessor?[] Accessors = accessors;
+            public readonly nint Self = self;
+
+            public void Release()
             {
-                foreach (var accessor in accessors) accessor?.Dispose();
+                GC.SuppressFinalize(this);
+                // A call of FerroUI may still be on its way: it finds nothing, and no other binding gets the handle before it is over.
+                FerroWeak.Forget(Self);
+                End();
+                var self = Self;
+                FerroNative.PostToUiThread(() => FerroWeak.Release(self));
+            }
+
+            private void End()
+            {
+                var (binding, link) = (Binding, Link);
+                (Binding, Link) = (0, 0);
+                foreach (var accessor in Accessors) accessor?.Dispose();
                 if (link != 0) FerroImports.BindingUnlink((void*)link);
                 if (binding != 0) FerroImports.BindingRelease((void*)binding);
-                FerroWeak.Release(GCHandle.ToIntPtr(self));
+            }
+
+            ~Native() => FerroNative.PostToUiThread(() =>
+            {
+                End();
+                FerroWeak.Release(Self);
             });
         }
     }

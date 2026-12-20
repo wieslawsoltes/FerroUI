@@ -277,7 +277,7 @@ macro_rules! kinds {
                 // SAFETY: the caller's.
                 $($number => Some(Rc::new(unsafe { taken::<$type>(value) })),)*
                 // SAFETY: the caller's; an enumeration is a number in 64 bits.
-                ENUMERATION => property.members()?.member(unsafe { value.cast::<i64>().read() }),
+                ENUMERATION => ferroui_base::language_binding::boxed_member(property, unsafe { value.cast::<i64>().read() }),
                 _ => None,
             }
         }

@@ -83,6 +83,7 @@ internal static partial class Program
         Run("37. Many Children Take Their Share of the Time, No More", TestManyChildren);
         Run("38. Elements That Left the Tree Do Not Wait for Long", TestElementsThatLeft);
         Run("39. Bindings From One Element to Another", TestBindingsBetweenElements);
+        Run("40. Elements With Bindings Are Gone After One Collection", TestBoundElementsAreGone);
         Run("40. Values Written Without a Call: Effects, Listeners & Refusals", TestQuietWrites);
 
         Console.WriteLine("========================================================================");
@@ -107,6 +108,46 @@ internal static partial class Program
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    private static void TestBoundElementsAreGone()
+    {
+        const int Count = 1000;
+        var (model, shared) = (new BoundModel { Width = 5 }, new Border { Width = 3 });
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        List<WeakReference> Make()
+        {
+            var made = new List<WeakReference>(Count * 2);
+            for (int i = 0; i < Count; i++)
+            {
+                var (panel, child) = (new StackPanel { DataContext = model }, new Border());
+                panel.Children.Add(child);
+                child.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Mode = BindingMode.TwoWay });
+                child.Bind(Layoutable.HeightProperty, new Binding("Width") { Source = shared });
+                child.Bind(Control.TagProperty, new Binding("Tag") { Source = panel });
+                Assert(child is { Width: 5, Height: 3 }, $"The bindings give {child.Width} and {child.Height}");
+                made.Add(new WeakReference(panel));
+                made.Add(new WeakReference(child));
+            }
+            return made;
+        }
+        var all = Make();
+        GC.Collect();
+        int alive = all.Count(static one => one.IsAlive);
+        Assert(alive == 0, $"{alive} of {all.Count} elements live after one collection");
+        // The sources live on, and nobody is told any more.
+        GC.WaitForPendingFinalizers();
+        Dispatcher.UIThread.RunJobs();
+        model.Width = 6;
+        shared.Width = 4;
+        Assert(!model.IsHeard, "Nobody listens to the model");
+    }
+
+    private sealed class BoundModel : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public bool IsHeard => PropertyChanged != null;
+        public double Width { get; set { field = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
     }
 
     private static void TestBindingsBetweenElements()

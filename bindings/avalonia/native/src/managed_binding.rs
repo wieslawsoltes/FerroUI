@@ -858,7 +858,8 @@ impl BindingBase for ManagedBinding {
         if is_made {
             // SAFETY: .NET gave back what `ferro_avalonia_binding_new` made.
             let binding = unsafe { held(made.binding) };
-            if let (Some(expression), Some(root)) = (binding.own.borrow_mut().take(), binding.root.upgrade()) {
+            let (own, root) = (binding.own.borrow_mut().take(), binding.root.upgrade());
+            if let (Some(expression), Some(root)) = (own, root) {
                 *root.keeper.borrow_mut() = Some(ManagedObject::new(made.keeper));
                 return expression;
             }
