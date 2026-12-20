@@ -8,7 +8,7 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
-    public partial class Application
+    public partial class Application : IResourceListener
     {
         private static Application? s_current;
         private IResourceDictionary? _resources;
@@ -16,16 +16,15 @@ namespace Avalonia
         private Controls.Templates.DataTemplates? _dataTemplates;
         private Action<IReadOnlyList<IStyle>>? _globalStylesAdded;
         private Action<IReadOnlyList<IStyle>>? _globalStylesRemoved;
+        private EventHandler? _actualThemeVariantChanged;
+        private EventHandler<ResourcesChangedEventArgs>? _resourcesChanged;
+        private int _watched;
 
-        public Application()
+        public unsafe Application()
         {
             s_current = this;
-            FerroNative.Check(FerroImports.ApplicationStyles(0));
-            FerroAppResourceRegistry.GlobalLookup = (key, theme) =>
-            {
-                if (TryGetResource(key, theme, out var v)) return (true, v);
-                return (false, null);
-            };
+            NativeResources.Application = static () => s_current;
+            FerroElementBridge.Call(() => FerroImports.Application((void*)NativeAddress));
         }
 
         public static Application? Current => s_current;
@@ -35,8 +34,8 @@ namespace Avalonia
             get
             {
                 if (_styles != null) return _styles;
-                _styles = new Styles(this);
-                if (s_current == this) FerroNative.Check(FerroImports.ApplicationStyles(_styles.FerroHandle));
+                _styles = new Styles();
+                FerroNative.Check(FerroImports.ApplicationStyles(_styles.FerroHandle));
                 return _styles;
             }
         }
@@ -45,15 +44,8 @@ namespace Avalonia
 
         public IResourceDictionary Resources
         {
-            get => _resources ??= new ResourceDictionary(this);
-            set
-            {
-                if (ReferenceEquals(_resources, value)) return;
-                _resources?.RemoveOwner(this);
-                _resources = value;
-                _resources?.AddOwner(this);
-                TellResources();
-            }
+            get => _resources ??= NativeResources.Give<IResourceDictionary>(this, new ResourceDictionary());
+            set { if (!ReferenceEquals(_resources, value)) _resources = NativeResources.Give(this, value); }
         }
 
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded
@@ -72,37 +64,35 @@ namespace Avalonia
         IStyleHost? IStyleHost.StylingParent => null;
         void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) => _globalStylesAdded?.Invoke(styles);
         void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) => _globalStylesRemoved?.Invoke(styles);
-        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
+        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
+        bool IResourceNode.HasResources => NativeResources.Has(this);
+        public bool TryGetResource(object key, ThemeVariant? theme, out object? value) => NativeResources.Find(this, 1, key, theme, out value);
+
+        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged
         {
-            TellResources();
-            ResourcesChanged?.Invoke(this, e);
+            add { NativeResources.Watch(this, NativeResources.Changed, ref _watched); _resourcesChanged += value; }
+            remove => _resourcesChanged -= value;
         }
 
-        private unsafe void TellResources() => FerroElementBridge.Call(() => FerroImports.ResourcesChanged((void*)NativeAddress));
+        public event EventHandler? ActualThemeVariantChanged
+        {
+            add { NativeResources.Watch(this, NativeResources.Variant, ref _watched); _actualThemeVariantChanged += value; }
+            remove => _actualThemeVariantChanged -= value;
+        }
 
-        bool IResourceNode.HasResources => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
+        void IResourceListener.Told(int what, int number)
+        {
+            if (what == NativeResources.Changed) _resourcesChanged?.Invoke(this, new(number));
+            else _actualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         public ThemeVariant? RequestedThemeVariant
         {
             get => GetValue(RequestedThemeVariantProperty);
-            set
-            {
-                SetValue(RequestedThemeVariantProperty, value);
-                if (value != null && FerroNative.IsAvailable) FerroBackendHost.SetThemeVariant(IsDark(value));
-                ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
-                TopLevel.OnApplicationThemeVariantChanged();
-            }
+            set => SetValue(RequestedThemeVariantProperty, value);
         }
 
-        /// <summary>Whether a variant is the dark one or comes from it.</summary>
-        private static bool IsDark(ThemeVariant? variant)
-        {
-            for (; variant != null; variant = variant.InheritVariant)
-                if (variant == ThemeVariant.Dark) return true;
-            return false;
-        }
-
-        public ThemeVariant ActualThemeVariant => RequestedThemeVariant is { } requested && requested != ThemeVariant.Default ? requested : ThemeVariant.Light;
+        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Light;
 
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
 
@@ -120,16 +110,6 @@ namespace Avalonia
             }
         }
 
-        public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            var effective = theme ?? ActualThemeVariant;
-            if (_resources != null && _resources.TryGetResource(key, effective, out value))
-                return true;
-            if (_styles != null && _styles.TryGetResource(key, effective, out value))
-                return true;
-            value = null;
-            return false;
-        }
     }
 
     internal static class FerroPlatform

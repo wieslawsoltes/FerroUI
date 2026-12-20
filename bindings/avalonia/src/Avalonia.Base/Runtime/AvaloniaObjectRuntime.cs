@@ -727,6 +727,7 @@ namespace Avalonia
                     case bool state: FerroNative.SetBool(handle, id, state); break;
                     case int or long: FerroNative.SetI64(handle, id, Convert.ToInt64(value)); break;
                     case Matrix matrix: GiveMatrix(id, matrix); break;
+                    case Styling.ThemeVariant variant: AskFor(variant); break;
                     case Enum when prop.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed): FerroNative.SetI64(handle, id, Convert.ToInt64(value, CultureInfo.InvariantCulture)); break;
                     case ISolidColorBrush and not AvaloniaObject when prop.PropertyType != typeof(object): FerroNative.SetI64(handle, id, Media.NativeMedia.Paint((IBrush)value!).Argb); break;
                     // A family of a collection of .NET has its name there.
@@ -735,6 +736,8 @@ namespace Avalonia
                     case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum) is { } text: FerroNative.SetStr16(handle, id, text); break;
                 }
         }
+
+        private unsafe void AskFor(Styling.ThemeVariant variant) => FerroElementBridge.Call(() => FerroImports.VariantRequest((void*)_address, variant.Number));
 
         private unsafe void GiveMatrix(long id, Matrix matrix)
         {
@@ -749,7 +752,7 @@ namespace Avalonia
             string text => text,
             char letter => letter == 0 ? "" : letter.ToString(),
             Animation.IPageTransition transition => Animation.PageTransitions.TextOf(transition),
-            TextTrimming or Input.Cursor or Styling.ThemeVariant { Key: string } => value.ToString(),
+            TextTrimming or Input.Cursor => value.ToString(),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),

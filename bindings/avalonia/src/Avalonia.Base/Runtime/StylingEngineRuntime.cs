@@ -18,408 +18,6 @@ using Avalonia.Styling;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
-namespace Avalonia.Controls
-{
-    public readonly partial struct ResourcesChangedEventArgs
-    {
-        private static int s_nextSequence;
-
-        internal static readonly ResourcesChangedEventArgs Empty = new(0);
-
-        public ResourcesChangedEventArgs(int SequenceNumber)
-        {
-            this.SequenceNumber = SequenceNumber;
-        }
-
-        public int SequenceNumber { get; init; }
-
-        public static ResourcesChangedEventArgs Create() => new(Interlocked.Increment(ref s_nextSequence));
-
-        public void Deconstruct(out int SequenceNumber) => SequenceNumber = this.SequenceNumber;
-
-        public bool Equals(ResourcesChangedEventArgs other) => SequenceNumber == other.SequenceNumber;
-        public override bool Equals(object? obj) => obj is ResourcesChangedEventArgs other && Equals(other);
-        public override int GetHashCode() => SequenceNumber.GetHashCode();
-        public override string ToString() => $"ResourcesChangedEventArgs {{ SequenceNumber = {SequenceNumber} }}";
-        public static bool operator ==(ResourcesChangedEventArgs left, ResourcesChangedEventArgs right) => left.Equals(right);
-        public static bool operator !=(ResourcesChangedEventArgs left, ResourcesChangedEventArgs right) => !left.Equals(right);
-    }
-
-    public abstract partial class ResourceProvider
-    {
-        private protected override bool IsCounterpart => false;
-        private List<IResourceHost>? _owners;
-
-        public ResourceProvider() { }
-
-        public ResourceProvider(IResourceHost? owner)
-        {
-            if (owner != null)
-                ((IResourceProvider)this).AddOwner(owner);
-        }
-
-        public abstract bool HasResources { get; }
-
-        public IResourceHost? Owner => _owners != null && _owners.Count > 0 ? _owners[0] : null;
-
-        internal IReadOnlyList<IResourceHost> Owners => (IReadOnlyList<IResourceHost>?)_owners ?? Array.Empty<IResourceHost>();
-
-        public event EventHandler? OwnerChanged;
-
-        protected virtual void OnAddOwner(IResourceHost owner) { }
-        protected virtual void OnRemoveOwner(IResourceHost owner) { }
-
-        protected void RaiseResourcesChanged()
-        {
-            if (_owners == null || _owners.Count == 0) return;
-            var args = ResourcesChangedEventArgs.Create();
-            var snapshot = _owners.ToArray();
-            for (int i = 0; i < snapshot.Length; i++)
-                snapshot[i].NotifyHostedResourcesChanged(args);
-        }
-
-        public abstract bool TryGetResource(object key, ThemeVariant? theme, out object? value);
-
-        void IResourceProvider.AddOwner(IResourceHost owner)
-        {
-            if (owner is null) throw new ArgumentNullException(nameof(owner));
-            _owners ??= new List<IResourceHost>(1);
-            if (_owners.Contains(owner)) return;
-            _owners.Add(owner);
-            OnAddOwner(owner);
-            OwnerChanged?.Invoke(this, EventArgs.Empty);
-            if (HasResources)
-                owner.NotifyHostedResourcesChanged(ResourcesChangedEventArgs.Create());
-        }
-
-        void IResourceProvider.RemoveOwner(IResourceHost owner)
-        {
-            if (owner is null) throw new ArgumentNullException(nameof(owner));
-            if (_owners == null || !_owners.Remove(owner)) return;
-            OnRemoveOwner(owner);
-            OwnerChanged?.Invoke(this, EventArgs.Empty);
-            if (HasResources)
-                owner.NotifyHostedResourcesChanged(ResourcesChangedEventArgs.Create());
-        }
-    }
-
-    public partial class ResourceDictionary
-    {
-        private readonly Dictionary<object, object?> _inner = new();
-        private object? _building;
-
-        /// <summary>A value that is built when it is first asked for, or at every time that it is.</summary>
-        private sealed class Later(IDeferredContent? content, Func<IServiceProvider?, object?>? factory, bool shared)
-        {
-            public bool Shared => shared;
-            public object? Build()
-            {
-                var built = content != null ? content.Build(null) : factory!(null);
-                return built is Templates.ITemplateResult result ? result.Result : built;
-            }
-        }
-        private readonly AvaloniaList<IResourceProvider> _merged;
-        private readonly ThemeDictionaryMap _themeDicts;
-        private ThemeVariant? _themeKey;
-
-        public ResourceDictionary()
-        {
-            _merged = CreateMergedList();
-            _themeDicts = new ThemeDictionaryMap(this);
-        }
-
-        public ResourceDictionary(IResourceHost? owner)
-        {
-            _merged = CreateMergedList();
-            _themeDicts = new ThemeDictionaryMap(this);
-            if (owner != null)
-                ((IResourceProvider)this).AddOwner(owner);
-        }
-
-        private AvaloniaList<IResourceProvider> CreateMergedList()
-        {
-            var list = new AvaloniaList<IResourceProvider> { ResetBehavior = ResetBehavior.Remove };
-            list.CollectionChanged += OnMergedDictionariesChanged;
-            return list;
-        }
-
-        private void OnMergedDictionariesChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            var owners = Owners;
-            if (e.OldItems != null)
-            {
-                foreach (var item in e.OldItems)
-                {
-                    if (item is IResourceProvider rp)
-                    {
-                        for (int i = 0; i < owners.Count; i++)
-                            rp.RemoveOwner(owners[i]);
-                    }
-                }
-            }
-            if (e.NewItems != null)
-            {
-                foreach (var item in e.NewItems)
-                {
-                    if (item is IResourceProvider rp)
-                    {
-                        for (int i = 0; i < owners.Count; i++)
-                            rp.AddOwner(owners[i]);
-                    }
-                }
-            }
-        }
-
-        public sealed override bool HasResources
-        {
-            get
-            {
-                if (_inner.Count > 0) return true;
-                if (_merged != null)
-                {
-                    for (int i = 0; i < _merged.Count; i++)
-                        if (_merged[i].HasResources) return true;
-                }
-                if (_themeDicts != null)
-                {
-                    foreach (var td in _themeDicts.Values)
-                        if (td.HasResources) return true;
-                }
-                return false;
-            }
-        }
-
-        public int Count => _inner.Count;
-        public ICollection<object> Keys => _inner.Keys;
-        public ICollection<object?> Values => _inner.Values;
-        public IList<IResourceProvider> MergedDictionaries => _merged;
-        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries => _themeDicts;
-
-        public object? this[object key]
-        {
-            get
-            {
-                if (key is null) throw new ArgumentNullException(nameof(key));
-                if (TryGetValue(key, out var v)) return v;
-                return null;
-            }
-            set
-            {
-                if (key is null) throw new ArgumentNullException(nameof(key));
-                _inner[key] = Entry(value);
-                RaiseResourcesChanged();
-            }
-        }
-
-        public void Add(object key, object? value)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            _inner.Add(key, Entry(value));
-            RaiseResourcesChanged();
-        }
-
-        private static object? Entry(object? value) => value is IDeferredContent content ? new Later(content, null, true) : value;
-
-        public void AddDeferred(object key, Func<IServiceProvider, object> factory)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            if (factory is null) throw new ArgumentNullException(nameof(factory));
-            Add(key, new Later(null, factory!, true));
-        }
-
-        public void AddDeferred(object key, IDeferredContent deferredContent)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            if (deferredContent is null) throw new ArgumentNullException(nameof(deferredContent));
-            Add(key, new Later(deferredContent, null, true));
-        }
-
-        public void AddNotSharedDeferred(object key, IDeferredContent deferredContent)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            if (deferredContent is null) throw new ArgumentNullException(nameof(deferredContent));
-            Add(key, new Later(deferredContent, null, false));
-        }
-
-        public void EnsureCapacity(int capacity) => _inner.EnsureCapacity(capacity);
-
-        public void SetItems(IEnumerable<KeyValuePair<object, object>> values)
-        {
-            if (values is null) throw new ArgumentNullException(nameof(values));
-            bool changed = false;
-            foreach (var kv in values)
-            {
-                _inner[kv.Key] = Entry(kv.Value);
-                changed = true;
-            }
-            if (changed) RaiseResourcesChanged();
-        }
-
-        public void Clear()
-        {
-            if (_inner.Count == 0) return;
-            _inner.Clear();
-            RaiseResourcesChanged();
-        }
-
-        public bool ContainsKey(object key)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            return _inner.ContainsKey(key);
-        }
-
-        public bool Remove(object key)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            bool removed = _inner.Remove(key);
-            if (removed) RaiseResourcesChanged();
-            return removed;
-        }
-
-        public bool TryGetValue(object key, out object? value)
-        {
-            if (key is null) throw new ArgumentNullException(nameof(key));
-            if (!_inner.TryGetValue(key, out value)) return false;
-            if (value is not Later later) return true;
-            value = null;
-            // What is built may ask for the same key, which it redefines.
-            if (Equals(_building, key)) return false;
-            var outer = _building;
-            _building = key;
-            try { value = later.Build(); }
-            finally { _building = outer; }
-            if (later.Shared) _inner[key] = value;
-            return true;
-        }
-
-        public IEnumerator<KeyValuePair<object, object?>> GetEnumerator() => _inner.GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => _inner.GetEnumerator();
-
-        bool ICollection<KeyValuePair<object, object?>>.IsReadOnly => false;
-        void ICollection<KeyValuePair<object, object?>>.Add(KeyValuePair<object, object?> item) => Add(item.Key, item.Value);
-        bool ICollection<KeyValuePair<object, object?>>.Contains(KeyValuePair<object, object?> item) => _inner.TryGetValue(item.Key, out var v) && Equals(v, item.Value);
-        void ICollection<KeyValuePair<object, object?>>.CopyTo(KeyValuePair<object, object?>[] array, int arrayIndex) => ((ICollection<KeyValuePair<object, object?>>)_inner).CopyTo(array, arrayIndex);
-        bool ICollection<KeyValuePair<object, object?>>.Remove(KeyValuePair<object, object?> item) => ((ICollection<KeyValuePair<object, object?>>)_inner).Contains(item) && Remove(item.Key);
-
-        ThemeVariant? IThemeVariantProvider.Key { get => _themeKey; set => _themeKey = value; }
-
-        protected sealed override void OnAddOwner(IResourceHost owner)
-        {
-            for (int i = 0; i < _merged.Count; i++)
-                _merged[i].AddOwner(owner);
-            foreach (var td in _themeDicts.Values)
-                td.AddOwner(owner);
-        }
-
-        protected sealed override void OnRemoveOwner(IResourceHost owner)
-        {
-            for (int i = 0; i < _merged.Count; i++)
-                _merged[i].RemoveOwner(owner);
-            foreach (var td in _themeDicts.Values)
-                td.RemoveOwner(owner);
-        }
-
-        public override bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            if (key is null) { value = null; return false; }
-
-            if (_themeDicts.Count > 0)
-            {
-                var cur = theme ?? ThemeVariant.Default;
-                while (cur != null)
-                {
-                    if (_themeDicts.TryGetValue(cur, out var tvp) && tvp.TryGetResource(key, theme, out value))
-                        return true;
-                    cur = cur.InheritVariant;
-                }
-                if (_themeDicts.TryGetValue(ThemeVariant.Default, out var defTvp) && defTvp.TryGetResource(key, theme, out value))
-                    return true;
-            }
-
-            if (TryGetValue(key, out value))
-                return true;
-
-            for (int i = _merged.Count - 1; i >= 0; i--)
-            {
-                if (_merged[i].TryGetResource(key, theme, out value))
-                    return true;
-            }
-
-            value = null;
-            return false;
-        }
-
-        private sealed class ThemeDictionaryMap(ResourceDictionary parent) : IDictionary<ThemeVariant, IThemeVariantProvider>
-        {
-            private readonly Dictionary<ThemeVariant, IThemeVariantProvider> _map = new();
-
-            private void AttachOwners(IThemeVariantProvider provider)
-            {
-                var owners = parent.Owners;
-                for (int i = 0; i < owners.Count; i++)
-                    provider.AddOwner(owners[i]);
-            }
-
-            private void DetachOwners(IThemeVariantProvider provider)
-            {
-                var owners = parent.Owners;
-                for (int i = 0; i < owners.Count; i++)
-                    provider.RemoveOwner(owners[i]);
-            }
-
-            public IThemeVariantProvider this[ThemeVariant key]
-            {
-                get => _map[key];
-                set
-                {
-                    if (_map.TryGetValue(key, out var old)) DetachOwners(old);
-                    _map[key] = value;
-                    if (value != null) { value.Key = key; AttachOwners(value); }
-                }
-            }
-
-            public ICollection<ThemeVariant> Keys => _map.Keys;
-            public ICollection<IThemeVariantProvider> Values => _map.Values;
-            public int Count => _map.Count;
-            public bool IsReadOnly => false;
-
-            public void Add(ThemeVariant key, IThemeVariantProvider value)
-            {
-                _map.Add(key, value);
-                if (value != null) { value.Key = key; AttachOwners(value); }
-            }
-
-            public void Add(KeyValuePair<ThemeVariant, IThemeVariantProvider> item) => Add(item.Key, item.Value);
-
-            public void Clear()
-            {
-                var vals = _map.Values.ToArray();
-                _map.Clear();
-                foreach (var v in vals) DetachOwners(v);
-            }
-
-            public bool Contains(KeyValuePair<ThemeVariant, IThemeVariantProvider> item) => ((ICollection<KeyValuePair<ThemeVariant, IThemeVariantProvider>>)_map).Contains(item);
-            public bool ContainsKey(ThemeVariant key) => _map.ContainsKey(key);
-            public void CopyTo(KeyValuePair<ThemeVariant, IThemeVariantProvider>[] array, int arrayIndex) => ((ICollection<KeyValuePair<ThemeVariant, IThemeVariantProvider>>)_map).CopyTo(array, arrayIndex);
-            public IEnumerator<KeyValuePair<ThemeVariant, IThemeVariantProvider>> GetEnumerator() => _map.GetEnumerator();
-            IEnumerator IEnumerable.GetEnumerator() => _map.GetEnumerator();
-
-            public bool Remove(ThemeVariant key)
-            {
-                if (_map.Remove(key, out var old))
-                {
-                    DetachOwners(old);
-                    return true;
-                }
-                return false;
-            }
-
-            public bool Remove(KeyValuePair<ThemeVariant, IThemeVariantProvider> item) => Remove(item.Key);
-            public bool TryGetValue(ThemeVariant key, out IThemeVariantProvider value) => _map.TryGetValue(key, out value!);
-        }
-    }
-}
-
 namespace Avalonia.Styling
 {
     /// <summary>A selector of FerroUI.</summary>
@@ -453,11 +51,14 @@ namespace Avalonia.Styling
 
         static NativeStyles()
         {
-            var calls = new StyleCalls { Setters = &Setters, Build = &Build, Apply = &Apply, Equal = &AreEqual, Find = &Find };
+            var calls = new StyleCalls { Setters = &Setters, Build = &Build, Apply = &Apply, Equal = &AreEqual };
             FerroImports.StyleCalls(&calls);
         }
 
         internal static void Start() { }
+
+        /// <summary>The place of an object that is asked about, for as long as FerroUI has it.</summary>
+        internal static FerroObjectForm Keep(object value) => s_values.KeepValue(value);
 
         /// <summary>What a style refuses is an operation that is not valid, with the text of FerroUI.</summary>
         internal static void Check(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
@@ -507,58 +108,6 @@ namespace Avalonia.Styling
             try { return Equals(property == 0 ? Of(one) : (Of(data) as AvaloniaObject)?.GetValue(AvaloniaProperty.OfNumber(property)), Of(other)) ? (byte)1 : (byte)0; }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte Find(void* data, ResourceQuestion* question, FoundResource* found)
-        {
-            try
-            {
-                if (Of(data) is not IResourceNode host) return 0;
-                object? key = question->Class != null ? FerroClasses.ClassOf((nint)question->Class) : System.Text.Encoding.UTF8.GetString(question->Text, (int)question->Length);
-                var variant = question->Variant == null ? null : ThemeVariant.Named(System.Text.Encoding.UTF8.GetString(question->Variant, (int)question->VariantLength));
-                if (key is null || !host.TryGetResource(key, variant, out var value)) return 0;
-                if (value is ControlTheme theme) s_found.GetOrCreateValue(host).Add(theme);
-                return Write(value, found) ? (byte)1 : (byte)2;
-            }
-            catch (Exception e) { FerroElementBridge.Failed(e); return 3; }
-        }
-
-        private static readonly ConditionalWeakTable<IResourceNode, Found> s_found = new();
-
-        /// <summary>The themes FerroUI found at a host. Their brushes and templates are theirs, so the host keeps them as long as FerroUI uses them:
-        /// a dictionary does not when a theme is made anew for each question, or was taken out.</summary>
-        private sealed class Found
-        {
-            private readonly List<ControlTheme> _themes = new();
-            private int _room = 8;
-
-            public void Add(ControlTheme theme)
-            {
-                if (_themes.Contains(theme)) return;
-                if (_themes.Count >= _room)
-                {
-                    _themes.RemoveAll(static known => !FerroImports.IsUsed((void*)known.NativeAddress));
-                    _room = Math.Max(8, _themes.Count * 2);
-                }
-                _themes.Add(theme);
-            }
-        }
-
-        /// <summary>Writes a resource as FerroUI has it: a number, a struct, or an object of FerroUI.</summary>
-        private static bool Write(object? value, FoundResource* found)
-        {
-            (long kind, bool known) = value switch
-            {
-                double number => (2, Put(found, number)), bool state => (3, Put(found, state)), int number => (4, Put(found, number)),
-                Thickness sides => (5, Put(found, sides)), CornerRadius corners => (6, Put(found, corners)), Rect rect => (7, Put(found, rect)),
-                Point point => (8, Put(found, point)), Size size => (9, Put(found, size)), Vector vector => (10, Put(found, vector)), Media.Color color => (11, Put(found, color)),
-                _ => (0L, Media.NativeMedia.HandleOf(value) is not 0 and var handle && Put(found, handle)),
-            };
-            found->Kind = kind;
-            return known;
-        }
-
-        private static bool Put<T>(FoundResource* found, T value) where T : unmanaged { *(T*)&found->Value = value; return true; }
 
         /// <summary>The style of FerroUI for one of any class: what another <see cref="IStyle"/> has loaded is in one of its own.</summary>
         internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other => [.. other.Children ?? []]).FerroHandle;
@@ -635,15 +184,15 @@ namespace Avalonia.Styling
         }
     }
 
-    public abstract partial class StyleBase
+    public abstract partial class StyleBase : IResourceListener
     {
         private readonly AvaloniaList<IStyle> _children;
         private readonly AvaloniaList<SetterBase> _setters = new();
         private readonly AvaloniaList<IAnimation> _animations = new();
         private bool _isGiven;
         private IResourceDictionary? _resources;
-        private IResourceHost? _owner;
-        private IStyle? _parent;
+        private EventHandler? _ownerChanged;
+        private int _watched;
 
         protected StyleBase()
         {
@@ -683,52 +232,34 @@ namespace Avalonia.Styling
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             NativeStyles.Change(this, e);
-            if (e.OldItems != null)
-            {
-                foreach (var item in e.OldItems)
-                {
-                    if (item is StyleBase sb && ReferenceEquals(sb._parent, this))
-                        sb._parent = null;
-                    if (item is IResourceProvider rp && _owner != null)
-                        rp.RemoveOwner(_owner);
-                }
-            }
-            if (e.NewItems != null)
-            {
-                foreach (var item in e.NewItems)
-                {
-                    if (item is StyleBase sb)
-                        sb._parent = this;
-                    if (item is IResourceProvider rp && _owner != null)
-                        rp.AddOwner(_owner);
-                }
-            }
+            foreach (var item in e.OldItems ?? Array.Empty<object>()) if (item is StyleBase left && ReferenceEquals(left.Parent, this)) left.Parent = null;
+            foreach (var item in e.NewItems ?? Array.Empty<object>()) if (item is StyleBase come) come.Parent = this;
         }
 
         public IList<IAnimation> Animations => _animations;
         public IList<IStyle> Children => _children;
         IReadOnlyList<IStyle> IStyle.Children => _children;
-        public IResourceHost? Owner => _owner;
-        public IStyle? Parent { get => _parent; internal set => _parent = value; }
+        public IStyle? Parent { get; private set; }
         public IList<SetterBase> Setters => _setters;
 
         public IResourceDictionary Resources
         {
-            get => _resources ??= CreateResources();
-            set
-            {
-                if (ReferenceEquals(_resources, value)) return;
-                if (_resources != null && _owner != null)
-                    _resources.RemoveOwner(_owner);
-                _resources = value;
-                if (_resources != null && _owner != null)
-                    _resources.AddOwner(_owner);
-            }
+            get => _resources ??= NativeResources.Give<IResourceDictionary>(this, new ResourceDictionary());
+            set { if (!ReferenceEquals(_resources, value)) _resources = NativeResources.Give(this, value); }
         }
 
-        private ResourceDictionary CreateResources() => _owner != null ? new ResourceDictionary(_owner) : new ResourceDictionary();
+        public IResourceHost? Owner => NativeResources.OwnerOf(this);
+        public event EventHandler? OwnerChanged
+        {
+            add { NativeResources.Watch(this, NativeResources.Owner, ref _watched); _ownerChanged += value; }
+            remove => _ownerChanged -= value;
+        }
 
-        public event EventHandler? OwnerChanged;
+        void IResourceListener.Told(int what, int number) => _ownerChanged?.Invoke(this, EventArgs.Empty);
+        bool IResourceNode.HasResources => NativeResources.Has(this);
+        public bool TryGetResource(object key, ThemeVariant? themeVariant, out object? result) => NativeResources.Find(this, 1, key, themeVariant, out result);
+        void IResourceProvider.AddOwner(IResourceHost owner) => NativeResources.AddOwner(this, owner);
+        void IResourceProvider.RemoveOwner(IResourceHost owner) => NativeResources.RemoveOwner(this, owner);
 
         public void Add(SetterBase setter) => _setters.Add(setter);
         public void Add(IStyle style) => _children.Add(style);
@@ -737,58 +268,6 @@ namespace Avalonia.Styling
         {
             if (child is SetterBase sb) _setters.Add(sb);
             else if (child is IStyle st) _children.Add(st);
-        }
-
-        bool IResourceNode.HasResources
-        {
-            get
-            {
-                if (_resources != null && _resources.HasResources) return true;
-                for (int i = 0; i < _children.Count; i++)
-                    if (_children[i].HasResources) return true;
-                return false;
-            }
-        }
-
-        public bool TryGetResource(object key, ThemeVariant? themeVariant, out object? result)
-        {
-            if (_resources != null && _resources.TryGetResource(key, themeVariant, out result))
-                return true;
-            for (int i = _children.Count - 1; i >= 0; i--)
-            {
-                if (_children[i].TryGetResource(key, themeVariant, out result))
-                    return true;
-            }
-            result = null;
-            return false;
-        }
-
-        void IResourceProvider.AddOwner(IResourceHost owner)
-        {
-            if (owner is null) throw new ArgumentNullException(nameof(owner));
-            if (ReferenceEquals(_owner, owner)) return;
-            _owner = owner;
-            _resources?.AddOwner(owner);
-            for (int i = 0; i < _children.Count; i++)
-            {
-                if (_children[i] is IResourceProvider rp)
-                    rp.AddOwner(owner);
-            }
-            OwnerChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        void IResourceProvider.RemoveOwner(IResourceHost owner)
-        {
-            if (owner is null) throw new ArgumentNullException(nameof(owner));
-            if (!ReferenceEquals(_owner, owner)) return;
-            _resources?.RemoveOwner(owner);
-            for (int i = 0; i < _children.Count; i++)
-            {
-                if (_children[i] is IResourceProvider rp)
-                    rp.RemoveOwner(owner);
-            }
-            _owner = null;
-            OwnerChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -822,78 +301,27 @@ namespace Avalonia.Styling
         public override string ToString() => TargetType?.Name ?? "ControlTheme";
     }
 
-    public partial class Styles
+    public partial class Styles : IResourceListener
     {
-        private readonly AvaloniaList<IStyle> _items;
+        private readonly AvaloniaList<IStyle> _items = new() { ResetBehavior = ResetBehavior.Remove };
         private IResourceDictionary? _resources;
-        private IResourceHost? _owner;
+        private EventHandler? _ownerChanged;
+        private int _watched;
 
-        public Styles()
-        {
-            _items = CreateItems();
-        }
-
-        public Styles(IResourceHost? owner)
-        {
-            _items = CreateItems();
-            if (owner != null)
-                ((IResourceProvider)this).AddOwner(owner);
-        }
-
-        private AvaloniaList<IStyle> CreateItems()
-        {
-            var list = new AvaloniaList<IStyle> { ResetBehavior = ResetBehavior.Remove };
-            list.CollectionChanged += OnItemsChanged;
-            return list;
-        }
+        public Styles() => _items.CollectionChanged += OnItemsChanged;
+        public Styles(IResourceHost? owner) : this() { if (owner != null) ((IResourceProvider)this).AddOwner(owner); }
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             NativeStyles.Change(this, e);
-            List<IStyle>? removed = null;
-            List<IStyle>? added = null;
-
-            if (e.OldItems != null)
+            if (Owner is IStyleHost host)
             {
-                removed = new List<IStyle>(e.OldItems.Count);
-                foreach (var item in e.OldItems)
-                {
-                    if (item is IStyle s)
-                    {
-                        removed.Add(s);
-                        if (_owner != null && s is IResourceProvider rp)
-                            rp.RemoveOwner(_owner);
-                    }
-                }
+                if (e.OldItems is { Count: > 0 } removed) host.StylesRemoved(removed.Cast<IStyle>().ToArray());
+                if (e.NewItems is { Count: > 0 } added) host.StylesAdded(added.Cast<IStyle>().ToArray());
             }
-
-            if (e.NewItems != null)
-            {
-                added = new List<IStyle>(e.NewItems.Count);
-                foreach (var item in e.NewItems)
-                {
-                    if (item is IStyle s)
-                    {
-                        added.Add(s);
-                        if (_owner != null && s is IResourceProvider rp)
-                            rp.AddOwner(_owner);
-                    }
-                }
-            }
-
-            if (_owner is IStyleHost host)
-            {
-                if (removed != null && removed.Count > 0)
-                    host.StylesRemoved(removed);
-                if (added != null && added.Count > 0)
-                    host.StylesAdded(added);
-            }
-
             CollectionChanged?.Invoke(this, e);
         }
 
-        public IResourceHost? Owner => _owner;
-        public event EventHandler? OwnerChanged;
         public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
         public int Count => _items.Count;
@@ -902,17 +330,22 @@ namespace Avalonia.Styling
 
         public IResourceDictionary Resources
         {
-            get => _resources ??= (_owner != null ? new ResourceDictionary(_owner) : new ResourceDictionary());
-            set
-            {
-                if (ReferenceEquals(_resources, value)) return;
-                if (_resources != null && _owner != null)
-                    _resources.RemoveOwner(_owner);
-                _resources = value;
-                if (_resources != null && _owner != null)
-                    _resources.AddOwner(_owner);
-            }
+            get => _resources ??= NativeResources.Give<IResourceDictionary>(this, new ResourceDictionary());
+            set { if (!ReferenceEquals(_resources, value)) _resources = NativeResources.Give(this, value); }
         }
+
+        public IResourceHost? Owner => NativeResources.OwnerOf(this);
+        public event EventHandler? OwnerChanged
+        {
+            add { NativeResources.Watch(this, NativeResources.Owner, ref _watched); _ownerChanged += value; }
+            remove => _ownerChanged -= value;
+        }
+
+        void IResourceListener.Told(int what, int number) => _ownerChanged?.Invoke(this, EventArgs.Empty);
+        bool IResourceNode.HasResources => NativeResources.Has(this);
+        public bool TryGetResource(object key, ThemeVariant? theme, out object? value) => NativeResources.Find(this, 1, key, theme, out value);
+        void IResourceProvider.AddOwner(IResourceHost owner) => NativeResources.AddOwner(this, owner);
+        void IResourceProvider.RemoveOwner(IResourceHost owner) => NativeResources.RemoveOwner(this, owner);
 
         public IStyle this[int index] { get => _items[index]; set => _items[index] = value; }
         public void Add(IStyle item) => _items.Add(item);
@@ -932,58 +365,6 @@ namespace Avalonia.Styling
         public AvaloniaList<IStyle>.Enumerator GetEnumerator() => _items.GetEnumerator();
         IEnumerator<IStyle> IEnumerable<IStyle>.GetEnumerator() => _items.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => _items.GetEnumerator();
-
-        bool IResourceNode.HasResources
-        {
-            get
-            {
-                if (_resources != null && _resources.HasResources) return true;
-                for (int i = 0; i < _items.Count; i++)
-                    if (_items[i].HasResources) return true;
-                return false;
-            }
-        }
-
-        public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            if (_resources != null && _resources.TryGetResource(key, theme, out value))
-                return true;
-            for (int i = _items.Count - 1; i >= 0; i--)
-            {
-                if (_items[i].TryGetResource(key, theme, out value))
-                    return true;
-            }
-            value = null;
-            return false;
-        }
-
-        void IResourceProvider.AddOwner(IResourceHost owner)
-        {
-            if (owner is null) throw new ArgumentNullException(nameof(owner));
-            if (ReferenceEquals(_owner, owner)) return;
-            _owner = owner;
-            _resources?.AddOwner(owner);
-            for (int i = 0; i < _items.Count; i++)
-            {
-                if (_items[i] is IResourceProvider rp)
-                    rp.AddOwner(owner);
-            }
-            OwnerChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        void IResourceProvider.RemoveOwner(IResourceHost owner)
-        {
-            if (owner is null) throw new ArgumentNullException(nameof(owner));
-            if (!ReferenceEquals(_owner, owner)) return;
-            _resources?.RemoveOwner(owner);
-            for (int i = 0; i < _items.Count; i++)
-            {
-                if (_items[i] is IResourceProvider rp)
-                    rp.RemoveOwner(owner);
-            }
-            _owner = null;
-            OwnerChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

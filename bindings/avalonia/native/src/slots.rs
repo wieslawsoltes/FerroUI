@@ -318,6 +318,22 @@ macro_rules! kinds {
             }
         }
 
+        /// The kind of a value, or 0 for one without a form both sides know.
+        pub(crate) fn kind_of_value(value: &dyn ferroui_base::AnyValue) -> u32 {
+            let type_ = value.value_type_id();
+            $(if type_ == TypeId::of::<$type>() { return $number; })*
+            0
+        }
+
+        /// Writes a value of the type of `kind`, which is no enumeration, to `out`: whether it is one.
+        ///
+        /// # Safety
+        /// `out` has room for a value of the type of `kind`.
+        pub(crate) unsafe fn write_value(kind: u32, value: &dyn Any, out: *mut c_void) -> bool {
+            // SAFETY: the caller's; the property matters for an enumeration only.
+            unsafe { give(ferroui_base::StyledElement::data_context_property().as_property(), kind, value, out) }
+        }
+
         /// Writes a value of the type of `kind` to `out`: whether it is one.
         ///
         /// # Safety

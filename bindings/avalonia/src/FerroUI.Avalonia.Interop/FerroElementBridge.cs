@@ -123,7 +123,7 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Starts a call that may run overrides; <see cref="Leave"/> ends it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Enter()
+    public static void Enter()
     {
         FerroSharedRing.FlushIfPending();
         s_calls++;
@@ -151,7 +151,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Leave()
+    public static void Leave()
     {
         if (--s_calls == 0 && s_pending is not null) ThrowPending();
     }

@@ -11,15 +11,12 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::slots::take;
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::{Animatable, AnimationTask, IAnimation, IClock};
-use ferroui_base::controls::{IResourceNode, IResourceProvider, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs, WeakResourceHost};
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, ObservableExt};
 use ferroui_base::threading::CancellationToken;
-use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles, ThemeVariant};
+use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
-use ferroui_controls::Application;
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
-use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 
@@ -37,30 +34,6 @@ pub struct StyleCalls {
     pub apply: unsafe extern "C" fn(*const Form, *mut c_void, u8),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, *mut c_void, i32) -> u8,
-    /// Finds a resource of a host of .NET: 0 for none, 1 for one, 2 for one FerroUI has no form of, which ends the search all the same, and 3
-    /// when the search failed.
-    pub find: unsafe extern "C" fn(*mut c_void, *const ResourceQuestion, *mut FoundResource) -> u8,
-}
-
-/// A resource that is looked for: a type, or a text. The variant of the theme is a text; null is none.
-#[repr(C)]
-pub struct ResourceQuestion {
-    pub class: *const TypeInfo,
-    pub text: *const u8,
-    pub length: i64,
-    pub variant: *const u8,
-    pub variant_length: i64,
-}
-
-/// A resource: a value of the type of `kind` at `value`, or the handle of an object there for the kind 0.
-#[repr(C)]
-#[derive(Default)]
-pub struct FoundResource {
-    pub kind: i64,
-    pub value: u64,
-    pub second: u64,
-    pub third: u64,
-    pub fourth: u64,
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
@@ -318,153 +291,14 @@ pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, 
     })
 }
 
-// ---- resources of .NET ------------------------------------------------------------------------------------------------
-
-/// What the dictionaries and styles of a host of .NET have, an element or the application. FerroUI asks for a key once, until .NET says
-/// that something changed: most keys of a theme are in no dictionary of an application.
-struct Resources {
-    host: WeakRef<FerroObject>,
-    owner: RefCell<Option<WeakResourceHost>>,
-    missing: RefCell<HashSet<(ResourceKey, Option<ThemeVariant>)>>,
-}
-
-impl IResourceNode for Resources {
-    fn has_resources(&self) -> bool {
-        true
-    }
-
-    fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
-        let asked = (key.clone(), theme.cloned());
-        if self.missing.borrow().contains(&asked) {
-            return None;
-        }
-        let host = self.host.upgrade()?;
-        let ((data, _), calls) = (managed_of(&host)?, CALLS.with(Cell::get)?);
-        let mut question = ResourceQuestion { class: std::ptr::null(), text: std::ptr::null(), length: 0, variant: std::ptr::null(), variant_length: 0 };
-        match key {
-            ResourceKey::String(text) => (question.text, question.length) = (text.as_ptr(), text.len() as i64),
-            ResourceKey::Type(class) => question.class = *class,
-            ResourceKey::Object(_) => return None,
-        }
-        let variant = theme.map(ToString::to_string);
-        if let Some(variant) = &variant {
-            (question.variant, question.variant_length) = (variant.as_ptr(), variant.len() as i64);
-        }
-        let mut found = FoundResource::default();
-        // SAFETY: .NET gave the function and the data; the texts and both structs live through the call.
-        match unsafe { (calls.find)(data, &question, &mut found) } {
-            0 => {
-                self.missing.borrow_mut().insert(asked);
-                return None;
-            }
-            1 => {}
-            2 => return Some(None),
-            _ => return None,
-        }
-        if found.kind != 0 {
-            // SAFETY: .NET wrote a value of that kind; the property matters for an enumeration only, which is none of them.
-            return unsafe { take(StyledElement::data_context_property().as_property(), found.kind as u32, std::ptr::addr_of!(found.value).cast()) }.map(Some);
-        }
-        let object = object_of(found.value)?;
-        Some(Some(match object.cast::<ControlTheme>() {
-            Some(theme) => Rc::new(theme),
-            None => Rc::new(object),
-        }))
-    }
-}
-
-impl IResourceProvider for Resources {
-    fn owner(&self) -> Option<ResourceHostRef> {
-        self.owner.borrow().as_ref().and_then(WeakResourceHost::upgrade)
-    }
-
-    fn owner_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
-    }
-
-    fn add_owner(&self, owner: &ResourceHostRef) {
-        *self.owner.borrow_mut() = Some(owner.downgrade());
-    }
-
-    fn remove_owner(&self, _: &ResourceHostRef) {
-        *self.owner.borrow_mut() = None;
-    }
-}
-
-ferroui_base::ferro_thread_local! {
-    /// The resources of the hosts of .NET by their addresses.
-    static HOSTS: RefCell<HashMap<usize, Rc<Resources>>> = RefCell::new(HashMap::new());
-    /// What the application of .NET has now: its resources and its styles among those of the application of FerroUI.
-    static OWN: RefCell<(Option<Rc<Resources>>, Option<Ref<Styles>>)> = const { RefCell::new((None, None)) };
-}
-
-/// The resources of a host of .NET changed: those of an element, or of the application. The first time FerroUI begins to ask for them.
-/// UI thread only.
-///
-/// # Safety
-/// `host` is the address of an object of .NET.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resources_changed(host: *const FerroObject) -> FerroStatus {
-    // SAFETY: the caller's.
-    let host = unsafe { &*host };
-    let element = host.downcast_ref::<StyledElement>();
-    call(|| {
-        let address = host as *const FerroObject as usize;
-        let known = HOSTS.with(|hosts| hosts.borrow().get(&address).cloned());
-        let Some(known) = known else {
-            let made = Rc::new(Resources { host: host.to_weak(), owner: RefCell::new(None), missing: RefCell::default() });
-            HOSTS.with(|hosts| hosts.borrow_mut().insert(address, made.clone()));
-            let resources = match element {
-                Some(element) => element.resources(),
-                None => match Application::current() {
-                    Some(application) => {
-                        let before = OWN.with(|own| own.borrow_mut().0.replace(made.clone()));
-                        if let Some(before) = before {
-                            application.resources().remove_merged_dictionary(&(before as Rc<dyn IResourceProvider>));
-                        }
-                        application.resources()
-                    }
-                    None => return,
-                },
-            };
-            resources.add_merged_dictionary(made as Rc<dyn IResourceProvider>);
-            return;
-        };
-        known.missing.borrow_mut().clear();
-        if let Some(owner) = known.owner() {
-            owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
-        }
-    })
-}
-
-/// Forgets what was known of an object: .NET released it.
-pub(crate) fn forget(address: usize) {
-    let known = HOSTS.with(|hosts| hosts.borrow_mut().remove(&address));
-    drop(known);
-}
-
-/// Puts the styles of the application of .NET after those of the themes of FerroUI, in the place of those of the application before it;
-/// 0 takes them out. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_application_styles(styles: FerroHandle) -> FerroStatus {
-    let styles = object_of(styles).and_then(|object| object.cast::<Styles>());
-    call(|| {
-        let before = OWN.with(|own| std::mem::replace(&mut own.borrow_mut().1, styles));
-        if let (Some(application), Some(before)) = (Application::current(), before) {
-            application.styles().remove(before);
-        }
-        add_own_styles();
-    })
-}
-
-/// Adds the styles of the application of .NET to those of FerroUI, which were cleared for another theme.
-pub(crate) fn add_own_styles() {
-    if let (Some(application), Some(styles)) = (Application::current(), OWN.with(|own| own.borrow().1.clone())) {
-        application.styles().add(styles);
-    }
-}
-
 // ---- selectors ------------------------------------------------------------------------------------------------------
+
+/// Whether two objects of .NET are the same, or equal as .NET says.
+pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
+    let (first, second) = (one.form(), other.form());
+    // SAFETY: .NET gave the function; both forms live through the call.
+    one == other || first.number != 0 && second.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) } != 0)
+}
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.
 struct Expected {
@@ -488,9 +322,7 @@ impl PropertyTest for Expected {
             return true;
         }
         let (Some(now), Some(wanted)) = (now.downcast_ref::<ManagedObject>(), self.value.downcast_ref::<ManagedObject>()) else { return false };
-        let (now, wanted) = (now.form(), wanted.form());
-        // SAFETY: .NET gave the function; both forms live through the call.
-        now.number != 0 && wanted.number != 0 && CALLS.with(Cell::get).is_some_and(|calls| unsafe { (calls.equal)(&now, &wanted, std::ptr::null_mut(), 0) } != 0)
+        are_equal(now, wanted)
     }
 
     fn value_text(&self) -> String {

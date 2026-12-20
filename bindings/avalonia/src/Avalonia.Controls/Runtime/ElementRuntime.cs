@@ -195,18 +195,6 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
-    public partial class ThemeVariantScope
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == RequestedThemeVariantProperty) SetLocalThemeVariant(RequestedThemeVariant);
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
     public partial class MenuFlyout
     {
         private Classes? _flyoutPresenterClasses;

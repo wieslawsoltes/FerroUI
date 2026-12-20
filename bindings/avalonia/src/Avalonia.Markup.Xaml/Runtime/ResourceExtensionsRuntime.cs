@@ -143,11 +143,12 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             private bool TryFind(object key, out object? found)
             {
                 if (_element != null)
-                    return _element.TryFindResource(key, _element.ActualThemeVariant, out found) || FerroAppResourceRegistry.TryGetGlobalResource(key, _element.ActualThemeVariant, out found);
+                    return _element.TryFindResource(key, _element.ActualThemeVariant, out found);
+                found = null;
                 var theme = _theme ?? (_owner as IThemeVariantHost)?.ActualThemeVariant;
                 return _owner != null && _owner.TryFindResource(key, theme, out found)
                     || _provider != null && _provider.TryGetResource(key, theme, out found)
-                    || FerroAppResourceRegistry.TryGetGlobalResource(key, theme, out found);
+                    || Application.Current?.TryGetResource(key, theme, out found) == true;
             }
 
             private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e) => UpdateTarget();

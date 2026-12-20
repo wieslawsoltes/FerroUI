@@ -935,36 +935,11 @@ namespace Avalonia.Controls
         private Screens? _screens;
         private Avalonia.Input.FocusManager? _focusManager;
 
-        /// <summary>The roots that are still there, which take the variant of the application.</summary>
-        private static readonly List<WeakReference<TopLevel>> s_all = new();
-
-        private protected override Styling.ThemeVariant? OuterThemeVariant => Application.Current?.ActualThemeVariant;
-
         /// <summary>The styles of the application are around those of every window.</summary>
         internal override Styling.IStyleHost? GetStylingParentCore() => base.GetStylingParentCore() ?? Application.Current;
 
-        /// <summary>Does something with each root that takes its styles and its variant from the application.</summary>
-        internal static void ForEachRoot(Action<TopLevel> action)
-        {
-            foreach (var known in s_all.ToArray())
-                if (!known.TryGetTarget(out var root)) s_all.Remove(known);
-                else if (root.Parent is null) action(root);
-        }
-
-        internal static void OnApplicationThemeVariantChanged() => ForEachRoot(static root =>
-        {
-            if (root.RequestedThemeVariant is null || root.RequestedThemeVariant == Styling.ThemeVariant.Default) root.RaiseActualThemeVariantChanged();
-        });
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == RequestedThemeVariantProperty) SetLocalThemeVariant(RequestedThemeVariant);
-        }
-
         public TopLevel(Avalonia.Platform.ITopLevelImpl? impl)
         {
-            s_all.Add(new WeakReference<TopLevel>(this));
             _platformImpl = impl;
             if (impl != null && this is not WindowBase)
                 AttachAsVisualRoot();

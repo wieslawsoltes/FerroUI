@@ -52,6 +52,9 @@ public unsafe struct FerroHeld
     public readonly object? Read(in FerroObjectForm form, nint self)
         => form.Number == 0 ? null : form.Holder == self ? At(form) : GCHandle.FromIntPtr(form.Holder).Target is IFerroHolder holder ? holder.Held.At(form) : null;
 
+    /// <summary>The one that keeps the object of a form.</summary>
+    public static object? HolderOf(in FerroObjectForm form) => form.Number == 0 ? null : GCHandle.FromIntPtr(form.Holder).Target;
+
     private readonly object? At(in FerroObjectForm form) => _places is { } places && form.Place <= places.Length && places[form.Place - 1] is var (value, serial) && serial == form.Serial ? value : null;
 
     /// <summary>The object of a type that came last among those <paramref name="wanted"/> takes.</summary>

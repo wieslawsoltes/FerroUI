@@ -567,6 +567,8 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
         ManagedRange::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
+    } else if is(ferroui_base::controls::ResourceProvider::TYPE) {
+        crate::managed_resources::ManagedProvider::TYPE
     } else if is(PopupFlyoutBase::TYPE) {
         Flyout::TYPE
     } else {
@@ -725,7 +727,7 @@ pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
-    crate::managed_styles::forget(address);
+    crate::managed_resources::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),
