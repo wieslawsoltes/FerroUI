@@ -14,7 +14,7 @@ use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::utilities::UriRef;
 use ferroui_base::{Rect, Ref, Size, Visual};
 use ferroui_capi::{
-    ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
@@ -901,17 +901,23 @@ pub extern "C" fn ferro_avalonia_panel_move_child(
     FERRO_OK
 }
 
-/// Clears all children of a native `Panel`. UI thread only.
+/// Removes `count` children of a native `Panel` from `index` on, at once: one by one the others would move up for each. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_clear(parent: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_panel_remove_range(parent: FerroHandle, index: i32, count: i32) -> FerroStatus {
     let Some(pobj) = object_of(parent) else {
         return FERRO_BAD_HANDLE;
     };
     let Some(panel) = pobj.cast::<Panel>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    panel.children().clear();
-    FERRO_OK
+    let children = panel.children();
+    let (Ok(index), Ok(count)) = (usize::try_from(index), usize::try_from(count)) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    if index.checked_add(count).is_none_or(|end| end > children.count()) {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    call(|| children.remove_range(index, count))
 }
 
 /// Sets the `Inlines` of a `TextBlock` or of a `Span` from an array of native `Run`/`Inline` handles.

@@ -7,6 +7,7 @@ using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
 namespace FerroUI.Avalonia.Tests;
@@ -162,6 +163,30 @@ internal static partial class Program
         window.UpdateLayout();
         Assert(item.Bounds.X == 80, $"What a handler changes of the arrangement is arranged with the layout: {item.Bounds}");
         Assert(wrap.IsArrangeValid, "Nothing is left to arrange");
+
+        // Many children leave a panel at once: each is told, in their order, and those that stay are where they were.
+        var left = new List<int>();
+        var some = new Border[6];
+        var line = new StackPanel();
+        for (int i = 0; i < some.Length; i++)
+        {
+            int at = i;
+            line.Children.Add(some[i] = new Border { Width = 5, Height = 10 + i });
+            some[i].DetachedFromVisualTree += (_, _) => left.Add(at);
+            some[i].DetachedFromLogicalTree += (_, _) => left.Add(10 + at);
+        }
+        window.Content = line;
+        window.UpdateLayout();
+        line.Children.RemoveRange(1, 3);
+        window.UpdateLayout();
+        Assert(string.Join(",", left) == "11,12,13,1,2,3", $"The ones in the middle left: {string.Join(",", left)}");
+        Assert(line.Children.Count == 3 && some[4].Bounds.Y == 10 && some[2].Parent == null && some[2].GetVisualParent() == null, $"The others moved up: {some[4].Bounds}");
+        left.Clear();
+        line.Children.Clear();
+        Assert(string.Join(",", left) == "10,14,15,0,4,5" && !line.GetVisualChildren().GetEnumerator().MoveNext(), $"All left: {string.Join(",", left)}");
+        line.Children.Add(some[2]);
+        window.UpdateLayout();
+        Assert(some[2].Bounds.Height == 12, $"One of them is there again: {some[2].Bounds}");
 
         // FerroUI keeps the changes of a property nobody hears to itself, until somebody asks for them, on whatever thread.
         var given = new Border { MinHeight = 1 };

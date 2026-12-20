@@ -9,7 +9,7 @@ use crate::backend::{
     ferro_avalonia_element_bounds, ferro_avalonia_element_desired_size, ferro_avalonia_element_measure,
     ferro_avalonia_element_update_layout,
     ferro_avalonia_headless_key, ferro_avalonia_headless_mouse, ferro_avalonia_headless_touch, ferro_avalonia_headless_wheel, ferro_avalonia_headless_text_input, ferro_avalonia_headless_tick, ferro_avalonia_init_backend, ferro_avalonia_invalidate,
-    ferro_avalonia_panel_clear, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child, ferro_avalonia_render_scaling,
+    ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child, ferro_avalonia_panel_remove_range, ferro_avalonia_render_scaling,
     ferro_avalonia_request_animation_frame, ferro_avalonia_run_loop, ferro_avalonia_save_last_png,
     ferro_avalonia_scroll_on_changed, ferro_avalonia_scroll_to_end,
     ferro_avalonia_set_theme,
@@ -38,7 +38,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 11;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 12;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -140,7 +140,7 @@ pub struct FerroAvaloniaApiTable {
     pub add_font_bytes: unsafe extern "C" fn(*const c_char, i64, *const u8, i64) -> FerroStatus,
     pub panel_insert_child: extern "C" fn(FerroHandle, i32, FerroHandle) -> FerroStatus,
     pub panel_move_child: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
-    pub panel_clear: extern "C" fn(FerroHandle) -> FerroStatus,
+    pub panel_remove_range: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
     pub text_block_set_inlines: unsafe extern "C" fn(FerroHandle, *const FerroHandle, i32) -> FerroStatus,
     pub scroll_to_end: extern "C" fn(FerroHandle) -> FerroStatus,
     pub scroll_on_changed: extern "C" fn(FerroHandle, FerroScrollChangedFn, i64) -> FerroStatus,
@@ -286,7 +286,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     add_font_bytes: ferro_avalonia_add_font_bytes,
     panel_insert_child: ferro_avalonia_panel_insert_child,
     panel_move_child: ferro_avalonia_panel_move_child,
-    panel_clear: ferro_avalonia_panel_clear,
+    panel_remove_range: ferro_avalonia_panel_remove_range,
     text_block_set_inlines: ferro_avalonia_textblock_set_inlines,
     scroll_to_end: ferro_avalonia_scroll_to_end,
     scroll_on_changed: ferro_avalonia_scroll_on_changed,

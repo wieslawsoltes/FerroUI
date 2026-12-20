@@ -26,7 +26,7 @@ namespace Avalonia
     public partial class StyledElement
     {
         private Classes? _classes;
-        private AvaloniaList<ILogical>? _logicalChildren;
+        private protected AvaloniaList<ILogical>? _logicalChildren;
         /// <summary>What few elements have, none without any of it.</summary>
         private protected ElementExtra? _extra;
         private protected ElementExtra Extra => _extra ??= new();
@@ -1344,6 +1344,24 @@ namespace Avalonia
                 list.Add(child);
             if (!ReferenceEquals(child.Parent, this) && child.Parent == null)
                 child.SetLogicalParent(this);
+        }
+
+        /// <summary>Takes a range of children out of both lists at once, where they are one range of each.</summary>
+        private protected bool ReleaseRange(System.Collections.IList children, int at)
+        {
+            if (_visualChildren is not { } visual || _logicalChildren is not { } logical || !IsRange(visual) || !IsRange(logical)) return false;
+            using var adoption = new AdoptionScope();
+            logical.RemoveRange(at, children.Count);
+            visual.RemoveRange(at, children.Count);
+            return true;
+
+            bool IsRange<T>(AvaloniaList<T> list) where T : class
+            {
+                if (at < 0 || at + children.Count > list.Count) return false;
+                for (int i = 0; i < children.Count; i++)
+                    if (!ReferenceEquals(list[at + i], children[i])) return false;
+                return true;
+            }
         }
 
         internal void DetachVisualChild(Visual child, int at = -1)

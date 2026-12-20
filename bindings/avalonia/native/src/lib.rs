@@ -296,7 +296,7 @@ mod tests {
         assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);
         assert_eq!((t.panel_insert_child)(panel, 1, b2), ferroui_capi::FERRO_OK);
         assert_eq!((t.panel_move_child)(panel, 0, 1), ferroui_capi::FERRO_OK);
-        assert_eq!((t.panel_clear)(panel), ferroui_capi::FERRO_OK);
+        assert_eq!((t.panel_remove_range)(panel, 0, 2), ferroui_capi::FERRO_OK);
 
         // Without a renderer there is no bitmap; nothing unwinds.
         let pixels = [255u8; 4 * 4 * 4];
