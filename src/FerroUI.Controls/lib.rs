@@ -339,8 +339,10 @@ mod icon_test_support;
 mod symbol_icon_tests;
 // WinUI's status controls (docs/porting/winui-controls.md).
 mod info_badge;
+mod density_style;
 mod info_bar;
 mod progress_ring;
+pub use density_style::DensityStyle;
 pub use info_badge::InfoBadge;
 pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
@@ -433,6 +435,7 @@ pub use frame_page::{FramePage, FramePageImpl, FramePageImplExt, FramePageVTable
 mod navigation_view;
 mod navigation_view_events;
 mod navigation_view_item;
+mod navigation_view_pane_shadow;
 mod navigation_view_top_overflow;
 pub use navigation_view::NavigationView;
 pub use navigation_view_events::{
@@ -440,6 +443,7 @@ pub use navigation_view_events::{
     NavigationViewDisplayModeChangedEventArgs, NavigationViewItemCollapsedEventArgs,
     NavigationViewItemExpandingEventArgs, NavigationViewItemInvokedEventArgs, NavigationViewPaneClosingEventArgs,
     NavigationViewPaneDisplayMode, NavigationViewSelectionChangedEventArgs, NavigationViewSelectionFollowsFocus,
+    NavigationViewShoulderNavigationEnabled,
 };
 pub use navigation_view_item::{
     NavigationViewItem, NavigationViewItemBase, NavigationViewItemHeader, NavigationViewItemSeparator,
@@ -450,6 +454,8 @@ mod frame_tests;
 mod navigation_test_support;
 #[cfg(test)]
 mod navigation_view_item_tests;
+#[cfg(test)]
+mod navigation_view_pane_tests;
 #[cfg(test)]
 mod navigation_view_tests;
 #[cfg(test)]
