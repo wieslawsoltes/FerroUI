@@ -669,6 +669,8 @@ internal static partial class Program
 
     private sealed class VirtualTestItems : ItemsControl
     {
+        // As in Avalonia: a class has the theme of its base class only when it says so.
+        protected override Type StyleKeyOverride => typeof(ItemsControl);
         public int CreatedCount { get; private set; }
         public int PreparedCount { get; private set; }
 
