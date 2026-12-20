@@ -802,12 +802,9 @@ namespace Avalonia
     public partial class StyledProperty<TValue>
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
-        internal unsafe TValue OfFerro(AvaloniaObject target)
-        {
-            FerroValue value;
-            return FerroPropertyId > 0 && FerroImports.OwnValue(target.FerroHandle, FerroPropertyId, &value) >= 0 && value.Kind != FerroValueKind.Null
+        internal TValue OfFerro(AvaloniaObject target)
+            => FerroPropertyId > 0 && FerroElementBridge.OwnValue(target.FerroHandle, FerroPropertyId) is { Kind: not FerroValueKind.Null } value
                 && TryRead<TValue>(in value, out var known) ? known : GetDefaultValue(target);
-        }
 
         internal override void Adopt(AvaloniaObject target, in FerroValue value, nint old)
         {

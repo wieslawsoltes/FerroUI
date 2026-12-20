@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kernel: functions the runtime itself calls.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members that linked source needs. kernel: functions the runtime itself calls.",
   "members": {
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
     "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
@@ -16,6 +16,7 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Animation.CrossFade.Start(Visual,Visual,CancellationToken)": "=> global::Avalonia.Animation.PageTransitions.Start(this, from, to, true, cancellationToken);",
     "Avalonia.Animation.CrossFade.Avalonia.Animation.IPageTransition.Start(Visual,Visual,Boolean,CancellationToken)": "=> global::Avalonia.Animation.PageTransitions.Start(this, from, to, forward, cancellationToken);",
     "Avalonia.Animation.CrossFade.Update(Double,Visual,Visual,Boolean,Double,IReadOnlyList`1)": "=> global::Avalonia.Animation.PageTransitions.Update(this, progress, from, to, forward, pageLength, visibleItems);",
@@ -215,7 +216,6 @@
       "ferro_drawing_image_raise_invalidated"
     ],
     "Avalonia.Controls": [
-      "ferro_access_text_remove_access_key_marker",
       "ferro_popup_child", "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_managed_popup_positioner_place_by_value",
@@ -234,6 +234,10 @@
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },
+  "internals": [
+    "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
+    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner"
+  ],
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",
     "Avalonia.Controls.TextBox.CutGesture",

@@ -10,7 +10,7 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Animation
 {
-    internal static class PageTransitions
+    internal static unsafe class PageTransitions
     {
         /// <summary>The transition of FerroUI of the same kind as lines of text. One an application makes itself runs here when FerroUI starts it.</summary>
         internal static string TextOf(IPageTransition transition)
@@ -45,7 +45,7 @@ namespace Avalonia.Animation
         private static long s_last;
 
         /// <summary>FerroUI runs a transition of its own for who asks .NET to.</summary>
-        internal static unsafe Task Start(IPageTransition transition, Visual? from, Visual? to, bool forward, CancellationToken token)
+        internal static Task Start(IPageTransition transition, Visual? from, Visual? to, bool forward, CancellationToken token)
         {
             if (token.IsCancellationRequested) return Task.CompletedTask;
             var (number, text, task) = (++s_last, Of(transition), new TaskCompletionSource());
@@ -64,7 +64,7 @@ namespace Avalonia.Animation
             running.Task.SetResult();
         }
 
-        internal static unsafe void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double length, IReadOnlyList<PageTransitionItem> visible)
+        internal static void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double length, IReadOnlyList<PageTransitionItem> visible)
         {
             var items = new FerroPageItem[visible.Count];
             for (int i = 0; i < items.Length; i++) items[i] = new() { Page = (void*)visible[i].Visual.FerroHandle, Offset = visible[i].ViewportCenterOffset, Index = visible[i].Index };
@@ -72,9 +72,9 @@ namespace Avalonia.Animation
                 Follow(transition, new() { Progress = progress, PageLength = length, From = (void*)(from?.FerroHandle ?? 0), To = (void*)(to?.FerroHandle ?? 0), Forward = forward ? 1 : 0, Count = items.Length, Items = all });
         }
 
-        internal static unsafe void Reset(IPageTransition transition, Visual visual) => Follow(transition, new() { From = (void*)visual.FerroHandle, Count = -1 });
+        internal static void Reset(IPageTransition transition, Visual visual) => Follow(transition, new() { From = (void*)visual.FerroHandle, Count = -1 });
 
-        private static unsafe void Follow(IPageTransition transition, FerroPageProgress progress)
+        private static void Follow(IPageTransition transition, FerroPageProgress progress)
         {
             var text = Of(transition);
             FerroSharedRing.FlushIfPending();

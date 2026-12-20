@@ -6,7 +6,6 @@ using System.Windows.Input;
 using Avalonia.Collections;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using FerroUI.Abi.Avalonia_Controls;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
@@ -237,27 +236,6 @@ namespace Avalonia.Controls
         {
             base.OnOwnPropertyChanged(change);
             if (change.Property == ItemsSourceProperty) Items.SetItemsSource(ItemsSource);
-        }
-    }
-}
-
-
-namespace Avalonia.Controls.Primitives
-{
-    public partial class AccessText
-    {
-        internal static unsafe string? RemoveAccessKeyMarker(string? text)
-        {
-            var given = System.Text.Encoding.UTF8.GetBytes(text ?? string.Empty);
-            byte* room = stackalloc byte[256];
-            var made = new FerroBound.Text(room, 256);
-            byte present = 1;
-            int status;
-            fixed (byte* start = given)
-                do status = FerroAbi.ferro_access_text_remove_access_key_marker(text != null ? (byte)1 : (byte)0, start, given.Length, made.Room, made.Size, made.Length, &present);
-                while (made.Grow(status));
-            FerroAbi.Check(status);
-            return present != 0 ? made.Take() : null;
         }
     }
 }

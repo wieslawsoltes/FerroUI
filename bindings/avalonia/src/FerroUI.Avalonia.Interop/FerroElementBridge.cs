@@ -526,6 +526,12 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Has FerroUI tell .NET the changes of a property of the class of an element.</summary>
+    public static FerroValue OwnValue(ulong handle, long property)
+    {
+        FerroValue value;
+        return FerroImports.OwnValue(handle, property, &value) >= 0 ? value : default;
+    }
+
     public static void Report(ulong handle, long property, int number, bool anyClass)
     {
         if (!s_registered) Register();

@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Controls
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(10549851682915304431UL);
+        private static readonly nint* s_table = FerroBound.Table(16811063576658233177UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -184,30 +184,28 @@ namespace FerroUI.Abi.Avalonia_Controls
         internal static int ferro_tree_view_collapse_sub_tree(ulong @object, ulong item) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[596])(@object, item);
         internal static int ferro_tree_view_expand_sub_tree(ulong @object, ulong item) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[597])(@object, item);
         internal static int ferro_tree_view_get_realized_tree_containers(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[598])(@object, buffer, capacity, count);
-        internal static int ferro_tree_view_item_automation_peer_is_selected(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[599])(@object, @out);
-        internal static int ferro_tree_view_item_automation_peer_select(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[600])(@object);
-        internal static int ferro_tree_view_select_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[601])(@object);
-        internal static int ferro_tree_view_unselect_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[602])(@object);
-        internal static int ferro_tree_view_update_selection_from_container(ulong @object, ulong container, byte select, byte range_modifier, byte toggle_modifier, byte right_button) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte, byte, byte, byte, int>)s_table[603])(@object, container, select, range_modifier, toggle_modifier, right_button);
-        internal static int ferro_virtualizing_stack_panel_first_realized_index(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[640])(@object, @out);
-        internal static int ferro_virtualizing_stack_panel_get_irregular_snap_points(ulong @object, int orientation, int snap_points_alignment, double* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, int, int, double*, long, long*, int>)s_table[641])(@object, orientation, snap_points_alignment, buffer, capacity, count);
-        internal static int ferro_virtualizing_stack_panel_last_realized_index(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[642])(@object, @out);
-        internal static int ferro_visual_layer_manager_enable_adorner_layer(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[643])(@object, @out);
-        internal static int ferro_visual_layer_manager_enable_overlay_layer(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[644])(@object, @out);
-        internal static int ferro_visual_layer_manager_enable_text_selector_layer(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[645])(@object, @out);
-        internal static int ferro_visual_layer_manager_set_enable_adorner_layer(ulong @object, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[646])(@object, value);
-        internal static int ferro_visual_layer_manager_set_enable_overlay_layer(ulong @object, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[647])(@object, value);
-        internal static int ferro_visual_layer_manager_set_enable_text_selector_layer(ulong @object, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[648])(@object, value);
-        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[653])(@object);
-        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[654])(@object);
-        internal static int ferro_window_base_desktop_scaling(ulong @object, double* @out) => ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[655])(@object, @out);
-        internal static int ferro_window_base_ensure_initialized(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[656])(@object);
-        internal static int ferro_window_base_ignore_visibility_changes(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[657])(@object, @out);
-        internal static int ferro_window_drawn_decorations_content(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[658])(@object, @out);
-        internal static int ferro_window_drawn_decorations_content_fullscreen_popover(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[659])(@object, @out);
-        internal static int ferro_window_drawn_decorations_content_overlay(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[660])(@object, @out);
-        internal static int ferro_window_drawn_decorations_content_underlay(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[661])(@object, @out);
-        internal static int ferro_window_is_dialog(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[662])(@object, @out);
-        internal static int ferro_window_owned_windows(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[663])(@object, buffer, capacity, count);
+        internal static int ferro_tree_view_select_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[599])(@object);
+        internal static int ferro_tree_view_unselect_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[600])(@object);
+        internal static int ferro_tree_view_update_selection_from_container(ulong @object, ulong container, byte select, byte range_modifier, byte toggle_modifier, byte right_button) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte, byte, byte, byte, int>)s_table[601])(@object, container, select, range_modifier, toggle_modifier, right_button);
+        internal static int ferro_virtualizing_stack_panel_first_realized_index(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[638])(@object, @out);
+        internal static int ferro_virtualizing_stack_panel_get_irregular_snap_points(ulong @object, int orientation, int snap_points_alignment, double* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, int, int, double*, long, long*, int>)s_table[639])(@object, orientation, snap_points_alignment, buffer, capacity, count);
+        internal static int ferro_virtualizing_stack_panel_last_realized_index(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[640])(@object, @out);
+        internal static int ferro_visual_layer_manager_enable_adorner_layer(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[641])(@object, @out);
+        internal static int ferro_visual_layer_manager_enable_overlay_layer(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[642])(@object, @out);
+        internal static int ferro_visual_layer_manager_enable_text_selector_layer(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[643])(@object, @out);
+        internal static int ferro_visual_layer_manager_set_enable_adorner_layer(ulong @object, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[644])(@object, value);
+        internal static int ferro_visual_layer_manager_set_enable_overlay_layer(ulong @object, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[645])(@object, value);
+        internal static int ferro_visual_layer_manager_set_enable_text_selector_layer(ulong @object, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[646])(@object, value);
+        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[651])(@object);
+        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[652])(@object);
+        internal static int ferro_window_base_desktop_scaling(ulong @object, double* @out) => ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[653])(@object, @out);
+        internal static int ferro_window_base_ensure_initialized(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[654])(@object);
+        internal static int ferro_window_base_ignore_visibility_changes(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[655])(@object, @out);
+        internal static int ferro_window_drawn_decorations_content(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[656])(@object, @out);
+        internal static int ferro_window_drawn_decorations_content_fullscreen_popover(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[657])(@object, @out);
+        internal static int ferro_window_drawn_decorations_content_overlay(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[658])(@object, @out);
+        internal static int ferro_window_drawn_decorations_content_underlay(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[659])(@object, @out);
+        internal static int ferro_window_is_dialog(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[660])(@object, @out);
+        internal static int ferro_window_owned_windows(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[661])(@object, buffer, capacity, count);
     }
 }

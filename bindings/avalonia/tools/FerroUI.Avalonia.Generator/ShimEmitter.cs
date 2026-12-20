@@ -1794,7 +1794,8 @@ internal sealed partial class ShimEmitter
         return false;
     }
 
-    private static bool IsMemberVisible(MethodBase m) => m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly;
+    /// <summary>What applications see, and the internal members linked source needs (<c>internals</c> of the table).</summary>
+    private bool IsMemberVisible(MethodBase m) => m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly || m.IsAssembly && _table.Internals.Contains($"{m.DeclaringType!.FullName}.{m.Name}");
     private static bool IsMemberVisible(FieldInfo f) => f.IsPublic || f.IsFamily || f.IsFamilyOrAssembly;
 
     private static string GetTypeVisibility(Type t)
@@ -1825,7 +1826,7 @@ internal sealed partial class ShimEmitter
     {
         if ((a != null && a.IsPublic) || (b != null && b.IsPublic)) return "public";
         if ((a != null && a.IsFamilyOrAssembly) || (b != null && b.IsFamilyOrAssembly)) return "protected internal";
-        return "protected";
+        return a is null or { IsAssembly: true } && b is null or { IsAssembly: true } ? "internal" : "protected";
     }
 
     private static string AccessorPrefix(MethodInfo m, string propVis)
@@ -1844,7 +1845,7 @@ internal sealed partial class ShimEmitter
         catch { return false; }
     }
 
-    private static bool NeedsUnsafe(Type t)
+    private bool NeedsUnsafe(Type t)
     {
         const BindingFlags f = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         foreach (var field in t.GetFields(f))
