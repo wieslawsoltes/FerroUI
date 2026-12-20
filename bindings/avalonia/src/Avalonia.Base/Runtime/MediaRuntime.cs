@@ -221,7 +221,6 @@ namespace Avalonia.Media
 
     public partial class DrawingImage
     {
-        protected unsafe void RaiseInvalidated(EventArgs e) => FerroNative.Check(FerroAbi.ferro_drawing_image_raise_invalidated(FerroHandle));
         void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
     }
 

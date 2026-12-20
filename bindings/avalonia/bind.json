@@ -17,6 +17,9 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Media.CacheMode.Parse(String)": "=> s == \"BitmapCache\" ? new global::Avalonia.Media.BitmapCache() : throw new global::System.ArgumentException(\"Unknown CacheMode: \" + s);",
+    "Avalonia.Media.BackdropEffectCache.Parse(String)": "=> s switch { \"Default\" => null, \"Retained\" => new global::Avalonia.Media.RetainedBackdropEffectCache(), \"Volatile\" => new global::Avalonia.Media.VolatileBackdropEffectCache(), _ => throw new global::System.ArgumentException(\"Unknown BackdropEffectCache: \" + s) };",
+    "Avalonia.Media.Drawing.Draw(DrawingContext)": "{ var bounds = GetBounds(); context.DrawImage(new global::Avalonia.Media.DrawingImage(this), new global::Avalonia.Rect(bounds.Size), bounds); }",
     "Avalonia.Media.StreamGeometry.Clone()": "=> CloneInFerro();",
     "Avalonia.Media.GeometryGroup.Clone()": "=> CloneInFerro();",
     "Avalonia.Media.PolylineGeometry.Clone()": "=> CloneInFerro();",
@@ -139,6 +142,7 @@
     "Avalonia.Media.DrawingGroup",
     "Avalonia.Media.DrawingImage",
     "Avalonia.Media.Effect",
+    "Avalonia.Media.ExperimentalAcrylicMaterial",
     "Avalonia.Media.BlurEffect",
     "Avalonia.Media.DropShadowEffectBase",
     "Avalonia.Media.DropShadowEffect",
@@ -199,8 +203,7 @@
       "ferro_typeface_stretch",
       "ferro_typeface_with_style",
       "ferro_text_layout_text_lines",
-      "ferro_text_layout_size",
-      "ferro_drawing_image_raise_invalidated"
+      "ferro_text_layout_size"
     ],
     "Avalonia.Controls": [
       "ferro_selecting_items_control_selected_index",

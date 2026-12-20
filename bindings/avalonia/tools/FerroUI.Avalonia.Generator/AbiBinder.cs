@@ -266,6 +266,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
             return "{ " + string.Join(" ", parts.Select(p => $"{Escape(p.Name!)} = this.{owner.GetProperties().First(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Name};")) + " }";
         var ps = m.GetParameters().Select(static p => (p.Name!, ParameterType: Passed(p), p.IsOut)).ToArray();
+        // An event without arguments of its own is raised without them.
+        if (m.Name.StartsWith("Raise", StringComparison.Ordinal) && ps is [{ ParameterType.FullName: "System.EventArgs" }]) ps = [];
         var returns = m.ReturnType.FullName == "System.Void" ? null : m.ReturnType;
         if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return Refuses?.Invoke(m) == "ArgumentException" ? body.Replace("CheckFormat(", "CheckArgument(", StringComparison.Ordinal) : body;
         // A static method that takes the instance: the original has both forms of some.

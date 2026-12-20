@@ -2454,7 +2454,7 @@ namespace Avalonia.Media
     public abstract partial class BackdropEffectCache
     {
         protected internal BackdropEffectCache() { }
-        public static global::Avalonia.Media.BackdropEffectCache Parse(string s) { return default!; }
+        public static global::Avalonia.Media.BackdropEffectCache Parse(string s) => s switch { "Default" => null, "Retained" => new global::Avalonia.Media.RetainedBackdropEffectCache(), "Volatile" => new global::Avalonia.Media.VolatileBackdropEffectCache(), _ => throw new global::System.ArgumentException("Unknown BackdropEffectCache: " + s) };
     }
     public enum BackgroundSizing : int
     {
@@ -2731,7 +2731,7 @@ namespace Avalonia.Media
     public abstract partial class CacheMode : global::Avalonia.StyledElement
     {
         protected CacheMode() { }
-        public static global::Avalonia.Media.CacheMode Parse(string s) { return default!; }
+        public static global::Avalonia.Media.CacheMode Parse(string s) => s == "BitmapCache" ? new global::Avalonia.Media.BitmapCache() : throw new global::System.ArgumentException("Unknown CacheMode: " + s);
     }
     public readonly unsafe partial struct CharacterHit : global::System.IEquatable<global::Avalonia.Media.CharacterHit>
     {
@@ -3107,7 +3107,7 @@ namespace Avalonia.Media
     }
     public abstract unsafe partial class Drawing : global::Avalonia.AvaloniaObject
     {
-        public void Draw(global::Avalonia.Media.DrawingContext context) { }
+        public void Draw(global::Avalonia.Media.DrawingContext context) { var bounds = GetBounds(); context.DrawImage(new global::Avalonia.Media.DrawingImage(this), new global::Avalonia.Rect(bounds.Size), bounds); }
         public abstract global::Avalonia.Rect GetBounds();
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
@@ -3199,6 +3199,7 @@ namespace Avalonia.Media
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_drawing_image_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_drawing_image_raise_invalidated(__object0)); }
     }
     public sealed unsafe partial class DropShadowDirectionEffect : global::Avalonia.Media.DropShadowEffectBase, global::Avalonia.Media.IDropShadowEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IMutableEffect
     {
@@ -3244,7 +3245,7 @@ namespace Avalonia.Media
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_effect_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
         protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.Effect { }
-        protected void RaiseInvalidated(global::System.EventArgs e) { }
+        protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_effect_raise_invalidated(__object0)); }
     }
     public unsafe partial class EllipseGeometry : global::Avalonia.Media.Geometry
     {
@@ -3261,7 +3262,7 @@ namespace Avalonia.Media
         public global::Avalonia.Rect Rect { get => GetValue(RectProperty); set => SetValue(RectProperty, value); }
         public override global::Avalonia.Media.Geometry Clone() { var made0 = new global::Avalonia.Media.EllipseGeometry(); made0.Rect = this.Rect; made0.RadiusX = this.RadiusX; made0.RadiusY = this.RadiusY; made0.Center = this.Center; return made0; }
     }
-    public partial class ExperimentalAcrylicMaterial : global::Avalonia.AvaloniaObject, global::Avalonia.Media.IMutableExperimentalAcrylicMaterial, global::Avalonia.Media.IExperimentalAcrylicMaterial
+    public unsafe partial class ExperimentalAcrylicMaterial : global::Avalonia.AvaloniaObject, global::Avalonia.Media.IMutableExperimentalAcrylicMaterial, global::Avalonia.Media.IExperimentalAcrylicMaterial
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ExperimentalAcrylicMaterial;
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.AcrylicBackgroundSource> BackgroundSourceProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.ExperimentalAcrylicMaterial, global::Avalonia.Media.AcrylicBackgroundSource>("BackgroundSource");
@@ -3277,10 +3278,11 @@ namespace Avalonia.Media
         public double PlatformTransparencyCompensationLevel { get => GetValue(PlatformTransparencyCompensationLevelProperty); set => SetValue(PlatformTransparencyCompensationLevelProperty, value); }
         public global::Avalonia.Media.Color TintColor { get => GetValue(TintColorProperty); set => SetValue(TintColorProperty, value); }
         public double TintOpacity { get => GetValue(TintOpacityProperty); set => SetValue(TintOpacityProperty, value); }
-        public event global::System.EventHandler Invalidated;
+        private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
+        public unsafe event global::System.EventHandler Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_experimental_acrylic_material_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
         protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.ExperimentalAcrylicMaterial { }
-        protected void RaiseInvalidated(global::System.EventArgs e) { }
-        public global::Avalonia.Media.IExperimentalAcrylicMaterial ToImmutable() { return default!; }
+        protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_experimental_acrylic_material_raise_invalidated(__object0)); }
+        public global::Avalonia.Media.IExperimentalAcrylicMaterial ToImmutable() => new global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial(this);
         global::Avalonia.Media.Color global::Avalonia.Media.IExperimentalAcrylicMaterial.MaterialColor { get => default!; }
     }
     public enum FillRule : int
