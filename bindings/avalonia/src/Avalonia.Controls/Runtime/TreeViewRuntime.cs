@@ -105,8 +105,16 @@ namespace Avalonia.Controls
 
         protected TreeViewItem? GetContainerFromEventSource(object? eventSource) => (eventSource as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
 
-        protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => true;
-        protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => eventArgs.Key is Key.Space or Key.Enter;
+        protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
+        protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
+
+        public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
+        {
+            if (eventArgs.Handled || !(eventArgs is PointerEventArgs pointer ? ShouldTriggerSelection(container, pointer) : eventArgs is KeyEventArgs key && ShouldTriggerSelection(container, key))) return false;
+            UpdateSelectionFromContainer(container, true, ItemSelectionEventTriggers.HasRangeSelectionModifier(container, eventArgs), ItemSelectionEventTriggers.HasToggleSelectionModifier(container, eventArgs),
+                eventArgs is PointerEventArgs { Properties.IsRightButtonPressed: true });
+            return eventArgs.Handled = true;
+        }
 
         protected bool UpdateSelectionFromEventSource(object? eventSource, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false)
         {
