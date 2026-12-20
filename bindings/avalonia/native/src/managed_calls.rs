@@ -110,7 +110,7 @@ pub struct ManagedCallbacks {
     /// and numbers; a text it asks for is written as `item_text` does.
     pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
     /// FerroUI changed the children of a panel it fills itself (0) the values a template reads of the
-    /// control (1) or a list it fills of elements that are no children (4).
+    /// control (1) a list it fills of elements that are no children (4) or what an element shows (5).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
     /// Attaches the object at the end of `path`, the handles of elements below the object, the nearest
     /// first.

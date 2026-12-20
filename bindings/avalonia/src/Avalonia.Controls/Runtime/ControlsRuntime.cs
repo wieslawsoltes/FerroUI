@@ -180,6 +180,7 @@ namespace Avalonia.Controls
     internal sealed class ContentSlot
     {
         private Control? _built;
+        internal Control? Built => _built;
         private object? _content;
         private Templates.IDataTemplate? _template;
 
@@ -304,7 +305,14 @@ namespace Avalonia.Controls
 
         private ContentSlot? _contentSlot;
 
-        private void BuildContent() => ContentSlot.Update(ref _contentSlot, this, ContentProperty, FerroIds.Properties.Content, Content, ContentTemplate, Template == null);
+        /// <summary>The element the content is shown by in a template of FerroUI.</summary>
+        internal Control? Shown => _contentSlot?.Built ?? Content as Control;
+
+        private void BuildContent()
+        {
+            ContentSlot.Update(ref _contentSlot, this, ContentProperty, FerroIds.Properties.Content, Content, ContentTemplate, Template == null);
+            if (Template == null) _presenter?.Presents(this);
+        }
 
         private protected override void OnOwnAttachedToLogicalTree()
         {
@@ -1403,6 +1411,19 @@ namespace Avalonia.Controls.Primitives
         private Control? _templateChild;
         private INameScope? _templateScope;
 
+        private protected override bool ShowsUnknown => base.ShowsUnknown || Template is null;
+        private protected override AvaloniaObject? OwnerOfShown => this;
+
+        /// <summary>The names in a template of FerroUI: its parts get objects when one is looked for.</summary>
+        private sealed class PartScope(TemplatedControl owner) : INameScope
+        {
+            public bool IsCompleted => true;
+            public void Complete() { }
+            public void Register(string name, object element) => throw new InvalidOperationException("The template is complete.");
+            public Avalonia.Utilities.SynchronousCompletionAsyncResult<object?> FindAsync(string name) => new(Find(name));
+            public object? Find(string name) => owner.GetVisualDescendants().FirstOrDefault(part => part.Name == name && ReferenceEquals(part.TemplatedParent, owner));
+        }
+
         public sealed override void ApplyTemplate()
         {
             EnsureStylingUpToDate();
@@ -1415,6 +1436,7 @@ namespace Avalonia.Controls.Primitives
             base.OnOwnPropertyChanged(change);
             if (change.Property != TemplateProperty) return;
             SyncTemplate();
+            ForgetShown();
             OnTemplateChanged(change);
         }
 
@@ -1467,11 +1489,12 @@ namespace Avalonia.Controls.Primitives
 
         internal override void OnElementTemplateRemoved() => RemoveTemplateChild();
 
-        /// <summary>The template is applied. The parts of one of a theme of FerroUI are no objects of .NET: its scope is empty.</summary>
+        /// <summary>The template is applied.</summary>
         internal override void OnElementTemplateApplied()
         {
-            var args = new TemplateAppliedEventArgs(_templateScope ?? new NameScope());
-            OnOwnTemplateApplied(args);
+            var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null ? new PartScope(this) : new NameScope()));
+            // Controls of this package need no objects for the parts of FerroUI.
+            OnOwnTemplateApplied(Template is null ? new TemplateAppliedEventArgs(new NameScope()) : args);
             OnApplyTemplate(args);
             RaiseEvent(args);
         }
@@ -1484,7 +1507,7 @@ namespace Avalonia.Controls.Primitives
             var logical = ((ILogical)element).LogicalChildren;
             for (int i = 0; i < logical.Count; i++)
                 if (logical[i] is StyledElement child) ClearTemplatedParentRecursive(child, owner);
-            if (element is not Visual visual) return;
+            if (element is not Visual { HasVisualChildren: true } visual) return;
             var visuals = visual.VisualChildren;
             for (int i = 0; i < visuals.Count; i++) ClearTemplatedParentRecursive(visuals[i], owner);
         }
@@ -1514,7 +1537,7 @@ namespace Avalonia.Controls.Primitives
             var logical = ((ILogical)element).LogicalChildren;
             for (int i = 0; i < logical.Count; i++)
                 if (logical[i] is StyledElement child) AssignTemplatedParentRecursive(child, owner);
-            if (element is not Visual visual) return;
+            if (element is not Visual { HasVisualChildren: true } visual) return;
             var visuals = visual.VisualChildren;
             for (int i = 0; i < visuals.Count; i++) AssignTemplatedParentRecursive(visuals[i], owner);
         }
@@ -1529,7 +1552,7 @@ namespace Avalonia.Controls.Primitives
                 if (lc[i] is StyledElement child && !(child is Visual cv && ReferenceEquals(cv.VisualParent, element)))
                     StyleTemplateSubtreeRecursive(child);
             }
-            if (element is Visual v)
+            if (element is Visual { HasVisualChildren: true } v)
             {
                 var vc = v.VisualChildren;
                 for (int i = 0; i < vc.Count; i++)
@@ -1623,7 +1646,7 @@ namespace Avalonia.Controls.Presenters
         /// <summary>FerroUI shows the content of <paramref name="owner"/> here.</summary>
         internal void Presents(ContentControl owner)
         {
-            _presentedChild = owner.Content as Control;
+            _presentedChild = owner.Shown;
             SetDirectStoreValue(ChildProperty, _presentedChild);
         }
 

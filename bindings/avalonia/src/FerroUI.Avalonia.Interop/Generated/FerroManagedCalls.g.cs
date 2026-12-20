@@ -113,7 +113,7 @@ public partial interface IFerroElement
     /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
     bool ElementCoerce(int property, nint value) { return default; }
 
-    /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) or a list it fills of elements that are no children (4).</summary>
+    /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) a list it fills of elements that are no children (4) or what an element shows (5).</summary>
     void ElementMade(int what) { }
 }
 

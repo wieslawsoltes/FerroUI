@@ -675,6 +675,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_made_children")]
     public static partial int MadeChildren(ulong panel, ulong* handles, int* classes, int capacity);
 
+    /// <summary>Writes what an element shows as handles, each with one more reference, and returns how many
+    /// there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_children")]
+    public static partial int VisualChildren(ulong visual, ulong* handles, int capacity);
+
+    /// <summary>Has FerroUI tell .NET when an element shows others (<c>made</c>, 5). Once for an element; UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_visuals")]
+    public static partial int WatchVisuals(ulong visual);
+
     /// <summary>Has FerroUI tell .NET when the children of a panel change (<c>made</c>, 0). Once for a
     /// panel; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_children")]

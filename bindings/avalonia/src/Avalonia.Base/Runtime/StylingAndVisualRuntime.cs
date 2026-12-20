@@ -994,7 +994,10 @@ namespace Avalonia
 
         void IFerroElement.ElementMade(int what) => OnMade(what);
         /// <summary>FerroUI changed the children of a panel it fills itself (0), or the values a template reads of the control (1).</summary>
-        internal virtual void OnMade(int what) { }
+        internal virtual void OnMade(int what)
+        {
+            if (what == 5) ReadVisuals();
+        }
         void IFerroElement.ElementClassChanged(string name, bool has) => ClassList.Adopt(name, has);
         void IFerroElement.ElementPropertyChanged(int property, in FerroValue value, nint old) => AvaloniaProperty.Reported(property).Adopt(this, in value, old);
         void IFerroElement.ElementInput(ref FerroInputEvent input) => OnElementInput(ref input);
@@ -1128,7 +1131,14 @@ namespace Avalonia
         internal virtual void ElementContainerIndexChanged(Visual? container, int oldIndex, int newIndex) { }
         internal virtual void ElementClearContainer(Visual? container) { }
 
-        protected internal IAvaloniaList<Visual> VisualChildren => _visualChildren ??= CreateVisualChildren();
+        protected internal IAvaloniaList<Visual> VisualChildren
+        {
+            get
+            {
+                if (!_isAsked && !IsAdopting) AskForVisuals();
+                return _visualChildren ??= CreateVisualChildren();
+            }
+        }
         internal bool HasVisualChildren => _visualChildren != null && _visualChildren.Count > 0;
         protected internal Visual? VisualParent => _visualParent;
         protected internal Visual? VisualRoot => _visualRoot;

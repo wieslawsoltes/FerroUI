@@ -1,0 +1,65 @@
+#nullable enable
+using System;
+using System.Linq;
+using FerroUI.Avalonia.Interop;
+
+namespace Avalonia
+{
+    public partial class StyledElement
+    {
+        private protected override void OnTaken()
+        {
+            base.OnTaken();
+            _name = FerroNative.GetString(FerroHandle, NameProperty.FerroPropertyId) is { Length: > 0 } name ? name : null;
+        }
+    }
+
+    /// <summary>What a template of FerroUI made has no objects of .NET until somebody walks the tree: then each element that is asked for what
+    /// it shows gets those of its own, and follows them.</summary>
+    public partial class Visual
+    {
+        private bool _isAsked;
+
+        /// <summary>FerroUI shows elements here that .NET does not know.</summary>
+        private protected virtual bool ShowsUnknown => _isOfFerro;
+
+        /// <summary>Whose template the elements FerroUI shows here are part of.</summary>
+        private protected virtual AvaloniaObject? OwnerOfShown => TemplatedParent;
+
+        private protected void AskForVisuals()
+        {
+            _isAsked = true;
+            if (!ShowsUnknown || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
+            if (!_isWatched) FerroImports.WatchVisuals(EnsureElement(handle));
+            _isWatched = true;
+            ReadVisuals();
+        }
+
+        private bool _isWatched;
+
+        /// <summary>The template is another one: who walks the tree next asks again.</summary>
+        private protected void ForgetShown()
+        {
+            if (!_isAsked) return;
+            _isAsked = false;
+            if (_isWatched) ReadVisuals();
+        }
+
+        private unsafe void ReadVisuals()
+        {
+            int count = ShowsUnknown ? FerroImports.VisualChildren(FerroHandle, null, 0) : 0;
+            var handles = new ulong[count];
+            fixed (ulong* first = handles) if (count > 0) FerroImports.VisualChildren(FerroHandle, first, count);
+            var shown = Array.ConvertAll(handles, static handle => FerroObjects.Take<Visual>(handle));
+            using var adoption = new AdoptionScope();
+            var known = VisualChildren;
+            foreach (var gone in known.Where(child => child._isOfFerro && !shown.Contains(child)).ToArray()) known.Remove(gone);
+            for (int i = 0; i < count; i++)
+            {
+                if (shown[i] is not { VisualParent: null } child || ReferenceEquals(child, this)) continue;
+                child.TemplatedParent ??= OwnerOfShown;
+                known.Insert(Math.Min(i, known.Count), child);
+            }
+        }
+    }
+}
