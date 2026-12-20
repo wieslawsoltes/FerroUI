@@ -14,6 +14,7 @@
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_range::ManagedRange;
+use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::InputElement;
@@ -56,6 +57,19 @@ struct Peer {
     is_known: bool,
 }
 
+impl Peer {
+    #[inline]
+    fn of(record: &Record) -> Self {
+        Self {
+            data: record.data.get(),
+            hooks: record.hooks.get(),
+            interest: record.interest.get(),
+            template_child: record.template_child.get(),
+            is_known: record.is_known.get(),
+        }
+    }
+}
+
 /// A copy of the virtual table of a class with the slots of `hooks` replaced: the table follows the
 /// address of the one it was copied from.
 #[repr(C)]
@@ -96,7 +110,6 @@ pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<A
 
 ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<ManagedCallbacks>> = const { Cell::new(None) };
-    static PEERS: RefCell<Addresses<Peer>> = RefCell::new(Addresses::default());
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
     /// The name scopes of the templates being built, the innermost last.
@@ -118,7 +131,7 @@ fn root<T: ObjectType + Upcast<FerroObject>>(object: &Ref<T>) -> &FerroObject {
 
 #[inline]
 fn peer_of(object: &FerroObject) -> Option<Peer> {
-    PEERS.with(|peers| peers.borrow().get(&address_of(object)).copied())
+    record_of(object).map(Peer::of)
 }
 
 #[inline]
@@ -164,11 +177,9 @@ pub(crate) fn interest_of(object: &FerroObject) -> u32 {
 }
 
 pub(crate) fn set_interest(object: &FerroObject, interest: u32) {
-    PEERS.with(|peers| {
-        if let Some(peer) = peers.borrow_mut().get_mut(&address_of(object)) {
-            peer.interest = interest;
-        }
-    });
+    if let Some(record) = record_of(object) {
+        record.interest.set(interest);
+    }
 }
 
 fn is_patched(object: &FerroObject) -> bool {
@@ -185,6 +196,7 @@ fn measure_slot(this: &Layoutable, available: Size) -> Size {
         let (mut width, mut height) = (f64::NAN, f64::NAN);
         // SAFETY: .NET gave the function and the data for this object.
         let status = unsafe { (calls.measure)(peer.data, available.width, available.height, &mut width, &mut height) };
+        crate::changes::take();
         if status >= 0 && width.is_finite() && height.is_finite() {
             return Size::new(width, height);
         }
@@ -206,6 +218,7 @@ fn arrange_slot(this: &Layoutable, final_size: Size) -> Size {
         let (mut width, mut height) = (f64::NAN, f64::NAN);
         // SAFETY: as in `measure_slot`.
         let status = unsafe { (calls.arrange)(peer.data, final_size.width, final_size.height, &mut width, &mut height) };
+        crate::changes::take();
         if status >= 0 && width.is_finite() && height.is_finite() {
             return Size::new(width, height);
         }
@@ -283,11 +296,9 @@ fn change_template_slot(this: &Layoutable) {
 }
 
 fn set_template_child(object: &FerroObject, child: usize) {
-    PEERS.with(|peers| {
-        if let Some(peer) = peers.borrow_mut().get_mut(&address_of(object)) {
-            peer.template_child = child;
-        }
-    });
+    if let Some(record) = record_of(object) {
+        record.template_child.set(child);
+    }
 }
 
 fn apply_template_slot(this: &TemplatedControl, e: &TemplateAppliedEventArgs) {
@@ -502,6 +513,19 @@ pub struct ManagedClass {
     style_key: Cell<&'static TypeInfo>,
     /// The size of the virtual table of `made_as`, none where this module does not know it.
     table_size: Option<usize>,
+    /// What makes an object of the class and the table it gets, known from the first one.
+    maker: Cell<Option<Maker>>,
+}
+
+#[derive(Clone, Copy)]
+struct Maker {
+    make: fn() -> Ref<FerroObject>,
+    table: *const (),
+}
+
+/// Whether a type is a class of .NET.
+pub(crate) fn is_managed(class: &TypeInfo) -> bool {
+    std::ptr::eq(class.module_path().as_ptr(), MANAGED.as_ptr())
 }
 
 type StyledTable = <StyledElement as ObjectType>::VTable;
@@ -566,7 +590,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as), maker: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -583,46 +607,78 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
     }
 }
 
-/// Makes the object of FerroUI for `data`, the weak `GCHandle` of one of .NET, whose class is `class`: its handle. Its address goes
-/// to `address`. The object of a class that can not be made is one of the nearest class above it that can. UI thread only.
+/// Makes an object for a class of .NET the first time, and notes how, or one of the nearest class above it that can be made.
+fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>) -> Ref<FerroObject> {
+    let mut above = Some(made_as);
+    let make: fn() -> Ref<FerroObject> = loop {
+        match above {
+            Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.default_constructor() {
+                Some(constructor) => break constructor,
+                None => above = class.base_type(),
+            },
+            _ => break FerroObject::new,
+        }
+    };
+    let object = make();
+    match managed {
+        Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, 0, class) => {
+            let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
+            class.maker.set(Some(Maker { make, table }));
+        }
+        // Its table is not known here: a handler of the object tells its changes.
+        _ => drop(object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)))),
+    }
+    object
+}
+
+/// An object made for .NET: where it is, its record, and its handle. .NET declares the same struct (`FerroMade`).
+#[repr(C)]
+pub struct Made {
+    object: *const FerroObject,
+    record: *const Record,
+    handle: FerroHandle,
+}
+
+/// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
+/// are, fewer for a failure. .NET writes the weak `GCHandle` of its object into the record when it takes one. The object of a class
+/// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
-/// `class` is a type this module gave; `address` is writable.
+/// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut c_void, address: *mut *const FerroObject) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
-    let mut handle = 0;
+    let mut ready = 0;
     status_of(|| {
-        let mut above = Some(made_as);
-        let object = loop {
-            match above {
-                Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.create_instance() {
-                    Some(object) => break object,
-                    None => above = class.base_type(),
-                },
-                _ => break FerroObject::new(),
-            }
-        };
-        if !managed.is_some_and(|class| std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, 0, class)) {
-            // Its table is not known here: a handler of the object tells its changes.
-            object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+        while ready < count {
+            let object = match managed.and_then(|class| class.maker.get()) {
+                Some(maker) => {
+                    let object = (maker.make)();
+                    // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
+                    // the object is instantiated.
+                    unsafe { object.attach(Weak::<()>::new(), maker.table) };
+                    object
+                }
+                None => make_first(made_as, managed),
+            };
+            let record = give_record(&object);
+            let address: *const FerroObject = &*object;
+            let Some(handle) = ferroui_capi::handle_of(object) else { return };
+            // SAFETY: the caller's.
+            unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
+            ready += 1;
         }
-        if !data.is_null() {
-            PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks: 0, interest: 0, template_child: 0, is_known: false }));
-        }
-        // SAFETY: the caller's.
-        unsafe { address.write(&*object as *const FerroObject) };
-        handle = ferroui_capi::handle_of(object).unwrap_or(0);
     });
-    handle
+    ready
 }
 
 /// Forgets the .NET object of an element: called when .NET releases its handle.
 pub(crate) fn forget(object: &FerroObject) {
     let address = address_of(object);
-    PEERS.with(|peers| peers.borrow_mut().remove(&address));
+    take_record(object);
+    OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
@@ -659,8 +715,10 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     if hooks != before.map_or(0, |peer| peer.hooks) && !give_table(&object, hooks, class_of(&object).map_or(std::ptr::null(), |class| class)) {
         return FERRO_TYPE_MISMATCH;
     }
-    let (interest, template_child) = before.map_or((0, 0), |peer| (peer.interest, peer.template_child));
-    PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks, interest, template_child, is_known: true }));
+    let record = give_record(&object);
+    record.data.set(data);
+    record.hooks.set(hooks);
+    record.is_known.set(true);
     crate::managed_scroll::attach(&object, data, hooks);
     if hooks & HOOK_ITEMS != 0 {
         crate::managed_selection::listen(&object);
@@ -1170,13 +1228,18 @@ impl ManagedItem {
 
     /// The .NET object of the items control, or null.
     pub(crate) fn owner_data(&self) -> *mut c_void {
-        PEERS.with(|peers| peers.borrow().get(&self.owner).copied()).map_or(std::ptr::null_mut(), |peer| peer.data)
+        self.owner_peer().map_or(std::ptr::null_mut(), |peer| peer.data)
+    }
+
+    fn owner_peer(&self) -> Option<Peer> {
+        let number = OWNERS.with(|owners| owners.borrow().get(&self.owner).copied())?;
+        numbered(number).map(Peer::of)
     }
 
     /// The .NET object of the items control, and the index of the item in it now.
     fn place(&self) -> Option<(Peer, ManagedCallbacks, i32)> {
-        let peer = PEERS.with(|peers| peers.borrow().get(&self.owner).copied())?;
-        let items = ITEMS.with(|items| items.borrow().get(&self.owner).cloned())?;
+        let peer = self.owner_peer()?;
+        let items = items_of(self.owner)?;
         let index = items.snapshot().iter().position(|item| item.id == self.id)?;
         Some((peer, callbacks()?, i32::try_from(index).ok()?))
     }
@@ -1226,10 +1289,19 @@ pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated:
 }
 
 ferroui_base::ferro_thread_local! {
+    /// The numbers of the records of those with items, as long as .NET holds them.
+    static OWNERS: RefCell<Addresses<u32>> = RefCell::new(Addresses::default());
     static ITEMS: RefCell<Addresses<Rc<FerroList<ManagedItem>>>> = RefCell::new(Addresses::default());
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
+}
+
+/// The key of the items of a control or of a selection model: its address.
+pub(crate) fn owner_of(object: &FerroObject) -> usize {
+    let address = address_of(object);
+    OWNERS.with(|owners| owners.borrow_mut().insert(address, object.record_number()));
+    address
 }
 
 /// The items of a control or of a selection model, by its address.
@@ -1290,7 +1362,7 @@ pub extern "C" fn ferro_avalonia_items_changed(
     let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
         return FERRO_TYPE_MISMATCH;
     };
-    let key = address_of(root(&control));
+    let key = owner_of(root(&control));
     if change != 4 && items_of(key).is_some() {
         return apply_change(key, change, index, count, target);
     }
@@ -1402,4 +1474,9 @@ pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *m
     // SAFETY: the caller's.
     unsafe { std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len()) };
     FERRO_OK
+}
+
+/// The elements with subscriptions, the templates and the lists of items that are alive.
+pub(crate) fn alive() -> (usize, usize, usize) {
+    (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(|all| all.borrow().len()), ITEMS.with(|all| all.borrow().len()))
 }

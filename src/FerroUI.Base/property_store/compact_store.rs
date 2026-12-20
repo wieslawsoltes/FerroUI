@@ -479,6 +479,14 @@ pub(crate) unsafe fn write_soa_value<S: StyledValue>(property: &'static FerroPro
     (pack_meta(vtable_idx, std::mem::needs_drop::<S>(), in_arena, property.inherits()), payload)
 }
 
+/// The meta word of a slot with a value of the storage type `S`, for values that lie in the payload word itself and
+/// have nothing to drop.
+#[cfg(feature = "language-binding")]
+pub(crate) fn word_meta<S: StyledValue>(property: &'static FerroProperty) -> Option<u16> {
+    (fits_inline_payload::<S>() && !std::mem::needs_drop::<S>())
+        .then(|| pack_meta(vtable_index_for::<S>(property), false, false, property.inherits()))
+}
+
 /// Frees every `!needs_drop` arena-backed inline slot in a single `PROPERTY_PAYLOAD_ARENA` lookup
 /// during `ValueStore::drop`, avoiding per-slot indirect vtable calls and repeated TLS access.
 #[inline]

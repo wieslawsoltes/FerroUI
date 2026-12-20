@@ -97,6 +97,12 @@ impl<T: PropertyValue> StyledProperty<T> {
         }
     }
 
+    /// Whether values are checked before they are set.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_validated(&self) -> bool {
+        self.validate.is_some()
+    }
+
     /// Whether any metadata override on this property defines a coercion callback.
     #[inline]
     pub(crate) fn has_any_coercion(&self) -> bool {

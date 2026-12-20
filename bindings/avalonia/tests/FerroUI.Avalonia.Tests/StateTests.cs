@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Layout;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using FerroUI.Avalonia.Interop;
+
+namespace FerroUI.Avalonia.Tests;
+
+/// <summary>What .NET and FerroUI share of the state of elements.</summary>
+internal static partial class Program
+{
+    private sealed class HearingBorder : Border
+    {
+        public readonly List<(string Name, object? Old, object? New)> Heard = [];
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            Heard.Add((change.Property.Name, change.OldValue, change.NewValue));
+        }
+    }
+
+    private sealed class SizingPanel : Panel
+    {
+        public double Wanted = 10;
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            foreach (var child in Children)
+            {
+                child.Width = Wanted;
+                child.Measure(availableSize);
+                if (child.DesiredSize.Width != Wanted) throw new InvalidOperationException($"{child.DesiredSize.Width} for {Wanted}");
+                // After its measure: the layout comes to it again.
+                child.Height = Wanted;
+            }
+            return new Size(Wanted, Wanted);
+        }
+    }
+
+    /// <summary>.NET writes values nobody hears into the memory of FerroUI. Nothing about them may differ from a value that was set by a call.</summary>
+    private static void TestQuietWrites()
+    {
+        var border = new Border { Width = 30, Height = 20 };
+        var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { border } };
+        var window = new Window { Width = 400, Height = 300, Content = panel };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        FerroChanges.TakeIfPending();
+
+        // The layout follows, through each way to ask for it.
+        border.Width = 40;
+        Assert(FerroChanges.Waiting == 1, "The change waits for FerroUI");
+        Assert(border.Width == 40 && border.IsSet(Layoutable.WidthProperty), "The value is there at once");
+        Assert(!border.IsMeasureValid, "Asking for the layout takes the change");
+        Assert(FerroChanges.Waiting == 0, "Nothing waits after that");
+        window.UpdateLayout();
+        Assert(border.Bounds.Width == 40, $"The layout has it: {border.Bounds}");
+        border.Width = 40;
+        Assert(FerroChanges.Waiting == 0, "The same value is no change");
+        border.Width = 50;
+        border.Height = 25;
+        Assert(FerroChanges.Waiting == 1, "An object waits once, however many of its values changed");
+        Dispatcher.UIThread.RunJobs();
+        Assert(border.Bounds.Size == new Size(50, 25), $"The jobs lay it out: {border.Bounds}");
+        border.MinWidth = 70;
+        border.Measure(new Size(1000, 1000));
+        Assert(border.DesiredSize.Width == 70, $"A measure sees what was written before it: {border.DesiredSize}");
+
+        // Whoever listens hears each change when it happens, with both values, also when he came after others were written.
+        border.Height = 26;
+        var heard = new List<string>();
+        border.PropertyChanged += (_, e) => heard.Add($"{e.Property.Name} {e.OldValue}>{e.NewValue}");
+        border.Width = 60;
+        border.Width = 61;
+        border.Height = 27;
+        Assert(string.Join(", ", heard) == "Width 50>60, Width 60>61, Height 26>27", $"The listener heard {string.Join(", ", heard)}");
+        var seen = new List<double>();
+        var watched = new Border { Width = 1 };
+        using (watched.GetObservable(Layoutable.WidthProperty).Subscribe(new Seen(seen)))
+        {
+            watched.Width = 2;
+            watched.Width = 3;
+        }
+        Assert(string.Join(",", seen) == "1,2,3", $"The observer saw {string.Join(",", seen)}");
+        var overriding = new HearingBorder { Width = 5 };
+        overriding.Width = 6;
+        Assert(overriding.Heard.Count == 2 && overriding.Heard[1] is ("Width", 5d, 6d), "A class that overrides OnPropertyChanged hears");
+
+        // A handler for every object, added when objects have the value already.
+        int all = 0;
+        using (Layoutable.MaxHeightProperty.Changed.Subscribe(new Counter(() => all++))) border.MaxHeight = 500;
+        Assert(all == 1, "A listener of the property hears");
+
+        // Bindings, coercion, validation, styles, animations and transitions.
+        var other = new Border { [!Layoutable.WidthProperty] = border[!Layoutable.WidthProperty] };
+        border.Width = 62;
+        Assert(other.Width == 62, "A binding to the property follows");
+        bool refused = false;
+        try { border.Width = -1; }
+        catch (ArgumentException) { refused = true; }
+        Assert(refused && border.Width == 62, "A value the property refuses is refused");
+        var styled = new Border();
+        styled.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Layoutable.WidthProperty, 11d), new Setter(Layoutable.HeightProperty, 12d) } });
+        panel.Children.Add(styled);
+        window.UpdateLayout();
+        Assert(styled.Width == 11, "The style gives the value");
+        styled.Width = 21;
+        Assert(styled.Width == 21, "A local value is above the one of a style");
+        styled.ClearValue(Layoutable.WidthProperty);
+        Assert(styled.Width == 11, "Without it the style gives the value again");
+        styled.SetValue(Layoutable.HeightProperty, 99d, BindingPriority.Animation);
+        styled.Height = 5;
+        Assert(styled.Height == 99, "A local value is below an animation");
+        // All slots, and values that have none.
+        var full = new Border { Width = 1, Height = 2, MinWidth = 3, MinHeight = 4, MaxWidth = 5, MaxHeight = 6, Opacity = .5, Margin = new Thickness(7), Padding = new Thickness(8), CornerRadius = new CornerRadius(9), ZIndex = 10 };
+        for (int i = 0; i < 2; i++)
+        {
+            Assert((full.Width, full.Height, full.MinWidth, full.MinHeight, full.MaxWidth, full.MaxHeight, full.Opacity) == (1 + i, 2 + i, 3, 4, 5, 6, .5), "More values than slots");
+            Assert(full.Margin == new Thickness(7 + i) && full.Padding == new Thickness(8) && full.CornerRadius == new CornerRadius(9) && full.ZIndex == 10 + i, "More values than slots, and larger ones");
+            (full.Width, full.Height, full.Margin, full.ZIndex) = (2, 3, new Thickness(8), 11);
+        }
+
+        // Written by a panel while FerroUI measures it.
+        var sizing = new SizingPanel { Children = { new Border(), new Border() } };
+        window.Content = sizing;
+        foreach (double wanted in (double[])[10, 33, 12])
+        {
+            sizing.Wanted = wanted;
+            sizing.InvalidateMeasure();
+            window.UpdateLayout();
+            Assert(sizing.Children[1].Bounds.Width == wanted && sizing.Children[1].DesiredSize == new Size(wanted, wanted), $"A panel that sizes its children: {sizing.Children[1].DesiredSize} for {wanted}");
+        }
+
+        // Many objects at once, more than the list holds, and one that is gone before FerroUI looks.
+        var many = new Border[5000];
+        var all5000 = new Canvas();
+        for (int i = 0; i < many.Length; i++) all5000.Children.Add(many[i] = new Border { Width = 1, Height = 1 });
+        window.Content = all5000;
+        window.UpdateLayout();
+        for (int i = 0; i < many.Length; i++) many[i].Width = 2 + i % 7;
+        window.UpdateLayout();
+        for (int i = 0; i < many.Length; i++) Assert(many[i].Bounds.Width == 2 + i % 7, $"Element {i} is {many[i].Bounds.Width} wide");
+        window.Close();
+        many[3].Width = 77;
+        Assert(many[3].Width == 77, "An element takes values after its window closed");
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private sealed class Seen(List<double> values) : IObserver<double>
+    {
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void OnNext(double value) => values.Add(value);
+    }
+
+    private sealed class Counter(Action count) : IObserver<AvaloniaPropertyChangedEventArgs<double>>
+    {
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void OnNext(AvaloniaPropertyChangedEventArgs<double> value) => count();
+    }
+}

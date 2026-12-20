@@ -21,11 +21,23 @@ namespace Avalonia
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
 
-        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
+        static AvaloniaObject()
+        {
+            FerroClasses.IsOwn = OwnAssemblies.Contains;
+            FerroClasses.CanWait = static type =>
+            {
+                if (!typeof(Visual).IsAssignableFrom(type)) return false;
+                for (var t = type; t != typeof(Visual); t = t.BaseType!)
+                    if (t.Name is "TopLevel" or "Popup" && OwnAssemblies.Contains(t)) return false;
+                return true;
+            };
+        }
 
         private ulong _ferroHandle;
         /// <summary>The address of the object in FerroUI, where its values are.</summary>
         private nint _address;
+        /// <summary>What both sides know of the object (<see cref="FerroRecord"/>), 0 for one FerroUI made.</summary>
+        private nint _record;
         private bool _handleInitialized;
         /// <summary>The weak handle FerroUI knows this object by.</summary>
         private GCHandle _weak;
@@ -105,7 +117,9 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return 0;
             FerroNative.EnsureUiInitialized();
-            return FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak), out _address);
+            var made = FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak));
+            (_address, _record) = (made.Object, made.Record);
+            return made.Handle;
         }
 
         [ThreadStatic] private static ulong s_existing;
@@ -217,30 +231,41 @@ namespace Avalonia
             add
             {
                 if (_propertyChanged == null) OnBoundsRequested();
+                HearAll();
                 _propertyChanged += value;
             }
             remove => _propertyChanged -= value;
+        }
+
+        private void HearAll() => Hear(ulong.MaxValue);
+
+        /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
+        private unsafe void Hear(ulong properties)
+        {
+            if (_record != 0) ((FerroRecord*)_record)->Watch |= properties;
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, bool bounds)
         {
             if (bounds) OnBoundsRequested();
+            HearAll();
             _propertyChanged += handler;
         }
 
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property)
         {
-            _ = property.Slot;
             if (property.ReportedBy is not null) OnReportRequested();
-            AddPropertyListener(handler, bounds: property.Name == "Bounds");
+            if (property.Name == "Bounds") OnBoundsRequested();
+            Hear(1UL << (int)(property.Slot.Id & 63));
+            _propertyChanged += handler;
         }
 
         internal void RemovePropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler) => _propertyChanged -= handler;
 
         event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
         {
-            add => _inpcHandler += value;
+            add { HearAll(); _inpcHandler += value; }
             remove => _inpcHandler -= value;
         }
 
@@ -417,6 +442,12 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             if (!StyledProperty<T>.HasObjects)
             {
+                if (!current && _record != 0)
+                {
+                    var record = (FerroRecord*)_record;
+                    if ((record->Watch & 1UL << (int)(slot.Id & 63)) == 0 && property.AnswerFor(this, _address, record->Class) is >= 0 and var answer
+                        && FerroChanges.Write(_address, _record, slot.Id, answer, StyledProperty<T>.ToSlot(value, slot.Kind, room), StyledProperty<T>.SlotSize)) return;
+                }
                 FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
                 return;
             }
@@ -467,8 +498,10 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
+        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
+            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
+                property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerroTyped(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority) { IsEffectiveValueChange = isEffective };

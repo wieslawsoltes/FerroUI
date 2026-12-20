@@ -215,9 +215,9 @@ public unsafe struct FerroScreenRow
 
 /// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
 /// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
-/// <c>page</c> is its current one, 12 <c>page</c> is a child now, 13 not any more; for a page that
-/// navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all, 10 popped
-/// from there. <c>page</c> and <c>before</c> are the .NET objects of other pages.</summary>
+/// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
+/// page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// 10 popped from there. <c>page</c> and <c>before</c> are the .NET objects of other pages.</summary>
 public unsafe struct FerroPageEvent
 {
     public int What;

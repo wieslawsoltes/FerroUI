@@ -504,6 +504,8 @@ impl ILayoutManager for LayoutManager {
 
     fn execute_layout_pass(&self) {
         Dispatcher::ui_thread().verify_access();
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::look();
 
         if self.disposed.get() {
             return;
@@ -605,6 +607,8 @@ impl ILayoutManager for LayoutManager {
         if self.disposed.get() {
             return;
         }
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::look();
 
         let Some(owner) = self.owner.upgrade() else { return };
         let root = owner.root_visual();

@@ -124,6 +124,7 @@ namespace Avalonia.Controls
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("IsExpanded", "IsSelected")]
     public partial class TreeViewItem
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

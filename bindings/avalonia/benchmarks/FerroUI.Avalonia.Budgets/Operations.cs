@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Data;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace FerroUI.Avalonia.Budgets;
+
+/// <summary>Something an application does to <c>n</c> things. The same operation is counted for the budgets and timed for the benchmarks.</summary>
+/// <param name="Make">Makes what it is done to: the action, which may run many times, and what ends it.</param>
+/// <param name="Per">How many times the thing is done for each of the <c>n</c>.</param>
+internal sealed record Operation(string Name, Func<int, (Action Run, Action End)> Make, double Per = 1);
+
+internal static class Operations
+{
+    private static double s_sink;
+    private static int s_value;
+
+    private sealed class Model : INotifyPropertyChanged
+    {
+        private string _name = "a";
+        private double _size = 10;
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public string Name { get => _name; set { _name = value; PropertyChanged?.Invoke(this, new(nameof(Name))); } }
+        public double Size { get => _size; set { _size = value; PropertyChanged?.Invoke(this, new(nameof(Size))); } }
+    }
+
+    /// <summary>A shown window with a panel of <paramref name="children"/>, laid out.</summary>
+    private static (Window Window, StackPanel Panel) Show(IEnumerable<Control> children)
+    {
+        var panel = new StackPanel();
+        foreach (var child in children) panel.Children.Add(child);
+        var window = new Window { Width = 800, Height = 600, Content = panel };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, panel);
+    }
+
+    private static Border[] Borders(int n) => Enumerable.Range(0, n).Select(static _ => new Border { Width = 10, Height = 5 }).ToArray();
+
+    private static (Action, Action) InWindow(int n, Func<Window, StackPanel, Border[], Action> run)
+    {
+        var borders = Borders(n);
+        var (window, panel) = Show(borders);
+        return (run(window, panel, borders), () => { window.Close(); Dispatcher.UIThread.RunJobs(); });
+    }
+
+    public static readonly Operation[] All =
+    [
+        new("make an element", static n => { var made = new Border[n]; return (() => { for (int i = 0; i < n; i++) made[i] = new Border(); }, () => Array.Clear(made)); }),
+        new("make an element with five values", static n =>
+        {
+            var made = new Border[n];
+            return (() => { for (int i = 0; i < n; i++) made[i] = new Border { Width = 10, Height = 5, MinWidth = 1, MinHeight = 1, Margin = new Thickness(1) }; }, () => Array.Clear(made));
+        }),
+        new("set a value nobody hears", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.Width = 10 + s_value % 50; })),
+        new("set the same value", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) b.Height = 5; })),
+        new("set a value a listener hears", static n => InWindow(n, static (_, _, borders) =>
+        {
+            foreach (var b in borders) b.PropertyChanged += static (_, _) => s_sink++;
+            return () => { s_value++; foreach (var b in borders) b.Width = 10 + s_value % 50; };
+        })),
+        new("set an enumeration", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.HorizontalAlignment = (s_value & 1) == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right; })),
+        new("set a brush", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.Background = (s_value & 1) == 0 ? Brushes.Red : Brushes.Blue; })),
+        new("read a value that is set", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Width; })),
+        new("read a value that is not set", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.MinHeight; })),
+        new("read a value that is inherited", static n => InWindow(n, static (window, _, borders) => { window.FontSize = 15; return () => { foreach (var b in borders) s_sink += TextElement.GetFontSize(b); }; })),
+        new("read the bounds", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Bounds.Width; })),
+        new("inherit a value", static n => InWindow(n, static (window, _, _) => () => { s_value++; window.FontSize = 12 + s_value % 20; })),
+        new("a class that turns three values on or off", static n => InWindow(n, static (window, _, borders) =>
+        {
+            window.Styles.Add(new Style(static x => x.OfType<Border>().Class("big")) { Setters = { new Setter(Layoutable.MinWidthProperty, 20d), new Setter(Layoutable.MinHeightProperty, 20d), new Setter(Visual.OpacityProperty, .5) } });
+            Dispatcher.UIThread.RunJobs();
+            return () => { s_value++; foreach (var b in borders) b.Classes.Set("big", (s_value & 1) == 0); };
+        })),
+        new("attach an element a style gives two values, and take it away", static n =>
+        {
+            var borders = Enumerable.Range(0, n).Select(static _ => new Border()).ToArray();
+            var (window, panel) = Show([]);
+            window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Layoutable.WidthProperty, 20d), new Setter(Layoutable.HeightProperty, 20d) } });
+            return (() => { foreach (var b in borders) panel.Children.Add(b); panel.Children.Clear(); }, window.Close);
+        }),
+        new("a binding to a number, updated", static n => InWindow(n, static (_, _, borders) =>
+        {
+            var models = borders.Select(static _ => new Model()).ToArray();
+            for (int i = 0; i < borders.Length; i++) { borders[i].DataContext = models[i]; borders[i].Bind(Layoutable.WidthProperty, new Binding("Size")); }
+            Dispatcher.UIThread.RunJobs();
+            return () => { s_value++; foreach (var m in models) m.Size = 10 + s_value % 50; };
+        })),
+        new("a binding to a text, updated", static n =>
+        {
+            var models = Enumerable.Range(0, n).Select(static _ => new Model()).ToArray();
+            var (window, _) = Show(models.Select(static m => { var t = new TextBlock { DataContext = m }; t.Bind(TextBlock.TextProperty, new Binding("Name")); return t; }));
+            return (() => { s_value++; foreach (var m in models) m.Name = (s_value & 1) == 0 ? "one" : "two"; }, window.Close);
+        }),
+        new("lay out after one of a hundred changed", static n => InWindow(n, static (window, _, borders) => () => { s_value++; for (int i = 0; i < borders.Length; i += 100) borders[i].Height = 5 + s_value % 7; window.UpdateLayout(); })),
+        new("lay out after all changed", static n => InWindow(n, static (window, _, borders) => () => { s_value++; foreach (var b in borders) b.Height = 5 + s_value % 7; window.UpdateLayout(); })),
+        new("bring an item of a list into view", static n =>
+        {
+            var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList(), Width = 300, Height = 300 };
+            var (window, _) = Show([list]);
+return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
+        }, .1),
+        new("show a window and close it", static n =>
+        {
+            return (() => { for (int i = 0; i < n / 10; i++) { var (window, _) = Show(Borders(10)); window.Close(); Dispatcher.UIThread.RunJobs(); } }, static () => { });
+        }, .1),
+    ];
+}

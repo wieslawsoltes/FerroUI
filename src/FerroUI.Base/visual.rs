@@ -393,7 +393,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
         } else {
             property.has_change_handler(PropertyChangeHandler::Visual).into()
         }
-    });
+    })
+    .for_every_property();
 
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -2779,7 +2780,7 @@ impl Visual {
             } else {
                 property
                     .changed()
-                    .add_class_handler::<T>(|sender, _| {
+                    .add_class_effect::<T>(4, |sender, _| {
                         let visual: &Visual = sender.upcast();
                         visual.invalidate_visual();
                     })

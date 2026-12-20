@@ -15,6 +15,7 @@ using Avalonia.Styling;
 
 namespace Avalonia.Controls
 {
+    [global::FerroUI.Avalonia.Interop.FerroHears("CanUserResizeColumns")]
     public partial class TableView
     {
         private AvaloniaList<TableViewColumn>? _columns;
@@ -237,6 +238,7 @@ namespace Avalonia.Controls
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class TableViewColumn
     {
         private TableView? _tableView;

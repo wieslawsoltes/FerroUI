@@ -147,6 +147,9 @@ pub enum ChangeHandlerLayer {
 #[derive(Clone, Copy)]
 pub struct InheritedReactions {
     property: fn(&'static FerroProperty) -> InheritedReaction,
+    /// The statement holds for the properties that do not inherit too.
+    #[cfg(feature = "language-binding")]
+    every: bool,
 }
 
 /// What the change handlers of a class do with a change of one inherited property
@@ -177,7 +180,28 @@ impl InheritedReactions {
     /// The reaction of the handlers to each inherited property. The answer for a property
     /// never changes.
     pub const fn to(property: fn(&'static FerroProperty) -> InheritedReaction) -> Self {
-        Self { property }
+        Self {
+            property,
+            #[cfg(feature = "language-binding")]
+            every: false,
+        }
+    }
+
+    /// States the same for every property, also one that does not inherit: for a property answered with
+    /// [`InheritedReaction::Never`] the handlers of the class do nothing with any change of it, wherever it comes from.
+    #[doc(hidden)]
+    pub const fn for_every_property(self) -> Self {
+        Self {
+            property: self.property,
+            #[cfg(feature = "language-binding")]
+            every: true,
+        }
+    }
+
+    /// Whether the handlers do nothing with a change of `property` on an object no question is `true` for.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn never_reacts_to(&self, property: &'static FerroProperty) -> bool {
+        self.every && !matches!((self.property)(property), InheritedReaction::Always)
     }
 
     #[inline]

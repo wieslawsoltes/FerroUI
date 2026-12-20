@@ -312,6 +312,7 @@ public sealed unsafe class FerroSharedRing
         {
             inst.Flush();
         }
+        FerroChanges.TakeIfPending();
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

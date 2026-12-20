@@ -613,6 +613,7 @@ namespace Avalonia.Controls
     }
 
     /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("Offset")]
     public partial class ScrollViewer
     {
         protected override void OnNativeHandleCreated(ulong handle)
@@ -1472,6 +1473,7 @@ namespace Avalonia.Controls.Primitives
 namespace Avalonia.Controls.Presenters
 {
     /// <summary>FerroUI measures, places and draws the content; a data template of .NET makes the control it is shown by.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("RecognizesAccessKey")]
     public partial class ContentPresenter
     {
         private Control? _presentedChild;
