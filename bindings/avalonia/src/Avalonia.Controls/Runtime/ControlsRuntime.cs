@@ -709,7 +709,13 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The presenter and the panel where .NET has them. Those of a template of FerroUI are its own.</summary>
-        public ItemsPresenter? Presenter { get; internal set; }
+        public ItemsPresenter? Presenter
+        {
+            get => _presenter ?? (Template is null ? this.GetVisualDescendants().OfType<ItemsPresenter>().FirstOrDefault(part => ReferenceEquals(part.TemplatedParent, this)) : null);
+            internal set => _presenter = value;
+        }
+
+        private ItemsPresenter? _presenter;
         public Panel? ItemsPanelRoot => FerroNative.IsAvailable ? FerroElementBridge.PanelOf(FerroHandle) as Panel : null;
 
         public Generators.ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
@@ -948,7 +954,7 @@ namespace Avalonia.Controls
             if (element is not Control container) return;
             if (ItemsPanelRoot is { } panel)
             {
-                if (panel.VisualParent == null) ((Visual?)Presenter ?? this).AttachVisualChild(panel);
+                if (panel.VisualParent == null) ((Visual?)_presenter ?? this).AttachVisualChild(panel);
                 (panel as VirtualizingPanel)?.Attach(this);
                 panel.AdoptContainer(container, index);
             }

@@ -249,7 +249,11 @@ namespace Avalonia.UnitTests
                 // In a canvas, which gives the root the size it wants. The window is larger than any root of the
                 // tests, and the root clips, so that the viewport is that of the root.
                 var canvas = FerroNative.Create(FerroIds.Types.Canvas);
-                FerroNative.SetHandle(_host, FerroIds.Properties.Content, canvas);
+                // The layers are those of the template of a window, which is there with a theme only.
+                var layers = FerroNative.Create(FerroIds.Types.VisualLayerManager);
+                FerroNative.SetHandle(layers, FerroIds.Properties.Child, canvas);
+                FerroNative.SetHandle(_host, FerroIds.Properties.Content, layers);
+                FerroHandleRegistry.ScheduleRelease(layers);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);

@@ -683,6 +683,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_item")]
     public static partial int SelectItem(ulong control, int index);
 
+    /// <summary>Selects the items of a control that are marked as selected, where nothing is: for items .NET
+    /// adds itself, which have no containers before they are shown. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_marked")]
+    public static partial int SelectMarked(ulong control);
+
     /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
     public static partial void ModelForget(void* data);

@@ -5,6 +5,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
@@ -47,6 +48,7 @@ namespace Avalonia.Controls
                 SelectionBoxItem = new Rectangle
                 {
                     Width = control.DesiredSize.Width, Height = control.DesiredSize.Height,
+                    FlowDirection = control.GetVisualParent()?.FlowDirection ?? FlowDirection.LeftToRight,
                     Fill = new VisualBrush { Visual = control, Stretch = Stretch.None, AlignmentX = AlignmentX.Left },
                 };
                 return;

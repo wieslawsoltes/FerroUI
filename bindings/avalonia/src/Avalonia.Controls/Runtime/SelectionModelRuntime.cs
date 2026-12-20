@@ -152,7 +152,7 @@ namespace Avalonia.Controls.Selection
             if (Source is { } own && !ReferenceEquals(ItemsView!.Source, control.ItemsView.Source)) throw new ArgumentException("The supplied ISelectionModel already has an assigned Source but this collection is different to the Items on the control.");
             _isOfControl = true;
             _model.GiveTo(control.EnsureElement());
-            SetSource(control.ItemsView);
+            SetSource(control.ItemsView.Source);
         }
 
         public T? SelectedItem
@@ -404,10 +404,40 @@ namespace Avalonia.Controls.Primitives
         public override void BeginInit()
         {
             base.BeginInit();
+            BeginUpdate();
+        }
+
+        /// <summary>The bindings to another data context change one after another: what is selected is decided when all have.</summary>
+        protected override void OnDataContextBeginUpdate()
+        {
+            base.OnDataContextBeginUpdate();
+            BeginUpdate();
+        }
+
+        protected override void OnDataContextEndUpdate()
+        {
+            base.OnDataContextEndUpdate();
+            EndUpdate();
+        }
+
+        protected override void OnInitialized()
+        {
+            base.OnInitialized();
+            if (ItemsSource is null && ItemsView.Count > 0 && FerroHandle != 0 && FerroNative.IsAvailable) FerroElementBridge.Call(() => FerroImports.SelectMarked(FerroHandle));
+        }
+
+        private void BeginUpdate()
+        {
             if (_updates++ == 0) FerroElementBridge.Call(() => FerroImports.SelectingUpdate(EnsureElement(), true));
         }
 
         public override void EndInit()
+        {
+            EndUpdate();
+            base.EndInit();
+        }
+
+        private void EndUpdate()
         {
             if (_updates > 0 && --_updates == 0)
             {
@@ -419,7 +449,6 @@ namespace Avalonia.Controls.Primitives
                 // Without items what is wanted waits for them.
                 if (HasItems || !(item.Is || value.Is)) Follow(ShowSelectedItem);
             }
-            base.EndInit();
         }
 
         internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed)
@@ -482,6 +511,8 @@ namespace Avalonia.Controls.Primitives
             base.ResetItems(handle);
             // What was wanted before there were items.
             if (_updates == 0 && HasItems && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            // An index that waited for the items has one now.
+            else if (_updates == 0 && HasItems && SelectedIndex >= 0) Follow(ShowSelectedItem);
         }
 
         private void Select(object? item, object? value)

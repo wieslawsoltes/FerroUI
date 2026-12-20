@@ -848,7 +848,16 @@ impl SelectingItemsControl {
     // Inline items are their own containers, but a container is only read when it's realized, and a
     // ComboBox doesn't realize its items until the drop-down is first opened.
     fn select_inline_items_marked_as_selected(&self) {
-        if self.items_source().is_some() || self.selection().count() > 0 {
+        if self.items_source().is_none() {
+            self.select_items_marked_as_selected();
+        }
+    }
+
+    /// Selects the items that are containers marked as selected, where nothing is selected yet: for a host that has the inline
+    /// items itself.
+    #[doc(hidden)]
+    pub fn select_items_marked_as_selected(&self) {
+        if self.selection().count() > 0 {
             return;
         }
 

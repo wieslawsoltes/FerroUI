@@ -291,6 +291,16 @@ pub extern "C" fn ferro_avalonia_select_item(control: FerroHandle, index: i32) -
     status_of(|| control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue)))
 }
 
+/// Selects the items of a control that are marked as selected, where nothing is: for items .NET adds itself, which have no
+/// containers before they are shown. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_select_marked(control: FerroHandle) -> FerroStatus {
+    let Some(control) = control_of(control) else {
+        return FERRO_BAD_HANDLE;
+    };
+    status_of(|| control.select_items_marked_as_selected())
+}
+
 /// Ends what an object of .NET hears of its model. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_model_forget(data: *mut c_void) {

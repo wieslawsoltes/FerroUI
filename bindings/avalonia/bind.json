@@ -202,7 +202,7 @@
       "ferro_drawing_image_raise_invalidated"
     ],
     "Avalonia.Controls": [
-      "ferro_selecting_items_control_selected_index",
+      "ferro_popup_child", "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"
