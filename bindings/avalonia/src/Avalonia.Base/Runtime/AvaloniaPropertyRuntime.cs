@@ -902,14 +902,4 @@ namespace Avalonia
         protected override object? GetOldValue() => _oldValue.HasValue ? _oldValue.Value : AvaloniaProperty.UnsetValue;
         protected override object? GetNewValue() => _newValue.ToUntyped();
     }
-
-    public static partial class AvaloniaPropertyChangedExtensions
-    {
-        public static T GetOldValue<T>(this AvaloniaPropertyChangedEventArgs e) =>
-            e is AvaloniaPropertyChangedEventArgs<T> te ? te.OldValue.GetValueOrDefault() : (e.OldValue is T v ? v : default!);
-        public static T GetNewValue<T>(this AvaloniaPropertyChangedEventArgs e) =>
-            e is AvaloniaPropertyChangedEventArgs<T> te ? te.NewValue.GetValueOrDefault() : (e.NewValue is T v ? v : default!);
-        public static (T oldValue, T newValue) GetOldAndNewValue<T>(this AvaloniaPropertyChangedEventArgs e) =>
-            (e.GetOldValue<T>(), e.GetNewValue<T>());
-    }
 }

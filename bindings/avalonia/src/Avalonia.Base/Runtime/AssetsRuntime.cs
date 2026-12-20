@@ -9,31 +9,6 @@ using System.Text;
 
 namespace Avalonia.Platform
 {
-    public static partial class AssetLoader
-    {
-        private static readonly StandardAssetLoader s_standard = new();
-
-        static AssetLoader() => RegisterResUriParsers();
-
-        private static IAssetLoader Current => AvaloniaLocator.Current.GetService<IAssetLoader>() ?? s_standard;
-
-        internal static void RegisterResUriParsers()
-        {
-            if (!UriParser.IsKnownScheme("avares"))
-                UriParser.Register(new GenericUriParser(GenericUriParserOptions.GenericAuthority | GenericUriParserOptions.NoUserInfo
-                    | GenericUriParserOptions.NoPort | GenericUriParserOptions.NoQuery | GenericUriParserOptions.NoFragment), "avares", -1);
-        }
-
-        public static void SetDefaultAssembly(Assembly assembly) => Current.SetDefaultAssembly(assembly);
-        public static bool Exists(Uri uri, Uri? baseUri = null) => Current.Exists(uri, baseUri);
-        public static Stream Open(Uri uri, Uri? baseUri = null) => Current.Open(uri, baseUri);
-        public static (Stream stream, Assembly assembly) OpenAndGetAssembly(Uri uri, Uri? baseUri = null) => Current.OpenAndGetAssembly(uri, baseUri);
-        public static Assembly? GetAssembly(Uri uri, Uri? baseUri = null) => Current.GetAssembly(uri, baseUri);
-        public static IEnumerable<Uri> GetAssets(Uri uri, Uri? baseUri) => Current.GetAssets(uri, baseUri);
-        public static void InvalidateAssemblyCache() => Current.InvalidateAssemblyCache();
-        public static void InvalidateAssemblyCache(string name) => Current.InvalidateAssemblyCache(name);
-    }
-
     /// <summary>The assets of the assemblies: what the build packs into one resource, and the resources of their own.</summary>
     public partial class StandardAssetLoader
     {

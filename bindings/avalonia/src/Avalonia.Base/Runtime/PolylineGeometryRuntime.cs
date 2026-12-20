@@ -3,11 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 
-namespace Avalonia.Media
-{
-
-}
-
 namespace Avalonia.Animation
 {
     public partial class PageSlide
@@ -48,47 +43,3 @@ namespace Avalonia.Animation
     }
 }
 
-namespace Avalonia.Data
-{
-    public partial class IndexerDescriptor
-    {
-        public string Description => Property?.Name ?? string.Empty;
-
-        public IDisposable Subscribe(IObserver<object> observer)
-        {
-            if (SourceObservable != null)
-                return SourceObservable.Subscribe(observer);
-            if (Source != null && Property != null)
-                return Source.GetObservable(Property).Subscribe(observer!);
-            return new EmptyDisposable();
-        }
-
-        private sealed class EmptyDisposable : IDisposable { public void Dispose() { } }
-
-        public IndexerDescriptor WithMode(BindingMode mode)
-            => new()
-            {
-                Mode = mode,
-                Priority = Priority,
-                Property = Property,
-                Source = Source,
-                SourceObservable = SourceObservable,
-            };
-
-        public IndexerDescriptor WithPriority(BindingPriority priority)
-            => new()
-            {
-                Mode = Mode,
-                Priority = priority,
-                Property = Property,
-                Source = Source,
-                SourceObservable = SourceObservable,
-            };
-
-        public static IndexerDescriptor operator !(IndexerDescriptor binding)
-            => binding.WithMode(BindingMode.TwoWay);
-
-        public static IndexerDescriptor operator ~(IndexerDescriptor binding)
-            => binding.WithMode(BindingMode.TwoWay);
-    }
-}

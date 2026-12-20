@@ -840,29 +840,6 @@ namespace Avalonia.Controls
         internal void PerformClick() => OnClick();
     }
 
-    public partial class ScrollChangedEventArgs
-    {
-        public ScrollChangedEventArgs(Vector extentDelta, Vector offsetDelta, Vector viewportDelta)
-            : base(ScrollViewer.ScrollChangedEvent)
-        {
-            ExtentDelta = extentDelta;
-            OffsetDelta = offsetDelta;
-            ViewportDelta = viewportDelta;
-        }
-
-        public ScrollChangedEventArgs(RoutedEvent routedEvent, Vector extentDelta, Vector offsetDelta, Vector viewportDelta)
-            : base(routedEvent)
-        {
-            ExtentDelta = extentDelta;
-            OffsetDelta = offsetDelta;
-            ViewportDelta = viewportDelta;
-        }
-
-        public Vector ExtentDelta { get; }
-        public Vector OffsetDelta { get; }
-        public Vector ViewportDelta { get; }
-    }
-
     public partial class ScrollViewer
     {
         private bool _nativeScrollHooked;
@@ -1354,27 +1331,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class ContainerPreparedEventArgs
-    {
-        public ContainerPreparedEventArgs(Control container, int index) { Container = container; Index = index; }
-        public Control Container { get; } = null!;
-        public int Index { get; }
-    }
-
-    public partial class ContainerClearingEventArgs
-    {
-        public ContainerClearingEventArgs(Control container) => Container = container;
-        public Control Container { get; } = null!;
-    }
-
-    public partial class ContainerIndexChangedEventArgs
-    {
-        public ContainerIndexChangedEventArgs(Control container, int oldIndex, int newIndex) { Container = container; OldIndex = oldIndex; NewIndex = newIndex; }
-        public Control Container { get; } = null!;
-        public int NewIndex { get; }
-        public int OldIndex { get; }
-    }
-
     /// <summary>The items of a control: its own ones, or those of its source, which are changed there only.</summary>
     public partial class ItemCollection
     {
@@ -1736,18 +1692,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class WindowClosingEventArgs
-    {
-        internal WindowClosingEventArgs(WindowCloseReason reason, bool isProgrammatic)
-        {
-            CloseReason = reason;
-            IsProgrammatic = isProgrammatic;
-        }
-
-        public WindowCloseReason CloseReason { get; }
-        public bool IsProgrammatic { get; }
-    }
-
     public partial class TextBlock
     {
         private InlineCollection? _inlines;
@@ -1775,6 +1719,47 @@ namespace Avalonia.Controls
             SetDirectStoreValue(InlinesProperty, _inlines);
             _inlines.SetHost(this);
             return _inlines;
+        }
+    }
+
+    public static partial class ControlExtensions
+    {
+        public static T? FindControl<T>(this Control control, string name) where T : Control
+        {
+            if (control is null) throw new ArgumentNullException(nameof(control));
+            if (name is null) throw new ArgumentNullException(nameof(name));
+            var found = control.FindNameScope()?.Find(name);
+            if (found is T typed) return typed;
+            return FindDescendantByName<T>(control, name);
+        }
+
+        public static T GetControl<T>(this Control control, string name) where T : Control
+            => control.FindControl<T>(name) ?? throw new KeyNotFoundException($"Could not find control with Name='{name}' of type {typeof(T).Name}.");
+
+        private static T? FindDescendantByName<T>(Control root, string name) where T : Control
+        {
+            if (root is T self && string.Equals(self.Name, name, StringComparison.Ordinal))
+                return self;
+            if (root is ILogical logical)
+            {
+                foreach (var child in logical.LogicalChildren)
+                {
+                    if (child is Control cc)
+                    {
+                        var found = FindDescendantByName<T>(cc, name);
+                        if (found != null) return found;
+                    }
+                }
+            }
+            foreach (var vchild in root.VisualChildren)
+            {
+                if (vchild is Control vc)
+                {
+                    var found = FindDescendantByName<T>(vc, name);
+                    if (found != null) return found;
+                }
+            }
+            return null;
         }
     }
 }
@@ -1879,80 +1864,8 @@ namespace Avalonia.Controls.Shapes
     }
 }
 
-namespace Avalonia.Controls.Templates
-{
-    public partial class FuncTemplate<TControl>
-    {
-        private readonly Func<TControl>? _func;
-        public FuncTemplate(Func<TControl> func) { _func = func; }
-        public TControl Build() => _func != null ? _func() : default!;
-        object Avalonia.Styling.ITemplate.Build() => Build()!;
-    }
-
-    public partial class FuncTemplate<TParam, TControl>
-    {
-        private readonly Func<TParam, INameScope, TControl>? _func;
-        public FuncTemplate(Func<TParam, INameScope, TControl> func) { _func = func; }
-        public TControl Build(TParam param) => _func != null ? _func(param, new NameScope()) : default!;
-
-        protected (TControl, INameScope) BuildWithNameScope(TParam param)
-        {
-            var scope = new NameScope();
-            var result = _func != null ? _func(param, scope) : default!;
-            scope.Complete();
-            return (result, scope);
-        }
-    }
-
-    public partial class FuncControlTemplate
-    {
-        public FuncControlTemplate(Func<Primitives.TemplatedControl, INameScope, Control> build) : base(build) { }
-        protected internal FuncControlTemplate() : base((_, _) => null!) { }
-
-        public new TemplateResult<Control>? Build(Primitives.TemplatedControl param)
-        {
-            var (control, scope) = BuildWithNameScope(param);
-            return control != null ? new TemplateResult<Control>(control, scope) : null;
-        }
-    }
-
-    public partial class FuncControlTemplate<T>
-    {
-        public FuncControlTemplate(Func<T, INameScope, Control> build)
-            : base((ctrl, scope) => build((T)ctrl, scope)) { }
-        protected internal FuncControlTemplate() : base((_, _) => null!) { }
-    }
-
-    public static partial class FuncTemplateNameScopeExtensions
-    {
-        public static T RegisterInNameScope<T>(this T control, INameScope scope) where T : StyledElement
-        {
-            if (control != null && scope != null && !string.IsNullOrEmpty(control.Name))
-                scope.Register(control.Name, control);
-            return control!;
-        }
-    }
-}
-
 namespace Avalonia.Controls.Primitives
 {
-    public partial class TemplateAppliedEventArgs
-    {
-        public TemplateAppliedEventArgs(INameScope nameScope)
-            : base(TemplatedControl.TemplateAppliedEvent)
-        {
-            NameScope = nameScope;
-        }
-
-        protected internal TemplateAppliedEventArgs()
-            : base(TemplatedControl.TemplateAppliedEvent)
-        {
-            NameScope = new NameScope();
-        }
-
-        public INameScope NameScope { get; }
-    }
-
     /// <summary>
     /// The template is applied by FerroUI (<c>Layoutable::apply_template</c>): one of .NET is built here when it asks
     /// for it, one of a theme of FerroUI is its own.
@@ -2266,46 +2179,3 @@ namespace Avalonia.Controls.Presenters
     }
 }
 
-namespace Avalonia.Controls
-{
-    public static partial class ControlExtensions
-    {
-        public static T? FindControl<T>(this Control control, string name) where T : Control
-        {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            if (name is null) throw new ArgumentNullException(nameof(name));
-            var found = control.FindNameScope()?.Find(name);
-            if (found is T typed) return typed;
-            return FindDescendantByName<T>(control, name);
-        }
-
-        public static T GetControl<T>(this Control control, string name) where T : Control
-            => control.FindControl<T>(name) ?? throw new KeyNotFoundException($"Could not find control with Name='{name}' of type {typeof(T).Name}.");
-
-        private static T? FindDescendantByName<T>(Control root, string name) where T : Control
-        {
-            if (root is T self && string.Equals(self.Name, name, StringComparison.Ordinal))
-                return self;
-            if (root is ILogical logical)
-            {
-                foreach (var child in logical.LogicalChildren)
-                {
-                    if (child is Control cc)
-                    {
-                        var found = FindDescendantByName<T>(cc, name);
-                        if (found != null) return found;
-                    }
-                }
-            }
-            foreach (var vchild in root.VisualChildren)
-            {
-                if (vchild is Control vc)
-                {
-                    var found = FindDescendantByName<T>(vc, name);
-                    if (found != null) return found;
-                }
-            }
-            return null;
-        }
-    }
-}

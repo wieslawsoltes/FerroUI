@@ -116,9 +116,10 @@ internal sealed class ShimEmitter
             "Avalonia.Controls.ColorPicker", "Avalonia.Controls.DataGrid", "FerroUI.Avalonia.Backends", "FerroUI.Avalonia.Themes.Extras",
             "FerroUI.Avalonia.Crates"
         };
+        // The protocol compiles files of Avalonia.Base for itself: what they have is for nobody else.
         foreach (var f in friends)
         {
-            if (f != _asmName)
+            if (f != _asmName && _asmName != "Avalonia.Remote.Protocol")
                 sb.AppendLine($"[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo(\"{f}, PublicKey=\" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]");
         }
 
@@ -186,6 +187,7 @@ internal sealed class ShimEmitter
     private void EmitType(StringBuilder sb, Type t, string indent)
     {
         var typeKey = GetTypeKey(t);
+        if (_kernel.LinkedTypes.Contains(typeKey)) return;
         bool inKernel = _kernel.DeclaredTypes.Contains(typeKey);
         EmittedTypes++;
 
@@ -340,6 +342,10 @@ internal sealed class ShimEmitter
             if (ps.Length == 0 && _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0")) continue;
             EmitConstructor(sb, t, c, mIndent, isStruct, isReadOnlyStruct);
         }
+
+        // A struct whose fields are public and that has no public constructor has one of its fields for the packages.
+        if (bound && ctors.Count == 0 && Binder!.Fields(t) is var all && all.All(field => AbiBinder.PublicField(t, field.Snake) != null))
+            sb.AppendLine($"{mIndent}internal {Esc(bareName)}({string.Join(", ", all.Select(static field => $"{field.Type} {field.Name}"))}) {{ {string.Join(" ", all.Select(static field => $"this.{field.Name} = {field.Name};"))} }}");
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors.

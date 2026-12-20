@@ -11,11 +11,7 @@ namespace Avalonia
             var win = OperatingSystem.IsWindows() ? FerroWindowingBackend.Win32
                 : OperatingSystem.IsMacOS() ? FerroWindowingBackend.MacOSNative
                 : FerroWindowingBackend.Auto;
-            FerroBackendHost.ConfiguredWindowing = win;
-            return builder
-                .UseWindowingSubsystem(() => FerroBackendHost.Initialize(win, FerroBackendHost.ConfiguredRenderer), "FerroUI.PlatformDetect")
-                .UseRenderingSubsystem(() => { }, "FerroUI.AutoRenderer")
-                .UseStandardRuntimePlatformSubsystem();
+            return builder.UseFerroWindowing(win, "FerroUI.PlatformDetect");
         }
     }
 }

@@ -602,6 +602,8 @@ def main() -> None:
 
         if not args.native_only:
             def emit_managed(pack_host: Path, pkg_id: str, version: str, desc: str, dep_groups: dict[str, list[tuple[str, str]]], files: list[tuple[str, str]], crate_tag: str) -> None:
+                # The assemblies contain linked Avalonia source (bindings/avalonia/links.props), whose license asks for its notice.
+                files = [*files, (str(REPO_ROOT / "NOTICE.md"), "THIRD-PARTY-NOTICES.txt")]
                 ns = work_dir / f"{pkg_id}.{version}.nuspec"
                 ns.write_text(render_nuspec(pkg_id, version, desc, dep_groups, files), encoding="utf-8")
                 nupkg = pack_nuspec(args.dotnet, pack_host, ns, args.config, out_dir)

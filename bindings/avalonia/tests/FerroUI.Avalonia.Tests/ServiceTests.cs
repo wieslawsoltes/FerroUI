@@ -33,11 +33,11 @@ namespace FerroUI.Avalonia.Tests;
 
 internal static partial class Program
 {
-    /// <summary>What a task gives, with the work of the dispatcher it waits for.</summary>
+    /// <summary>What a task gives, with the work of the dispatcher and of the thread pool it waits for.</summary>
     private static T Wait<T>(Task<T> task)
     {
-        for (int i = 0; i < 200 && !task.IsCompleted; i++) Dispatcher.UIThread.RunJobs();
-        Assert(task.IsCompleted, "The task has not ended");
+        bool ended = SpinWait.SpinUntil(() => { Dispatcher.UIThread.RunJobs(); return task.IsCompleted; }, TimeSpan.FromSeconds(10));
+        Assert(ended, "The task has not ended");
         return task.GetAwaiter().GetResult();
     }
 

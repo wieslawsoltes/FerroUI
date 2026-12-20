@@ -40,15 +40,12 @@ namespace Avalonia.Headless
             TopLevel.SupportsWindowPositioningProvider = () => AvaloniaHeadlessPlatform.ActiveOptions.SupportsWindowPositioning;
             TopLevel.UseLogicalDesktopCoordinatesProvider = () => AvaloniaHeadlessPlatform.ActiveOptions.UseLogicalDesktopCoordinates;
 
-            FerroBackendHost.ConfiguredWindowing = FerroWindowingBackend.Headless;
             if (effective.UseHeadlessDrawing)
                 FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
             else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto)
                 FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
 
-            return builder
-                .UseWindowingSubsystem(() => FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroBackendHost.ConfiguredRenderer), "FerroUI.Headless")
-                .UseRenderingSubsystem(() => { }, "FerroUI.HeadlessRenderer");
+            return builder.UseFerroWindowing(FerroWindowingBackend.Headless, "FerroUI.Headless");
         }
     }
 
@@ -177,7 +174,6 @@ namespace Avalonia.Headless
         }
     }
 
-#pragma warning disable CS0628
     public sealed partial class AvaloniaTestApplicationAttribute
     {
         public AvaloniaTestApplicationAttribute(Type appBuilderEntryPointType)
@@ -193,20 +189,7 @@ namespace Avalonia.Headless
         public Type AppBuilderEntryPointType { get; }
     }
 
-    public sealed partial class AvaloniaTestIsolationAttribute
-    {
-        public AvaloniaTestIsolationAttribute(AvaloniaTestIsolationLevel isolationLevel)
-        {
-            IsolationLevel = isolationLevel;
-        }
-
-        protected internal AvaloniaTestIsolationAttribute()
-        {
-            IsolationLevel = AvaloniaTestIsolationLevel.PerAssembly;
-        }
-
-        public AvaloniaTestIsolationLevel IsolationLevel { get; }
-    }
+#pragma warning disable CS0628
 
     public sealed partial class HeadlessUnitTestSession
     {

@@ -18,7 +18,6 @@ using Avalonia.Threading;
 
 namespace Avalonia.Platform
 {
-#pragma warning disable CS8714
     public abstract partial class ScreensBase<TKey, TScreen> where TScreen : PlatformScreen
     {
         private readonly Dictionary<TKey, TScreen> _cache;
@@ -138,6 +137,8 @@ namespace Avalonia.Platform
         public Screen? ScreenFromWindow(IWindowBaseImpl window)
             => window != null ? ScreenFromTopLevel(window) : null;
     }
+
+#pragma warning disable CS8714
 }
 
 namespace Avalonia.Controls
@@ -408,7 +409,6 @@ namespace Avalonia.Controls
 
     public partial class ToolTip
     {
-
         public static int GetBetweenShowDelay(Control element) => element.GetValue(BetweenShowDelayProperty);
         public static void SetBetweenShowDelay(Control element, int value) => element.SetValue(BetweenShowDelayProperty, value);
         public static Primitives.PopupPositioning.CustomPopupPlacementCallback GetCustomPopupPlacementCallback(Control element) => element.GetValue(CustomPopupPlacementCallbackProperty);
@@ -437,107 +437,5 @@ namespace Avalonia.Controls
         public static double GetVerticalOffset(Control element) => element.GetValue(VerticalOffsetProperty);
         public static void SetVerticalOffset(Control element, double value) => element.SetValue(VerticalOffsetProperty, value);
     }
-
-    public readonly partial struct WindowTransparencyLevel
-    {
-        private readonly string? _name;
-        private WindowTransparencyLevel(string name) { _name = name; }
-
-        public static WindowTransparencyLevel None { get; } = new("None");
-        public static WindowTransparencyLevel Transparent { get; } = new("Transparent");
-        public static WindowTransparencyLevel Blur { get; } = new("Blur");
-        public static WindowTransparencyLevel AcrylicBlur { get; } = new("AcrylicBlur");
-        public static WindowTransparencyLevel Mica { get; } = new("Mica");
-
-        public bool Equals(WindowTransparencyLevel other) => string.Equals(_name ?? "None", other._name ?? "None", StringComparison.Ordinal);
-        public override bool Equals(object? obj) => obj is WindowTransparencyLevel other && Equals(other);
-        public override int GetHashCode() => (_name ?? "None").GetHashCode(StringComparison.Ordinal);
-        public override string ToString() => _name ?? "None";
-        public static bool operator ==(WindowTransparencyLevel left, WindowTransparencyLevel right) => left.Equals(right);
-        public static bool operator !=(WindowTransparencyLevel left, WindowTransparencyLevel right) => !left.Equals(right);
-    }
-
-    public partial class WindowTransparencyLevelCollection
-    {
-        public WindowTransparencyLevelCollection(IList<WindowTransparencyLevel> list) : base(list ?? Array.Empty<WindowTransparencyLevel>()) { }
-        protected internal WindowTransparencyLevelCollection() : base(Array.Empty<WindowTransparencyLevel>()) { }
-    }
 }
 
-namespace Avalonia.Controls.Templates
-{
-    public partial class FuncDataTemplate
-    {
-        public static readonly FuncDataTemplate Default = new(
-            typeof(object),
-            static (data, _) => data is Control c ? c : (data != null ? new TextBlock { Text = data.ToString() } : null!),
-            supportsRecycling: true);
-
-        public static readonly FuncDataTemplate Access = new(
-            typeof(object),
-            static (data, _) => data is Control c ? c : (data != null ? new Primitives.AccessText { Text = data.ToString() } : null!),
-            supportsRecycling: true);
-
-        private readonly Func<object?, bool> _match;
-        private readonly bool _supportsRecycling;
-
-        public FuncDataTemplate(Type type, Func<object?, INameScope, Control?> build, bool supportsRecycling = false)
-            : this(o => type != null && type.IsInstanceOfType(o), build, supportsRecycling)
-        {
-        }
-
-        public FuncDataTemplate(Func<object?, bool> match, Func<object?, INameScope, Control?> build, bool supportsRecycling = false)
-            : base((param, scope) => build(param, scope)!)
-        {
-            _match = match ?? throw new ArgumentNullException(nameof(match));
-            _supportsRecycling = supportsRecycling;
-        }
-
-        protected internal FuncDataTemplate()
-            : base((_, _) => null!)
-        {
-            _match = static _ => false;
-        }
-
-        public Control? Build(object? data, Control? existing)
-        {
-            if (_supportsRecycling && existing != null)
-            {
-                existing.DataContext = data;
-                return existing;
-            }
-            return Build(data!);
-        }
-
-        public bool Match(object? data) => _match(data);
-    }
-
-    public partial class FuncDataTemplate<T>
-    {
-        public FuncDataTemplate(Func<T, INameScope, Control?> build, bool supportsRecycling = false)
-            : base(
-                o => o is T,
-                (o, ns) => build((T)o!, ns),
-                supportsRecycling)
-        {
-        }
-
-        public FuncDataTemplate(Func<T, bool> match, Func<T, INameScope, Control?> build, bool supportsRecycling = false)
-            : base(
-                o => o is T t && match(t),
-                (o, ns) => build((T)o!, ns),
-                supportsRecycling)
-        {
-        }
-
-        public FuncDataTemplate(Func<T, bool> match, Func<T, Control?> build, bool supportsRecycling = false)
-            : base(
-                o => o is T t && match(t),
-                (o, _) => build((T)o!),
-                supportsRecycling)
-        {
-        }
-
-        protected internal FuncDataTemplate() : base() { }
-    }
-}

@@ -280,28 +280,3 @@ namespace Avalonia.Input
     }
 }
 
-namespace Avalonia.Platform
-{
-    public partial class PlatformHandle
-    {
-        public PlatformHandle(nint handle, string? descriptor)
-        {
-            Handle = handle;
-            HandleDescriptor = descriptor!;
-        }
-
-        protected internal PlatformHandle() { }
-
-        public nint Handle { get; }
-        public string HandleDescriptor { get; } = string.Empty;
-
-        public bool Equals(PlatformHandle? other)
-            => other is not null && Handle == other.Handle && string.Equals(HandleDescriptor, other.HandleDescriptor, StringComparison.Ordinal);
-
-        public override bool Equals(object? obj) => obj is PlatformHandle other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Handle, HandleDescriptor);
-        public override string ToString() => $"{HandleDescriptor}: 0x{Handle:X}";
-        public static bool operator ==(PlatformHandle? left, PlatformHandle? right) => Equals(left, right);
-        public static bool operator !=(PlatformHandle? left, PlatformHandle? right) => !Equals(left, right);
-    }
-}

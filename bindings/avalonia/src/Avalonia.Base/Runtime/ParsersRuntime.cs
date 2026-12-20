@@ -35,18 +35,6 @@ namespace Avalonia.Utilities
 
 namespace Avalonia.Animation
 {
-    public partial class IterationCountTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, static text => IterationCount.Parse(text));
-    }
-
-    public partial class KeySplineTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, static text => KeySpline.Parse(text, CultureInfo.InvariantCulture));
-    }
-
     public sealed partial class KeySpline
     {
         public KeySpline(double x1, double y1, double x2, double y2) => (ControlPointX1, ControlPointY1, ControlPointX2, ControlPointY2) = (x1, y1, x2, y2);
@@ -64,12 +52,6 @@ namespace Avalonia.Animation
 
 namespace Avalonia.Animation.Easings
 {
-    public partial class EasingTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, Easing.Parse);
-    }
-
     public abstract partial class Easing
     {
         public static Easing Parse(string e)
@@ -108,47 +90,8 @@ namespace Avalonia.Animation.Easings
     }
 }
 
-namespace Avalonia.Collections
-{
-    public partial class AvaloniaListConverter<T>
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-            => TextConverter.From(value, static text => new AvaloniaList<T>(text.Split(',').Select(static part
-                => FerroTypeConverter.Convert(part.Trim(), typeof(T)) is T item ? item : throw new InvalidCastException($"Could not convert '{part}' to {typeof(T)}."))));
-    }
-}
-
-namespace Avalonia.Data
-{
-    public partial class CultureInfoIetfLanguageTagConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, CultureInfo.GetCultureInfoByIetfLanguageTag);
-    }
-}
-
 namespace Avalonia.Media
 {
-    public partial class BrushConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, Brush.Parse);
-    }
-
-    public partial class EffectConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, Effect.Parse);
-    }
-
-    public partial class TransformConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, TransformOperations.Parse);
-    }
-
     public abstract partial class Transform
     {
         public static Transform Parse(string s) => new MatrixTransform(Matrix.Parse(s));
@@ -169,25 +112,6 @@ namespace Avalonia.Media
             return new ImmutableDropShadowEffect(Number(0), Number(1), parts.Length > 2 ? Number(2) : 0, parts.Length > 3 ? Color.Parse(parts[3]) : Colors.Black, 1);
         }
     }
-}
-
-namespace Avalonia.Styling
-{
-    public partial class ThemeVariantTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => value switch
-        {
-            nameof(ThemeVariant.Default) => ThemeVariant.Default,
-            nameof(ThemeVariant.Light) => ThemeVariant.Light,
-            nameof(ThemeVariant.Dark) => ThemeVariant.Dark,
-            _ => throw new NotSupportedException("ThemeVariant type converter supports only build in variants. For custom variants please use x:Static markup extension."),
-        };
-    }
-}
-
-namespace Avalonia
-{
 }
 
 namespace Avalonia.Input

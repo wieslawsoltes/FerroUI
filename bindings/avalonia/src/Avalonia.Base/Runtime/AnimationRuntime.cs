@@ -11,31 +11,6 @@ using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-namespace Avalonia.Platform
-{
-    public partial struct RuntimePlatformInfo
-    {
-        public bool IsDesktop { get; set; }
-        public bool IsMobile { get; set; }
-        public bool IsTV { get; set; }
-
-        public FormFactorType FormFactor =>
-            IsDesktop ? FormFactorType.Desktop :
-            IsMobile ? FormFactorType.Mobile :
-            IsTV ? FormFactorType.TV :
-            FormFactorType.Unknown;
-
-        public bool Equals(RuntimePlatformInfo other)
-            => IsDesktop == other.IsDesktop && IsMobile == other.IsMobile && IsTV == other.IsTV;
-
-        public override bool Equals(object? obj) => obj is RuntimePlatformInfo other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(IsDesktop, IsMobile, IsTV);
-        public override string ToString() => $"RuntimePlatformInfo {{ FormFactor = {FormFactor} }}";
-        public static bool operator ==(RuntimePlatformInfo left, RuntimePlatformInfo right) => left.Equals(right);
-        public static bool operator !=(RuntimePlatformInfo left, RuntimePlatformInfo right) => !left.Equals(right);
-    }
-}
-
 namespace Avalonia.Animation
 {
     public readonly partial struct Cue
