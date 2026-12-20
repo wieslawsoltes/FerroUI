@@ -18,8 +18,8 @@ namespace Avalonia
     {
         private static readonly ConditionalWeakTable<Visual, IPresentationSource> s_sources = new();
 
-        /// <summary>What shows the tree this element is in.</summary>
-        internal IPresentationSource? PresentationSource => VisualRoot is { } root ? SourceOf(root) : null;
+        /// <summary>What shows the tree this element is in; a tree in no window, popup or other root that lays out has none.</summary>
+        internal IPresentationSource? PresentationSource => VisualRoot is { } root and (ILayoutRoot or IPresentationSource) ? SourceOf(root) : null;
 
         internal static IPresentationSource SourceOf(Visual root) => root as IPresentationSource ?? s_sources.GetValue(root, static root => new FerroPresentationSource(root));
 
