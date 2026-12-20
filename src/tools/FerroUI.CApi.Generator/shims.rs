@@ -4149,6 +4149,7 @@ fn has_cfg(attrs: &[syn::Attribute]) -> bool {
 }
 
 /// A generated function.
+#[derive(Clone)]
 struct Shim {
     item: usize,
     c_name: String,
@@ -4308,6 +4309,8 @@ pub fn generate(
             used_names.insert(c_name.clone());
             shims.push(subscription_shim(c_name, &owner_path, owner, name, id));
         }
+        let compat = compat_alias_shims(area.name, &shims, &mut used_names);
+        shims.extend(compat);
         for shim in &shims {
             if shim.item == usize::MAX {
                 generated.functions.push((
@@ -4405,6 +4408,62 @@ pub fn generate(
         generated.files.extend(generator.area_files(area, &shims));
     }
     generated
+}
+
+/// ABI-1 compatibility forwarding shims for LiveCharts types renamed in #1338
+/// (`Chart` -> `LiveChart`, `Axis` -> `LiveAxis`, `AreaSeries` -> `LiveAreaSeries`,
+/// `LineSeries` -> `LiveLineSeries`, `DateTimeAxis` -> `LiveDateTimeAxis`,
+/// `ChartSeriesCollection` -> `LiveChartSeriesCollection`).
+fn compat_alias_shims(
+    area_name: &str,
+    shims: &[Shim],
+    used_names: &mut HashSet<String>,
+) -> Vec<Shim> {
+    if area_name != "livecharts" {
+        return Vec::new();
+    }
+    const SPECIAL: &[(&str, &str)] = &[
+        ("ferro_live_chart_new", "ferro_livecharts_chart_new"),
+        ("ferro_live_chart_revision", "ferro_livecharts_chart_revision"),
+        ("ferro_live_axis_new", "ferro_livecharts_axis_new"),
+        ("ferro_live_area_series_new", "ferro_livecharts_area_series_new"),
+        ("ferro_live_line_series_new", "ferro_livecharts_line_series_new"),
+        ("ferro_live_date_time_axis_new", "ferro_livecharts_date_time_axis_new"),
+    ];
+    const PREFIXES: &[(&str, &str)] = &[
+        ("ferro_live_chart_series_collection_", "ferro_chart_series_collection_"),
+        ("ferro_live_chart_", "ferro_chart_"),
+        ("ferro_live_axis_", "ferro_axis_"),
+        ("ferro_live_area_series_", "ferro_area_series_"),
+        ("ferro_live_line_series_", "ferro_line_series_"),
+        ("ferro_live_date_time_axis_", "ferro_date_time_axis_"),
+    ];
+    let mut out = Vec::new();
+    for shim in shims {
+        let alias = SPECIAL
+            .iter()
+            .find_map(|&(new_name, old_name)| {
+                (shim.c_name == new_name).then(|| old_name.to_string())
+            })
+            .or_else(|| {
+                PREFIXES.iter().find_map(|&(new_prefix, old_prefix)| {
+                    shim.c_name
+                        .strip_prefix(new_prefix)
+                        .map(|rest| format!("{old_prefix}{rest}"))
+                })
+            });
+        let Some(alias) = alias else {
+            continue;
+        };
+        if !used_names.insert(alias.clone()) {
+            continue;
+        }
+        let mut cloned = shim.clone();
+        cloned.item = usize::MAX;
+        cloned.c_name = alias;
+        out.push(cloned);
+    }
+    out
 }
 
 /// The typed subscription of a routed event: `ferro_subscribe_data` with the ID of the event,
@@ -6172,6 +6231,18 @@ impl Generator<'_> {
                 let _ = writeln!(rust, "            _ => -1,");
             }
             let _ = writeln!(rust, "        }}\n    }}\n");
+        }
+        if let Some(theme_upper) = match area.name {
+            "themes-fluent" => Some("FLUENT"),
+            "themes-macos" => Some("MACOS"),
+            "themes-material" => Some("MATERIAL"),
+            "themes-winui" => Some("WINUI"),
+            _ => None,
+        } {
+            let _ = writeln!(
+                header,
+                "/* ABI-1 compatibility aliases for `ferroui_controls::DensityStyle` (#1330). */\n#define FERRO_THEMES_{theme_upper}_DENSITY_STYLE_NORMAL 0\n#define FERRO_THEMES_{theme_upper}_DENSITY_STYLE_COMPACT 1\n"
+            );
         }
         let _ = writeln!(rust, "}}\n");
         // The C structs, each after the structs it holds.
