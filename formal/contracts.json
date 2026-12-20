@@ -60888,7 +60888,7 @@
     {
       "id": "avalonia.object_of_an_element.weak_handle",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "_weak = GCHandle\\.Alloc\\(this, GCHandleType\\.Weak\\);",
+      "pattern": "_weak = FerroWeak\\.For\\(this\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.kept_memory_of_elements"
     },
     {
@@ -60948,8 +60948,8 @@
     {
       "id": "avalonia.object_values.list_then_handle",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "BatchRelease\\(handles, n\\);\\s*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < n; i\\+\\+\\)\\s*if \\(peers\\[i\\] != 0\\) GCHandle\\.FromIntPtr\\(peers\\[i\\]\\)\\.Free\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaces.element_frees_a_handle_a_copy_names"
+      "pattern": "BatchRelease\\(handles, n\\);\\s*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < n; i\\+\\+\\)\\s*FerroWeak\\.Release\\(peers\\[i\\]\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
       "id": "avalonia.object_values.second_property",
@@ -61094,6 +61094,30 @@
       "file": "bindings/avalonia/native/src/store.rs",
       "pattern": "if self\\.free\\.is_empty\\(\\) && self\\.all\\.len\\(\\) == self\\.all\\.capacity\\(\\) \\{",
       "law": "FerroLean.Bindings.Avalonia.SourceTable.full_table_is_swept_for_each_add"
+    },
+    {
+      "id": "avalonia.object_values.handles_are_never_given_back",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs",
+      "pattern": "Forget\\(handle\\);\\s*lock \\(s_unused\\) s_unused\\.Push\\(handle\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
+    },
+    {
+      "id": "avalonia.sources.grows_when_little_is_found",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if self\\.free\\.len\\(\\) < self\\.all\\.len\\(\\) / 4 \\{\\s*self\\.all\\.reserve\\(self\\.all\\.len\\(\\)\\.max\\(16\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.table_that_grows_is_swept_rarely"
+    },
+    {
+      "id": "avalonia.sources.refused_value_is_emptied",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "pattern": "if \\(status == 1\\) \\{ if \\(state == 2 && StyledProperty<T>\\.HasObjects\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\); \\}",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
+    },
+    {
+      "id": "avalonia.bindings.handle_is_reused_at_dispose",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs",
+      "pattern": "FerroImports\\.BindingRelease\\(\\(void\\*\\)binding\\);\\s*GC\\.SuppressFinalize\\(this\\);\\s*FerroWeak\\.Release\\(Self\\);",
+      "law": "FerroLean.Bindings.Avalonia.BareHandles.reuse_under_a_running_call_goes_astray"
     }
   ]
 }

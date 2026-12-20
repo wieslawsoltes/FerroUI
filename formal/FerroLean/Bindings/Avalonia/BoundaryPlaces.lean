@@ -1,4 +1,5 @@
 import FerroLean.Bindings.Avalonia.BoundaryMap
+import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.OperationLaws
@@ -46,12 +47,12 @@ def placesOf : Area → Places
       contracts := ["told_back", "write_is_a_call", "read_in_place"] }
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
-        interop "FerroHeld" "FerroFreed", base "AvaloniaProperty" "NeedsSync"]
+        interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync"]
       tests := ["TestPropertySystem"]
       laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
         ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
-      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "second_property"] }
+      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property"] }
   | .directProperties => {
       code := [base "AvaloniaObject" "SetAndRaise", base "AvaloniaObject" "SetDirectStoreValue"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
@@ -59,11 +60,13 @@ def placesOf : Area → Places
       code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestPropertySystem"], laws := [``SourceTable.an_old_number_finds_no_other_source]
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
-      contracts := ["last_value_is_repeated", "number_has_uses", "swept_when_full"] }
+      contracts := ["last_value_is_repeated", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
   | .bindings => {
       code := [native "managed_binding" "BindingCalls", native "managed_binding" "ferro_avalonia_binding_changed",
         base "BindingExpression" "FerroBindingExpression"]
-      tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"], contracts := ["changes_are_calls"] }
+      tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"]
+      laws := [``BareHandles.careful_reuse_never_goes_astray, ``BareHandles.reuse_under_a_running_call_goes_astray]
+      contracts := ["changes_are_calls", "handle_is_reused_at_dispose"] }
   | .styles => {
       code := [base "StylingEngine" "TryAttach", base "StylingEngine" "StyleAttachment", base "AvaloniaObject" "StyleValueFrame"]
       tests := ["TestResourcesAndThemes", "TestConverters"]

@@ -1,3 +1,4 @@
+import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.BoundaryDiagrams
 import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.BoundaryPage
