@@ -124,6 +124,7 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
+    <Linked Include="Avalonia.Base/Layout/ILayoutRoot.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -138,6 +139,7 @@
     <Linked Include="Avalonia.Base/Media/FontFeature.cs" />
     <Linked Include="Avalonia.Base/Media/FontFeatureCollection.cs" />
     <Linked Include="Avalonia.Base/Media/FontVariationInstance.cs" />
+    <Linked Include="Avalonia.Base/Media/GeometryHitTestResult.cs" />
     <Linked Include="Avalonia.Base/Media/GradientStops.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableConicGradientBrush.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableDashStyle.cs" />
@@ -220,6 +222,8 @@
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ICustomHitTest.cs" />
+    <Linked Include="Avalonia.Base/Rendering/IPresentationSource.cs" />
+    <Linked Include="Avalonia.Base/Rendering/IRenderer.cs" />
     <Linked Include="Avalonia.Base/Rendering/LayoutPassTiming.cs" />
     <Linked Include="Avalonia.Base/Rendering/RendererDiagnostics.cs" />
     <Linked Include="Avalonia.Base/Rendering/SceneGraph/CustomDrawOperation.cs" />
@@ -273,6 +277,7 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakHashList.cs" />
+    <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">

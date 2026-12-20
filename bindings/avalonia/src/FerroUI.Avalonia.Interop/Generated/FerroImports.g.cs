@@ -558,6 +558,14 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_elements")]
     public static partial int WatchElements(ulong control);
 
+    /// <summary>Tells <c>found</c> the elements at the point <c>x</c>, <c>y</c> of <c>visual</c>, or those
+    /// <c>geometry</c> meets where it is not 0, the topmost first and with <c>first</c> only that: each is
+    /// the .NET object of the element, or of the nearest one around it for a part only FerroUI knows, and
+    /// how the geometry meets it (<c>IntersectionResult</c>). <c>filter</c> says whether an element counts;
+    /// one that does not takes what is in it along. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
+    public static partial int HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, int> filter, delegate* unmanaged[Cdecl]<void*, void*, int, void> found);
+
     /// <summary>Makes a model of its own for an object of .NET, <c>data</c>, which hears of it through
     /// <c>event</c>. A handle .NET releases with <c>ferro_opaque_release</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_new")]
