@@ -495,6 +495,9 @@ internal sealed partial class ShimEmitter
             EmitMethod(sb, t, m, mIndent, isInterface, isStruct, isReadOnlyStruct, avaloniaPropFields);
         }
 
+        if (_table.Tells.Contains(t.FullName ?? ""))
+            sb.AppendLine($"{mIndent}private protected override void OnOwnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) {{ base.OnOwnPropertyChanged(change); global::Avalonia.Media.MediaParts.Told(this, change); }}");
+
         // 7. Explicit interface implementations for directly implemented interfaces (including on abstract classes)
         if (!isInterface && !isStatic)
         {
@@ -663,7 +666,8 @@ internal sealed partial class ShimEmitter
         if (plain is null || IsAvaloniaObject(owner) && !IsAsked(owner)) Guess(owner, Signature(c));
         else if (!isStruct && c.GetParameters().Length > 0 && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
-            sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {plain.Value.Body}");
+            var first = plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? "" : FirstParts(owner);
+            sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(first.Length > 0 ? "{" + first + plain.Value.Body[1..] : plain.Value.Body)}");
             return;
         }
         // What the class sets of the classes above it.
@@ -679,9 +683,11 @@ internal sealed partial class ShimEmitter
         else
         {
             var baseCall = FormatCarryingBaseCall(owner.BaseType!, c);
-            sb.AppendLine($"{indent}{vis} {name}({pars}){baseCall} {{{(IsBound(owner) ? "" : carried)} }}");
+            sb.AppendLine($"{indent}{vis} {name}({pars}){baseCall} {{{(carried.Contains($" {_table.Parts.GetValueOrDefault(owner.FullName ?? "")} = ", StringComparison.Ordinal) ? "" : FirstParts(owner))}{(IsBound(owner) ? "" : carried)} }}");
         }
     }
+
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && !IsByHand(owner, owner.GetProperty(parts)!) ? $" {parts} = new();" : "";
 
     private string ConstructorKey(Type owner, ConstructorInfo c)
         => $"{GetTypeKey(owner)}::.ctor({string.Join(",", c.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})";
@@ -743,7 +749,12 @@ internal sealed partial class ShimEmitter
 
     /// <summary>The values two objects of a class are compared by: what its constructors take, or all that a record holds.</summary>
     private List<PropertyInfo> ComparedBy(Type owner)
-        => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && IsPlain(owner, p)).ToList();
+    {
+        var all = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && IsPlain(owner, p)).ToList();
+        // A value somebody wrote by hand is one as well: without it different objects would be equal.
+        return known.Count == 0 ? known : all.Where(p => known.Contains(p) || IsByHand(owner, p) && p.GetGetMethod() != null && p.GetIndexParameters().Length == 0).ToList();
+    }
 
     /// <summary>Whether a class has an `Equals` of its own kind that does something: written by hand, or by the values it takes.</summary>
     private bool IsComparable(Type owner)
@@ -940,6 +951,12 @@ internal sealed partial class ShimEmitter
         if (!isIndexer && !isStatic && derivesAvaloniaObject && avaloniaPropFields.TryGetValue(p.Name, out var apField)
             && IsCompatibleAvaloniaProperty(apField.FieldType, p.PropertyType))
         {
+            if (apField.FieldType.Name == "DirectProperty`2" && _table.Parts.GetValueOrDefault(owner.FullName ?? "") == p.Name)
+            {
+                sb.AppendLine($"{indent}private {propType} _parts;");
+                sb.AppendLine($"{indent}{header} {{ get => _parts; set {{ var old = _parts; if (ReferenceEquals(old, value)) return; _parts = value; RaisePropertyChanged({apField.Name}, old, value); }} }}");
+                return;
+            }
             var gPart = gVis ? $"{AccessorPrefix(getter!, propVis)}get => GetValue({apField.Name}); " : "";
             var sPart = sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} => SetValue({apField.Name}, value); " : "";
             sb.AppendLine($"{indent}{header} {{ {gPart}{sPart}}}");

@@ -51,6 +51,8 @@
   "measured": {
     "Avalonia.Media.TextFormatting.TextLine": "Avalonia.Media.TextFormatting.TextLineMetrics"
   },
+  "parts": {},
+  "tells": [],
   "asked": [
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",

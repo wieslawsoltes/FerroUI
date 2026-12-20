@@ -1291,7 +1291,7 @@ namespace Avalonia
         public void Activate(AvaloniaObject target, BindingPriority priority)
         {
             Deactivate();
-            if (RawValue is BindingBase binding) { ActiveBinding = binding.CreateExpression(target, Property); return; }
+            if (RawValue is BindingBase binding) { ActiveBinding = binding.CreateExpression(target, Property, priorityOverride: priority); return; }
             var value = RawValue is Styling.ITemplate template && (Property.PropertyType == typeof(object) || !Property.PropertyType.IsAssignableFrom(template.GetType())) ? template.Build() : RawValue;
             ActiveBinding = Property.RouteSetValue(target, value, priority);
         }
