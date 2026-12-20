@@ -15,7 +15,7 @@ CLASS = re.compile(r"^(\s*)(?:public|internal|private|protected|sealed|abstract|
 PROPERTY = re.compile(r"(?:Styled|Attached)Property<(?:global::)?([\w.?<>]+)> (\w+)Property\b")
 # Values that are objects of .NET are always told.
 OBJECTS = ("Control", "Object", "object", "Template", "IEnumerable", "ICommand", "Theme", "Geometry", "Effect", "Transform", "Cursor",
-           "Flyout", "FontFamily", "Collection", "IList", "Transition", "Visual", "Page", "Image", "Icon", "ContextMenu", "Culture", "BoxShadows", "Pen", "Interactive", "Element", "Trimming", "Formatter", "Binding")
+           "Flyout", "FontFamily", "Collection", "IList", "Transition", "Visual", "Page", "Image", "Icon", "ContextMenu", "Culture", "BoxShadows", "Pen", "Interactive", "Element", "Trimming", "Formatter", "Binding", "Predicate")
 
 
 def body(text, start):

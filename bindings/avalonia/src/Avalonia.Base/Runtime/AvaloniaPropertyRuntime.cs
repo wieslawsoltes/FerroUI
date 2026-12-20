@@ -137,6 +137,7 @@ namespace Avalonia
             var slot = FerroPropertyId > 0 ? FerroSlots.Property(_ownerType.Name, _name) : default;
             if (slot.Kind == 0 || !IsSlotKind(slot.Kind))
             {
+                if (slot.Address != 0) (Own, OwnKind) = (slot.Address, FerroSlots.CounterpartKind(slot.Address));
                 slot = RegisterSlot();
                 NeedsSync = FerroPropertyId > 0;
             }
@@ -149,6 +150,11 @@ namespace Avalonia
             foreach (var type in _metadataByType.Keys) SendCoercion(type);
             foreach (var type in s_defaults.Keys) SendDefault(type);
         }
+
+        /// <summary>The property of FerroUI beside this one, and what it takes of an object in one write with it (<see cref="FerroCounterpart"/>):
+        /// 1 brushes, 3 texts, 0 nothing.</summary>
+        internal nint Own { get; private set; }
+        internal int OwnKind { get; private set; }
 
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
         internal bool IsElement { get; private set; }
@@ -346,6 +352,21 @@ namespace Avalonia
         private protected virtual bool IsValidated => false;
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
+        /// <summary>Whether somebody in .NET hears the changes of a property that .NET gives the property of FerroUI beside it, besides that, for
+        /// an object of a class (its number in FerroUI): 1 no, 2 yes, 0 not asked yet.</summary>
+        private byte[] _heardBesides = [];
+
+        internal bool IsHeardBesidesItsOwn(AvaloniaObject target, int type)
+        {
+            var known = _heardBesides;
+            if ((uint)type < (uint)known.Length && known[type] != 0 && !_isHeard) return known[type] == 2;
+            bool isHeard = _isHeard || IsHeardBy(target);
+            if (known.Length <= type) Array.Resize(ref known, type + 16);
+            known[type] = isHeard ? (byte)2 : (byte)1;
+            _heardBesides = known;
+            return isHeard;
+        }
+
         private bool IsHeardBy(AvaloniaObject target)
         {
             if (target.HearsInApplication) return true;

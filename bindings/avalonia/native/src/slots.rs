@@ -641,11 +641,11 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
     let Some(property) = property_named(text(owner, owner_length), text(name, name_length)) else {
         return false;
     };
-    let kind = kind_of(property);
-    // An ID of a slot has 16 bits.
-    if kind == 0 || property.is_direct() || property.id() >= u32::from(u16::MAX) {
+    // An ID of a slot has 16 bits. One whose values have no form both sides know has the kind 0: .NET gives it what an object is in FerroUI.
+    if property.is_direct() || property.id() >= u32::from(u16::MAX) {
         return false;
     }
+    let kind = kind_of(property);
     // SAFETY: the caller's.
     unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address() }) };
     true

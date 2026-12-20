@@ -511,10 +511,40 @@ namespace Avalonia
                 return;
             }
             *(FerroObjectForm*)room = property.FormOf(this, value);
+            if (property.OwnKind != 0 && !current && WritesBoth(property, value, (FerroObjectForm*)room)) return;
             FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, room, current));
             GC.KeepAlive(value);
             FerroFreed.Take();
             if (property.IsElement) OnElementWritten();
+        }
+
+        /// <summary>Writes an object and what it is in FerroUI with one call, where nobody in .NET hears the change: false where not.</summary>
+        private unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm* form)
+        {
+            // Writes that wait in the ring come first.
+            if (_record == 0 || IsSyncSuspended || FerroSharedRing.ActiveBatchRing is not null || property.ReportedBy is not null || _propertyChanged != null || _inpcHandler != null || _ferroHandle == 0
+                || (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) != 0 || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
+            var own = new FerroCounterpart { Property = property.Own, Id = property.FerroPropertyId };
+            string? text = null;
+            switch ((object?)value)
+            {
+                case null: own.Kind = property.OwnKind == 1 ? 2 : 0; break;
+                case string given when property.OwnKind == 3: (own.Kind, text) = (3, given); break;
+                case IBrush brush when property.OwnKind == 1:
+                    if (brush is ISolidColorBrush and not AvaloniaObject) (own.Kind, own.Value) = (1, Media.NativeMedia.Paint(brush).Argb);
+                    else if (Media.NativeMedia.HandleOf(brush) is not 0 and var handle) (own.Kind, own.Value) = (2, handle);
+                    else return false;
+                    break;
+                default: return false;
+            }
+            fixed (char* chars = text)
+            {
+                if (text != null) (own.Value, own.Length) = ((ulong)chars, text.Length);
+                FerroNative.Check(FerroSlots.WriteBoth(Address, property.Slot.Address, form, &own, false));
+            }
+            GC.KeepAlive(value);
+            FerroFreed.Take();
+            return true;
         }
 
         /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
