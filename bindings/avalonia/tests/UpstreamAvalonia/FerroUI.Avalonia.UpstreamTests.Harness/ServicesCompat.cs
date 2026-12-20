@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 using Avalonia.LogicalTree;
-using Avalonia.VisualTree;
 
 namespace Avalonia.UnitTests
 {
@@ -41,11 +40,6 @@ namespace Avalonia.UnitTests
         extension(ItemsPresenter presenter)
         {
             public Control? ContainerFromIndex(int index) => (presenter.TemplatedParent as ItemsControl)?.ContainerFromIndex(index);
-        }
-
-        extension(Visual visual)
-        {
-            public Visual? GetVisualRoot() => visual.IsAttachedToVisualTree() ? System.Linq.Enumerable.Last(visual.GetSelfAndVisualAncestors()) : null;
         }
     }
 }
