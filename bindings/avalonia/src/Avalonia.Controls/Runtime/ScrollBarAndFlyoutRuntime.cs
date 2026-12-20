@@ -25,20 +25,10 @@ namespace Avalonia.Controls.Primitives
     /// <summary>FerroUI places the thumb and the two buttons.</summary>
     public partial class Track
     {
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
-            base.OnPropertyChanged(change);
-            if (change.Property != ThumbProperty && change.Property != DecreaseButtonProperty && change.Property != IncreaseButtonProperty) return;
-            if (change.OldValue is Control oldC)
-            {
-                ReleaseLogicalChild(oldC);
-                DetachVisualChild(oldC);
-            }
-            if (change.NewValue is Control newC)
-            {
-                AdoptLogicalChild(newC);
-                AttachVisualChild(newC);
-            }
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ThumbProperty || change.Property == DecreaseButtonProperty || change.Property == IncreaseButtonProperty) ChangeChild(change);
         }
     }
 

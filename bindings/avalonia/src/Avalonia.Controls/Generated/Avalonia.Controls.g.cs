@@ -3810,7 +3810,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TopLevel, global::Avalonia.Controls.WindowTransparencyLevel> ActualTransparencyLevelProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TopLevel, global::Avalonia.Controls.WindowTransparencyLevel>("ActualTransparencyLevel", static _ => default!, null, unsetValue: global::Avalonia.Controls.WindowTransparencyLevel.None);
         public static readonly global::Avalonia.AttachedProperty<bool> AutoSafeAreaPaddingProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.TopLevel, global::Avalonia.AvaloniaObject, bool>("AutoSafeAreaPadding", defaultValue: true);
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Interactivity.RoutedEventArgs> BackRequestedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.TopLevel, global::Avalonia.Interactivity.RoutedEventArgs>("BackRequested", global::Avalonia.Interactivity.RoutingStrategies.Bubble);
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TopLevel, global::Avalonia.Size> ClientSizeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TopLevel, global::Avalonia.Size>("ClientSize", static o => o.ClientSize, static (o, v) => o.ClientSize = v);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TopLevel, global::Avalonia.Size> ClientSizeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TopLevel, global::Avalonia.Size>("ClientSize", static _ => default!, null);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TopLevel, global::System.Nullable<global::Avalonia.Size>> FrameSizeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TopLevel, global::System.Nullable<global::Avalonia.Size>>("FrameSize", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant> RequestedThemeVariantProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TopLevel, global::Avalonia.Styling.ThemeVariant>("RequestedThemeVariant", defaultValue: global::Avalonia.Styling.ThemeVariant.Default);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Media.SolidColorBrush> SystemBarColorProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.TopLevel, global::Avalonia.AvaloniaObject, global::Avalonia.Media.SolidColorBrush>("SystemBarColor", inherits: true);
@@ -3818,6 +3818,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>> TransparencyLevelHintProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TopLevel, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>>("TransparencyLevelHint", defaultValue: []);
         public global::Avalonia.Controls.WindowTransparencyLevel ActualTransparencyLevel { get => GetValue(ActualTransparencyLevelProperty); }
         protected override bool BypassFlowDirectionPolicies { get => base.BypassFlowDirectionPolicies; }
+        public global::Avalonia.Size ClientSize { get => GetValue(ClientSizeProperty); protected set => SetValue(ClientSizeProperty, value); }
         public global::System.Nullable<global::Avalonia.Size> FrameSize { get => GetValue(FrameSizeProperty); protected set => SetValue(FrameSizeProperty, value); }
         public global::Avalonia.Styling.ThemeVariant RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public global::Avalonia.Media.IBrush TransparencyBackgroundFallback { get => GetValue(TransparencyBackgroundFallbackProperty); set => SetValue(TransparencyBackgroundFallbackProperty, value); }
@@ -3960,6 +3961,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Media.StretchDirection StretchDirection { get => GetValue(StretchDirectionProperty); set => SetValue(StretchDirectionProperty, value); }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public partial class VirtualizingCarouselPanel : global::Avalonia.Controls.VirtualizingPanel, global::Avalonia.Controls.Primitives.ILogicalScrollable, global::Avalonia.Controls.Primitives.IScrollable
     {
@@ -5698,6 +5700,7 @@ namespace Avalonia.Controls.Primitives
         public double ViewportSize { get => GetValue(ViewportSizeProperty); set => SetValue(ViewportSizeProperty, value); }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size arrangeSize) { return base.ArrangeOverride(arrangeSize); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public virtual double ValueFromDistance(double horizontal, double vertical) { return default!; }
         public virtual double ValueFromPoint(global::Avalonia.Point point) { return default!; }
     }

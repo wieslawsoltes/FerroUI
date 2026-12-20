@@ -197,6 +197,22 @@ public unsafe struct FerroPlatformSettings
     public int WordModifiers;
 }
 
+/// <summary>A screen, with all in pixels.</summary>
+public unsafe struct FerroScreenRow
+{
+    public int X;
+    public int Y;
+    public int Width;
+    public int Height;
+    public int WorkingX;
+    public int WorkingY;
+    public int WorkingWidth;
+    public int WorkingHeight;
+    public double Scaling;
+    public int Orientation;
+    public int IsPrimary;
+}
+
 /// <summary>A column or a row of a grid: its size with its unit (0 automatic, 1 pixels, 2 a share), its
 /// limits and the size it has.</summary>
 public unsafe struct FerroGridDefinition
@@ -540,6 +556,19 @@ public static unsafe partial class FerroImports
     /// before there is a UI thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority, delegate* unmanaged[Cdecl]<int, void> run);
+
+    /// <summary>Writes the screens a window may be on, and the number of the one it is on, or -1: how many
+    /// there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]
+    public static partial int Screens(ulong window, FerroScreenRow* rows, int capacity, int* current);
+
+    /// <summary>Where a window is on the screens, in pixels. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_place")]
+    public static partial int WindowPlace(ulong window, int* x, int* y);
+
+    /// <summary>Moves a window. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_move")]
+    public static partial int WindowMove(ulong window, int x, int y);
 
     /// <summary>Starts a drag of the data object <c>data</c> with the effects it allows, for the press
     /// <c>event</c> of <c>element</c>: the operation of <c>ferro_drag_start</c>, or a negative status.

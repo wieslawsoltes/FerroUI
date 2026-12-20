@@ -107,6 +107,8 @@
       "ferro_path_command_numbers_view"
     ],
     "Avalonia.Controls": [
+      "ferro_visual_point_to_client",
+      "ferro_visual_point_to_screen",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"
     ]

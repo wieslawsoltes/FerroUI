@@ -108,11 +108,13 @@ public static unsafe class FerroBackendHost
     private static int s_initialized;
     public static bool IsInitialized => System.Threading.Volatile.Read(ref s_initialized) != 0;
 
+    /// <summary>How the headless platform places its windows (<c>flags</c> of <c>ferro_avalonia_init_backend</c>).</summary>
+    public static ulong HeadlessFlags { get; set; }
+
     public static void Initialize(
         FerroWindowingBackend? windowing = null,
         FerroRenderingBackend? renderer = null,
-        FerroThemeKind? theme = null,
-        ulong flags = 0)
+        FerroThemeKind? theme = null)
     {
         if (windowing.HasValue) ConfiguredWindowing = windowing.Value;
         if (renderer.HasValue) ConfiguredRenderer = renderer.Value;
@@ -125,7 +127,7 @@ public static unsafe class FerroBackendHost
             (int)ConfiguredWindowing,
             (int)ConfiguredRenderer,
             (int)ConfiguredTheme,
-            flags));
+            HeadlessFlags));
         System.Threading.Volatile.Write(ref s_initialized, 1);
         FerroDispatcher.EnsureInstalled();
         FerroNative.Start();

@@ -24,8 +24,7 @@ namespace Avalonia.Headless
         {
             var effective = opts ?? new AvaloniaHeadlessPlatformOptions();
             AvaloniaHeadlessPlatform.ActiveOptions = effective;
-            TopLevel.SupportsWindowPositioningProvider = () => AvaloniaHeadlessPlatform.ActiveOptions.SupportsWindowPositioning;
-            TopLevel.UseLogicalDesktopCoordinatesProvider = () => AvaloniaHeadlessPlatform.ActiveOptions.UseLogicalDesktopCoordinates;
+            FerroBackendHost.HeadlessFlags = (effective.SupportsWindowPositioning ? 0UL : 1) | (effective.UseLogicalDesktopCoordinates ? 2UL : 0);
 
             if (effective.UseHeadlessDrawing)
                 FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
