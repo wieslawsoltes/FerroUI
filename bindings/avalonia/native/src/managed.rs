@@ -390,8 +390,7 @@ fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
 // ---- the tables ---------------------------------------------------------------------------------
 
 /// The size of the virtual table of the class of an object.
-fn table_size(object: &FerroObject) -> Option<usize> {
-    let class = class_of(object).map_or_else(|| object.get_type(), |class| class.made_as);
+fn table_size(class: &'static TypeInfo) -> Option<usize> {
     if std::ptr::eq(class, FerroObject::TYPE) {
         return Some(std::mem::size_of::<FerroObjectVTable>());
     }
@@ -476,7 +475,9 @@ fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> b
     let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable;
     // SAFETY: a patched table follows its head.
     let original = if is_patched(object) { unsafe { (*(table as *const PatchedHead).sub(1)).original } } else { table };
-    let Some(size) = table_size(object) else {
+    // SAFETY: a class lives as long as the process.
+    let known = unsafe { class.as_ref() }.or_else(|| class_of(object));
+    let Some(size) = known.map_or_else(|| table_size(object.get_type()), |class| class.table_size) else {
         return false;
     };
     let table = patched(original, size, hooks, class, object);
@@ -496,6 +497,8 @@ pub struct ManagedClass {
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.
     style_key: Cell<&'static TypeInfo>,
+    /// The size of the virtual table of `made_as`, none where this module does not know it.
+    table_size: Option<usize>,
 }
 
 type StyledTable = <StyledElement as ObjectType>::VTable;
@@ -560,7 +563,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -599,8 +602,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut 
                 _ => break FerroObject::new(),
             }
         };
-        if let Some(class) = managed {
-            give_table(&object, 0, class);
+        if !managed.is_some_and(|class| std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, 0, class)) {
+            // Its table is not known here: a handler of the object tells its changes.
+            object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
         }
         if !data.is_null() {
             PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks: 0, interest: 0, template_child: 0, is_known: false }));

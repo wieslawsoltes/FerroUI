@@ -312,6 +312,10 @@ impl EnumerationValues {
 }
 
 impl Takes for EnumerationValues {
+    fn is_over(&self) -> bool {
+        self.object.upgrade().is_none()
+    }
+
     fn take(&self, value: Option<BindingValue<*const c_void>>) {
         let (Some(object), Some(value)) = (self.object.upgrade(), value) else { return };
         // SAFETY: the source was opened for an enumeration: the address is that of its number.

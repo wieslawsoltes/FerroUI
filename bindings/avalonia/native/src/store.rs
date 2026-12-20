@@ -19,6 +19,11 @@ use std::rc::{Rc, Weak};
 pub(crate) trait Takes {
     /// The next value; `None`: there are no more.
     fn take(&self, value: Option<BindingValue<*const c_void>>);
+
+    /// Whether the object that gets the values is gone, for a source the table keeps.
+    fn is_over(&self) -> bool {
+        false
+    }
 }
 
 /// A value that stays the one it is.
@@ -45,7 +50,10 @@ struct Entry {
 
 impl Entry {
     fn is_gone(&self) -> bool {
-        self.kept.is_none() && self.lease.strong_count() == 0
+        match &self.kept {
+            Some(kept) => kept.next.is_over(),
+            None => self.lease.strong_count() == 0,
+        }
     }
 }
 
@@ -67,6 +75,10 @@ impl Sources {
                     *uses = uses.wrapping_add(1) & 0x7fff_ffff;
                     self.free.push(at as u32);
                 }
+            }
+            // With few places found it would look through all of them again soon.
+            if self.free.len() < self.all.len() / 4 {
+                self.all.reserve(self.all.len().max(16));
             }
         }
         let at = self.free.pop().unwrap_or_else(|| {
@@ -165,15 +177,15 @@ pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, p
 }
 
 /// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
-/// it is, 2 for `value`, and 3 when there are no more. UI thread only.
+/// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. UI thread only.
 ///
 /// # Safety
 /// `value` is the address of a value of the type the source was opened for, when `state` is 2.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void) -> FerroStatus {
     let next = SOURCES.with(|sources| sources.borrow_mut().place(number).and_then(|(_, entry)| entry.as_ref()?.next.upgrade()));
-    // The object is gone, or its store ended the source.
-    let Some(next) = next else { return FERRO_OK };
+    // The object is gone, or its store ended the source: .NET takes back what it gave.
+    let Some(next) = next else { return 1 };
     let status = call(|| {
         next.take(match state {
             0 => Some(BindingValue::unset()),
