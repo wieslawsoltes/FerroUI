@@ -86,11 +86,12 @@ namespace Avalonia
         internal int Id { get; private set; }
         /// <summary>The properties a class of an application gives another default: FerroUI has the one of its own class.</summary>
         private protected static readonly ConcurrentDictionary<Type, ConcurrentBag<AvaloniaProperty>> s_defaults = new();
+        private protected static volatile bool s_hasDefaults;
 
         /// <summary>Gives a new element the defaults of its class of .NET.</summary>
         internal static void SendDefaults(AvaloniaObject element, Type type)
         {
-            if (s_defaults.IsEmpty || OwnAssemblies.Contains(type)) return;
+            if (!s_hasDefaults || OwnAssemblies.Contains(type)) return;
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
@@ -599,7 +600,11 @@ namespace Avalonia
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
             bool hasDefault = !OwnAssemblies.Contains(type) && !EqualityComparer<TValue>.Default.Equals(metadata.DefaultValue, baseMeta.DefaultValue);
-            if (hasDefault) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+            if (hasDefault)
+            {
+                s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+                s_hasDefaults = true;
+            }
             SetMetadata(type, metadata);
             if (_slot.Address == 0) return;
             if (hasDefault) SendDefault(type);

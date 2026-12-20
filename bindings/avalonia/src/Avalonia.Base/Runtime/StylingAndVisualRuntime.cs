@@ -866,14 +866,8 @@ namespace Avalonia
         internal ulong NativePanelParentHandle;
         private bool _isInPopup;
 
-        private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
-
-        /// <summary>The members of the layout and of the drawing a class of an application overrides.</summary>
-        private FerroHooks HooksOf(Type type)
-        {
-            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OwnAssemblies.Contains(type) ? FerroHooks.None : OverriddenMembers();
-            return hooks;
-        }
+        /// <summary>For each class, the members of the layout and of the drawing an application overrides, and whether FerroUI changes properties of it.</summary>
+        private static readonly ConcurrentDictionary<Type, (FerroHooks Hooks, bool Reports)> s_classes = new();
 
         /// <summary>Asks this object, the first one of its class, which members the application overrides.</summary>
         private protected virtual FerroHooks OverriddenMembers()
@@ -883,20 +877,19 @@ namespace Avalonia
         {
             base.OnNativeHandleCreated(handle);
             var type = GetType();
-            var hooks = HooksOf(type);
-            if (!s_reporting.TryGetValue(type, out bool reports))
+            if (!s_classes.TryGetValue(type, out var known))
             {
-                s_reporting[type] = reports = ReportProperties(type);
-                if (!OwnAssemblies.Contains(type)) FerroClasses.SetStyleKey(type, StyleKey);
-                FerroClasses.SetHooks(type, hooks);
+                bool isOwn = OwnAssemblies.Contains(type);
+                s_classes[type] = known = (isOwn ? FerroHooks.None : OverriddenMembers(), ReportProperties(type));
+                if (!isOwn) FerroClasses.SetStyleKey(type, StyleKey);
+                FerroClasses.SetHooks(type, known.Hooks);
             }
+            var (hooks, reports) = known;
             AvaloniaProperty.SendDefaults(this, type);
             if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks, true);
             if (BoundsProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Bounds;
             if (hooks != FerroHooks.None || reports) RequestHooks(handle, hooks);
         }
-
-        private static readonly ConcurrentDictionary<Type, bool> s_reporting = new();
 
         /// <summary>Names the properties of a class FerroUI changes itself (<c>bridge.json</c>), once for each class.</summary>
         private bool ReportProperties(Type type)
