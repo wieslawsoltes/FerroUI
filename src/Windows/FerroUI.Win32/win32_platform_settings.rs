@@ -192,7 +192,7 @@ mod imp {
     use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
     use ferroui_base::reactive::IDisposable;
     use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_base::{FerroLocator, LocatorExtensions, Size};
+    use ferroui_base::{FerroLocator, Size};
     use std::sync::Arc;
     use ferroui_microcom::{ComPtr, HResult, Interface};
     use std::cell::{Cell, OnceCell, RefCell};
