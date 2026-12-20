@@ -7,6 +7,7 @@ using System.Threading;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
@@ -158,6 +159,25 @@ internal static class Lives
             foreach (var child in panel.Children) child.Classes.Clear();
             window.Close();
         }),
+        ("bindings of a template to a source that lives on", static gone =>
+        {
+            // Rows come and go, bound to a list that stays and tells no change: nothing of theirs is left, and their listeners do not pile up.
+            for (int i = 0; i < 400; i++)
+            {
+                Bind(gone);
+                if (i % 40 == 39) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+            }
+            var count = typeof(AvaloniaObject).GetField("_propertyChanged", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(s_source) is Delegate all ? all.GetInvocationList().Length : 0;
+            if (count > 100) throw new InvalidOperationException($"The source has {count} listeners of bindings that are gone");
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static void Bind(List<WeakReference> gone)
+            {
+                var row = new ListBox();
+                gone.Add(new(row));
+                row[!SelectingItemsControl.SelectedIndexProperty] = s_source[!SelectingItemsControl.SelectedIndexProperty];
+            }
+        }),
         ("a child that is replaced, and one that is hidden", static gone =>
         {
             var holder = new Border();
@@ -290,6 +310,7 @@ internal static class Lives
     ];
 
     private static Border? s_leaf;
+    private static readonly ListBox s_source = new();
 
     public static int Check(string? only)
     {

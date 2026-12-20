@@ -107,6 +107,9 @@ namespace Avalonia.Data.Core
 
         protected internal UntypedBindingExpressionBase() { }
 
+        /// <summary>What the target threw at its first value. The binding is there all the same, and who made it gets this then.</summary>
+        internal System.Runtime.ExceptionServices.ExceptionDispatchInfo? Thrown { get; private protected set; }
+
         public BindingErrorType ErrorType => _errorType;
         public bool IsRunning { get; private protected set; }
         public Type TargetType => TargetProperty?.PropertyType ?? typeof(object);

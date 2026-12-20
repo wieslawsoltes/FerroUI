@@ -96,6 +96,7 @@ internal static partial class Program
         Run("48. Gestures, Requests to Show an Element, Fonts & Parts of FerroUI's Objects", TestGesturesAndFonts);
         Run("49. Animations, with the Animators & Easings of an Application", TestAnimations);
         Run("50. A Child Is One Value on Both Sides", TestAChildIsOneValue);
+        Run("51. The Short Way of a Binding Does What the Long One Does", TestDirectBindings);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

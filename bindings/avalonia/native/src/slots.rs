@@ -12,13 +12,15 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::store::{call, number_of, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
-use ferroui_base::media::Color;
+use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+use ferroui_base::media::{Color, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
-use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{known_handle, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
+use crate::values::ferro_avalonia_set_handle;
 use ferroui_controls::Control;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -657,6 +659,77 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
 pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, current: bool) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     unsafe { write(&*object, &*property, kind, value, current) }
+}
+
+/// What the property of FerroUI beside one of .NET gets for an object of .NET.
+#[repr(C)]
+pub struct Counterpart {
+    property: *const FerroProperty,
+    /// The number of the property for a call by handle.
+    id: i64,
+    /// 1: a color as a brush; 2: what a handle stands for; 3: a text; 0: none.
+    kind: i32,
+    /// The units of a text in UTF-16.
+    length: i32,
+    /// The color, the handle, or the address of the text.
+    value: u64,
+}
+
+/// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
+/// the value now: .NET is not told, for nobody there hears it. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_slot_write`], with the form of an object; `own` is what the object is in FerroUI, with a property of its classes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, current: bool) -> FerroStatus {
+    // SAFETY: the caller's; properties live as long as the program.
+    let (object, property, own): (&FerroObject, &'static FerroProperty, &Counterpart) = unsafe { (&*object, &*property, &*own) };
+    // SAFETY: as above.
+    let (status, has_changed) = crate::store::untold(object, property, || unsafe { write(object, property, 13, value.cast(), current) });
+    if status != FERRO_OK || !has_changed {
+        return status;
+    }
+    // SAFETY: as above.
+    let property: &'static FerroProperty = unsafe { &*own.property };
+    match own.kind {
+        1 => {
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(own.value as u32)));
+            match property.as_styled::<Option<Rc<dyn IBrush>>>() {
+                Some(property) => call(|| object.set_value(property, Some(brush))),
+                None => FERRO_INVALID_ARGUMENT,
+            }
+        }
+        3 => {
+            // SAFETY: the text is there through the call.
+            let text = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(own.value as *const u16, own.length as usize) });
+            if let Some(property) = property.as_styled::<Option<String>>() {
+                call(|| object.set_value(property, Some(text)))
+            } else if let Some(property) = property.as_styled::<String>() {
+                call(|| object.set_value(property, text))
+            } else {
+                FERRO_INVALID_ARGUMENT
+            }
+        }
+        2 => known_handle(object).map_or(FERRO_INVALID_ARGUMENT, |handle| ferro_avalonia_set_handle(handle, own.id, own.value)),
+        _ => call(|| object.clear_value_untyped(property)),
+    }
+}
+
+/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 0 for neither.
+///
+/// # Safety
+/// `property` is a property of FerroUI.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroProperty) -> i32 {
+    // SAFETY: the caller's.
+    let of = unsafe { &*property }.property_type();
+    if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
+        1
+    } else if of == TypeId::of::<Option<String>>() || of == TypeId::of::<String>() {
+        3
+    } else {
+        0
+    }
 }
 
 /// The value a property has, whatever gives it: 0 for one without a priority (the default one, or a current value over it), 1 for

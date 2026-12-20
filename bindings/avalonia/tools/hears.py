@@ -14,7 +14,7 @@ HANDLER = re.compile(r"override void (OnOwnPropertyChanged|OnPropertyChanged|OnP
 CLASS = re.compile(r"^(\s*)(?:public|internal|private|protected|sealed|abstract|static|unsafe|partial|\s)*\bclass (\w+)", re.M)
 PROPERTY = re.compile(r"(?:Styled|Attached)Property<(?:global::)?([\w.?<>]+)> (\w+)Property\b")
 # Values that are objects of .NET are always told.
-OBJECTS = ("Brush", "Control", "Object", "object", "string", "String", "Template", "IEnumerable", "ICommand", "Theme", "Geometry", "Effect", "Transform", "Cursor",
+OBJECTS = ("Control", "Object", "object", "Template", "IEnumerable", "ICommand", "Theme", "Geometry", "Effect", "Transform", "Cursor",
            "Flyout", "FontFamily", "Collection", "IList", "Transition", "Visual", "Page", "Image", "Icon", "ContextMenu", "Culture", "BoxShadows", "Pen", "Interactive", "Element", "Trimming", "Formatter", "Binding")
 
 
