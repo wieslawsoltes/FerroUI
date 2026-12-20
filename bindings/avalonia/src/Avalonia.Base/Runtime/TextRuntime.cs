@@ -257,6 +257,8 @@ namespace Avalonia.Media.TextFormatting
             }
         }
 
+        /// <summary>The trimmings by their numbers.</summary>
+        private static readonly TextTrimming?[] s_trimmings = [TextTrimming.None, TextTrimming.CharacterEllipsis, TextTrimming.WordEllipsis, TextTrimming.PrefixCharacterEllipsis, TextTrimming.LeadingCharacterEllipsis, TextTrimming.PathSegmentEllipsis];
         private readonly TextRun[] _drawn = null!;
         private readonly ITextSource _source = null!;
         private readonly TextParagraphProperties _paragraph = null!;
@@ -267,7 +269,7 @@ namespace Avalonia.Media.TextFormatting
         {
             (_source, _paragraph) = (textSource, paragraphProperties);
             using var description = new TextDescription();
-            var text = new FerroText { Style = description.StyleOf(paragraphProperties.DefaultTextRunProperties), Trimming = textTrimming?.FerroMode ?? 0, MaxWidth = maxWidth, MaxHeight = maxHeight, MaxLines = maxLines };
+            var text = new FerroText { Style = description.StyleOf(paragraphProperties.DefaultTextRunProperties), Trimming = Math.Max(0, Array.IndexOf(s_trimmings, textTrimming)), MaxWidth = maxWidth, MaxHeight = maxHeight, MaxLines = maxLines };
             TextDescription.SetParagraph(ref text, paragraphProperties);
             description.Read(textSource, 0, paragraphProperties.DefaultTextRunProperties, onlyLine: false);
             ulong made = description.Send(text, t => FerroImports.TextCreate(1, t));

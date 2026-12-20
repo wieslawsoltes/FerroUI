@@ -7,9 +7,14 @@
     <Linked Include="Avalonia.Base/Animation/Easings/EasingTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/IterationCountTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/KeySplineTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/AttachedProperty.cs" />
     <Linked Include="Avalonia.Base/AvaloniaInternalException.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedEventArgs`1.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyRegistry.cs" />
     <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionary.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionaryExtensions.cs" />
@@ -68,8 +73,10 @@
     <Linked Include="Avalonia.Base/Data/Optional.cs" />
     <Linked Include="Avalonia.Base/Data/RelativeSource.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/AvaloniaPropertyValue.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
+    <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
     <Linked Include="Avalonia.Base/GeneratedAttachedPropertyAttribute.cs" />
     <Linked Include="Avalonia.Base/GeneratedDirectPropertyAttribute.cs" />
@@ -85,6 +92,9 @@
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/GestureRecognizers/PinchGestureRecognizer.cs" />
+    <Linked Include="Avalonia.Base/Input/GestureRecognizers/PullGestureRecognizer.cs" />
+    <Linked Include="Avalonia.Base/Input/GestureRecognizers/SwipeGestureRecognizer.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/IAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/IDataTransfer.cs" />
@@ -97,6 +107,7 @@
     <Linked Include="Avalonia.Base/Input/Platform/KeyGestureFormatInfo.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/PlatformHotkeyConfiguration.cs" />
     <Linked Include="Avalonia.Base/Input/PlatformKeyInfo.cs" />
+    <Linked Include="Avalonia.Base/Input/PullGestureEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawDragEvent.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawDragEventType.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawInputEventArgs.cs" />
@@ -112,6 +123,7 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
+    <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -140,6 +152,8 @@
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableTransform.cs" />
     <Linked Include="Avalonia.Base/Media/MaterialExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/PathGeometryCollections.cs" />
+    <Linked Include="Avalonia.Base/Media/PreciseEllipticArcHelper.cs" />
+    <Linked Include="Avalonia.Base/Media/StreamGeometryContext.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorationCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorations.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/GenericTextRunProperties.cs" />
@@ -147,6 +161,11 @@
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRun.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunBounds.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunProperties.cs" />
+    <Linked Include="Avalonia.Base/Media/TextLeadingPrefixTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextPathSegmentTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextTrailingTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextTrimming.cs" />
     <Linked Include="Avalonia.Base/Media/TransformConverter.cs" />
     <Linked Include="Avalonia.Base/Media/TransformExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Typeface.cs" />
@@ -209,6 +228,7 @@
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
     <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
+    <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
     <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
@@ -233,11 +253,11 @@
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Utilities/AsyncEnumerableHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs" />
-    <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
+    <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
-    <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />
+    <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/ImmutableReadOnlyListStructEnumerator.cs" />
     <Linked Include="Avalonia.Base/Utilities/MathUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
@@ -329,6 +349,7 @@
     <Linked Include="Avalonia.Controls/Converters/TreeViewItemIndentConverter.cs" />
     <Linked Include="Avalonia.Controls/DateTimePickers/DatePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DateTimePickers/TimePickerSelectedValueChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/Design.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
     <Linked Include="Avalonia.Controls/FlexPanel/FlexBasis.cs" />
     <Linked Include="Avalonia.Controls/Generators/ItemContainerGenerator.cs" />
@@ -338,6 +359,11 @@
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Mixins/PressedMixin.cs" />
     <Linked Include="Avalonia.Controls/Mixins/SelectableMixin.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenu.Export.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenu.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenuItem.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenuItemBase.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenuItemSeparator.cs" />
     <Linked Include="Avalonia.Controls/Notifications/Notification.cs" />
     <Linked Include="Avalonia.Controls/NumericUpDown/NumericUpDownValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Page/INavigation.cs" />

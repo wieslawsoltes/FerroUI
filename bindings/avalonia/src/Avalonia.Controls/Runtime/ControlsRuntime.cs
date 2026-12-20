@@ -90,9 +90,7 @@ namespace Avalonia.Controls
             }
             if (id == 0 || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
             ulong child = (change.NewValue as Control)?.FerroHandle ?? 0;
-            if (FerroSharedRing.ActiveBatchRing is not { } ring) FerroNative.SetHandle(handle, id, child);
-            else if (child != 0) ring.EnqueueSetHandle(handle, id, child);
-            else ring.EnqueueClear(handle, id);
+            FerroNative.SetHandle(handle, id, child);
         }
 
         /// <summary>A header that is an element is a logical child.</summary>
@@ -730,6 +728,7 @@ namespace Avalonia.Controls
             _shownView.CollectionChanged += OnItemsViewChanged;
             if (_shownView.Count > 0) ParentItems(null, _shownView);
             ResetItems(handle);
+            (ItemsPanelRoot as VirtualizingPanel)?.RefreshItems(_shownView, new(NotifyCollectionChangedAction.Reset));
             RaisePropertyChanged(ItemCountProperty, -1, _shownView.Count);
         }
 
@@ -752,12 +751,9 @@ namespace Avalonia.Controls
             if (h == 0 || !FerroNative.IsAvailable) return;
             if (e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
             var change = FerroItemsChange.Of(e, ItemsView.Count);
-            LeavingItems.Tell(e.OldItems, () =>
-            {
-                if (change.What == 4) ResetItems(h);
-                else FerroElementBridge.ItemsChanged(h, change);
-            });
-            if (change.What == 3 && ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
+            LeavingItems.Tell(e.OldItems, () => FerroElementBridge.ItemsChanged(h, change));
+            if (ItemsPanelRoot is VirtualizingPanel virtualizing) virtualizing.RefreshItems(ItemsView, e);
+            else if (change.What == 3) ItemsPanelRoot?.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
         }
 
@@ -895,6 +891,7 @@ namespace Avalonia.Controls
             if (ItemsPanelRoot is { } panel)
             {
                 if (panel.VisualParent == null) ((Visual?)Presenter ?? this).AttachVisualChild(panel);
+                (panel as VirtualizingPanel)?.Attach(this);
                 panel.AdoptContainer(container, index);
             }
             ContainerForItemPreparedOverride(container, ItemAt(index), index);
@@ -923,6 +920,7 @@ namespace Avalonia.Controls
             if (ItemsView.IndexOf(container) < 0) ReleaseLogicalChild(container);
         }
 
+        public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
         public Control? ContainerFromItem(object item) => ContainerFromIndex(ItemsView.IndexOf(item));
 
         public object? ItemFromContainer(Control container) => ItemAt(IndexFromContainer(container));
@@ -1346,6 +1344,8 @@ namespace Avalonia.Controls.Primitives
     /// </summary>
     public partial class TemplatedControl
     {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<TemplateAppliedEventArgs>)OnApplyTemplate) ? FerroHooks.Template : 0);
+
         private Control? _templateChild;
         private INameScope? _templateScope;
 
@@ -1479,7 +1479,6 @@ namespace Avalonia.Controls.Presenters
         private Templates.IDataTemplate? _presentedTemplate;
         private StyledElement? _presentedBy;
         private Templates.IRecyclingDataTemplate? _recycling;
-        internal Control? PresentedChild => _presentedChild;
 
         /// <summary>The control whose content or header this is: what is shown is its logical child.</summary>
         private StyledElement? Host => TemplatedParent switch

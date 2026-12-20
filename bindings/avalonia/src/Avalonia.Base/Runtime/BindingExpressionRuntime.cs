@@ -54,6 +54,7 @@ namespace Avalonia.Data
         {
             Steps = steps.ToArray();
             Path = (nint)FerroImports.BindingPathNew();
+            _owner = new Owner(Path) { Weak = GCHandle.ToIntPtr(FerroWeak.For(this)) };
             foreach (var step in Steps)
             {
                 var name = Encoding.UTF8.GetBytes(step.Name ?? string.Empty);
@@ -73,13 +74,20 @@ namespace Avalonia.Data
             for (int i = 0; FerroImports.BindingPathStep((void*)Path, i, &info); i++)
                 steps.Add(new BindingStep { Kind = (StepKind)info.Kind, Level = info.Level, AcceptsNull = info.AcceptsNull != 0, Name = BindingItems.Text(info.Name, info.NameLength), Owner = BindingItems.Text(info.Owner, info.OwnerLength) });
             Steps = steps.ToArray();
-            GC.SuppressFinalize(this);
         }
 
         /// <summary>The steps of a text are kept, as the texts are those of the markup of the application.</summary>
         public static BindingSteps Of(string text) => s_texts.GetOrAdd(text, static text => new BindingSteps(text));
 
-        ~BindingSteps() => FerroImports.BindingPathFree((void*)Path);
+        private readonly Owner? _owner;
+        private sealed class Owner(nint path) : FerroOwner
+        {
+            protected override void Release()
+            {
+                FerroImports.BindingPathFree((void*)path);
+                FerroWeak.Release(Weak);
+            }
+        }
     }
 
     internal static unsafe class BindingItems
@@ -144,7 +152,7 @@ namespace Avalonia.Data
         private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached;
 
         public ref FerroHeld Held => ref _held;
-        private nint Self => _native.Self;
+        private nint Self => _native.Weak;
         private object? ValueOf(in ManagedItem item) => item.Kind == 103 ? _held.Read(new FerroObjectForm((ulong)item.Bits, (ulong)item.Length), Self) : BindingItems.Read(item);
 
         static FerroBindingExpression()
@@ -200,7 +208,7 @@ namespace Avalonia.Data
             var defaults = property.GetMetadata(target.GetType());
             _mode = mode != BindingMode.Default ? mode : defaults.DefaultBindingMode is BindingMode.Default ? BindingMode.OneWay : defaults.DefaultBindingMode;
             _validates = defaults.EnableDataValidation == true;
-            _native = new Native(new IPropertyAccessor?[_path.Steps.Length], GCHandle.ToIntPtr(FerroWeak.For(this)));
+            _native = new Native(new IPropertyAccessor?[_path.Steps.Length]) { Weak = GCHandle.ToIntPtr(FerroWeak.For(this)) };
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
             _converts = converts;
@@ -704,27 +712,25 @@ namespace Avalonia.Data
             _isEnded = true;
             Hear(false);
             _inner?.Dispose();
-            _native.Release();
+            _native.Dispose();
         }
 
-        /// <summary>What FerroUI has of an expression, and the accessors, which a source refers to. It is an object of its own because a
-        /// finalizer keeps everything its object refers to for one more collection: on the expression that is the whole tree.</summary>
-        private sealed class Native(IPropertyAccessor?[] accessors, nint self)
+        /// <summary>What FerroUI has of an expression, and the accessors, which a source refers to.</summary>
+        private sealed class Native(IPropertyAccessor?[] accessors) : FerroOwner
         {
             public nint Binding;
             /// <summary>The binding in the store of FerroUI from its object to this one, which needs no expression.</summary>
             public nint Link;
             public readonly IPropertyAccessor?[] Accessors = accessors;
-            public readonly nint Self = self;
 
-            public void Release()
+            public void Dispose()
             {
                 GC.SuppressFinalize(this);
                 // A call of FerroUI may still be on its way: it finds nothing, and no other binding gets the handle before it is over.
-                FerroWeak.Forget(Self);
+                FerroWeak.Forget(Weak);
                 End();
-                var self = Self;
-                FerroNative.PostToUiThread(() => FerroWeak.Release(self));
+                var weak = Weak;
+                FerroNative.PostToUiThread(() => FerroWeak.Release(weak));
             }
 
             private void End()
@@ -736,10 +742,10 @@ namespace Avalonia.Data
                 if (binding != 0) FerroImports.BindingRelease((void*)binding);
             }
 
-            ~Native() => FerroNative.PostToUiThread(() =>
+            protected override void Release() => FerroNative.PostToUiThread(() =>
             {
                 End();
-                FerroWeak.Release(Self);
+                FerroWeak.Release(Weak);
             });
         }
     }
@@ -889,7 +895,8 @@ namespace Avalonia
     public partial class AvaloniaObject
     {
         /// <summary>Makes a value one the property takes, with the converters of both types.</summary>
-        internal static bool TryConvert(object? value, AvaloniaProperty property, out object? converted) => TryConvertForBinding(value, property, out converted);
+        internal static bool TryConvert(object? value, AvaloniaProperty property, out object? converted)
+            => property.IsValidValue(converted = value) || TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out converted) && property.IsValidValue(converted);
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, Holder);

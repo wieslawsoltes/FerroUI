@@ -30,55 +30,6 @@ namespace Avalonia.Controls
     {
     }
 
-    public partial class NativeMenuItem
-    {
-        private bool _canExecute = true;
-
-        public bool HasClickHandlers => Click != null;
-
-        public bool IsEnabled
-        {
-            get => GetValue(IsEnabledProperty) && _canExecute;
-            set => SetValue(IsEnabledProperty, value);
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == CommandProperty)
-            {
-                if (change.OldValue is ICommand oldCmd)
-                    oldCmd.CanExecuteChanged -= OnCanExecuteChanged;
-                if (change.NewValue is ICommand newCmd)
-                    newCmd.CanExecuteChanged += OnCanExecuteChanged;
-                UpdateCanExecute();
-            }
-            else if (change.Property == CommandParameterProperty)
-            {
-                if (Command != null)
-                    UpdateCanExecute();
-            }
-        }
-
-        private void OnCanExecuteChanged(object? sender, EventArgs e) => UpdateCanExecute();
-
-        private void UpdateCanExecute()
-        {
-            var cmd = Command;
-            bool next = cmd == null || cmd.CanExecute(CommandParameter);
-            _canExecute = next;
-            SetCurrentValue(IsEnabledProperty, next);
-        }
-
-        void INativeMenuItemExporterEventsImplBridge.RaiseClicked()
-        {
-            Click?.Invoke(this, EventArgs.Empty);
-            var cmd = Command;
-            if (cmd != null && cmd.CanExecute(CommandParameter))
-                cmd.Execute(CommandParameter);
-        }
-    }
-
     public static partial class WaylandProperties
     {
         static WaylandProperties()

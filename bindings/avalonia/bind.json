@@ -60,8 +60,15 @@
   "measured": {
     "Avalonia.Media.TextFormatting.TextLine": "Avalonia.Media.TextFormatting.TextLineMetrics"
   },
-  "parts": {},
-  "tells": [],
+  "parts": {
+    "Avalonia.Media.GradientBrush": "GradientStops",
+    "Avalonia.Media.TransformGroup": "Children",
+    "Avalonia.Media.DrawingGroup": "Children",
+    "Avalonia.Media.GeometryGroup": "Children",
+    "Avalonia.Media.PathGeometry": "Figures",
+    "Avalonia.Media.PathFigure": "Segments",
+    "Avalonia.Media.PolylineGeometry": "Points"
+  },
   "asked": [
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",
@@ -112,7 +119,8 @@
     "Avalonia.Media.DropShadowEffect",
     "Avalonia.Media.DropShadowDirectionEffect",
     "Avalonia.Media.TextDecoration",
-    "Avalonia.Media.Imaging.CroppedBitmap"
+    "Avalonia.Media.Imaging.CroppedBitmap",
+    "Avalonia.Media.RenderOptions"
   ],
   "handles": {
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -121,7 +129,8 @@
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})"
   },
   "made": {
-    "Avalonia.Media.Geometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
+    "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
+    "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
     "Avalonia.Styling.Selector": "global::Avalonia.Styling.Selector.Of({0})"
   },
@@ -138,6 +147,9 @@
   },
   "calls": {
     "Avalonia.Base": [
+      "ferro_geometry_transform",
+      "ferro_matrix_transform_matrix",
+      "ferro_polyline_geometry_fill_rule",
       "ferro_path_command_numbers_view",
       "ferro_selector_to_string_with_owner",
       "ferro_styled_element_apply_styling",
@@ -149,17 +161,20 @@
       "ferro_typeface_font_family",
       "ferro_typeface_with_style",
       "ferro_text_layout_text_lines",
-      "ferro_text_layout_size"
+      "ferro_text_layout_size",
+      "ferro_drawing_image_raise_invalidated"
     ],
     "Avalonia.Controls": [
-      "ferro_visual_point_to_client",
-      "ferro_visual_point_to_screen",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"
     ]
   },
   "through": {
     "Avalonia.Controls.Selection.SelectionModel`1": "Avalonia.Controls.Selection.ISelectionModel"
+  },
+  "extends": {
+    "Avalonia.VisualExtensions": "Avalonia.Visual",
+    "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",

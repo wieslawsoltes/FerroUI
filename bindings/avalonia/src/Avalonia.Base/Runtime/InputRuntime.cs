@@ -223,13 +223,7 @@ namespace Avalonia.Input
             FerroElementBridge.SetClassInputInterest(s_classInterest, s_finishInterest);
         }
 
-        /// <summary>Whether a class of an application overrides a member of the input.</summary>
-        internal static bool OverridesInput(Type type)
-        {
-            foreach (var (name, args) in s_inputMembers)
-                if (Overrides(type, name, args)) return true;
-            return false;
-        }
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (OverridesInput() ? FerroHooks.Input : 0);
 
         public bool Focus(NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
             => FerroElementBridge.Focus(EnsureElement(), (int)method, (int)keyModifiers);
@@ -645,14 +639,23 @@ namespace Avalonia
         internal void Report(AvaloniaObject element, Type owner)
         {
             if (FerroPropertyId <= 0) return;
-            int number = s_reported.IndexOf(this);
-            if (number < 0) { number = s_reported.Count; s_reported.Add(this); }
+            int number = ReportNumber;
             if (ReportedBy is null || Array.IndexOf(ReportedBy, owner) < 0) ReportedBy = [.. ReportedBy ?? [], owner];
             FerroElementBridge.Report(element.FerroHandle, FerroPropertyId, number, anyClass: owner == typeof(InputElement));
         }
 
-        /// <summary>Asks FerroUI for the value it has after a write: where it keeps the one it had, it tells no change.</summary>
-        internal void ReadBack(AvaloniaObject target) => FerroElementBridge.ReportValue(target.FerroHandle, FerroPropertyId, s_reported.IndexOf(this));
+        private int ReportNumber
+        {
+            get
+            {
+                if (s_reported.IndexOf(this) is >= 0 and var known) return known;
+                s_reported.Add(this);
+                return s_reported.Count - 1;
+            }
+        }
+
+        /// <summary>Asks FerroUI for the value it has: after a write, where it keeps the one it had and tells no change, or where it set one itself.</summary>
+        internal void ReadBack(AvaloniaObject target) => FerroElementBridge.ReportValue(target.FerroHandle, FerroPropertyId, ReportNumber);
 
         /// <summary>Gives an object the value FerroUI gave its element.</summary>
         internal abstract void Adopt(AvaloniaObject target, in FerroValue value, nint old);
@@ -676,6 +679,7 @@ namespace Avalonia
             object? boxed = value.Kind switch
             {
                 FerroValueKind.Text => Parse(type, value.Text()),
+                FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Integer)),
                 FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Integer),
                 FerroValueKind.F64 when type == typeof(decimal) => (decimal)value.X,
                 FerroValueKind.I64 when type == typeof(decimal) => (decimal)value.Integer,
