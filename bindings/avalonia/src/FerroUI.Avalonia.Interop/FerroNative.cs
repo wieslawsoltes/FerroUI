@@ -701,6 +701,24 @@ public static unsafe partial class FerroNative
             Check(api->Init());
         }
         t_isUiThread = 1;
+        Start();
+    }
+
+    private static Action? s_started;
+    private static bool s_hasStarted;
+
+    /// <summary>FerroUI has its thread, this one, or a platform for it.</summary>
+    internal static void Start()
+    {
+        s_hasStarted = true;
+        s_started?.Invoke();
+    }
+
+    /// <summary>Calls the action when FerroUI gets its thread or a platform, and now when it has them.</summary>
+    public static void WhenStarted(Action action)
+    {
+        s_started = action;
+        if (s_hasStarted && IsUiThread) action();
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -935,17 +953,6 @@ public static unsafe partial class FerroNative
         var st = Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPostTrampoline, token);
         if (st != FerroOk)
             s_postCallbacks.TryRemove(token, out _);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void RunNativeJobs()
-    {
-        if (IsUiThread)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroHandleRegistry.DrainPendingReleases();
-            Api->RunJobs();
-        }
     }
 
     private static int AddFontBytesCore(byte* uptr, int ulen, (nint Data, int Len) s)

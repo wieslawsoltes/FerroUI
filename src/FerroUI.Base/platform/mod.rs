@@ -126,14 +126,17 @@ pub use i_platform_handle::{
 };
 pub use i_platform_icon_loader::IPlatformIconLoader;
 pub use i_platform_native_surface_handle::INativePlatformHandleSurface;
-pub use i_platform_settings::{IPlatformSettings, ThermalState};
+pub use i_platform_settings::{
+    scaled_font_size, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues, ThermalState,
+};
 pub use i_spell_checker::{
     register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
 pub use i_window_icon_impl::IWindowIconImpl;
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
-    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,
+    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
+    SystemColors,
 };
 pub use platform_handle::PlatformHandle;
 pub use raw_window_handle;

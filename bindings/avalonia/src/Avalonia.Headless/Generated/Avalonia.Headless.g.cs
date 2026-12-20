@@ -15,17 +15,7 @@ namespace Avalonia.Headless
     public partial class AvaloniaHeadlessPlatformOptions
     {
     }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1, AllowMultiple = false)]
-    public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute
-    {
-    }
-    public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
-    {
-    }
     public static partial class HeadlessWindowExtensions
-    {
-    }
-    public partial interface IHeadlessTouchPointer : global::System.IDisposable
     {
     }
 }

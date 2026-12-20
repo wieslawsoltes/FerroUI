@@ -412,6 +412,8 @@ public static unsafe class FerroHandleRegistry
         }
     }
 
+    public static bool IsPending => !s_pendingRelease.IsEmpty;
+
     public static int DrainPendingReleases()
     {
         if (s_pendingRelease.IsEmpty || !FerroNative.IsUiThread)

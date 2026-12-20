@@ -576,20 +576,27 @@ namespace Avalonia
             2 => typeof(TValue) == typeof(double), 3 => typeof(TValue) == typeof(bool), 4 => typeof(TValue) == typeof(int),
             5 => typeof(TValue) == typeof(Thickness), 6 => typeof(TValue) == typeof(CornerRadius), 7 => typeof(TValue) == typeof(Rect),
             8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
-            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), _ => false,
+            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true, _ => false,
         };
 
         private static uint KindOfValues => typeof(TValue) == typeof(double) ? 2u : typeof(TValue) == typeof(bool) ? 3u : typeof(TValue) == typeof(int) ? 4u
             : typeof(TValue) == typeof(Thickness) ? 5u : typeof(TValue) == typeof(CornerRadius) ? 6u : typeof(TValue) == typeof(Rect) ? 7u
             : typeof(TValue) == typeof(Point) ? 8u : typeof(TValue) == typeof(Size) ? 9u : typeof(TValue) == typeof(Vector) ? 10u
-            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u : 0u;
+            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u : FerroSlots.Object;
+
+        /// <summary>Whether a value is an object to FerroUI, which has its place: what has no form both sides know.</summary>
+        internal static bool HasObjects
+        {
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+            get => KindOfValues == FerroSlots.Object;
+        }
 
         private protected override unsafe FerroSlotProperty RegisterSlot()
         {
-            if (KindOfValues is not (not 0 and var kind)) return default;
-            var value = GetDefaultValue(_ownerType);
             ulong* room = stackalloc ulong[4];
-            return FerroSlots.Register(_name, FerroClasses.Of(_ownerType), kind, ToSlot(value, kind, room), _inherits);
+            *room = 0;
+            // FerroUI knows no default that is an object: .NET has it.
+            return FerroSlots.Register(_name, FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
         }
 
         /// <summary>The address of a value in the form FerroUI keeps it: an enumeration is a number in 64 bits.</summary>
@@ -607,7 +614,7 @@ namespace Avalonia
 
         internal override unsafe void SendDefault(Type type)
         {
-            if (Slot.Kind is 0 or 1 || FerroClasses.Of(type) is not (not 0 and var known) || !s_defaults.TryGetValue(type, out var own) || !own.Contains(this)) return;
+            if (Slot.Kind is 0 or 1 or FerroSlots.Object || FerroClasses.Of(type) is not (not 0 and var known) || !s_defaults.TryGetValue(type, out var own) || !own.Contains(this)) return;
             ulong* room = stackalloc ulong[4];
             FerroSlots.SetDefault(Slot.Address, known, Slot.Kind, ToSlot(GetDefaultValue(type), Slot.Kind, room));
         }

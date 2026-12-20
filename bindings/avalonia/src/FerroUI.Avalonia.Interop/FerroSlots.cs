@@ -21,6 +21,9 @@ public struct FerroSlotProperty
 /// one takes no call and no copy.</summary>
 public static unsafe partial class FerroSlots
 {
+    /// <summary>The kind of the values that are objects of .NET: FerroUI has the place of one (<see cref="FerroHeld"/>).</summary>
+    public const uint Object = 13;
+
     [StructLayout(LayoutKind.Sequential)]
     private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare; }
 

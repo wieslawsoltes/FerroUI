@@ -192,41 +192,6 @@ namespace Avalonia.Controls
     }
 }
 
-namespace Avalonia.Controls.Platform
-{
-    public abstract partial class InputPaneBase
-    {
-        protected InputPaneBase() { }
-        public virtual Rect OccludedRect { get; protected set; }
-        public virtual InputPaneState State { get; protected set; }
-        public event EventHandler<InputPaneStateEventArgs>? StateChanged;
-        protected void OnStateChanged(InputPaneStateEventArgs eventArgs) => StateChanged?.Invoke(this, eventArgs);
-    }
-
-    public sealed partial class InputPaneStateEventArgs
-    {
-        public InputPaneStateEventArgs(InputPaneState newState, Rect? startRect, Rect endRect)
-            : this(newState, startRect, endRect, TimeSpan.Zero, null!) { }
-
-        public InputPaneStateEventArgs(InputPaneState newState, Rect? startRect, Rect endRect, TimeSpan animationDuration, IEasing easing)
-        {
-            NewState = newState;
-            StartRect = startRect;
-            EndRect = endRect;
-            AnimationDuration = animationDuration;
-            Easing = easing;
-        }
-
-        internal InputPaneStateEventArgs() { }
-
-        public TimeSpan AnimationDuration { get; }
-        public IEasing Easing { get; } = null!;
-        public Rect EndRect { get; }
-        public InputPaneState NewState { get; }
-        public Rect? StartRect { get; }
-    }
-}
-
 namespace Avalonia.Controls.Primitives
 {
     /// <summary>The items of a container that shows a part of a tree: its data template says which they are.</summary>
@@ -531,29 +496,3 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
     }
 }
 
-namespace Avalonia.Platform
-{
-    public partial class PlatformScreen
-    {
-        private readonly IPlatformHandle? _platformHandle;
-
-        public PlatformScreen(IPlatformHandle platformHandle)
-        {
-            _platformHandle = platformHandle;
-        }
-
-        protected internal PlatformScreen() { }
-
-        public override IPlatformHandle? TryGetPlatformHandle() => _platformHandle;
-
-        public override bool Equals(Screen? obj)
-        {
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj is PlatformScreen ps)
-                return Equals(_platformHandle, ps._platformHandle);
-            return false;
-        }
-
-        public override int GetHashCode() => _platformHandle?.GetHashCode() ?? 0;
-    }
-}

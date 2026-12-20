@@ -20,7 +20,7 @@ internal sealed class App : Application
 {
     private static readonly string[] s_expected =
     [
-        "opened", "posted", "after a yield", "posted in the background", "after a delay", "invoked", "arranged again",
+        "opened", "after a yield", "posted", "posted in the background", "after a delay", "invoked", "arranged again",
         "another page after the transition", "posted in an inner loop", "inner loop over", "caught: of a job", "shut down",
     ];
 
@@ -46,9 +46,11 @@ internal sealed class App : Application
         {
             See("opened");
             Dispatcher.UIThread.Post(() => See("posted"));
-            Dispatcher.UIThread.Post(() => See("posted in the background"), DispatcherPriority.Background);
+            var background = Dispatcher.UIThread.InvokeAsync(() => See("posted in the background"), DispatcherPriority.Background);
+            // What follows an await has the priority Normal, which is above that of a post without one.
             await Task.Yield();
             See("after a yield");
+            await background;
             await Task.Delay(50);
             See("after a delay");
             await Dispatcher.UIThread.InvokeAsync(() => See("invoked"));

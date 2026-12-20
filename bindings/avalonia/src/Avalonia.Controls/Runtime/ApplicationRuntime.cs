@@ -147,6 +147,9 @@ namespace Avalonia
 
     internal static class FerroPlatform
     {
+        /// <summary>Closes a window for the end of the application.</summary>
+        public static void CloseCore(this Window window, WindowCloseReason reason, bool isProgrammatic, bool ignoreCancel) => window.Close(reason, ignoreCancel);
+
         /// <summary>FerroUI as the platform of an application, with its own drawing and text where the application names none.</summary>
         public static AppBuilder UseFerroWindowing(this AppBuilder builder, FerroWindowingBackend windowing, string name)
         {
@@ -162,135 +165,12 @@ namespace Avalonia
             // What follows an await goes on in this thread.
             Threading.AvaloniaSynchronizationContext.InstallIfNeeded();
             FerroNative.PostFailed ??= static e => Threading.Dispatcher.UIThread.Post(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e), Threading.DispatcherPriority.Send);
-            Threading.Dispatcher.UIThread.PlaceAll();
-        }
-    }
-
-    public static partial class ClassicDesktopStyleApplicationLifetimeExtensions
-    {
-        public static AppBuilder SetupWithClassicDesktopLifetime(
-            this AppBuilder builder,
-            string[] args,
-            Action<IClassicDesktopStyleApplicationLifetime>? lifetimeBuilder = null)
-        {
-            var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args };
-            lifetime.HearWindows();
-            lifetimeBuilder?.Invoke(lifetime);
-            builder.SetupWithLifetime(lifetime);
-            return builder;
-        }
-
-        public static int StartWithClassicDesktopLifetime(
-            this AppBuilder builder,
-            string[] args,
-            Action<IClassicDesktopStyleApplicationLifetime>? lifetimeBuilder = null)
-        {
-            var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args };
-            lifetime.HearWindows();
-            lifetimeBuilder?.Invoke(lifetime);
-            builder.SetupWithLifetime(lifetime);
-            return lifetime.Start(args);
-        }
-
-        public static int StartWithClassicDesktopLifetime(
-            this AppBuilder builder,
-            string[] args,
-            ShutdownMode shutdownMode)
-        {
-            return builder.StartWithClassicDesktopLifetime(args, lt => lt.ShutdownMode = shutdownMode);
         }
     }
 }
 
 namespace Avalonia.Controls.ApplicationLifetimes
 {
-    public partial class ClassicDesktopStyleApplicationLifetime
-    {
-        private readonly Avalonia.Collections.AvaloniaList<Window> _windows = new();
-        private System.Threading.CancellationTokenSource? _running;
-        private IDisposable? _opens, _closes;
-        private int _exitCode;
-        private bool _isShuttingDown;
-
-        public string[]? Args { get; set; }
-        public ShutdownMode ShutdownMode { get; set; }
-        public IReadOnlyList<Window> Windows => _windows;
-        public Window? MainWindow { get; set; }
-
-        /// <summary>The windows that are open, from before the application makes its first one.</summary>
-        internal void HearWindows()
-        {
-            _opens ??= Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => { if (!_windows.Contains(window)) _windows.Add(window); });
-            _closes ??= Window.WindowClosedEvent.AddClassHandler<Window>((window, _) =>
-            {
-                _windows.Remove(window);
-                if (_isShuttingDown) return;
-                if (ShutdownMode == ShutdownMode.OnLastWindowClose ? _windows.Count == 0 : ShutdownMode == ShutdownMode.OnMainWindowClose && ReferenceEquals(window, MainWindow)) TryShutdown();
-            });
-        }
-
-        public int Start() => Start(Args ?? Array.Empty<string>());
-
-        public int Start(string[] args)
-        {
-            Args = args;
-            HearWindows();
-            Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
-            var running = _running = new System.Threading.CancellationTokenSource();
-            MainWindow?.Show();
-            Threading.Dispatcher.UIThread.MainLoop(running.Token);
-            return Environment.ExitCode = _exitCode;
-        }
-
-        public void Shutdown(int exitCode = 0) => Shutdown(new ShutdownRequestedEventArgs(), isForced: true, exitCode);
-        public bool TryShutdown(int exitCode = 0) => Shutdown(new ShutdownRequestedEventArgs(), isForced: false, exitCode);
-
-        private bool Shutdown(ShutdownRequestedEventArgs request, bool isForced, int exitCode)
-        {
-            if (!isForced)
-            {
-                ShutdownRequested?.Invoke(this, request);
-                if (request.Cancel) return false;
-                if (_isShuttingDown) throw new InvalidOperationException("The application is already shutting down.");
-            }
-            _exitCode = exitCode;
-            _isShuttingDown = true;
-            bool isCanceled = false;
-            try
-            {
-                // A window over another one closes with it.
-                foreach (var window in new List<Window>(_windows))
-                    if (window.Owner is null) window.Close(WindowCloseReason.ApplicationShutdown, isForced || ShutdownMode == ShutdownMode.OnMainWindowClose && window != MainWindow);
-                if (!isForced && _windows.Count > 0)
-                {
-                    isCanceled = request.Cancel = true;
-                    return false;
-                }
-                var exit = new ControlledApplicationLifetimeExitEventArgs(exitCode);
-                Exit?.Invoke(this, exit);
-                _exitCode = exit.ApplicationExitCode;
-            }
-            finally
-            {
-                _isShuttingDown = false;
-                if (!isCanceled)
-                {
-                    _running?.Cancel();
-                    _running = null;
-                    Threading.Dispatcher.UIThread.InvokeShutdown();
-                }
-            }
-            return true;
-        }
-
-        public void Dispose()
-        {
-            _opens?.Dispose();
-            _closes?.Dispose();
-            _opens = _closes = null;
-        }
-    }
-
     public partial class SingleViewApplicationLifetime
     {
         public Control? MainView { get; set; }
