@@ -18,9 +18,11 @@ internal static class BindReport
         var samples = new List<string>();
         var missing = new List<(string Why, string Type, string Name)>();
         int all = 0, bound = 0, wrappers = 0;
+        var perType = new Dictionary<string, (int All, int Bound, int Wrappers)>(StringComparer.Ordinal);
+        void Note(Type t, int a, int b, int w) { var k = t.Name.Split('`')[0]; var v = perType.GetValueOrDefault(k); perType[k] = (v.All + a, v.Bound + b, v.Wrappers + w); }
         void Count(Type t, string name, string? body)
         {
-            all++;
+            all++; Note(t, 1, body != null || binder.Why.Contains("no handle yet", StringComparison.Ordinal) ? 1 : 0, 0);
             if (body != null) { bound++; if (bound % 211 == 0) samples.Add($"{t.Name}.{name} {body}"); return; }
             missing.Add((binder.Why, t.Name, name));
             var (n, example) = reasons.GetValueOrDefault(binder.Why, (0, $"{t.Name}.{name}"));
@@ -35,7 +37,7 @@ internal static class BindReport
                 var fields = t.GetFields(Own).Select(static f => f.Name).ToHashSet(StringComparer.Ordinal);
                 foreach (var p in t.GetProperties(Own).Where(static p => p.GetIndexParameters().Length == 0))
                 {
-                    if (fields.Contains(p.Name + "Property")) { wrappers++; continue; }
+                    if (fields.Contains(p.Name + "Property")) { wrappers++; Note(t, 0, 0, 1); continue; }
                     if (p.GetMethod?.IsPublic == true) Count(t, p.Name, binder.Getter(t, p));
                     if (p.SetMethod?.IsPublic == true) Count(t, "set " + p.Name, binder.Setter(t, p));
                 }
@@ -43,12 +45,14 @@ internal static class BindReport
                     if (binder.FormOf(t).Form != Form.Element) Count(t, "new", binder.Constructor(t, c));
                 foreach (var m in t.GetMethods(Own).Where(static m => !m.IsSpecialName && m.Name is not ("Equals" or "GetHashCode" or "ToString")))
                 {
-                    if (m.Name.Length > 3 && m.Name[..3] is "Get" or "Set" && fields.Contains(m.Name[3..] + "Property")) { wrappers++; continue; }
+                    if (m.Name.Length > 3 && m.Name[..3] is "Get" or "Set" && fields.Contains(m.Name[3..] + "Property")) { wrappers++; Note(t, 0, 0, 1); continue; }
                     Count(t, m.Name, binder.Method(t, m));
                 }
             }
             if (all > from) Console.WriteLine($"  {assembly.GetName().Name,-32} {bound - done,5} of {all - from,5}");
         }
+        if (Environment.GetEnvironmentVariable("BIND_REPORT") is { } file)
+            System.IO.File.WriteAllLines(file, perType.Select(static p => $"{p.Key}\t{p.Value.All}\t{p.Value.Bound}\t{p.Value.Wrappers}")); // bind-report.tsv
         Console.WriteLine($"{bound} of {all} members bound, {binder.Used.Count} C functions; {wrappers} more are properties of the property system");
         foreach (var (why, (n, example)) in reasons.OrderByDescending(static r => r.Value.Count).Take(60)) Console.WriteLine($"{n,6}  {why,-60} {example}");
         Console.WriteLine("value types: " + string.Join("; ", assemblies.SelectMany(static a => a.GetExportedTypes()).Where(t => binder.FormOf(t).Form == Form.Value)
