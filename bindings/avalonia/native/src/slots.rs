@@ -336,6 +336,8 @@ macro_rules! kinds {
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
                     }
+                    // .NET is told before this matters (`store::changed_slot`).
+                    property.as_property().mark_foreign();
                     property.as_property()
                 })*
                 _ => return None,
