@@ -327,12 +327,11 @@ impl DrawingContextImpl {
         self.sink().pop_clip();
     }
 
-    /// Draws with the transform of the context followed by the offset of a
-    /// shadow: the offset is in the space the transform maps to, as in the
-    /// original.
+    /// Draws with the offset of a shadow before the transform of the context: the offset is in the
+    /// space of the box, like the blur and the spread, and follows its scale and rotation (#2427).
     fn with_box_shadow_offset(&mut self, shadow: &BoxShadow, draw: impl FnOnce(&mut Self)) {
         let old_transform = self.current_transform;
-        self.current_transform = old_transform * Matrix::create_translation(shadow.offset_x, shadow.offset_y);
+        self.current_transform = Matrix::create_translation(shadow.offset_x, shadow.offset_y) * old_transform;
         draw(self);
         self.current_transform = old_transform;
     }
