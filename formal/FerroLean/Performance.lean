@@ -15,6 +15,7 @@ import FerroLean.Performance.Utf16RopeHeavyBranchProof
 import FerroLean.Performance.VirtualizationLayoutAndDataComplexity
 import FerroLean.Performance.WorkloadCatalogPart01
 import FerroLean.Performance.WorkloadCatalogPart02
+import FerroLean.Performance.WorkloadCatalogPart03
 import FerroLean.Performance.WorkloadModel
 import FerroLean.Performance.WorkloadPage
 import FerroLean.Performance.WorkloadRanking
