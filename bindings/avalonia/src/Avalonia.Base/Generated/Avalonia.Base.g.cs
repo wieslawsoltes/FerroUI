@@ -234,9 +234,9 @@ namespace Avalonia.Animation
         public CompositePageTransition() { }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::System.Collections.Generic.List<global::Avalonia.Animation.IPageTransition> PageTransitions { get; set; } = new();
-        public void Reset(global::Avalonia.Visual visual) { }
-        public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) { return default!; }
-        public void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) { }
+        public void Reset(global::Avalonia.Visual visual) => global::Avalonia.Animation.PageTransitions.Reset(this, visual);
+        public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from, to, forward, cancellationToken);
+        public void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress, from, to, forward, pageLength, visibleItems);
     }
     public partial class CornerRadiusTransition : global::Avalonia.Animation.Transition<global::Avalonia.CornerRadius>
     {
@@ -250,10 +250,10 @@ namespace Avalonia.Animation
         public global::Avalonia.Animation.Easings.Easing FadeInEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
         public global::Avalonia.Animation.Easings.Easing FadeOutEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
         public global::Avalonia.Animation.FillMode FillMode { get; set; } = global::Avalonia.Animation.FillMode.Forward;
-        public void Reset(global::Avalonia.Visual visual) { visual.Opacity = 1d; }
-        public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, global::System.Threading.CancellationToken cancellationToken) { return default!; }
-        public void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) { }
-        global::System.Threading.Tasks.Task global::Avalonia.Animation.IPageTransition.Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) { return default!; }
+        public void Reset(global::Avalonia.Visual visual) => global::Avalonia.Animation.PageTransitions.Reset(this, visual);
+        public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from, to, true, cancellationToken);
+        public void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress, from, to, forward, pageLength, visibleItems);
+        global::System.Threading.Tasks.Task global::Avalonia.Animation.IPageTransition.Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from, to, forward, cancellationToken);
     }
     public partial class DoubleTransition : global::Avalonia.Animation.Transition<double>
     {
@@ -370,9 +370,9 @@ namespace Avalonia.Animation
         public global::Avalonia.Animation.Easings.Easing SlideInEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
         public global::Avalonia.Animation.Easings.Easing SlideOutEasing { get; set; } = new global::Avalonia.Animation.Easings.LinearEasing();
         protected static global::Avalonia.Visual GetVisualParent(global::Avalonia.Visual from, global::Avalonia.Visual to) { return default!; }
-        public virtual void Reset(global::Avalonia.Visual visual) { visual.RenderTransform = null; }
-        public virtual global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) { return default!; }
-        public virtual void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) { }
+        public virtual void Reset(global::Avalonia.Visual visual) => global::Avalonia.Animation.PageTransitions.Reset(this, visual);
+        public virtual global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from, to, forward, cancellationToken);
+        public virtual void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress, from, to, forward, pageLength, visibleItems);
     }
     public readonly partial struct PageTransitionItem : global::System.IEquatable<global::Avalonia.Animation.PageTransitionItem>
     {
@@ -420,9 +420,9 @@ namespace Avalonia.Animation
         public Rotate3DTransition() { }
         public Rotate3DTransition(global::System.TimeSpan duration, global::Avalonia.Animation.PageSlide.SlideAxis orientation = (global::Avalonia.Animation.PageSlide.SlideAxis)0, global::System.Nullable<double> depth = default) : base(duration, orientation) { this.Depth = depth; }
         public global::System.Nullable<double> Depth { get; set; }
-        public override void Reset(global::Avalonia.Visual visual) { visual.RenderTransform = null; visual.ZIndex = 0; }
-        public override global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) { return base.Start(from, to, forward, cancellationToken); }
-        public override void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) { base.Update(progress, from, to, forward, pageLength, visibleItems); }
+        public override void Reset(global::Avalonia.Visual visual) => global::Avalonia.Animation.PageTransitions.Reset(this, visual);
+        public override global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) => global::Avalonia.Animation.PageTransitions.Start(this, from, to, forward, cancellationToken);
+        public override void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) => global::Avalonia.Animation.PageTransitions.Update(this, progress, from, to, forward, pageLength, visibleItems);
     }
     public partial class SizeTransition : global::Avalonia.Animation.Transition<global::Avalonia.Size>
     {

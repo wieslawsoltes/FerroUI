@@ -7,7 +7,7 @@ use crate::managed_input::with_press;
 use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
-use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, PageSlide, SignedDuration, SlideAxis};
+use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, FillMode, PageSlide, Rotate3DTransition, SignedDuration, SlideAxis};
 use ferroui_base::media::imaging::{
     Bitmap, BitmapBlendingMode, BitmapEncoderOptions, BitmapInterpolationMode, JpegBitmapEncoderOptions, PngBitmapEncoderOptions,
     RenderTargetBitmap, WriteableBitmap,
@@ -434,8 +434,8 @@ pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
     Some(Rc::new(all))
 }
 
-/// A transition from a line: the kind (`fade`, `slide`), the milliseconds, `1` for a vertical one, and the curves that come in
-/// and go out, with spaces between. `own` and a number is one an application wrote,
+/// A transition from a line: the kind (`fade`, `slide`, `rotate`), the milliseconds, `1` for a vertical one, the curves that come in
+/// and go out, what it leaves (a `FillMode`) and how deep a rotation is, with spaces between. `own` and a number is one an application wrote,
 /// `progress` and a number one that follows a drag too.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut values = line.split(' ');
@@ -444,21 +444,36 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
         return Some(Rc::new(ManagedTransition { transition: values.next()?.parse().ok()?, has_progress: kind == "progress" }));
     }
     let duration = SignedDuration::from_milliseconds(values.next()?.parse().ok()?);
-    let is_vertical = values.next()? == "1";
+    let axis = if values.next()? == "1" { SlideAxis::Vertical } else { SlideAxis::Horizontal };
     let mut curve = || values.next().and_then(easing_of);
     let (first, second) = (curve(), curve());
+    let fill = match values.next() {
+        Some("0") => FillMode::None,
+        Some("2") => FillMode::Backward,
+        Some("3") => FillMode::Both,
+        _ => FillMode::Forward,
+    };
     match kind {
         "fade" => {
             let fade = CrossFade::with_duration(duration);
             first.into_iter().for_each(|easing| fade.set_fade_in_easing(easing));
             second.into_iter().for_each(|easing| fade.set_fade_out_easing(easing));
+            fade.set_fill_mode(fill);
             Some(Rc::new(fade))
         }
         "slide" => {
-            let slide = PageSlide::with_duration(duration, if is_vertical { SlideAxis::Vertical } else { SlideAxis::Horizontal });
+            let slide = PageSlide::with_duration(duration, axis);
+            slide.set_fill_mode(fill);
             first.into_iter().for_each(|easing| slide.set_slide_in_easing(easing));
             second.into_iter().for_each(|easing| slide.set_slide_out_easing(easing));
             Some(Rc::new(slide))
+        }
+        "rotate" => {
+            let rotation = Rotate3DTransition::with_duration(duration, axis, values.next().and_then(|depth| depth.parse().ok()));
+            rotation.set_fill_mode(fill);
+            first.into_iter().for_each(|easing| rotation.set_slide_in_easing(easing));
+            second.into_iter().for_each(|easing| rotation.set_slide_out_easing(easing));
+            Some(Rc::new(rotation))
         }
         _ => None,
     }

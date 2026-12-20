@@ -278,7 +278,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     /// <summary>A method for an object, as one of its class.</summary>
     /// <summary>What <c>net</c> says of a method.</summary>
-    public string? Net(Type owner, MethodInfo m) => table.Net.GetValueOrDefault(KeyOf(owner, m.Name, m.GetParameters()));
+    public string? Net(Type owner, MethodInfo m, string? name = null) => table.Net.GetValueOrDefault(KeyOf(owner, name ?? m.Name, m.GetParameters()));
 
     public string? Extension(MethodInfo m)
         => m.IsGenericMethod || !m.IsStatic || m.GetParameters() is not [{ } self, .. var rest] || !table.Extends.TryGetValue(m.DeclaringType!.FullName!, out var of) || self.ParameterType.FullName != of ? No("no method for an object")

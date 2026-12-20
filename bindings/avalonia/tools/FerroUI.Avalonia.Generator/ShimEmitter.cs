@@ -1369,7 +1369,7 @@ internal sealed partial class ShimEmitter
                 var expKey = $"{ifaceName}.M.{mk}";
                 if (!emittedExplicit.Add(expKey)) continue;
                 var (gp, _) = FormatMethodGenericParams(m);
-                sb.AppendLine($"{indent}{FormatType(m.ReturnType)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Forward(t, m)}");
+                sb.AppendLine($"{indent}{FormatType(m.ReturnType)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{m.DeclaringType!.FullName}.{m.Name}") ?? Forward(t, m)}");
             }
         }
     }

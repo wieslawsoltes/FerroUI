@@ -454,6 +454,7 @@
     <Linked Include="Avalonia.Controls/TextChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/TextChangingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/TransitionCompletedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/TransitioningContentControl.cs" />
     <Linked Include="Avalonia.Controls/UrlOpenedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
     <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
@@ -623,6 +624,7 @@
     <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewCell.xaml" LogicalName="Theme.TableViewCell.xaml" />
     <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewColumnHeader.xaml" LogicalName="Theme.TableViewColumnHeader.xaml" />
     <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TableViewRow.xaml" LogicalName="Theme.TableViewRow.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Fluent/Controls/TransitioningContentControl.xaml" LogicalName="Theme.TransitioningContentControl.xaml" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Simple'">
@@ -637,6 +639,7 @@
     <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewCell.xaml" LogicalName="Theme.TableViewCell.xaml" />
     <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewColumnHeader.xaml" LogicalName="Theme.TableViewColumnHeader.xaml" />
     <LinkedResource Include="Avalonia.Themes.Simple/Controls/TableViewRow.xaml" LogicalName="Theme.TableViewRow.xaml" />
+    <LinkedResource Include="Avalonia.Themes.Simple/Controls/TransitioningContentControl.xaml" LogicalName="Theme.TransitioningContentControl.xaml" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">

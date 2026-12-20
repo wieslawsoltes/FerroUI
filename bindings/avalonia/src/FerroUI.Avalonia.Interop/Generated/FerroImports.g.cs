@@ -827,6 +827,21 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
     public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel, delegate* unmanaged[Cdecl]<void*, FerroPageProgress*, void> update);
 
+    /// <summary>Runs the transition of <c>text</c> (the lines of <c>ferro_avalonia_set_text</c>) for .NET:
+    /// <c>done</c> gets <c>number</c> when it is over. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_run")]
+    public static partial int TransitionRun(byte* text, long length, ulong from, ulong to, [MarshalAs(UnmanagedType.U1)] bool forward, long number, delegate* unmanaged[Cdecl]<long, void> done);
+
+    /// <summary>Cancels a transition of <c>ferro_avalonia_transition_run</c>, if it still runs. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_stop")]
+    public static partial void TransitionStop(long number);
+
+    /// <summary>Has the transition of <c>text</c> follow a drag, or give an element back: <c>progress</c>
+    /// has the handles of elements in place of their objects. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_update")]
+    public static partial int TransitionUpdate(byte* text, long length, FerroPageProgress* progress);
+
     /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
     /// that stays, and 2 for one that answers later. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_watch")]

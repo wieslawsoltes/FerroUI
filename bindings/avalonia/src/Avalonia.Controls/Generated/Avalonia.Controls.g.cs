@@ -3301,21 +3301,6 @@ namespace Avalonia.Controls
         public static void SetAutoSafeAreaPadding(global::Avalonia.Controls.Control control, bool value) => control.SetValue(AutoSafeAreaPaddingProperty, value);
         public static void SetSystemBarColor(global::Avalonia.Controls.Control control, global::Avalonia.Media.SolidColorBrush color) => control.SetValue(SystemBarColorProperty, color);
     }
-    public partial class TransitioningContentControl : global::Avalonia.Controls.ContentControl
-    {
-        protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TransitioningContentControl;
-        public static readonly global::Avalonia.StyledProperty<bool> IsTransitionReversedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TransitioningContentControl, bool>("IsTransitionReversed");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Animation.IPageTransition> PageTransitionProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TransitioningContentControl, global::Avalonia.Animation.IPageTransition>("PageTransition");
-        public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Controls.TransitionCompletedEventArgs> TransitionCompletedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.TransitioningContentControl, global::Avalonia.Controls.TransitionCompletedEventArgs>("TransitionCompleted", global::Avalonia.Interactivity.RoutingStrategies.Direct);
-        public TransitioningContentControl() { }
-        public bool IsTransitionReversed { get => GetValue(IsTransitionReversedProperty); set => SetValue(IsTransitionReversedProperty, value); }
-        public global::Avalonia.Animation.IPageTransition PageTransition { get => GetValue(PageTransitionProperty); set => SetValue(PageTransitionProperty, value); }
-        public event global::System.EventHandler<global::Avalonia.Controls.TransitionCompletedEventArgs> TransitionCompleted { add => AddHandler(TransitionCompletedEvent, value); remove => RemoveHandler(TransitionCompletedEvent, value); }
-        protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
-        protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected override bool RegisterContentPresenter(global::Avalonia.Controls.Presenters.ContentPresenter presenter) { return base.RegisterContentPresenter(presenter); }
-    }
     public partial class TrayIcon : global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Platform.INativeMenuExporterProvider, global::System.IDisposable
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TrayIcon;

@@ -30,15 +30,55 @@ namespace Avalonia.Animation
                     foreach (var one in all.PageTransitions) Describe(one, text);
                     break;
                 case PageSlide slide:
-                    text.Append(FormattableString.Invariant($"slide {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName}\n"));
+                    text.Append(FormattableString.Invariant($"{(slide is Rotate3DTransition ? "rotate" : "slide")} {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName} {(int)slide.FillMode} {(slide as Rotate3DTransition)?.Depth}\n"));
                     break;
                 case CrossFade fade:
-                    text.Append(FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName}\n"));
+                    text.Append(FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName} {(int)fade.FillMode}\n"));
                     break;
                 default:
                     text.Append(transition is IProgressPageTransition ? "progress " : "own ").Append(OwnTransitions.NumberOf(transition)).Append('\n');
                     break;
             }
+        }
+
+        private static readonly Dictionary<long, (TaskCompletionSource Task, CancellationTokenRegistration Stop)> s_running = new();
+        private static long s_last;
+
+        /// <summary>FerroUI runs a transition of its own for who asks .NET to.</summary>
+        internal static unsafe Task Start(IPageTransition transition, Visual? from, Visual? to, bool forward, CancellationToken token)
+        {
+            if (token.IsCancellationRequested) return Task.CompletedTask;
+            var (number, text, task) = (++s_last, Of(transition), new TaskCompletionSource());
+            if (text.Length == 0) return Task.CompletedTask;
+            FerroSharedRing.FlushIfPending();
+            fixed (byte* start = text) FerroNative.Check(FerroImports.TransitionRun(start, text.Length, from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number, &Done));
+            s_running.Add(number, (task, token.Register(static number => FerroImports.TransitionStop((long)number!), number)));
+            return task.Task;
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Done(long number)
+        {
+            if (!s_running.Remove(number, out var running)) return;
+            running.Stop.Dispose();
+            running.Task.SetResult();
+        }
+
+        internal static unsafe void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double length, IReadOnlyList<PageTransitionItem> visible)
+        {
+            var items = new FerroPageItem[visible.Count];
+            for (int i = 0; i < items.Length; i++) items[i] = new() { Page = (void*)visible[i].Visual.FerroHandle, Offset = visible[i].ViewportCenterOffset, Index = visible[i].Index };
+            fixed (FerroPageItem* all = items)
+                Follow(transition, new() { Progress = progress, PageLength = length, From = (void*)(from?.FerroHandle ?? 0), To = (void*)(to?.FerroHandle ?? 0), Forward = forward ? 1 : 0, Count = items.Length, Items = all });
+        }
+
+        internal static unsafe void Reset(IPageTransition transition, Visual visual) => Follow(transition, new() { From = (void*)visual.FerroHandle, Count = -1 });
+
+        private static unsafe void Follow(IPageTransition transition, FerroPageProgress progress)
+        {
+            var text = Of(transition);
+            FerroSharedRing.FlushIfPending();
+            fixed (byte* start = text) FerroNative.Check(FerroImports.TransitionUpdate(start, text.Length, &progress));
         }
     }
 
