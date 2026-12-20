@@ -2,6 +2,7 @@ import FerroLean.Src.IOS.FerroUIIOS.Clipboard
 import FerroLean.Src.IOS.FerroUIIOS.ClipboardFiles
 import FerroLean.Src.IOS.FerroUIIOS.Eagl
 import FerroLean.Src.IOS.FerroUIIOS.EaglFiles
+import FerroLean.Src.IOS.FerroUIIOS.Haptics
 import FerroLean.Src.IOS.FerroUIIOS.Metal
 import FerroLean.Src.IOS.FerroUIIOS.MetalFiles
 import FerroLean.Src.IOS.FerroUIIOS.PlatformSettings

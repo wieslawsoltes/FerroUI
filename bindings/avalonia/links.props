@@ -124,6 +124,7 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
+    <Linked Include="Avalonia.Base/Layout/ILayoutRoot.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -138,6 +139,7 @@
     <Linked Include="Avalonia.Base/Media/FontFeature.cs" />
     <Linked Include="Avalonia.Base/Media/FontFeatureCollection.cs" />
     <Linked Include="Avalonia.Base/Media/FontVariationInstance.cs" />
+    <Linked Include="Avalonia.Base/Media/GeometryHitTestResult.cs" />
     <Linked Include="Avalonia.Base/Media/GradientStops.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableConicGradientBrush.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableDashStyle.cs" />
@@ -220,6 +222,8 @@
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ICustomHitTest.cs" />
+    <Linked Include="Avalonia.Base/Rendering/IPresentationSource.cs" />
+    <Linked Include="Avalonia.Base/Rendering/IRenderer.cs" />
     <Linked Include="Avalonia.Base/Rendering/LayoutPassTiming.cs" />
     <Linked Include="Avalonia.Base/Rendering/RendererDiagnostics.cs" />
     <Linked Include="Avalonia.Base/Rendering/SceneGraph/CustomDrawOperation.cs" />
@@ -273,6 +277,7 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakHashList.cs" />
+    <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
@@ -354,6 +359,7 @@
     <Linked Include="Avalonia.Controls/FlexPanel/FlexBasis.cs" />
     <Linked Include="Avalonia.Controls/Generators/ItemContainerGenerator.cs" />
     <Linked Include="Avalonia.Controls/GridLength.cs" />
+    <Linked Include="Avalonia.Controls/IContentControl.cs" />
     <Linked Include="Avalonia.Controls/ItemCollection.cs" />
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
@@ -392,6 +398,7 @@
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TemplateAppliedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/Primitives/TextSearch.cs" />
     <Linked Include="Avalonia.Controls/PullToRefresh/RefreshCompletionDeferral.cs" />
     <Linked Include="Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ResolveByNameAttribute.cs" />
@@ -421,6 +428,7 @@
     <Linked Include="Avalonia.Controls/TransitionCompletedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/UrlOpenedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
+    <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />

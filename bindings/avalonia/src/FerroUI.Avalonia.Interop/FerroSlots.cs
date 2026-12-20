@@ -9,12 +9,14 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A property whose values .NET reads in the memory of FerroUI (<c>slots.rs</c>).</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct FerroSlotProperty
+public unsafe struct FerroSlotProperty
 {
     public nint Address;
     public uint Id;
     /// <summary>The type of the values: 1 for an enumeration, as a number in 64 bits; 0 for none .NET reads.</summary>
     public uint Kind;
+    /// <summary>How many objects hold a value of it, where it is inherited: without one all have the default.</summary>
+    public uint* Holders;
 }
 
 /// <summary>The values of properties where FerroUI keeps them: an object has eight slots, each with the number of its property. Reading
@@ -35,7 +37,7 @@ public static unsafe partial class FerroSlots
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_object_address")] public static partial nint AddressOf(ulong handle);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
     public static partial int Write(nint target, nint property, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool current);
-    /// <summary>The value of a property whatever gives it: 2 for one of its own.</summary>
+    /// <summary>The value of a property whatever gives it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")] public static partial int Read(nint target, nint property, uint kind, void* value);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_clear")] public static partial int Clear(nint target, nint property);
 
@@ -99,6 +101,10 @@ public static unsafe partial class FerroSlots
         fixed (byte* one = first, two = second)
             return SlotProperty(one, Encoding.UTF8.GetBytes(owner, first), two, Encoding.UTF8.GetBytes(name, second), &property) ? property : default;
     }
+
+    /// <summary>Whether an object may have a value of its own for a property: where not, nothing has to be asked.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool MayHave(nint target, uint id) => (*(ulong*)((byte*)target + s_presence) & 1UL << (int)(id & 63)) != 0;
 
     /// <summary>The address of the value an object has for a property, or null. <paramref name="elsewhere"/>: it may have one that is in no slot.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

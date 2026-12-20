@@ -4112,21 +4112,6 @@ namespace Avalonia.Media
         protected void OnChildrenChanged(global::Avalonia.Media.GeometryCollection oldChildren, global::Avalonia.Media.GeometryCollection newChildren) { oldChildren.Parent = null; newChildren.Parent = this; }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
-    public partial class GeometryHitTestResult : global::System.IEquatable<global::Avalonia.Media.GeometryHitTestResult>
-    {
-        public GeometryHitTestResult(global::Avalonia.Visual VisualHit, global::Avalonia.Media.IntersectionResult IntersectionResult) { this.VisualHit = VisualHit; this.IntersectionResult = IntersectionResult; }
-        protected internal GeometryHitTestResult() { }
-        protected virtual global::System.Type EqualityContract { get => typeof(global::Avalonia.Media.GeometryHitTestResult); }
-        public global::Avalonia.Media.IntersectionResult IntersectionResult { get; init; }
-        public global::Avalonia.Visual VisualHit { get; init; }
-        public void Deconstruct(out global::Avalonia.Visual VisualHit, out global::Avalonia.Media.IntersectionResult IntersectionResult) { VisualHit = this.VisualHit; IntersectionResult = this.IntersectionResult; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Media.GeometryHitTestResult known && Equals(known);
-        public virtual bool Equals(global::Avalonia.Media.GeometryHitTestResult other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Visual>.Default.Equals(VisualHit, other.VisualHit) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.IntersectionResult>.Default.Equals(IntersectionResult, other.IntersectionResult);
-        public override int GetHashCode() => global::System.HashCode.Combine(VisualHit, IntersectionResult);
-        public override string ToString() => $"GeometryHitTestResult {{ VisualHit = {VisualHit}, IntersectionResult = {IntersectionResult} }}";
-        public static bool operator ==(global::Avalonia.Media.GeometryHitTestResult left, global::Avalonia.Media.GeometryHitTestResult right) => object.Equals(left, right);
-        public static bool operator !=(global::Avalonia.Media.GeometryHitTestResult left, global::Avalonia.Media.GeometryHitTestResult right) => !object.Equals(left, right);
-    }
     public partial class GeometryTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public GeometryTypeConverter() { }
@@ -7194,11 +7179,6 @@ namespace Avalonia.Reactive
 
 namespace Avalonia.Rendering
 {
-    public partial interface IPresentationSource
-    {
-         double RenderScaling { get; }
-         global::Avalonia.Visual RootVisual { get; }
-    }
     public partial interface IRenderLoop
     {
     }
@@ -7890,15 +7870,6 @@ namespace Avalonia.VisualTree
         public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; fixed (global::Avalonia.VisualTree.TransformedBounds* __self = &this) do __status = FerroAbi.ferro_transformed_bounds_to_string(__self, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
         public static bool operator ==(global::Avalonia.VisualTree.TransformedBounds left, global::Avalonia.VisualTree.TransformedBounds right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.VisualTree.TransformedBounds left, global::Avalonia.VisualTree.TransformedBounds right) => !left.Equals(right);
-    }
-    public static unsafe partial class VisualExtensions
-    {
-        public static int CalculateDistanceFromAncestor(this global::Avalonia.Visual visual, global::Avalonia.Visual ancestor) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; ulong __object2 = ancestor?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); long __result; byte __present; FerroAbi.Check(FerroAbi.ferro_visual_calculate_distance_from_ancestor(__object0, __object2, &__result, &__present)); global::System.GC.KeepAlive(ancestor); return __present != 0 ? (int)__result : -1; }
-        public static int CalculateDistanceFromRoot(global::Avalonia.Visual visual) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); long __result; FerroAbi.Check(FerroAbi.ferro_visual_calculate_distance_from_root(__object0, &__result)); return (int)__result; }
-        public static global::Avalonia.Visual FindCommonVisualAncestor(this global::Avalonia.Visual visual, global::Avalonia.Visual target) { if (visual is null || target is null) return null; ulong __object0 = FerroBound.NotNull(visual).FerroHandle; ulong __object2 = target.FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_visual_find_common_visual_ancestor(__object0, __object2, &__result)); global::System.GC.KeepAlive(target); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; }
-        public static global::System.Nullable<global::Avalonia.VisualTree.TransformedBounds> GetTransformedBounds(this global::Avalonia.Visual visual) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); global::Avalonia.VisualTree.TransformedBounds __result; byte __present; FerroAbi.Check(FerroAbi.ferro_visual_get_transformed_bounds(__object0, &__result, &__present)); return __present != 0 ? __result : null; }
-        public static global::Avalonia.Visual GetVisualAt(this global::Avalonia.Visual visual, global::Avalonia.Point p) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_visual_get_visual_at(__object0, p, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; }
-        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Visual> GetVisualsAt(this global::Avalonia.Visual visual, global::Avalonia.Point p) { ulong __object0 = FerroBound.NotNull(visual).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong* __room = stackalloc ulong[16]; var __text = new FerroBound.List<ulong>(__room, 16); int __status; do __status = FerroAbi.ferro_visual_get_visuals_at(__object0, p, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(static handle => global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(handle)!); }
     }
 }
 

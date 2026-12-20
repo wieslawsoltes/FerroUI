@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Base
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(9375999249966313380UL);
+        private static readonly nint* s_table = FerroBound.Table(5176084585396723923UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -675,15 +675,9 @@ namespace FerroUI.Abi.Avalonia_Base
         internal static int ferro_vector_with_x(void* @this, double x, void* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, double, void*, int>)s_table[811])(@this, x, @out);
         internal static int ferro_vector_with_y(void* @this, double y, void* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, double, void*, int>)s_table[812])(@this, y, @out);
         internal static int ferro_vector_zero(void* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int>)s_table[813])(@out);
-        internal static int ferro_visual_calculate_distance_from_ancestor(ulong @object, ulong ancestor, long* @out, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, ulong, long*, byte*, int>)s_table[815])(@object, ancestor, @out, present);
-        internal static int ferro_visual_calculate_distance_from_root(ulong @object, long* @out) => ((delegate* unmanaged[Cdecl]<ulong, long*, int>)s_table[816])(@object, @out);
-        internal static int ferro_visual_find_common_visual_ancestor(ulong @object, ulong target_, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong, ulong*, int>)s_table[817])(@object, target_, @out);
-        internal static int ferro_visual_get_transformed_bounds(ulong @object, void* @out, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, void*, byte*, int>)s_table[818])(@object, @out, present);
-        internal static int ferro_visual_get_visual_at(ulong @object, global::Avalonia.Point p, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, ulong*, int>)s_table[819])(@object, p, @out);
-        internal static int ferro_visual_get_visuals_at(ulong @object, global::Avalonia.Point p, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, ulong*, long, long*, int>)s_table[820])(@object, p, buffer, capacity, count);
-        internal static int ferro_visual_point_to_client(ulong @object, global::Avalonia.PixelPoint point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.PixelPoint, void*, int>)s_table[821])(@object, point, @out);
-        internal static int ferro_visual_point_to_screen(ulong @object, global::Avalonia.Point point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, void*, int>)s_table[822])(@object, point, @out);
-        internal static int ferro_visual_transform_to_visual(ulong @object, ulong to, void* @out, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, ulong, void*, byte*, int>)s_table[823])(@object, to, @out, present);
-        internal static int ferro_visual_translate_point(ulong @object, global::Avalonia.Point point, ulong relative_to, void* @out, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, ulong, void*, byte*, int>)s_table[824])(@object, point, relative_to, @out, present);
+        internal static int ferro_visual_point_to_client(ulong @object, global::Avalonia.PixelPoint point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.PixelPoint, void*, int>)s_table[815])(@object, point, @out);
+        internal static int ferro_visual_point_to_screen(ulong @object, global::Avalonia.Point point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, void*, int>)s_table[816])(@object, point, @out);
+        internal static int ferro_visual_transform_to_visual(ulong @object, ulong to, void* @out, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, ulong, void*, byte*, int>)s_table[817])(@object, to, @out, present);
+        internal static int ferro_visual_translate_point(ulong @object, global::Avalonia.Point point, ulong relative_to, void* @out, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, ulong, void*, byte*, int>)s_table[818])(@object, point, relative_to, @out, present);
     }
 }

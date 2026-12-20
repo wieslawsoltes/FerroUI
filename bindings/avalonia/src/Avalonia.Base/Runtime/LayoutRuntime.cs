@@ -229,13 +229,6 @@ namespace Avalonia.Layout
         private protected override Size ArrangeElement(Size finalSize) => ArrangeOverride(finalSize);
     }
 
-    internal interface ILayoutRoot
-    {
-        double LayoutScaling { get; }
-        ILayoutManager LayoutManager { get; }
-        Layoutable? RootVisual { get; }
-    }
-
     /// <summary>The layout manager of a root as .NET sees it: that of the FerroUI window the root is.</summary>
     internal sealed class FerroLayoutManager(Layoutable root, Func<Size>? size = null) : ILayoutManager
     {

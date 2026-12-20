@@ -274,6 +274,8 @@ namespace Avalonia
         private protected uint _version;
         private volatile bool _isHeard;
         private const long Known = 1L << 33, Validated = 1L << 34;
+        /// <summary>Who hears the changes of the objects of a class: somebody in .NET, or only FerroUI.</summary>
+        private const long ByClass = -1, InFerro = -2;
 
         /// <summary>Somebody who asks for the changes of the property on all objects listens to them, as far as this property knows.</summary>
         private protected void Heard()
@@ -291,9 +293,9 @@ namespace Avalonia
         private volatile bool _isUnheard;
 
         /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
-        internal void ComesUnheard(AvaloniaObject target, int type)
+        internal void ComesUnheard(AvaloniaObject target, nint address, int type)
         {
-            if (_isHeard || NeedsSync || IsHeardBy(target)) return;
+            if (AnswerFor(target, address, type) == ByClass) return;
             _isUnheard = true;
             FerroChanges.Unheard(_slot.Address, (uint)type);
             System.Threading.Interlocked.MemoryBarrier();
@@ -311,9 +313,9 @@ namespace Avalonia
         private long Ask(AvaloniaObject target, nint address, int type)
         {
             ref readonly var slot = ref Slot;
-            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
+            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? ByClass : FerroChanges.Quiet(address, slot.Address, slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
-            if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? -1 : answer | Known;
+            if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
             var answers = _answers;
             if (_version != FerroChanges.Version) (_version, answers) = (FerroChanges.Version, []);
             if (answers.Length <= type) Array.Resize(ref answers, type + 16);
@@ -322,7 +324,7 @@ namespace Avalonia
             System.Threading.Interlocked.MemoryBarrier();
             if (!_isHeard) return answer;
             _answers = [];
-            return -1;
+            return ByClass;
         }
 
         private protected virtual bool IsValidated => false;
@@ -337,6 +339,9 @@ namespace Avalonia
                         if (((FerroHearsAttribute)own).Hears(_name)) return true;
             return false;
         }
+
+        /// <summary>The path of a binding to this property alone, which all of them share.</summary>
+        internal CompiledBindingPath Path => field ??= new CompiledBindingPathBuilder().Property(this, PropertyAccessor.Of!).Build();
 
         public IndexerDescriptor Bind() => new() { Property = this };
         public bool Equals(AvaloniaProperty? other) => ReferenceEquals(this, other);

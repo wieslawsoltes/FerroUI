@@ -788,7 +788,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> PlaceholderForegroundProperty = global::Avalonia.Controls.TextBox.PlaceholderForegroundProperty.AddOwner<global::Avalonia.Controls.ComboBox>();
         public static readonly global::Avalonia.StyledProperty<string> PlaceholderTextProperty = global::Avalonia.Controls.TextBox.PlaceholderTextProperty.AddOwner<global::Avalonia.Controls.ComboBox>();
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ComboBox, object> SelectionBoxItemProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ComboBox, object>("SelectionBoxItem", static o => o.SelectionBoxItem, static (o, v) => o.SelectionBoxItem = v);
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> SelectionBoxItemTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ComboBox, global::Avalonia.Controls.Templates.IDataTemplate>("SelectionBoxItemTemplate", defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
         public static readonly global::Avalonia.StyledProperty<string> TextProperty = global::Avalonia.Controls.TextBlock.TextProperty.AddOwner<global::Avalonia.Controls.ComboBox>(new global::Avalonia.StyledPropertyMetadata<string>(new global::Avalonia.Data.Optional<string>(""), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay, enableDataValidation: true));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.ComboBox>();
         public ComboBox() { }
@@ -5091,16 +5090,6 @@ namespace Avalonia.Controls.Primitives
         protected virtual void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { }
         protected virtual void OnTemplateChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }
         public static void SetIsTemplateFocusTarget(global::Avalonia.Controls.Control control, bool value) => control.SetValue(IsTemplateFocusTargetProperty, value);
-    }
-    public static unsafe partial class TextSearch
-    {
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Data.BindingBase> TextBindingProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Data.BindingBase>("TextBinding", typeof(global::Avalonia.Controls.Primitives.TextSearch));
-        public static readonly global::Avalonia.AttachedProperty<string> TextProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("Text", typeof(global::Avalonia.Controls.Primitives.TextSearch));
-        public static string GetText(global::Avalonia.AvaloniaObject element) => element.GetValue(TextProperty);
-        [global::Avalonia.Data.AssignBindingAttribute()]
-        public static global::Avalonia.Data.BindingBase GetTextBinding(global::Avalonia.AvaloniaObject element) => element.GetValue(TextBindingProperty);
-        public static void SetText(global::Avalonia.AvaloniaObject element, string text) => element.SetValue(TextProperty, text);
-        public static void SetTextBinding(global::Avalonia.AvaloniaObject element, global::Avalonia.Data.BindingBase value) => element.SetValue(TextBindingProperty, value);
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Indicator", typeof(global::Avalonia.Controls.Border))]
     public partial class TextSelectionHandle : global::Avalonia.Controls.Primitives.Thumb

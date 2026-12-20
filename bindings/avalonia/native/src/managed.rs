@@ -679,20 +679,22 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 }
                 None => make_first(made_as, managed),
             };
-            let record = give_record(&object);
+            let address: *const FerroObject = &*object;
+            let Some(handle) = ferroui_capi::handle_of(object) else { return };
+            // SAFETY: the handle keeps the object.
+            let object = unsafe { &*address };
+            let record = give_record(object);
             if is_style {
-                crate::managed_styles::connect(&object);
+                crate::managed_styles::connect(object);
             }
-            if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(&object).is_some()) {
+            if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(object).is_some()) {
                 record.hooks.set(hooks);
                 record.is_known.set(true);
                 if hooks & HOOK_ITEMS != 0 {
-                    crate::managed_selection::listen(&object);
+                    crate::managed_selection::listen(object);
                 }
-                connect(&object);
+                connect(&object.to_ref());
             }
-            let address: *const FerroObject = &*object;
-            let Some(handle) = ferroui_capi::handle_of(object) else { return };
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
@@ -1527,12 +1529,12 @@ pub(crate) fn alive() -> (usize, usize, usize) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ferroui_capi::{ferro_create, ferro_init, ferro_retain, ferro_type_id};
 
-    #[test]
-    fn the_second_object_of_an_element_stays_when_the_first_is_released() {
+    /// Called by the test of what needs the UI thread.
+    pub(crate) fn the_second_object_of_an_element_stays_when_the_first_is_released() {
         assert_eq!(ferro_init(), FERRO_OK);
         // SAFETY: the name has its length.
         let element = ferro_create(unsafe { ferro_type_id(c"Border".as_ptr(), 6) });

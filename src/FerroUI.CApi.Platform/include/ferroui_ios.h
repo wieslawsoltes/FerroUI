@@ -60,6 +60,14 @@
 /* The members of `ferroui_ios::ios_platform_feedback::ImpactStyle`. */
 #define FERRO_IOS_IMPACT_STYLE_LIGHT 0
 #define FERRO_IOS_IMPACT_STYLE_MEDIUM 1
+#define FERRO_IOS_IMPACT_STYLE_HEAVY 2
+#define FERRO_IOS_IMPACT_STYLE_SOFT 3
+#define FERRO_IOS_IMPACT_STYLE_RIGID 4
+
+/* The members of `ferroui_ios::ios_platform_feedback::NotificationKind`. */
+#define FERRO_IOS_NOTIFICATION_KIND_SUCCESS 0
+#define FERRO_IOS_NOTIFICATION_KIND_WARNING 1
+#define FERRO_IOS_NOTIFICATION_KIND_ERROR 2
 
 /* The members of `ferroui_ios::ios_pointer_interaction::PointerKind`. */
 #define FERRO_IOS_POINTER_KIND_BUTTON 0
@@ -406,6 +414,14 @@ FerroStatus ferro_ios_default_sound(uint32_t* out);
 // Calls `ferroui_ios::ios_platform_feedback::feedback_plan`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_feedback_plan(FerroHandle feedback, int32_t type_, bool* out, int32_t* out_, bool* present);
+
+// Calls `ferroui_ios::ios_platform_feedback::feedback_haptic_plan`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_feedback_haptic_plan(FerroHandle feedback, int32_t type_, bool* out, FerroHandle* out_);
+
+// Calls `ferroui_ios::ios_platform_feedback::feedback_to_haptic`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_feedback_to_haptic(FerroHandle feedback, FerroHandle* out);
 
 // Calls `ferroui_ios::ios_pointer_interaction::kind_of_cursor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -828,6 +844,13 @@ FerroStatus ferro_insets_manager_new(FerroHandle* out);
 // Calls `ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, void (*handler)(void*, bool), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Every style, in the order of its value: the index of the generator
+// of a style. Any thread.
+//
+// Calls `ferroui_ios::ios_platform_feedback::ImpactStyle::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_impact_style_all(int32_t* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_ios::IosRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

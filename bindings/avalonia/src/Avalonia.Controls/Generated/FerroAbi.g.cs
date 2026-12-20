@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Controls
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(9375999249966313380UL);
+        private static readonly nint* s_table = FerroBound.Table(5176084585396723923UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -149,13 +149,13 @@ namespace FerroUI.Abi.Avalonia_Controls
         internal static int ferro_tree_view_unselect_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[744])(@object);
         internal static int ferro_tree_view_update_selection_from_container(ulong @object, ulong container, byte select, byte range_modifier, byte toggle_modifier, byte right_button) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte, byte, byte, byte, int>)s_table[745])(@object, container, select, range_modifier, toggle_modifier, right_button);
         internal static int ferro_virtualizing_stack_panel_get_irregular_snap_points(ulong @object, int orientation, int snap_points_alignment, double* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, int, int, double*, long, long*, int>)s_table[814])(@object, orientation, snap_points_alignment, buffer, capacity, count);
-        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[825])(@object);
-        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[826])(@object);
-        internal static int ferro_window_base_desktop_scaling(ulong @object, double* @out) => ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[827])(@object, @out);
-        internal static int ferro_window_base_ensure_initialized(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[828])(@object);
-        internal static int ferro_window_base_ignore_visibility_changes(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[829])(@object, @out);
-        internal static int ferro_window_drawn_decorations_content(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[830])(@object, @out);
-        internal static int ferro_window_is_dialog(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[831])(@object, @out);
-        internal static int ferro_window_owned_windows(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[832])(@object, buffer, capacity, count);
+        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[819])(@object);
+        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[820])(@object);
+        internal static int ferro_window_base_desktop_scaling(ulong @object, double* @out) => ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[821])(@object, @out);
+        internal static int ferro_window_base_ensure_initialized(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[822])(@object);
+        internal static int ferro_window_base_ignore_visibility_changes(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[823])(@object, @out);
+        internal static int ferro_window_drawn_decorations_content(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[824])(@object, @out);
+        internal static int ferro_window_is_dialog(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[825])(@object, @out);
+        internal static int ferro_window_owned_windows(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[826])(@object, buffer, capacity, count);
     }
 }

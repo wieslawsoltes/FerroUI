@@ -73,10 +73,15 @@ pub(crate) fn look() {
 /// The properties whose changes the object itself hears at once, by their IDs modulo 64: those its listeners were added for, and all
 /// of them with a listener for every property or with transitions.
 pub fn watched_by(object: &FerroObject) -> u64 {
-    if object.downcast_ref::<crate::animation::Animatable>().is_some_and(crate::animation::Animatable::starts_transitions) {
+    if starts_transitions(object) {
         return ALL;
     }
     object.listened_properties()
+}
+
+/// Whether a change of the object may start a transition.
+pub(crate) fn starts_transitions(object: &FerroObject) -> bool {
+    object.downcast_ref::<crate::animation::Animatable>().is_some_and(crate::animation::Animatable::starts_transitions)
 }
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of

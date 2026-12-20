@@ -143,8 +143,6 @@ public enum FerroInput
     DragOver,
     DragLeave,
     Drop,
-    SwipeGesture,
-    SwipeGestureEnded,
 }
 
 /// <summary>What an event of the input carries.</summary>
