@@ -351,7 +351,9 @@ fn is_theme_available(theme: i32) -> bool {
 fn attach_theme(app: &Application, theme: i32) {
     #[cfg(feature = "themes-fluent")]
     if theme == FERRO_THEME_FLUENT {
-        app.styles().add(ferroui_themes_fluent::FluentTheme::new().as_style());
+        let fluent = ferroui_themes_fluent::FluentTheme::new();
+        app.styles().add(fluent.as_style());
+        crate::managed_theme::set_theme(Some(fluent));
         #[cfg(feature = "color-picker")]
         {
             app.styles().add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style());
@@ -399,6 +401,8 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
         return FERRO_NOT_SUPPORTED;
     }
     app.styles().clear();
+    #[cfg(feature = "themes-fluent")]
+    crate::managed_theme::set_theme(None);
     attach_theme(&app, theme);
     FERRO_OK
 }

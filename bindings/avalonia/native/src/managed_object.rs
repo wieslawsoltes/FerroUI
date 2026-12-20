@@ -2,44 +2,167 @@
 //!
 //! The object stays in .NET, in the list of the one that gave it (`FerroHeld.cs`), where the collector sees it:
 //! a handle of it in FerroUI would keep objects that know each other for ever. FerroUI has the number of the
-//! place, which it compares and copies like any other number.
+//! place and counts its copies. When the last one goes, the number comes into a list that .NET reads in memory
+//! ([`Freed`]): so the place is used as long as FerroUI has the value anywhere, below an animation or in an event,
+//! and nobody guesses.
 
-/// The place of an object of .NET: the weak GC handle of its holder, shifted by [`PLACE_BITS`], and the place in
-/// the list of the holder. Without a handle the holder is the object whose value it is. 0 is no object.
-#[repr(transparent)]
+use std::cell::Cell;
+use std::ptr::NonNull;
+
+/// What both sides know of an object: the number is the weak GC handle of its holder, shifted by [`PLACE_BITS`], and the
+/// place in the list of the holder. The serial tells it from what has the same place later. Number 0 is no object.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ManagedObject(pub u64);
+pub struct Form {
+    pub number: u64,
+    pub serial: u64,
+}
 
 /// The bits of the place. An address of a program has no more than 48.
 pub const PLACE_BITS: u32 = 16;
 
+/// .NET reads the form where a slot of a property points to it.
+#[repr(C)]
+struct Place {
+    form: Form,
+    count: Cell<usize>,
+}
+
+/// An object of .NET, or none.
+#[derive(Debug, Default)]
+#[repr(transparent)]
+pub struct ManagedObject(Option<NonNull<Place>>);
+
+// In a slot: a pointer, null for none.
+const _: () = assert!(size_of::<ManagedObject>() == 8 && std::mem::offset_of!(Place, form) == 0);
+
 ferroui_base::styled_value!(ManagedObject);
 
 impl ManagedObject {
-    /// The object at `place` of the holder with the weak handle `holder`.
-    pub fn new(holder: usize, place: u16) -> Self {
-        Self((holder as u64) << PLACE_BITS | u64::from(place))
+    pub fn new(form: Form) -> Self {
+        if form.number == 0 {
+            return Self(None);
+        }
+        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1) })))))
     }
 
-    /// The weak handle of the holder, 0 for the object whose value it is.
-    pub fn holder(self) -> usize {
-        (self.0 >> PLACE_BITS) as usize
+    pub fn form(&self) -> Form {
+        self.place().map_or(Form::default(), |place| place.form)
     }
 
-    /// The place in the list of the holder, 0 for no object.
-    pub fn place(self) -> u16 {
-        self.0 as u16
+    /// The weak handle of the holder.
+    pub fn holder(&self) -> usize {
+        (self.form().number >> PLACE_BITS) as usize
     }
+
+    fn place(&self) -> Option<&Place> {
+        // SAFETY: the place lives as long as a copy does.
+        self.0.map(|place| unsafe { &*place.as_ptr() })
+    }
+}
+
+impl Clone for ManagedObject {
+    fn clone(&self) -> Self {
+        if let Some(place) = self.place() {
+            place.count.set(place.count.get() + 1);
+        }
+        Self(self.0)
+    }
+}
+
+impl Drop for ManagedObject {
+    fn drop(&mut self) {
+        let Some(place) = self.place() else { return };
+        let left = place.count.get() - 1;
+        place.count.set(left);
+        if left == 0 {
+            let form = place.form;
+            // SAFETY: this was the last copy, and `new` made the box.
+            drop(unsafe { Box::from_raw(self.0.take().expect("a place").as_ptr()) });
+            free(form);
+        }
+    }
+}
+
+impl PartialEq for ManagedObject {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0 || self.form() == other.form()
+    }
+}
+
+/// The objects FerroUI has no copy of any more. .NET reads them, empties their places and sets the count to 0. UI thread
+/// only.
+#[repr(C)]
+pub struct Freed {
+    forms: Cell<*mut Form>,
+    count: Cell<u32>,
+    room: Cell<u32>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static FREED: &'static Freed = &*Box::leak(Box::new(Freed { forms: Cell::new(std::ptr::null_mut()), count: Cell::new(0), room: Cell::new(0) }));
+}
+
+fn free(form: Form) {
+    // At the end of the thread nobody reads the list.
+    let _ = FREED.try_with(|freed| {
+        let (count, room) = (freed.count.get(), freed.room.get());
+        if count == room {
+            let more = (room * 2).max(256);
+            let mut forms = Vec::with_capacity(more as usize);
+            if !freed.forms.get().is_null() {
+                // SAFETY: `forms` is the memory of a vector with room for `room` forms, of which `count` are written.
+                forms.extend(unsafe { Vec::from_raw_parts(freed.forms.get(), count as usize, room as usize) });
+            }
+            let mut forms = std::mem::ManuallyDrop::new(forms);
+            freed.forms.set(forms.as_mut_ptr());
+            freed.room.set(more);
+        }
+        // SAFETY: there is room for one more.
+        unsafe { freed.forms.get().add(count as usize).write(form) };
+        freed.count.set(count + 1);
+    });
+}
+
+/// The list of the objects FerroUI has let go. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_freed() -> *const Freed {
+    FREED.with(|freed| *freed as *const Freed)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn count() -> u32 {
+        FREED.with(|freed| freed.count.get())
+    }
+
     #[test]
-    fn the_number_has_the_handle_and_the_place() {
-        let object = ManagedObject::new(0x7fff_ffff_fff8, 513);
-        assert_eq!((object.holder(), object.place()), (0x7fff_ffff_fff8, 513));
-        assert_eq!(ManagedObject::default().place(), 0);
+    fn the_last_copy_frees_the_place() {
+        let form = Form { number: 0x7fff_ffff_fff8 << PLACE_BITS | 513, serial: 7 };
+        let before = count();
+        let object = ManagedObject::new(form);
+        let copy = object.clone();
+        assert_eq!((copy.holder(), copy.form()), (0x7fff_ffff_fff8, form));
+        drop(object);
+        assert_eq!(count(), before);
+        drop(copy);
+        assert_eq!(count(), before + 1);
+        // SAFETY: the list has the form just written.
+        assert_eq!(FREED.with(|freed| unsafe { freed.forms.get().add(before as usize).read() }), form);
+        drop(ManagedObject::default());
+        assert_eq!(count(), before + 1);
+    }
+
+    #[test]
+    fn the_list_grows() {
+        let before = count();
+        for serial in 0..1000 {
+            drop(ManagedObject::new(Form { number: 1, serial }));
+        }
+        assert_eq!(count(), before + 1000);
+        // SAFETY: as above.
+        assert_eq!(FREED.with(|freed| unsafe { freed.forms.get().add(before as usize + 999).read() }).serial, 999);
     }
 }

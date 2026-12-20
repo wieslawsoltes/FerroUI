@@ -53,7 +53,7 @@ internal static class Program
         });
 
         // 3. Shared-Memory Signal Write ONLY (lock-free Volatile/Interlocked, ZERO P/Invoke!)
-        using var signal = slider.BindSharedSignal(global::Avalonia.Controls.Primitives.RangeBase.ValueProperty);
+        using var signal = FerroSharedSignals.Bind<double>(slider.FerroHandle, FerroIds.Properties.Value);
         double sv = 0;
         results[2] = Measure("shared_signal_write_only", warmup: 50_000, iters: 500_000, rounds: 9, () =>
         {
@@ -64,11 +64,11 @@ internal static class Program
 
         // 4. Shared-Memory Signal Batch (1,000 writes + 1 Apply() — amortized ns/op!)
         var multiSliders = new Slider[100];
-        var multiSignals = new FerroSharedSignalHandle<double>[100];
+        var multiSignals = new FerroSignal<double>[100];
         for (int i = 0; i < 100; i++)
         {
             multiSliders[i] = new Slider { Minimum = 0, Maximum = 1000 };
-            multiSignals[i] = multiSliders[i].BindSharedSignal(global::Avalonia.Controls.Primitives.RangeBase.ValueProperty);
+            multiSignals[i] = FerroSharedSignals.Bind<double>(multiSliders[i].FerroHandle, FerroIds.Properties.Value);
         }
         results[3] = Measure("shared_signal_100_batch_apply", warmup: 500, iters: 5_000, rounds: 9, () =>
         {

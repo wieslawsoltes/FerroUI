@@ -56,6 +56,11 @@ fn source(number: i64) -> Option<Rc<Source>> {
     SOURCES.with(|sources| sources.borrow().all.get(usize::try_from(number - 1).ok()?)?.clone())
 }
 
+fn priority_of(number: i32) -> Option<BindingPriority> {
+    use BindingPriority::{Animation, Inherited, LocalValue, Style, StyleTrigger, Template, Unset};
+    [Animation, LocalValue, StyleTrigger, Template, Style, Inherited, Unset].into_iter().find(|priority| *priority as i32 == number)
+}
+
 /// The number .NET gave a property, 0 for none.
 fn number_of(property: &FerroProperty) -> i32 {
     NUMBERS.with(|numbers| numbers.borrow().get(property.id() as usize).copied().unwrap_or(0))
@@ -85,7 +90,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroPropert
 /// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, priority: i32) -> i64 {
-    let Ok(priority) = BindingPriority::try_from(priority) else { return 0 };
+    let Some(priority) = priority_of(priority) else { return 0 };
     let mut lease = None;
     // SAFETY: the caller's; a property lives as long as the program.
     let status = call(|| lease = unsafe { put(&*object, &*property, kind, value, priority) });
@@ -102,7 +107,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, pr
 /// As [`ferro_avalonia_store_set`].
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32) -> i64 {
-    let Ok(priority) = BindingPriority::try_from(priority) else { return 0 };
+    let Some(priority) = priority_of(priority) else { return 0 };
     let mut opened = None;
     // SAFETY: the caller's.
     let status = call(|| opened = unsafe { open(&*object, &*property, kind, priority) });

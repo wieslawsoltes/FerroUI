@@ -274,16 +274,15 @@ namespace Avalonia
         private nint Holder => GCHandle.ToIntPtr(_weak);
 
         void IFerroElement.ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);
-        void IFerroElement.ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
+        bool IFerroElement.ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
 
-        /// <summary>A value in the form FerroUI has it as one of .NET: an object lies here, or with the one that gave it.</summary>
+        /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal unsafe T FromSlot<T>(StyledProperty<T> property, void* value)
-        {
-            if (!StyledProperty<T>.HasObjects) return Unsafe.ReadUnaligned<T>(value);
-            ulong number = *(ulong*)value;
-            return number == 0 ? property.GetDefaultValue(this) : _held.Read(number, Holder) is T typed ? typed : default!;
-        }
+        internal unsafe T FromForm<T>(StyledProperty<T> property, void* value)
+            => !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(value) : Object(property, (FerroObjectForm*)value);
+
+        private unsafe T Object<T>(StyledProperty<T> property, FerroObjectForm* form)
+            => form == null || form->Number == 0 ? property.GetDefaultValue(this) : _held.Read(in *form, Holder) is T typed ? typed : default!;
 
         public unsafe T GetValue<T>(StyledProperty<T> property)
         {
@@ -291,7 +290,7 @@ namespace Avalonia
             if (property is null) throw new ArgumentNullException(nameof(property));
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
-            return value != null ? FromSlot(property, value) : elsewhere || property._inherits ? ReadElsewhere(property) : property.GetDefaultValue(this);
+            return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits ? ReadElsewhere(property) : property.GetDefaultValue(this);
         }
 
         /// <summary>A value that is in no slot of this object: one it inherits, one of a style or an animation, or one too many.</summary>
@@ -299,7 +298,7 @@ namespace Avalonia
         private unsafe T ReadElsewhere<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
-            return FerroSlots.Read(_address, property.Slot.Address, property.Slot.Kind, room) > 0 ? FromSlot(property, room) : property.GetDefaultValue(this);
+            return FerroSlots.Read(_address, property.Slot.Address, property.Slot.Kind, room) > 0 ? FromForm(property, room) : property.GetDefaultValue(this);
         }
 
         public T GetValue<T>(DirectPropertyBase<T> property)
@@ -319,7 +318,7 @@ namespace Avalonia
         internal unsafe Optional<T> GetBaseValueCore<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
-            return FerroSlots.Base(_address, property.Slot.Address, property.Slot.Kind, room) ? new Optional<T>(FromSlot(property, room)) : default;
+            return FerroSlots.Base(_address, property.Slot.Address, property.Slot.Kind, room) ? new Optional<T>(FromForm(property, room)) : default;
         }
 
         public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
@@ -419,9 +418,9 @@ namespace Avalonia
                 FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
                 return;
             }
-            *room = FerroHeld.Number(Holder, _held.Replace(property.Id, value, out int before));
-            try { FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, room, current)); }
-            finally { _held.Free(before); }
+            *(FerroObjectForm*)room = _held.Keep(value, Holder);
+            FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, room, current));
+            FerroFreed.Take();
         }
 
         public void ClearValue(AvaloniaProperty property)
@@ -444,7 +443,7 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             FerroNative.Check(FerroSlots.Clear(_address, property.Slot.Address));
-            if (StyledProperty<T>.HasObjects) _held.Free(_held.Find(property.Id));
+            if (StyledProperty<T>.HasObjects) FerroFreed.Take();
         }
 
         public void CoerceValue(AvaloniaProperty property)
@@ -453,18 +452,16 @@ namespace Avalonia
             if (!property.IsDirect) FerroNative.Check(FerroSlots.CoerceValue(_address, property.Slot.Address));
         }
 
-        /// <summary>What .NET makes of a value FerroUI is about to take.</summary>
-        internal unsafe void Coerce<T>(StyledProperty<T> property, void* value)
+        /// <summary>What .NET makes of a value FerroUI is about to take: whether it is another one.</summary>
+        internal unsafe bool Coerce<T>(StyledProperty<T> property, void* value)
         {
-            if (property.GetMetadata(this).CoerceValue is not { } coerce) return;
-            var given = FromSlot(property, value);
+            if (property.GetMetadata(this).CoerceValue is not { } coerce) return false;
+            var given = FromForm(property, value);
             var coerced = coerce(this, given);
-            if (EqualityComparer<T>.Default.Equals(given, coerced)) return;
-            if (!StyledProperty<T>.HasObjects) { StyledProperty<T>.ToSlot(coerced, property.Slot.Kind, (ulong*)value); return; }
-            // The one before may be the value that is told as the old one.
-            _held.Free(_held.Find(~property.Id - (1 << 24)));
-            _held.Rename(~property.Id, ~property.Id - (1 << 24));
-            *(ulong*)value = FerroHeld.Number(Holder, _held.Keep(coerced, ~property.Id));
+            if (EqualityComparer<T>.Default.Equals(given, coerced)) return false;
+            if (StyledProperty<T>.HasObjects) *(FerroObjectForm*)value = _held.Keep(coerced, Holder);
+            else StyledProperty<T>.ToSlot(coerced, property.Slot.Kind, (ulong*)value);
+            return true;
         }
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
@@ -480,10 +477,8 @@ namespace Avalonia
         /// <summary>A value at a priority, or a source of values: what FerroUI has from it goes when it is disposed.</summary>
         private sealed unsafe class ValueSource<T> : IDisposable, IObserver<T>, IObserver<BindingValue<T>>
         {
-            private static int s_next = int.MinValue;
             private readonly WeakReference<AvaloniaObject> _owner;
             private readonly StyledProperty<T> _property;
-            private readonly int _key = StyledProperty<T>.HasObjects ? System.Threading.Interlocked.Increment(ref s_next) : 0;
             private readonly bool _validates;
             private long _number;
             private IDisposable? _subscription;
@@ -492,8 +487,7 @@ namespace Avalonia
             {
                 (_owner, _property) = (new(owner), property);
                 ulong* room = stackalloc ulong[4];
-                _number = FerroSlots.Set(owner._address, property.Slot.Address, property.Slot.Kind, ToSlot(owner, value, room, out int before), (int)priority);
-                owner._held.Free(before);
+                _number = FerroSlots.Set(owner._address, property.Slot.Address, property.Slot.Kind, ToForm(owner, value, room), (int)priority);
             }
 
             public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority)
@@ -510,11 +504,10 @@ namespace Avalonia
                 return this;
             }
 
-            private void* ToSlot(AvaloniaObject owner, T value, ulong* room, out int before)
+            private void* ToForm(AvaloniaObject owner, T value, ulong* room)
             {
-                before = 0;
                 if (!StyledProperty<T>.HasObjects) return StyledProperty<T>.ToSlot(value, _property.Slot.Kind, room);
-                *room = FerroHeld.Number(owner.Holder, owner._held.Replace(_key, value, out before));
+                *(FerroObjectForm*)room = owner._held.Keep(value, owner.Holder);
                 return room;
             }
 
@@ -547,10 +540,8 @@ namespace Avalonia
                 if (_number == 0) return;
                 if (!_owner.TryGetTarget(out var owner)) { Dispose(); return; }
                 ulong* room = stackalloc ulong[4];
-                int before = 0;
-                var at = state == 2 ? ToSlot(owner, _property.Allowed(owner, value), room, out before) : room;
-                try { FerroNative.Check(FerroSlots.Next(_number, state, at)); }
-                finally { owner._held.Free(before); }
+                FerroNative.Check(FerroSlots.Next(_number, state, state == 2 ? ToForm(owner, _property.Allowed(owner, value), room) : room));
+                FerroFreed.Take();
             }
 
             private void Validated(BindingValueType type, Exception? error)
@@ -572,7 +563,7 @@ namespace Avalonia
                 if (System.Threading.Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
                 System.Threading.Interlocked.Exchange(ref _subscription, null)?.Dispose();
                 FerroNative.Check(FerroSlots.End(number));
-                if (_key != 0 && _owner.TryGetTarget(out var owner)) owner._held.Free(owner._held.Find(_key));
+                FerroFreed.Take();
                 Validated(BindingValueType.UnsetValue, null);
             }
         }

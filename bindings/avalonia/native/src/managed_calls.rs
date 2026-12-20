@@ -92,8 +92,8 @@ pub struct ManagedCallbacks {
     /// property, the flags say whether it is the effective value (1) and whether there is the value before
     /// (2), which values begins with; the new one is 32 bytes after it.
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
-    /// What .NET coerces a value of a property to: it replaces the value.
-    pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void),
+    /// What .NET coerces a value of a property to: whether it replaced the value.
+    pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
     /// Items joined the selection of an items control, and others left it: their indexes, -1 - n for the
     /// n-th that leaves the items too.
     pub selection_changed: unsafe extern "C" fn(*mut c_void, indexes: *const i32, added: i32, removed: i32),
@@ -167,7 +167,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn attached(_: *mut c_void, _: FerroHandle, _: bool) {}
         unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue, _: *const c_void) {}
         unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
-        unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) {}
+        unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
+            false
+        }
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}

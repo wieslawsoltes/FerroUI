@@ -1801,6 +1801,7 @@ dependencies = [
  "png",
  "skia-safe",
  "url",
+ "xamlx",
 ]
 
 [[package]]
