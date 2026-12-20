@@ -261,6 +261,10 @@ impl SetterBase for Setter {
         Some(self)
     }
 
+    fn as_shared_setter(self: Rc<Self>) -> Option<Rc<Setter>> {
+        Some(self)
+    }
+
     fn shared_entry(self: Rc<Self>) -> Option<Rc<dyn IValueEntry>> {
         self.is_known.set(true);
         let property = self.property.get()?;

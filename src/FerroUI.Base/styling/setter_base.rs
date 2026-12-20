@@ -16,6 +16,12 @@ pub trait SetterBase: 'static {
         None
     }
 
+    /// The setter as a [`Setter`](super::Setter), if it is one.
+    #[doc(hidden)]
+    fn as_shared_setter(self: Rc<Self>) -> Option<Rc<super::Setter>> {
+        None
+    }
+
     /// The implementing value, for casting to its concrete type
     /// (`as_any()?.downcast_ref::<T>()`): the equivalent of `is`/`as` on the
     /// contract. `None` for an implementation that does not expose itself.

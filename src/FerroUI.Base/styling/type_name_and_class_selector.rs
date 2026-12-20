@@ -1,6 +1,6 @@
 use super::activators::StyleClassActivator;
 use super::selector_candidates::CandidateType;
-use super::{Selector, SelectorMatch, SelectorNode, Style, StyleBase};
+use super::{Selector, SelectorMatch, SelectorMatchResult, SelectorNode, Style, StyleBase};
 use crate::{StyledElement, TypeIdentity, TypeInfo};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -169,6 +169,50 @@ impl TypeNameAndClassSelector {
         *classes = Rc::from(list);
     }
 
+    /// Tests what does not change while an element is styled, the type and the name: whether the selector has a name,
+    /// or the result where they do not match.
+    pub(super) fn match_fixed(&self, control: &StyledElement) -> Result<bool, SelectorMatchResult> {
+        if let Some(name) = self.target_name {
+            let control_type = control.style_key();
+            let matches = if self.is_concrete_type() {
+                control_type.name() == name
+            } else {
+                control_type.is_or_derives_from_named(name)
+            };
+            if !matches {
+                return Err(SelectorMatchResult::NeverThisType);
+            }
+        } else if let Some(identity) = self.target_identity {
+            let control_type = control.style_key();
+            let matches = if self.is_concrete_type() {
+                control_type.identity().is_some_and(|own| std::ptr::eq(own, identity))
+            } else {
+                control_type.derives_from(identity)
+            };
+            if !matches {
+                return Err(SelectorMatchResult::NeverThisType);
+            }
+        } else if let Some(target_type) = SelectorNode::target_type(self) {
+            let control_type = control.style_key();
+
+            if self.is_concrete_type() {
+                if control_type != target_type {
+                    return Err(SelectorMatchResult::NeverThisType);
+                }
+            } else if !target_type.is_assignable_from(control_type) {
+                return Err(SelectorMatchResult::NeverThisType);
+            }
+        }
+
+        let name = self.name.borrow();
+        if let Some(name) = &*name {
+            if !control.has_name(name) {
+                return Err(SelectorMatchResult::NeverThisInstance);
+            }
+        }
+        Ok(name.is_some())
+    }
+
     fn build_selector_string(&self, owner: Option<&Style>) -> String {
         let mut builder = String::new();
 
@@ -227,46 +271,9 @@ impl SelectorNode for TypeNameAndClassSelector {
     }
 
     fn evaluate(&self, control: &StyledElement, _parent: Option<&StyleBase>, subscribe: bool) -> SelectorMatch {
-        if let Some(name) = self.target_name {
-            let control_type = control.style_key();
-            let matches = if self.is_concrete_type() {
-                control_type.name() == name
-            } else {
-                control_type.is_or_derives_from_named(name)
-            };
-            if !matches {
-                return SelectorMatch::NEVER_THIS_TYPE;
-            }
-        } else if let Some(identity) = self.target_identity {
-            let control_type = control.style_key();
-            let matches = if self.is_concrete_type() {
-                control_type.identity().is_some_and(|own| std::ptr::eq(own, identity))
-            } else {
-                control_type.derives_from(identity)
-            };
-            if !matches {
-                return SelectorMatch::NEVER_THIS_TYPE;
-            }
-        } else if let Some(target_type) = SelectorNode::target_type(self) {
-            let control_type = control.style_key();
-
-            if self.is_concrete_type() {
-                if control_type != target_type {
-                    return SelectorMatch::NEVER_THIS_TYPE;
-                }
-            } else if !target_type.is_assignable_from(control_type) {
-                return SelectorMatch::NEVER_THIS_TYPE;
-            }
-        }
-
-        let has_name = {
-            let name = self.name.borrow();
-            if let Some(name) = &*name {
-                if !control.has_name(name) {
-                    return SelectorMatch::NEVER_THIS_INSTANCE;
-                }
-            }
-            name.is_some()
+        let has_name = match self.match_fixed(control) {
+            Ok(has_name) => has_name,
+            Err(result) => return SelectorMatch::new(result),
         };
 
         let classes = self.classes.borrow();

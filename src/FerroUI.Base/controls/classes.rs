@@ -1,5 +1,8 @@
 use crate::collections::{CollectionChangedHandler, FerroList};
-use crate::utilities::HandlerList;
+use crate::styling::engine::{self, Mask};
+use crate::utilities::{HandlerList, OptionCell};
+use crate::{StyledElement, WeakRef};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Exposes an interface for setting pseudoclasses on a [`Classes`] collection.
@@ -27,6 +30,12 @@ pub struct Classes(Rc<ClassesData>);
 struct ClassesData {
     items: FerroList<String>,
     listeners: HandlerList<dyn IClassesChangedListener>,
+    /// The classes that selectors name, as bits, with the epoch of the bits (0 for none made) and whether a class is
+    /// there twice.
+    mask: Cell<(Mask, u32, bool)>,
+    /// The element whose styles ask for its classes, and the classes they ask for.
+    styled: OptionCell<WeakRef<StyledElement>>,
+    asked: Cell<Mask>,
 }
 
 /// Internal interface for listening to changes in [`Classes`] in a more
@@ -68,7 +77,7 @@ impl Classes {
     pub fn from_names<S: Into<String>>(items: impl IntoIterator<Item = S>) -> Self {
         Self(Rc::new(ClassesData {
             items: FerroList::from_items(items.into_iter().map(Into::into)),
-            listeners: HandlerList::new(),
+            ..ClassesData::default()
         }))
     }
 
@@ -271,7 +280,38 @@ impl Classes {
         self.0.listeners.len()
     }
 
+    /// The classes that selectors name, as bits, and whether only the list tells: a class is in it twice.
+    pub(crate) fn mask(&self) -> (Mask, bool) {
+        let (mask, epoch, is_exact) = self.0.mask.get();
+        if epoch == engine::names_epoch() {
+            return (mask, is_exact);
+        }
+        let items = self.snapshot();
+        let mask = items.iter().fold(0, |mask, name| mask | engine::class_bit(name));
+        let is_exact = items.iter().enumerate().any(|(index, name)| items[..index].contains(name));
+        self.0.mask.set((mask, engine::names_epoch(), is_exact));
+        (mask, is_exact)
+    }
+
+    /// Has the changes of `asked` (all classes, when it is all bits) restyle the element.
+    pub(crate) fn set_styled(&self, element: &StyledElement, asked: Mask) {
+        self.0.asked.set(asked);
+        if asked != 0 && !self.0.styled.is_some() {
+            self.0.styled.set(Some(element.to_ref().downgrade()));
+        }
+    }
+
     fn notify_changed(&self) {
+        let (before, epoch, was_exact) = self.0.mask.replace((0, 0, false));
+        let asked = self.0.asked.get();
+        if asked != 0 {
+            let (now, is_exact) = self.mask();
+            if was_exact || is_exact || asked == Mask::MAX || epoch != engine::names_epoch() || (before ^ now) & asked != 0 {
+                if let Some(element) = self.0.styled.upgrade() {
+                    element.values().style_classes_changed(&element);
+                }
+            }
+        }
         if self.0.listeners.is_empty() {
             return;
         }

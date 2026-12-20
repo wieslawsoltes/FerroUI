@@ -20,7 +20,7 @@ pub(crate) use boxed_binding_entry::BoxedBindingEntry;
 pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 pub(crate) use frame_priority::{FramePriority, FrameType};
-pub(crate) use hot_value::advance_metadata_generation;
+pub(crate) use hot_value::{advance_metadata_generation, metadata_generation};
 #[doc(hidden)]
 pub use hot_value::{HotStamp, HotValue};
 pub use immediate_value_frame::ImmediateValueFrame;

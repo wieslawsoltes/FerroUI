@@ -74,6 +74,7 @@ impl ContainerQuery {
 
     pub fn set_query(&self, value: Option<StyleQuery>) {
         *self.query.borrow_mut() = value;
+        self.known().touched();
     }
 
     /// The name of the container to query.

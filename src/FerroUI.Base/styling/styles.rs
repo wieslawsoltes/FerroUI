@@ -27,6 +27,8 @@ pub struct Styles {
     resources: RefCell<Option<Ref<ResourceDictionary>>>,
     collection_changed: HandlerList<CollectionChangedHandler<Rc<dyn IStyle>>>,
     owner_changed: HandlerList<dyn Fn()>,
+    /// Whether the engine made something of the collection.
+    known: super::engine::Known,
 }
 
 ferro_class!(Styles: FerroObject);
@@ -70,7 +72,13 @@ impl Styles {
             resources: RefCell::new(None),
             collection_changed: HandlerList::new(),
             owner_changed: HandlerList::new(),
+            known: Default::default(),
         }
+    }
+
+    #[inline]
+    pub(super) fn known(&self) -> &super::engine::Known {
+        &self.known
     }
 
     /// Creates an empty styles collection.
@@ -457,6 +465,10 @@ impl Styles {
             panic!("Reset should not be called on Styles.");
         }
 
+        self.known.touched();
+        if self.known.is_marked() {
+            e.new_items.iter().for_each(|item| super::engine::mark(&**item));
+        }
         // The candidate index first: the handlers below can apply styles.
         match e.action {
             NotifyCollectionChangedAction::Add => e.new_items.iter().for_each(|item| self.candidates.added(item)),

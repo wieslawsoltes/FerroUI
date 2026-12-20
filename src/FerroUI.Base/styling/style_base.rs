@@ -37,6 +37,9 @@ pub struct StyleBase {
     plan: RefCell<Option<Rc<SetterPlan>>>,
     /// Gives the style its setters and animations when they are first needed.
     source: OptionCell<Rc<dyn Fn(&StyleBase)>>,
+    /// Whether the engine made something of the style.
+    known: super::engine::Known,
+    is_watched: Cell<bool>,
 }
 
 /// The setters of a style: the entries all its instances share, and the setters that are instanced for each element.
@@ -50,16 +53,21 @@ struct SetterPlan {
 
 impl SetterPlan {
     fn new(list: Rc<Vec<Rc<dyn SetterBase>>>) -> Self {
+        let version = super::setter::setters_version();
         let mut entries: Vec<Rc<dyn IValueEntry>> = Vec::with_capacity(list.len());
-        let mut others = Vec::new();
         for setter in list.iter() {
             match setter.clone().shared_entry() {
                 // A second setter for a property is the error that instancing it is.
                 Some(entry) if !entries.iter().any(|known| known.property().id() == entry.property().id()) => entries.push(entry),
-                _ => others.push(setter.clone()),
+                // A frame has its entries in the order of the setters, which is the order their values are told in:
+                // with a setter that is instanced for each element, all are.
+                _ => {
+                    let others = list.to_vec();
+                    return Self { list, version, entries: Rc::new([]), others };
+                }
             }
         }
-        Self { list, version: super::setter::setters_version(), entries: entries.into(), others }
+        Self { list, version, entries: entries.into(), others: Vec::new() }
     }
 }
 
@@ -106,6 +114,7 @@ impl StyleBaseImpl for StyleBase {
         // The style leaves the theme it was nested in; the collection it is added to reports
         // the change to the theme it joins.
         this.structure_changed();
+        this.known.touched();
         *this.parent.borrow_mut() = parent.map(Ref::downgrade);
     }
 
@@ -131,7 +140,36 @@ impl StyleBase {
             owner_changed: HandlerList::new(),
             plan: RefCell::new(None),
             source: OptionCell::new(),
+            known: Default::default(),
+            is_watched: Cell::new(false),
         }
+    }
+
+    #[inline]
+    pub(super) fn known(&self) -> &super::engine::Known {
+        &self.known
+    }
+
+    /// Has the lists of setters and animations say when they change.
+    pub(super) fn watch_setters(&self) {
+        if self.is_watched.replace(true) {
+            return;
+        }
+        self.setters.get().into_iter().for_each(|list| self.watch(list));
+        self.animations.get().into_iter().for_each(|list| self.watch(list));
+    }
+
+    fn watch<T: Clone + 'static>(&self, list: &FerroList<T>) {
+        let weak = self.to_ref().downgrade();
+        list.add_collection_changed(Rc::new(move |_: &crate::collections::NotifyCollectionChangedEventArgs<'_, T>| {
+            if let Some(this) = weak.upgrade() {
+                this.known.touched();
+            }
+        }));
+    }
+
+    pub(super) fn has_animations(&self) -> bool {
+        self.animations.get().is_some_and(|animations| !animations.is_empty())
     }
 
     /// Has `source` add the setters and animations of the style when they are first needed: when the style matches an
@@ -235,7 +273,15 @@ impl StyleBase {
     /// to the same list.
     pub fn setters(&self) -> FerroList<Rc<dyn SetterBase>> {
         self.load_setters();
-        self.setters.get_or_init(FerroList::new).clone()
+        self.setters.get_or_init(|| self.new_list()).clone()
+    }
+
+    fn new_list<T: Clone + 'static>(&self) -> FerroList<T> {
+        let list = FerroList::new();
+        if self.is_watched.get() {
+            self.watch(&list);
+        }
+        list
     }
 
     /// Adds a setter to the style.
@@ -260,7 +306,7 @@ impl StyleBase {
     /// refer to the same list.
     pub fn animations(&self) -> FerroList<Rc<dyn IAnimation>> {
         self.load_setters();
-        self.animations.get_or_init(FerroList::new).clone()
+        self.animations.get_or_init(|| self.new_list()).clone()
     }
 
     /// Adds an animation to the style: it runs on every control the style

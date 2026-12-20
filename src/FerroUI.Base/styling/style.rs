@@ -97,6 +97,7 @@ impl Style {
             self.index_link.candidate_changed(true, false);
         }
         *self.selector.borrow_mut() = value;
+        self.known().touched();
         if previous != SelectorBound::Unknown {
             self.structure_changed();
         }

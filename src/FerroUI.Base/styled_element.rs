@@ -9,6 +9,7 @@ use crate::logical_tree::{IChildIndexProvider, LogicalTreeAttachmentEventArgs};
 use crate::property_store::FrameType;
 use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::styling::{
+    engine,
     DuplicateSetterError, ContainerQuery, ControlTheme, IStyle, IStyleHost, IThemeVariantHost, Style, StyleBase, StyleHostRef,
     StyleInstance, Styles, ThemeVariant,
 };
@@ -548,6 +549,12 @@ impl StyledElement {
         self.name.with(|own| own.is_some_and(|own| own.as_str() == name))
     }
 
+    /// Calls `read` with the name, without a copy of it.
+    #[inline]
+    pub(crate) fn with_name<R>(&self, read: impl FnOnce(Option<&str>) -> R) -> R {
+        self.name.with(|name| read(name.map(|name| name.as_str())))
+    }
+
     pub fn set_name(&self, value: Option<String>) {
         assert!(!self.styles_applied.get(), "Cannot set Name : styled element already styled.");
         self.name.set(value.map(Box::new));
@@ -559,6 +566,12 @@ impl StyledElement {
     /// collection.
     pub fn classes(&self) -> Classes {
         self.classes_ref().clone()
+    }
+
+    /// The classes, if the element ever had one.
+    #[inline]
+    pub(crate) fn classes_if_created(&self) -> Option<&Classes> {
+        self.classes.get()
     }
 
     #[inline]
@@ -841,6 +854,7 @@ impl StyledElement {
             let values = self.values();
             values.begin_styling();
             let _end_styling = EndStyling(self);
+            self.apply_shared_styles(None);
             if !self.theme_applied.get() {
                 self.apply_control_theme()?;
                 self.theme_applied.set(true);
@@ -1071,6 +1085,7 @@ impl StyledElement {
         let values = self.values();
         values.begin_styling();
         let _end_styling = EndStyling(self);
+        self.apply_shared_styles(Some((&ctx.style_hosts, has_own_styles)));
         if !self.theme_applied.get() {
             self.apply_control_theme()?;
             self.theme_applied.set(true);
@@ -1190,6 +1205,73 @@ impl StyledElement {
         }
 
         self.implicit_theme.get()
+    }
+
+    /// Gives the element the rules of what is not applied yet (its theme, the theme of its templated parent, the styles
+    /// in scope) as a set that all elements like it share, and marks it as applied. What the engine can not share stays
+    /// as it is, to be applied style by style. `hosts`: the hosts above the element that have styles, the outermost
+    /// first, and whether the element has some itself.
+    fn apply_shared_styles(&self, hosts: Option<(&[StyleHostRef], bool)>) {
+        if !engine::is_enabled() {
+            return;
+        }
+        let asked = engine::Asked {
+            theme: !self.theme_applied.get(),
+            parent_theme: !self.templated_parent_theme_applied.get(),
+            styles: !self.styles_applied.get(),
+        };
+        let theme = if asked.theme { self.get_effective_theme() } else { None };
+        let parent_theme = if asked.parent_theme && self.templated_parent.is_some() {
+            self.templated_parent().and_then(|p| p.downcast_ref::<StyledElement>().and_then(StyledElement::get_effective_theme))
+        } else {
+            None
+        };
+        let mut all: smallvec::SmallVec<[StyleHostRef; 4]> = smallvec::SmallVec::new();
+        if asked.styles {
+            match hosts {
+                Some((above, has_own)) => {
+                    all.extend(above.iter().cloned());
+                    if has_own {
+                        all.push(StyleHostRef::Element(self.to_ref()));
+                    }
+                }
+                None => {
+                    let mut host = Some(StyleHostRef::Element(self.to_ref()));
+                    while let Some(current) = host {
+                        host = current.styling_parent();
+                        if current.is_styles_initialized() && current.styles().count() > 0 {
+                            all.push(current);
+                        }
+                    }
+                    all.reverse();
+                }
+            }
+        }
+        let give = |asked: engine::Asked| {
+            let theme = theme.as_ref().filter(|_| asked.theme);
+            let parent_theme = parent_theme.as_ref().filter(|_| asked.parent_theme);
+            let hosts: &[StyleHostRef] = if asked.styles { &all } else { &[] };
+            let Ok(found) = engine::find(self, asked, theme, parent_theme, hosts) else { return false };
+            if found.is_some() {
+                let values = self.values();
+                values.set_style_set(engine::union(values.style_set(), found));
+            }
+            self.theme_applied.set(self.theme_applied.get() || asked.theme);
+            self.templated_parent_theme_applied.set(self.templated_parent_theme_applied.get() || asked.parent_theme);
+            self.styles_applied.set(self.styles_applied.get() || asked.styles);
+            true
+        };
+        if !give(asked) {
+            let none = engine::Asked { theme: false, parent_theme: false, styles: false };
+            let parts = [
+                engine::Asked { theme: asked.theme, ..none },
+                engine::Asked { parent_theme: asked.parent_theme, ..none },
+                engine::Asked { styles: asked.styles, ..none },
+            ];
+            for part in parts.into_iter().filter(|part| part.theme || part.parent_theme || part.styles) {
+                give(part);
+            }
+        }
     }
 
     fn apply_control_theme(&self) -> Result<(), DuplicateSetterError> {
@@ -1399,6 +1481,7 @@ impl StyledElement {
     fn detach_styles(&self, styles: &[Ref<StyleBase>]) {
         let values = self.values();
         values.begin_styling();
+        values.remove_styles(styles);
         values.remove_frames_where(self, |frame| {
             frame
                 .as_any()

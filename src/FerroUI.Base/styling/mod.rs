@@ -12,6 +12,7 @@ mod control_theme;
 mod descendent_selector;
 mod direct_property_setter_binding_instance;
 mod direct_property_setter_instance;
+pub(crate) mod engine;
 mod i_global_styles;
 mod i_setter_instance;
 mod i_setter_value;
@@ -120,6 +121,9 @@ mod selector_tests;
 
 #[cfg(test)]
 mod style_tests;
+
+#[cfg(test)]
+mod spec_tests;
 
 #[cfg(test)]
 mod container_tests;

@@ -65,6 +65,7 @@ impl ControlTheme {
         // A nested style that begins with the nesting selector matches what the theme targets.
         if self.target_type.replace(value) != value {
             self.plans.changed();
+            self.known().touched();
         }
     }
 
@@ -91,6 +92,7 @@ impl ControlTheme {
 
     pub fn set_based_on(&self, value: Option<Ref<ControlTheme>>) {
         *self.based_on.borrow_mut() = value;
+        self.known().touched();
     }
 
     /// Creates a control theme for the given control type with setters.

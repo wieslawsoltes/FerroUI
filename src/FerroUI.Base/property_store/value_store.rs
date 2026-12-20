@@ -24,8 +24,12 @@ use crate::{
     StyledPropertyMetadata, StyledValue, WeakRef,
 };
 use std::any::Any;
+use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell, UnsafeCell};
 use std::rc::{Rc, Weak};
+
+#[path = "style_part.rs"]
+mod style_part;
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
@@ -113,6 +117,8 @@ struct ValueStoreRareExt {
     /// Cached inherited property lookups keyed by process-wide inheritance generation.
     inherited_lookups: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
     inherited_lookups_generation: Cell<u64>,
+    /// What the element keeps beside its state, when its styles need it.
+    style_extra: RefCell<Option<style_part::StyleExtra>>,
 }
 
 // Bit layout of `ValueStore::packed`:
@@ -125,6 +131,8 @@ struct ValueStoreRareExt {
 //   bit  26     : has_rare_effective_values
 //   bit  27     : has_frames
 //   bit  28     : has_higher_than_local_frames (Animation priority frames present)
+//   bit  29     : the element goes from one style state to another (style_part.rs)
+//   bit  30     : the set of styles changes at the end of the styling pass (style_part.rs)
 //   bits 32..64 : frame_generation (u32)
 const INLINE_LEN_MASK: u64 = 0x0F;
 const INHERITED_COUNT_SHIFT: u32 = 4;
@@ -163,6 +171,8 @@ pub(crate) struct ValueStore {
     inheritance_ancestor: OptionCell<WeakRef<FerroObject>>,
     /// Lazily allocated overflow storage for frames, rare values, local bindings, and caches.
     rare: OnceCell<Box<ValueStoreRareExt>>,
+    /// The state that the styles of the element give it, shared by all elements like it.
+    style: OptionCell<crate::styling::engine::StateRef>,
     /// Packed lengths, counters, flags, and frame generation.
     packed: Cell<u64>,
     /// Changes with every change of an effective value of the store: the kept copies of property
@@ -180,7 +190,7 @@ pub(crate) struct ValueStore {
     not(feature = "tagged-weak-references"),
     not(all(debug_assertions, feature = "hot-reload"))
 ))]
-const _: () = assert!(std::mem::size_of::<ValueStore>() == 144);
+const _: () = assert!(std::mem::size_of::<ValueStore>() == 152);
 
 /// Where an object keeps the property values a language binding reads in its memory
 /// (docs/c-abi.md): offsets in bytes from the address of the object, and the number of slots.
@@ -232,6 +242,7 @@ impl ValueStore {
             bloom_mask: Cell::new(0),
             inheritance_ancestor: OptionCell::new(),
             rare: OnceCell::new(),
+            style: OptionCell::new(),
             packed: Cell::new(0),
             value_generation: Cell::new(1),
             record_number: Cell::new(0),
@@ -450,7 +461,7 @@ impl ValueStore {
         };
         self.set_inline_len(last);
         if last == 0 && !self.has_rare_values() {
-            self.bloom_mask.set(0);
+            self.bloom_mask.set(self.style_presence());
         } else {
             self.rebuild_bloom_mask();
         }
@@ -484,7 +495,7 @@ impl ValueStore {
 
     #[inline]
     fn rebuild_bloom_mask_with_rare(&self, rare_values: Option<&[(u32, EffectiveValueRef)]>) {
-        let mut mask = 0u64;
+        let mut mask = self.style_presence();
         let len = self.inline_len();
         if len > 0 {
             // SAFETY: no mutable borrow exists.
@@ -565,6 +576,9 @@ impl ValueStore {
         if let Some(v) = self.try_read_rare_stored::<S>(id) {
             return v;
         }
+        if let Some(v) = self.style_stored::<S>(id) {
+            return v;
+        }
         fallback.clone()
     }
 
@@ -591,7 +605,10 @@ impl ValueStore {
             let vtable = vtable_for(slot.vtable_idx)?;
             return Some(unsafe { (vtable.boxed_value)(&slot, property) });
         }
-        self.get_rare_effective_value(property).and_then(|effective| effective.boxed_base_value())
+        match self.get_rare_effective_value(property) {
+            Some(effective) => effective.boxed_base_value(),
+            None => self.with_style_winner(id, |winner| winner.value.clone()),
+        }
     }
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
@@ -691,8 +708,11 @@ impl ValueStore {
         self.set_styling_count(styling);
         if styling == 0 {
             crate::perf_count!(StylingPassesCompleted);
-            if self.flag(FLAG_REEVALUATION_PENDING) {
-                self.set_flag(FLAG_REEVALUATION_PENDING, false);
+            let is_pending = self.flag(FLAG_REEVALUATION_PENDING);
+            self.set_flag(FLAG_REEVALUATION_PENDING, false);
+            if self.ends_with_style() {
+                self.end_style_pass(owner, is_pending);
+            } else if is_pending {
                 self.reevaluate_effective_values(owner, None);
             }
         }
@@ -861,6 +881,9 @@ impl ValueStore {
             }
             index += 1;
         }
+        for entry in self.own_style_entries() {
+            entry.templated_parent_changed();
+        }
         if !self.has_frames() {
             return;
         }
@@ -882,13 +905,16 @@ impl ValueStore {
 
     /// The binding expression that is currently active on the property, if
     /// any.
-    pub fn get_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
+    pub fn get_expression(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
         let local = || {
             self.local_bindings_opt().and_then(|local| {
                 local.expressions.borrow().iter().find(|(id, _)| *id == property.id()).map(|(_, e)| e.clone())
             })
         };
         let has_local = self.has_local_value_binding(property);
+        if self.has_style() {
+            return self.style_expression(owner, property, has_local).unwrap_or_else(local);
+        }
 
         for frame in self.frames().iter().rev() {
             if frame.base().priority() > BindingPriority::LocalValue && has_local {
@@ -1071,7 +1097,7 @@ impl ValueStore {
             return;
         }
         if let Some(idx) = self.find_inline_index(id) {
-            if !self.has_frames() && self.styling_count() == 0 {
+            if !self.has_frames() && !self.has_style() && self.styling_count() == 0 {
                 self.clear_inline_slot_direct(owner, property, idx);
                 return;
             }
@@ -1104,7 +1130,7 @@ impl ValueStore {
             return;
         }
         if let Some(idx) = self.find_inline_index(id) {
-            if !self.has_frames() && self.styling_count() == 0 {
+            if !self.has_frames() && !self.has_style() && self.styling_count() == 0 {
                 self.clear_inline_slot_direct(owner, property, idx);
                 return;
             }
@@ -1300,7 +1326,9 @@ impl ValueStore {
             && !self.has_higher_than_local_frames()
             && !has_coercion
         {
-            let old_value = if prop.inherits() {
+            let old_value = if let Some(styled) = self.style_stored::<S>(id) {
+                styled
+            } else if prop.inherits() {
                 match self.try_get_inherited_value(prop) {
                     Some(inherited) => cast_effective_value::<S>(&*inherited).value(),
                     None => get_default(prop_ptr, owner),
@@ -1375,6 +1403,10 @@ impl ValueStore {
                     return unsafe { T::from_storage_trusted(val) };
                 }
             }
+            // SAFETY: the winner of a property has a value of the value type of the property.
+            if let Some(val) = self.with_style_winner(id, |winner| unsafe { winner.typed::<T>().clone() }) {
+                return val;
+            }
         }
         if property.inherits() {
             self.inherited_or_default(owner, property)
@@ -1396,6 +1428,9 @@ impl ValueStore {
                 if let Some(val) = self.try_read_rare_stored::<S>(id) {
                     return Some(val);
                 }
+            }
+            if let Some(val) = self.style_stored::<S>(id) {
+                return Some(val);
             }
         }
         if prop.inherits() {
@@ -1456,7 +1491,14 @@ impl ValueStore {
                 }
             }
         }
-        let value = self.get_rare_effective_value(property.as_property()).or_else(|| {
+        let effective = self.get_rare_effective_value(property.as_property());
+        if effective.is_none() {
+            if let Some(winner) = self.with_style_winner(id, crate::styling::engine::Winner::clone) {
+                // SAFETY: the winner of a property has a value of the value type of the property.
+                return read(unsafe { winner.typed::<T>() });
+            }
+        }
+        let value = effective.or_else(|| {
             property.inherits().then(|| self.try_get_inherited_value(property)).flatten()
         });
         match value {
@@ -1548,7 +1590,7 @@ impl ValueStore {
         if self.find_inline_index(id).is_some() {
             return true;
         }
-        self.has_rare_value_for(id)
+        self.has_rare_value_for(id) || self.has_style_winner(id)
     }
 
     pub fn has_local_value_binding(&self, property: &FerroProperty) -> bool {
@@ -1632,7 +1674,7 @@ impl ValueStore {
         if let Some(val) = self.try_read_inline_stored::<S>(id) {
             return Some(val);
         }
-        let effective = self.get_rare_effective_value(property)?;
+        let Some(effective) = self.get_rare_effective_value(property) else { return self.style_stored::<S>(id) };
         cast_effective_value::<S>(&*effective).try_get_base_value()
     }
 
@@ -1841,7 +1883,7 @@ impl ValueStore {
             }
             self.promote_inline_slot(owner, property)
         } else {
-            self.get_rare_effective_value(property)
+            self.get_or_promote_effective_value(owner, property)
         };
         match existing {
             Some(existing) => {
@@ -1870,7 +1912,7 @@ impl ValueStore {
                     }
                     self.promote_inline_slot(owner, property)
                 } else {
-                    self.get_rare_effective_value(property)
+                    self.get_or_promote_effective_value(owner, property)
                 };
                 self.reevaluate_effective_value(owner, property, current, None, false);
             }
@@ -2017,6 +2059,7 @@ impl ValueStore {
     }
 
     pub fn remove_frames(&self, owner: &FerroObject, type_: FrameType) {
+        self.remove_style_rules(type_);
         if !self.has_frames() {
             return;
         }
@@ -2067,7 +2110,8 @@ impl ValueStore {
         if self.find_inline_index(id).is_some() {
             return Some(BindingPriority::LocalValue);
         }
-        self.get_rare_effective_value(property).map(|v| v.priority())
+        let effective = self.get_rare_effective_value(property).map(|v| v.priority());
+        effective.or_else(|| self.with_style_winner(id, |winner| winner.priority))
     }
 
     /// Whether the effective value is one of `set_current_value`.
@@ -2092,6 +2136,7 @@ impl ValueStore {
         let index = self.binary_search_frame(frame.base().frame_priority());
         let is_higher = frame.base().priority() < BindingPriority::LocalValue;
         frame.base().set_owner(Some(owner.to_weak()));
+        frame.base().set_after_styles(self.has_style());
         rare.frames.borrow_mut().insert(index, frame);
         self.set_flag(FLAG_HAS_FRAMES, true);
         if is_higher {
@@ -2260,7 +2305,7 @@ impl ValueStore {
                 let is_empty = values.is_empty();
                 self.set_flag(FLAG_HAS_RARE_VALUES, !is_empty);
                 if is_empty && self.inline_len() == 0 {
-                    self.bloom_mask.set(0);
+                    self.bloom_mask.set(self.style_presence());
                 } else {
                     self.rebuild_bloom_mask_with_rare(if is_empty { None } else { Some(&values) });
                 }
@@ -2396,6 +2441,10 @@ impl ValueStore {
                 return;
             }
 
+            if self.has_style() {
+                return self.reevaluate_one_with_style(owner, property, current, changed_value_entry, ignore_local_value);
+            }
+
             let generation = self.frame_generation();
 
             crate::perf_count!(SingleValueReevaluations);
@@ -2474,6 +2523,10 @@ impl ValueStore {
             if self.styling_count() > 0 {
                 self.set_flag(FLAG_REEVALUATION_PENDING, true);
                 return;
+            }
+
+            if self.has_style() {
+                return self.reevaluate_all_with_style(owner, changed_value_entry);
             }
 
             if !self.has_frames() && !self.has_rare_values() {
@@ -2647,9 +2700,12 @@ impl ValueStore {
                 return Some((boxed, slot.priority(), false));
             }
         }
-        self.get_rare_effective_value(property).map(|effective| {
-            (effective.boxed_value(), effective.priority(), effective.is_overriden_current_value())
-        })
+        match self.get_rare_effective_value(property) {
+            Some(effective) => {
+                Some((effective.boxed_value(), effective.priority(), effective.is_overriden_current_value()))
+            }
+            None => self.with_style_winner(id, |winner| (winner.value.clone(), winner.priority, false)),
+        }
     }
 
     #[inline]
@@ -2665,7 +2721,7 @@ impl ValueStore {
         if self.find_inline_index(id).is_some() {
             return self.promote_inline_slot(owner, property);
         }
-        self.get_rare_effective_value(property)
+        self.get_rare_effective_value(property).or_else(|| self.promote_style_winner(owner, property))
     }
 
     /// The diagnostic of the store: its effective values of local value
@@ -2710,11 +2766,17 @@ impl ValueStore {
             frames.push(Rc::new(LocalValueFrameDiagnostic::new(effective_local_values)));
         }
 
-        for frame in self.frames() {
-            match StyleValueFrameDiagnostic::new(&frame) {
-                Some(style_frame) => frames.push(Rc::new(style_frame)),
-                None => frames.push(Rc::new(ValueFrameDiagnostic::new(frame))),
-            }
+        for (_, giver) in self.all_givers() {
+            frames.push(match giver {
+                style_part::Giver::Frame(frame) => match StyleValueFrameDiagnostic::new(&frame) {
+                    Some(style_frame) => Rc::new(style_frame),
+                    None => Rc::new(ValueFrameDiagnostic::new(frame)),
+                },
+                style_part::Giver::Rule(rule, _) => match self.rule_diagnostic(rule) {
+                    Some(rule) => Rc::new(rule),
+                    None => continue,
+                },
+            });
         }
 
         ValueStoreDiagnostic::new(frames)
