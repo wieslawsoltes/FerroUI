@@ -46,6 +46,9 @@ public static unsafe partial class FerroChanges
     /// <summary>Changes with every answer of <see cref="Quiet"/>.</summary>
     public static uint Version => *s_version;
 
+    /// <summary>The objects whose changes FerroUI has not taken yet.</summary>
+    public static int Waiting => s_list != null ? (int)s_list->Count : 0;
+
     /// <summary>Writes a value into the slot of a property that nobody hears (<paramref name="answer"/> of <see cref="Quiet"/>): false where
     /// FerroUI has to find a place for it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

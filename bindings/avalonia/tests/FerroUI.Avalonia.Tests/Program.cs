@@ -82,6 +82,7 @@ internal static partial class Program
         Run("36. What .NET Builds for FerroUI Lives While It Is Shown", TestBuiltPartsLive);
         Run("37. Many Children Take Their Share of the Time, No More", TestManyChildren);
         Run("38. Elements That Left the Tree Do Not Wait for Long", TestElementsThatLeft);
+        Run("39. Values Written Without a Call: Effects, Listeners & Refusals", TestQuietWrites);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
