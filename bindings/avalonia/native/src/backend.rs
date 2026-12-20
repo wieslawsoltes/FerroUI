@@ -461,6 +461,11 @@ fn resolve_renderer_auto() -> i32 {
 const FERRO_HEADLESS_FIXED: u64 = 1;
 /// Places of the headless platform are in units, not in pixels.
 const FERRO_HEADLESS_LOGICAL: u64 = 2;
+/// Popups of the headless platform have windows of their own.
+const FERRO_HEADLESS_POPUPS: u64 = 4;
+/// The windows of the headless platform have one mouse, or with the next bit each its own; with neither it is as the platform decides.
+const FERRO_HEADLESS_ONE_MOUSE: u64 = 8;
+const FERRO_HEADLESS_OWN_MOUSE: u64 = 16;
 
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
 /// without entering a blocking OS event loop. Call `ferro_avalonia_run_loop` afterwards
@@ -514,6 +519,8 @@ pub extern "C" fn ferro_avalonia_init_backend(
                     use_headless_drawing: use_stub,
                     supports_window_positioning: flags & FERRO_HEADLESS_FIXED == 0,
                     use_logical_desktop_coordinates: flags & FERRO_HEADLESS_LOGICAL != 0,
+                    overlay_popups: flags & FERRO_HEADLESS_POPUPS == 0,
+                    use_shared_mouse_device: (flags & (FERRO_HEADLESS_ONE_MOUSE | FERRO_HEADLESS_OWN_MOUSE) != 0).then_some(flags & FERRO_HEADLESS_ONE_MOUSE != 0),
                     ..FerroHeadlessPlatformOptions::default()
                 };
                 builder = builder.use_headless(opts);

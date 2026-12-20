@@ -17,7 +17,8 @@ namespace Avalonia.Controls
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 0: OnClick(); break;
                 case 1: OpenFlyout(); break;
@@ -41,7 +42,8 @@ namespace Avalonia.Controls.Primitives
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 5: Toggle(); break;
                 default: base.InvokeElementMember(member); break;
@@ -69,7 +71,8 @@ namespace Avalonia.Controls
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 49: CalendarOpened?.Invoke(this, System.EventArgs.Empty); break;
                 case 50: CalendarClosed?.Invoke(this, System.EventArgs.Empty); break;
@@ -179,7 +182,8 @@ namespace Avalonia.Controls
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 52: Activated?.Invoke(this, System.EventArgs.Empty); break;
                 case 53: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
@@ -209,7 +213,8 @@ namespace Avalonia.Controls.Presenters
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 54: CaretBoundsChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.InvokeElementMember(member); break;
@@ -233,6 +238,19 @@ namespace Avalonia.Controls.Primitives
         public void ScrollHere() => CallElementMember(46);
         public void ScrollToEnd() => CallElementMember(47);
         public void ScrollToHome() => CallElementMember(48);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void InvokeElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 56: Scroll?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
+                default: base.InvokeElementMember(member); break;
+            }
+        }
     }
 }
 
@@ -246,7 +264,8 @@ namespace Avalonia.Controls
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 51: CurrentPageChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.InvokeElementMember(member); break;
@@ -265,7 +284,8 @@ namespace Avalonia.Controls.Primitives
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
                 case 55: SelectionChanged?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.InvokeElementMember(member); break;
@@ -286,10 +306,11 @@ namespace Avalonia.Controls.Primitives
 
         internal override void InvokeElementMember(int member)
         {
-            switch (member)
+            int value = member >> 16;
+            switch (member & 0xFFFF)
             {
-                case 56: OnConfirmed(); break;
-                case 57: OnDismiss(); break;
+                case 57: OnConfirmed(); break;
+                case 58: OnDismiss(); break;
                 default: base.InvokeElementMember(member); break;
             }
         }

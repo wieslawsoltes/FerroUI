@@ -792,6 +792,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority, delegate* unmanaged[Cdecl]<int, void> run);
 
+    /// <summary>Has FerroUI tell .NET when the screens a window may be on change (<c>made</c>, 6). Once for
+    /// a window; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_screens")]
+    public static partial int WatchScreens(ulong window);
+
     /// <summary>Writes the screens a window may be on, and the number of the one it is on, or -1: how many
     /// there are; without room for them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]
@@ -872,6 +877,10 @@ public static unsafe partial class FerroImports
     /// <summary>Where .NET reads what the layout knows of an element.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
     public static partial LayoutPlaces LayoutPlaces();
+
+    /// <summary>Whether the box of a combo box has a template of .NET of its own. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_box_templated")]
+    public static partial int BoxTemplated(ulong handle, [MarshalAs(UnmanagedType.U1)] bool templated);
 
     /// <summary>Where the selected items of a control are after the change
     /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1

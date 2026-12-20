@@ -214,9 +214,13 @@ namespace Avalonia.Threading
         }
 #pragma warning restore CA2255
 
-        /// <summary>FerroUI runs on this thread: the dispatcher of the thread is its.</summary>
+        /// <summary>FerroUI runs on this thread: the dispatcher of the thread is its, and no other thread is the UI thread.</summary>
         private static void UseFerro()
         {
+            if (!FerroNative.IsUiThread) return;
+            // Another thread that asked first after a reset of the tests gives the place back.
+            lock (s_globalLock)
+                if (s_uiThread is { } other && !other.CheckAccess()) s_uiThread = CurrentDispatcher;
             var dispatcher = UIThread;
             if (!dispatcher.CheckAccess() || dispatcher._initialized && dispatcher._impl is not FerroDispatcherImpl) return;
             bool hasLoops = FerroJobs.HasLoops, isNew = dispatcher._queue.Turns is null;

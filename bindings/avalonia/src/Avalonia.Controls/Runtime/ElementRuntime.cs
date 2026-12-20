@@ -1,10 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.Windows.Input;
-using Avalonia.Collections;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using FerroUI.Avalonia.Interop;
 

@@ -577,6 +577,16 @@ pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
     true
 }
 
+/// Tells .NET an event that has one number, which is above the one of the event.
+pub(crate) fn signal_with(object: &Ref<FerroObject>, member: i32) -> impl Fn(i32) + 'static {
+    let weak = object.downgrade();
+    move |value| {
+        if let Some(object) = weak.upgrade() {
+            overridden_member(&object, member | value << 16);
+        }
+    }
+}
+
 /// Tells .NET an event without arguments of an object, by its number in `members`.
 pub(crate) fn signal(object: &Ref<FerroObject>, member: i32) -> impl Fn() + 'static {
     let weak = object.downgrade();

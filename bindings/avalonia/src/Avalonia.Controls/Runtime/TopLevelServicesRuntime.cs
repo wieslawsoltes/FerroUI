@@ -1,5 +1,6 @@
 #nullable enable
 // The services of the platform a window gives out, which are those of the window of FerroUI.
+using Avalonia.Reactive;
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -9,7 +10,6 @@ using Avalonia.Controls.Platform;
 using Avalonia.Input.Platform;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
-using Avalonia.Reactive;
 using Avalonia.Rendering;
 using FerroUI.Avalonia.Interop;
 

@@ -1,15 +1,7 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
-using System.Windows.Input;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls.Platform;
-using Avalonia.Controls.Primitives;
-using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.LogicalTree;
-using Avalonia.Platform;
-using Avalonia.VisualTree;
 using System.Linq;
 using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 using FerroUI.Avalonia.Interop;
@@ -24,10 +16,6 @@ namespace Avalonia.Controls
             => _dataTemplates ??= new Avalonia.Controls.Templates.DataTemplates();
 
         bool Avalonia.Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
-    }
-
-    public partial class ReversibleStackPanel
-    {
     }
 
     public static partial class WaylandProperties

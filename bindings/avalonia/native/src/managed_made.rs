@@ -14,9 +14,10 @@ const SETTINGS: i32 = 1;
 const CONTENT: i32 = 2;
 const TOOL_TIP: i32 = 3;
 const VISUALS: i32 = 5;
+pub(crate) const SCREENS: i32 = 6;
 
 /// Tells .NET that what it was made changed.
-fn tell(object: &FerroObject, what: i32) {
+pub(crate) fn tell(object: &FerroObject, what: i32) {
     if let Some((data, calls)) = peer_data(object).zip(callbacks()) {
         // SAFETY: .NET gave the function and the data for this object.
         unsafe { (calls.made)(data, what) };

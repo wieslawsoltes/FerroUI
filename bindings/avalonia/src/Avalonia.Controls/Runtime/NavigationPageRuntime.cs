@@ -7,7 +7,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Animation;
-using Avalonia.LogicalTree;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls

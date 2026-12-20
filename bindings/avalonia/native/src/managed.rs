@@ -34,7 +34,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -1338,13 +1338,16 @@ impl std::fmt::Display for ManagedItem {
 }
 
 /// The item template of an items control of .NET: what shows an item outside of its container.
-struct ManagedItemTemplate;
+struct ManagedItemTemplate {
+    /// The one for the box of a combo box, which is asked for with -2 less the index.
+    is_of_box: bool,
+}
 
 impl ITemplateWithParam<Option<BoxedValue>, Option<Ref<Control>>> for ManagedItemTemplate {
     fn build(&self, data: &Option<BoxedValue>) -> Option<Ref<Control>> {
         let (peer, calls, index) = data.as_ref()?.downcast_ref::<ManagedItem>()?.place().filter(|place| place.2 >= 0)?;
         // SAFETY: .NET gave the function and the data.
-        control_of(unsafe { (calls.build_item)(peer.data, index) })
+        control_of(unsafe { (calls.build_item)(peer.data, if self.is_of_box { -2 - index } else { index }) })
     }
 }
 
@@ -1357,7 +1360,7 @@ impl IDataTemplate for ManagedItemTemplate {
 /// Whether the items of an items control have a template of .NET. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated: bool) -> FerroStatus {
-    let template = templated.then(|| Rc::new(ManagedItemTemplate) as Rc<dyn IDataTemplate>);
+    let template = templated.then(|| Rc::new(ManagedItemTemplate { is_of_box: false }) as Rc<dyn IDataTemplate>);
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -1368,6 +1371,15 @@ pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated:
     } else {
         FERRO_TYPE_MISMATCH
     }
+}
+
+/// Whether the box of a combo box has a template of .NET of its own. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_box_templated(handle: FerroHandle, templated: bool) -> FerroStatus {
+    let Some(control) = object_of(handle).and_then(|object| object.cast::<ComboBox>()) else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    status_of(|| control.set_selection_box_item_template(templated.then(|| Rc::new(ManagedItemTemplate { is_of_box: true }) as Rc<dyn IDataTemplate>)))
 }
 
 ferroui_base::ferro_thread_local! {
