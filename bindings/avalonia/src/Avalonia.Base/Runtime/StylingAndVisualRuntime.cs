@@ -976,7 +976,12 @@ namespace Avalonia
                 _popupHost = host;
                 host.ShowOwn(this);
             }
-            else AttachSubtreeToVisualRoot(owner ?? this, new VisualTreeAttachmentEventArgs(this, owner ?? this));
+            else
+            {
+                // For a root only FerroUI knows, the tree here is as high as it goes.
+                var top = owner ?? _visualParent?._visualRoot ?? this;
+                AttachSubtreeToVisualRoot(top, new VisualTreeAttachmentEventArgs(this, top));
+            }
         }
 
         /// <summary>Takes the classes FerroUI gave an element it made.</summary>
