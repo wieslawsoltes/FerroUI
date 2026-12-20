@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -7130281976017107715,
+ "fingerprint": 4981396862085409226,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -11777,6 +11777,7 @@
     "FontWeight",
     "Foreground",
     "HorizontalContentAlignment",
+    "IsTextScaleFactorEnabled",
     "LetterSpacing",
     "LineHeight",
     "MaxLines",
@@ -12952,7 +12953,7 @@
     "MirroredWhenRightToLeft"
    ],
    "events": [],
-   "doc": "Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor)."
+   "doc": "Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps its size and weight with the text size and bold text settings of the system: the text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829)."
   },
   {
    "id": 135,
@@ -12974,10 +12975,11 @@
     "FontStyle",
     "FontWeight",
     "Glyph",
+    "IsTextScaleFactorEnabled",
     "MirroredWhenRightToLeft"
    ],
    "events": [],
-   "doc": "The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`."
+   "doc": "The description of a [`FontIcon`] (WinUI's `FontIconSource`)."
   },
   {
    "id": 136,
@@ -17867,6 +17869,7 @@
     "FontWeight",
     "Foreground",
     "HasOverflowContent",
+    "IsTextScaleFactorEnabled",
     "IsTextSelectionEnabled",
     "IsTextTrimmed",
     "Language",
@@ -19870,6 +19873,7 @@
     "FontStyle",
     "FontWeight",
     "Foreground",
+    "IsTextScaleFactorEnabled",
     "LetterSpacing",
     "Padding",
     "Template",
@@ -20077,6 +20081,7 @@
     "FontWeight",
     "Foreground",
     "Inlines",
+    "IsTextScaleFactorEnabled",
     "IsTextTrimmed",
     "LetterSpacing",
     "Padding",
@@ -20247,6 +20252,7 @@
     "TextElement.FontStyle",
     "TextElement.FontWeight",
     "TextElement.Foreground",
+    "TextElement.IsTextScaleFactorEnabled",
     "TextElement.Language",
     "TextElement.LetterSpacing"
    ],
@@ -56555,6 +56561,106 @@
      "doc": "Defines the `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the selection in the top pane. `WhenSelectionFollowsFocus` by default."
     }
    ]
+  },
+  {
+   "id": 1162,
+   "name": "IsTextScaleFactorEnabled",
+   "words": [
+    "is",
+    "text",
+    "scale",
+    "factor",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "ContentPresenter",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name."
+    },
+    {
+     "owner": "FontIconSource",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsTextScaleFactorEnabled` property: the value of the property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`). `true` by default."
+    },
+    {
+     "owner": "RichTextBlock",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name."
+    },
+    {
+     "owner": "TemplatedControl",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name."
+    },
+    {
+     "owner": "TextBlock",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name."
+    }
+   ]
+  },
+  {
+   "id": 1163,
+   "name": "TextElement.IsTextScaleFactorEnabled",
+   "words": [
+    "text",
+    "element",
+    "is",
+    "text",
+    "scale",
+    "factor",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "TextElement",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsTextScaleFactorEnabled` property (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the text under it at the sizes and weights it sets (#1829). Registered on the first use of an accessor of the property, and with the properties of the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]: ferroui_base::platform::IPlatformAccessibilitySettings::text_scale [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled"
+    }
+   ]
   }
  ],
  "events": [
@@ -70698,7 +70804,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -4592329661179254855,
+ "model_fingerprint": 743465590497632803,
  "generated_areas": [
   {
    "name": "base",
@@ -70818,6 +70924,7 @@
     "FerroBaseEffectRasterRegion",
     "FerroBaseLtrbPixelRect",
     "FerroBaseLtrbRect",
+    "FerroBasePlatformAccessibilityValues",
     "FerroBasePlatformGraphicsDrmFormat",
     "FerroBasePlatformGraphicsExternalImageVulkanProperties",
     "FerroBasePlatformRenderTargetState",
@@ -71603,6 +71710,9 @@
     "ferro_i_platform_settings_energy_saver_changed",
     "ferro_i_platform_settings_thermal_state",
     "ferro_i_platform_settings_thermal_state_changed",
+    "ferro_i_platform_accessibility_settings_get_accessibility_values",
+    "ferro_i_platform_accessibility_settings_text_scale",
+    "ferro_base_scaled_font_size",
     "ferro_i_spell_checker_ignore_word",
     "ferro_i_spell_checker_add_to_dictionary",
     "ferro_base_spell_checker",
@@ -76436,6 +76546,7 @@
     "ferro_default_platform_settings_set_thermal_state",
     "ferro_default_platform_settings_on_thermal_state_changed",
     "ferro_thermal_state_from_u8",
+    "ferro_platform_accessibility_values_default",
     "ferro_spelling_error_new",
     "ferro_spelling_error_end",
     "ferro_leased_platform_handle_new",
@@ -80042,6 +80153,7 @@
     "ferro_type_info_find_property",
     "ferro_type_info_register",
     "ferro_type_info_full_reflection",
+    "ferro_type_info_lookup_by_name",
     "ferro_type_info_find",
     "ferro_type_info_find_by_name",
     "ferro_type_info_is_assignable_from",
@@ -81967,6 +82079,8 @@
     "ferro_content_presenter_set_line_height",
     "ferro_content_presenter_letter_spacing",
     "ferro_content_presenter_set_letter_spacing",
+    "ferro_content_presenter_is_text_scale_factor_enabled",
+    "ferro_content_presenter_set_is_text_scale_factor_enabled",
     "ferro_content_presenter_max_lines",
     "ferro_content_presenter_set_max_lines",
     "ferro_content_presenter_child",
@@ -82223,6 +82337,8 @@
     "ferro_templated_control_set_foreground",
     "ferro_templated_control_letter_spacing",
     "ferro_templated_control_set_letter_spacing",
+    "ferro_templated_control_is_text_scale_factor_enabled",
+    "ferro_templated_control_set_is_text_scale_factor_enabled",
     "ferro_templated_control_padding",
     "ferro_templated_control_set_padding",
     "ferro_templated_control_get_is_template_focus_target",
@@ -83473,6 +83589,8 @@
     "ferro_font_icon_source_set_font_weight",
     "ferro_font_icon_source_mirrored_when_right_to_left",
     "ferro_font_icon_source_set_mirrored_when_right_to_left",
+    "ferro_font_icon_source_is_text_scale_factor_enabled",
+    "ferro_font_icon_source_set_is_text_scale_factor_enabled",
     "ferro_symbol_icon_source_new",
     "ferro_symbol_icon_source_symbol",
     "ferro_symbol_icon_source_set_symbol",
@@ -84114,6 +84232,7 @@
     "ferro_app_builder_use_text_shaping_subsystem",
     "ferro_app_builder_use_runtime_platform_subsystem",
     "ferro_app_builder_use_standard_runtime_platform_subsystem",
+    "ferro_app_builder_with_controls_text_scaling",
     "ferro_application_new",
     "ferro_application_data_context",
     "ferro_application_set_data_context",
@@ -84386,6 +84505,8 @@
     "ferro_text_element_set_foreground",
     "ferro_text_element_letter_spacing",
     "ferro_text_element_set_letter_spacing",
+    "ferro_text_element_is_text_scale_factor_enabled",
+    "ferro_text_element_set_is_text_scale_factor_enabled",
     "ferro_text_element_get_font_family",
     "ferro_text_element_set_font_family_on",
     "ferro_text_element_get_letter_spacing",
@@ -84603,6 +84724,8 @@
     "ferro_text_block_set_line_spacing",
     "ferro_text_block_letter_spacing",
     "ferro_text_block_set_letter_spacing",
+    "ferro_text_block_is_text_scale_factor_enabled",
+    "ferro_text_block_set_is_text_scale_factor_enabled",
     "ferro_text_block_max_lines",
     "ferro_text_block_set_max_lines",
     "ferro_text_block_text_wrapping",
@@ -84710,6 +84833,8 @@
     "ferro_rich_text_block_set_foreground",
     "ferro_rich_text_block_letter_spacing",
     "ferro_rich_text_block_set_letter_spacing",
+    "ferro_rich_text_block_is_text_scale_factor_enabled",
+    "ferro_rich_text_block_set_is_text_scale_factor_enabled",
     "ferro_rich_text_block_text_alignment",
     "ferro_rich_text_block_set_text_alignment",
     "ferro_rich_text_block_horizontal_text_alignment",
@@ -102402,6 +102527,7 @@
     "ferro_browser_pending_request_count",
     "ferro_browser_on_rejected",
     "ferro_browser_dark_mode_changed",
+    "ferro_browser_contrast_changed",
     "ferro_browser_animations_enabled_changed",
     "ferro_browser_document_visibility_changed",
     "ferro_browser_language_changed",
@@ -102501,6 +102627,8 @@
     "ferro_browser_app_builder_use_browser",
     "ferro_browser_app_builder_use_platform_app_notifications",
     "ferro_browser_app_builder_use_platform_badge_notifications",
+    "ferro_browser_app_builder_with_accessibility_settings",
+    "ferro_browser_app_builder_with_text_scaling",
     "ferro_browser_default_windows_storage_key",
     "ferro_browser_register_site_asset",
     "ferro_promise_error_new",
@@ -102674,6 +102802,7 @@
     "ferro_browser_platform_lifetime_events_raise_shutdown_requested",
     "ferro_browser_platform_settings_new",
     "ferro_browser_platform_settings_on_color_values_changed",
+    "ferro_browser_platform_settings_on_media_changed",
     "ferro_browser_platform_settings_on_animations_enabled_changed",
     "ferro_browser_platform_settings_on_preferred_language_changed",
     "ferro_browser_runtime_platform_services_use_browser_runtime_platform_subsystem",
@@ -107971,6 +108100,8 @@
     "ferro_app_builder_desktop_extensions_use_platform_app_notifications",
     "ferro_app_builder_desktop_extensions_use_platform_badge_notifications",
     "ferro_app_builder_desktop_extensions_use_platform_jump_list",
+    "ferro_app_builder_desktop_extensions_with_accessibility_settings",
+    "ferro_app_builder_desktop_extensions_with_text_scaling",
     "ferro_desktop_register_platform_app_notifications"
    ]
   },
@@ -108465,6 +108596,7 @@
     "view"
    ],
    "structs": [
+    "FerroIosSystemAccessibility",
     "FerroIosTextRangeIndices"
    ],
    "functions": [
@@ -108535,6 +108667,8 @@
     "ferro_ios_face_up",
     "ferro_ios_face_down",
     "ferro_i_system_settings_colors",
+    "ferro_i_system_settings_accessibility",
+    "ferro_ios_body_text_size",
     "ferro_ios_color_values",
     "ferro_ios_combine",
     "ferro_ios_platform_key",
@@ -108599,6 +108733,12 @@
     "ferro_momentum_scrolling_stop",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
+    "ferro_text_scale_curve_is_identity",
+    "ferro_text_scale_curve_scale",
+    "ferro_text_scale_curve_factor",
+    "ferro_platform_settings_content_size_category_did_change",
+    "ferro_platform_settings_bold_text_status_did_change",
+    "ferro_platform_settings_accessibility_status_did_change",
     "ferro_platform_settings_trait_collection_did_change",
     "ferro_platform_settings_on_preferred_language_changed",
     "ferro_icon_stub_new",
