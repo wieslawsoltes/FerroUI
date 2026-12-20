@@ -194,13 +194,12 @@ internal static partial class Program
         Assert(ReferenceEquals(one.Background, Brushes.Black) && one.Width == 20, $"Without it the outer one: {one.Background}, {one.Width}");
 
         // One that is bound, and what ends it.
-        one.Bind(Border.BorderBrushProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("brush"));
+        var bound = one.Bind(Border.BorderBrushProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("brush"));
         Assert(ReferenceEquals(one.BorderBrush, brush), "A bound one");
         window.Resources["brush"] = immutable;
         Assert(ReferenceEquals(one.BorderBrush, immutable), "Follows");
-        one.BorderBrush = Brushes.Gray;
-        window.Resources["brush"] = brush;
-        Assert(ReferenceEquals(one.BorderBrush, Brushes.Gray), "Until there is a value");
+        bound.Dispose();
+        Assert(one.BorderBrush is null, $"Until it ends: {one.BorderBrush}");
 
         // Owners.
         var merged = new ResourceDictionary { ["late"] = 5 };

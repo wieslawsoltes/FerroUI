@@ -177,10 +177,11 @@ namespace Avalonia.Controls
         internal static void Change(AvaloniaObject dictionary, NotifyCollectionChangedEventArgs e)
         {
             var added = e.NewItems?.Cast<IResourceProvider>().Select(HandleOf).ToArray() ?? [];
-            FerroElementBridge.Call(() =>
-            {
-                fixed (ulong* first = added) return FerroImports.MergedChange((void*)dictionary.NativeAddress, Math.Max(e.OldStartingIndex, 0) is var at && e.OldItems is null ? e.NewStartingIndex : at, e.OldItems?.Count ?? 0, first, added.Length);
-            });
+            int removed = e.OldItems?.Count ?? 0, status = 0;
+            FerroElementBridge.Enter();
+            try { fixed (ulong* first = added) status = FerroImports.MergedChange((void*)dictionary.NativeAddress, removed > 0 ? e.OldStartingIndex : e.NewStartingIndex, removed, first, added.Length); }
+            finally { FerroElementBridge.Leave(); }
+            NativeStyles.Check(status);
         }
 
         internal static void Theme(AvaloniaObject dictionary, ThemeVariant variant, IResourceProvider? provider)

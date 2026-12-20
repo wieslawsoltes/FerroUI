@@ -53,10 +53,11 @@ internal static class Operations
         return (run(window, panel, borders), () => { window.Close(); Dispatcher.UIThread.RunJobs(); });
     }
 
-    /// <summary>Elements that come into a window whose style gives them values, and leave it.</summary>
+    /// <summary>Has the borders of a window take their brush from a resource, through a style.</summary>
     private static void Follow(Window window)
-        => window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("paint")) } });
+        => window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("paint")) } });
 
+    /// <summary>Elements that come into a window whose style gives them values, and leave it.</summary>
     private static (Action, Action) Attach(int n, params Setter[] setters)
     {
         var borders = Enumerable.Range(0, n).Select(static _ => new Border()).ToArray();
@@ -104,7 +105,7 @@ internal static class Operations
         new("find a resource of the window from an element", static n => InWindow(n, static (window, _, borders) =>
         {
             window.Resources["there"] = Brushes.Red;
-            return () => { foreach (var b in borders) if (b.TryFindResource("there", b.ActualThemeVariant, out _)) s_sink++; };
+            return () => { foreach (var b in borders) if (b.TryFindResource("there", b.ActualThemeVariant, out object? found)) s_sink++; };
         })),
         new("a brush from the variant, at another one", static n => InWindow(n, static (window, _, _) =>
         {

@@ -123,6 +123,8 @@ namespace Avalonia
 
         /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
         internal bool NeedsSync { get; private set; }
+        /// <summary>FerroUI knows that the two are one, so that a style gives both their values (<see cref="FerroChanges.Pair"/>).</summary>
+        private bool _isPaired;
 
         internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
         private void TakeNumber()
@@ -140,7 +142,8 @@ namespace Avalonia
                 var own = slot.Address;
                 slot = RegisterSlot();
                 NeedsSync = FerroPropertyId > 0;
-                if (own != 0 && slot.Kind == FerroSlots.Object && !HoldsElement) FerroChanges.Pair(slot.Address, own);
+                _isPaired = own != 0 && NeedsSync && slot.Kind == FerroSlots.Object && !HoldsElement;
+                if (_isPaired) FerroChanges.Pair(slot.Address, own);
             }
             if (slot.Address == 0) throw new InvalidOperationException($"FerroUI has no place for the values of {this}.");
             _slot = slot;
@@ -323,7 +326,7 @@ namespace Avalonia
 
         private long Ask(AvaloniaObject target, nint address, int type)
         {
-            long answer = _isHeard || IsHeardBy(target) ? ByClass : NeedsSync ? InFerro : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
+            long answer = _isHeard || NeedsSync && !_isPaired || IsHeardBy(target) ? ByClass : NeedsSync ? InFerro : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
             var answers = _answers;
