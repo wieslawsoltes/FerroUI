@@ -693,10 +693,11 @@ namespace Avalonia.Controls
 
         public Generators.ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Items;
+
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            RequestHooks(handle, FerroHooks.Items);
             FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
             ShowItems(handle);
         }

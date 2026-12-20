@@ -154,6 +154,10 @@ namespace Avalonia
         /// <summary>FerroUI knew what the class overrides when it made the object.</summary>
         private protected unsafe bool IsMadeKnown => _record != 0 && ((FerroRecord*)_record)->IsKnown;
 
+        /// <summary>How many times the initialization of the element has begun and not ended: the count is FerroUI's.</summary>
+        private protected ref int InitCount => ref _address != 0 ? ref FerroSlots.InitCount(_address) : ref s_initCount;
+        [ThreadStatic] private static int s_initCount;
+
         /// <summary>FerroUI initializes the element: what waits for that, as the coercion of a range, is done.</summary>
         private protected void InitializeInFerro()
         {
@@ -250,7 +254,8 @@ namespace Avalonia
         {
             if (property.ReportedBy is not null) OnReportRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
-            Hear(1UL << (int)(property.Slot.Id & 63));
+            // Who sets a direct property tells its change itself.
+            if (!property.IsDirect) Hear(1UL << (int)(property.Slot.Id & 63));
             _propertyChanged += handler;
         }
 
@@ -519,6 +524,7 @@ namespace Avalonia
                 (_owner, _property) = (new(owner), property);
                 ulong* room = stackalloc ulong[4];
                 _number = FerroSlots.Set(owner.Address, property.Slot.Address, property.Slot.Kind, ToForm(owner, value, room), (int)priority);
+                if (_number == 0) FerroElementBridge.ThrowPending();
             }
 
             public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority)
@@ -584,8 +590,8 @@ namespace Avalonia
             public void OnCompleted()
             {
                 _subscription = null;
-                if (_number != 0) FerroSlots.Next(_number, 3, null);
                 Validated(BindingValueType.UnsetValue, null);
+                if (_number != 0 && FerroSlots.Next(_number, 3, null) is not 1 and var status) FerroNative.Check(status);
             }
 
             public void OnError(Exception error) => OnCompleted();
@@ -594,9 +600,9 @@ namespace Avalonia
             {
                 if (System.Threading.Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
                 System.Threading.Interlocked.Exchange(ref _subscription, null)?.Dispose();
+                Validated(BindingValueType.UnsetValue, null);
                 FerroNative.Check(FerroSlots.End(number));
                 FerroFreed.Take();
-                Validated(BindingValueType.UnsetValue, null);
             }
         }
 
@@ -710,6 +716,7 @@ namespace Avalonia
                     case float number: FerroNative.SetF64(handle, id, number); break;
                     case bool state: FerroNative.SetBool(handle, id, state); break;
                     case int or long: FerroNative.SetI64(handle, id, Convert.ToInt64(value)); break;
+                    case Matrix matrix: GiveMatrix(id, matrix); break;
                     case Enum when prop.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed): FerroNative.SetI64(handle, id, Convert.ToInt64(value, CultureInfo.InvariantCulture)); break;
                     case ISolidColorBrush and not AvaloniaObject when prop.PropertyType != typeof(object): FerroNative.SetI64(handle, id, Media.NativeMedia.Paint((IBrush)value!).Argb); break;
                     // A family of a collection of .NET has its name there.
@@ -717,6 +724,12 @@ namespace Avalonia
                     case { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known: FerroNative.SetHandle(handle, id, known, other); break;
                     case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum) is { } text: FerroNative.SetStr16(handle, id, text); break;
                 }
+        }
+
+        private unsafe void GiveMatrix(long id, Matrix matrix)
+        {
+            FerroSharedRing.FlushIfPending();
+            FerroNative.Check(FerroImports.SetNumbers(_ferroHandle, id, (double*)&matrix, sizeof(Matrix) / sizeof(double), false));
         }
 
         /// <summary>The text FerroUI reads a value from, as markup has it; null for one only .NET knows. A number of a property is that of its name,

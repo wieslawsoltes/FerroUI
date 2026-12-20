@@ -204,6 +204,8 @@ pub struct StoreLayout {
     /// The word with the number of slots in use in its lowest four bits, and its bit for values above the local ones.
     pub state: u32,
     pub higher_bit: u32,
+    /// In a styled element, how many times its initialization has begun and not ended, in 32 bits.
+    pub init_count: u32,
 }
 
 impl StoreLayout {
@@ -219,6 +221,7 @@ impl StoreLayout {
             rare: (store + std::mem::offset_of!(ValueStore, rare)) as u32,
             state: (store + std::mem::offset_of!(ValueStore, packed)) as u32,
             higher_bit: FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES.trailing_zeros(),
+            init_count: crate::StyledElement::INIT_COUNT as u32,
         }
     }
 }

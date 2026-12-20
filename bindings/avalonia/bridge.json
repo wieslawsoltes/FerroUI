@@ -129,7 +129,9 @@
     {"name": "drag_enter", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_over", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_leave", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
-    {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"}
+    {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
+    {"name": "swipe_gesture", "args": "SwipeGestureEventArgs", "member": false},
+    {"name": "swipe_gesture_ended", "args": "SwipeGestureEndedEventArgs", "member": false}
   ],
   "input_event": [
     ["kind", "i32", "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."],
@@ -223,6 +225,7 @@
   ],
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
+    "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_event_listeners"],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
@@ -240,6 +243,7 @@
     "src/FerroUI.CApi/timer.rs": ["ferro_timer_start", "ferro_timer_stop"],
     "src/FerroUI.CApi/services.rs": ["ferro_launch_uri", "ferro_launch_file"],
     "src/FerroUI.CApi/transfer.rs": ["ferro_data_new", "ferro_data_add_text", "ferro_data_add_bytes", "ferro_data_add_file", "ferro_data_format_count", "ferro_data_format", "ferro_data_format_kind", "ferro_data_bytes", "ferro_data_file_count", "ferro_data_file", "ferro_data_release", "ferro_clipboard_get_text", "ferro_clipboard_get_bytes", "ferro_clipboard_get_files", "ferro_clipboard_get_formats", "ferro_clipboard_set", "ferro_clipboard_clear"],
+    "bindings/avalonia/native/src/store.rs": ["ferro_avalonia_thrown"],
     "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_popup_owner", "ferro_avalonia_popup_host", "ferro_avalonia_layer"],
     "src/FerroUI.CApi/area_types.rs": ["FerroBuffer"],
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
@@ -279,5 +283,38 @@
     {"name": "class_changed", "args": ["name utf8", "length i32", "has bool"], "custom": true, "doc": "A pseudo class of an element whose classes are watched."},
     {"name": "made", "args": ["what i32"], "doc": "FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) or a list it fills of elements that are no children (4)."},
     {"name": "find_element", "args": ["path handles", "length i32"], "custom": true, "doc": "Attaches the object at the end of `path`, the handles of elements below the object, the nearest first."}
+  ],
+  "wrappers": [
+    ["Measure", "element_measure"],
+    ["Arrange", "element_arrange"],
+    ["UpdateLayout", "element_update_layout"],
+    ["ApplyTemplate", "apply_template"],
+    ["LayoutEvents", "layout_events"],
+    ["InsertVisualChild", "visual_insert"],
+    ["RemoveVisualChild", "visual_remove"],
+    ["SetLogicalParent", "logical_set_parent"],
+    ["ItemsChanged", "items_changed"],
+    ["CloseWindow", "window_close", "ignore"],
+    ["ScrollInvalidated", "scroll_invalidated", "ignore"],
+    ["SetItemsTemplated", "items_templated", "ignore"],
+    ["UpdateContent", "content_update", "ignore"],
+    ["SetWindowScaling", "window_set_scaling", "ignore"],
+    ["HideWindow", "window_hide", "ignore"],
+    ["ShowWindow", "window_show", "ignore"],
+    ["HeadlessMouse", "headless_mouse"],
+    ["HeadlessWheel", "headless_wheel"],
+    ["HeadlessTouch", "headless_touch"],
+    ["CallInputMember", "input_base"],
+    ["CallMember", "member"],
+    ["SetCommand", "command", "ignore"],
+    ["CapturePointer", "pointer_capture", "ignore"],
+    ["PointerCaptured", "pointer_captured", "plain"],
+    ["SkipGestures", "pointer_skip_gestures", "plain"],
+    ["ReleasePointer", "pointer_release", "plain"],
+    ["ShowFlyout", "flyout_show"],
+    ["HideFlyout", "flyout_hide", "ignore"],
+    ["WatchAttachment", "watch_attachment", "ignore"],
+    ["ReportValue", "report_value", "ignore"],
+    ["WatchClasses", "watch_classes", "ignore"]
   ]
 }
