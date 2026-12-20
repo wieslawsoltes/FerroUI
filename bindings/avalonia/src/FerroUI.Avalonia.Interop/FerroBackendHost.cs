@@ -128,6 +128,7 @@ public static unsafe class FerroBackendHost
             flags));
         System.Threading.Volatile.Write(ref s_initialized, 1);
         FerroDispatcher.EnsureInstalled();
+        FerroNative.Start();
     }
 
     public static void RunDesktopLoop(ulong windowHandle) => FerroNative.RunLoop(windowHandle);

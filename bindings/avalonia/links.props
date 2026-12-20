@@ -77,6 +77,8 @@
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferItemExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Input/DataFormat.cs" />
+    <Linked Include="Avalonia.Base/Input/DataFormatOfT.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
@@ -129,10 +131,15 @@
     <Linked Include="Avalonia.Base/Platform/IRenderTarget.cs" />
     <Linked Include="Avalonia.Base/Platform/IRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
+    <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptorResolver.cs" />
+    <Linked Include="Avalonia.Base/Platform/Internal/AssetDescriptor.cs" />
+    <Linked Include="Avalonia.Base/Platform/Internal/Constants.cs" />
+    <Linked Include="Avalonia.Base/Platform/Internal/SlicedStream.cs" />
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
+    <Linked Include="Avalonia.Base/Platform/StandardAssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatformServices.cs" />
     <Linked Include="Avalonia.Base/Platform/Storage/FileIO/BclStorageFile.cs" />
@@ -174,11 +181,26 @@
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
+    <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.Exceptions.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.Invoke.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.MainLoop.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.Queue.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.ThreadStorage.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.Timers.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherFrame.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherOperation.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherOptions.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherPriority.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherPriorityAwaitable.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherTimer.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionFilterEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Threading/IDispatcher.cs" />
+    <Linked Include="Avalonia.Base/Threading/IDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Utilities/AsyncEnumerableHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs" />
@@ -204,7 +226,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
     <Linked Include="Avalonia.Controls/AppBuilder.cs" />
+    <Linked Include="Avalonia.Controls/ApplicationLifetimes/ActivatableLifetimeBase.cs" />
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ActivatedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ControlledApplicationLifetimeExitEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/FileActivatedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ISetupApplicationLifetime.cs" />
@@ -256,9 +280,14 @@
     <Linked Include="Avalonia.Controls/PipsPager/PipsPagerSelectedIndexChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/PixelPointEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Platform/Dialogs/MountedDriveInfo.cs" />
+    <Linked Include="Avalonia.Controls/Platform/IInputPane.cs" />
+    <Linked Include="Avalonia.Controls/Platform/IInsetsManager.cs" />
     <Linked Include="Avalonia.Controls/Platform/IPlatformFeedback.cs" />
+    <Linked Include="Avalonia.Controls/Platform/IScreenImpl.cs" />
     <Linked Include="Avalonia.Controls/Platform/ITopLevelImpl.cs" />
     <Linked Include="Avalonia.Controls/Platform/IWindowImpl.cs" />
+    <Linked Include="Avalonia.Controls/Platform/Screen.cs" />
+    <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/ItemSelectionEventTriggers.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
@@ -315,7 +344,10 @@
     <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
+    <Linked Include="Headless/Avalonia.Headless/AvaloniaTestApplicationAttribute.cs" />
     <Linked Include="Headless/Avalonia.Headless/HeadlessUnitTestIsolationAttribute.cs" />
+    <Linked Include="Headless/Avalonia.Headless/HeadlessUnitTestSession.cs" />
+    <Linked Include="Headless/Avalonia.Headless/IHeadlessTouchPointer.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.LinuxFramebuffer'">
     <Linked Include="Linux/Avalonia.LinuxFramebuffer/DrmOutputOptions.cs" />
@@ -346,6 +378,7 @@
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/FocusAdornerTemplate.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/ItemsPanelTemplate.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/Template.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/TemplateContent.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/TreeDataTemplate.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/WindowDrawnDecorationsTemplate.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/IAvaloniaXamlIlXmlNamespaceInfoProviderV1.cs" />

@@ -195,7 +195,6 @@ namespace Avalonia.UnitTests
 
         public static IDisposable Start(TestServices? services = null)
         {
-            var prevThread = Dispatcher.UIThread.SetUiThreadForTest(Thread.CurrentThread);
             var prev = s_currentUnitTestApp;
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
@@ -210,7 +209,6 @@ namespace Avalonia.UnitTests
                     FerroHandleRegistry.DrainPendingReleases();
                 locatorScope.Dispose();
                 s_currentUnitTestApp = prev;
-                Dispatcher.UIThread.SetUiThreadForTest(prevThread);
             });
         }
     }

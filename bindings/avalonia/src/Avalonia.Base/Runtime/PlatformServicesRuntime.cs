@@ -35,7 +35,7 @@ namespace Avalonia.Platform
                 if (status < 0) throw new InvalidOperationException(Error(operation));
                 var items = new byte[Math.Max(0, FerroImports.OperationCount(operation))][];
                 for (int i = 0; i < items.Length; i++) items[i] = Item(operation, i);
-                return (items.Length == 0 ? FerroImports.OperationValue(operation) : 0, items);
+                return (FerroImports.OperationValue(operation), items);
             }
             finally
             {
@@ -74,7 +74,6 @@ namespace Avalonia.Platform
     internal sealed class FerroData(IReadOnlyList<DataFormat> formats, Func<DataFormat, Task<object?>> read, IReadOnlyList<IStorageItem> files)
         : IDataTransfer, IAsyncDataTransfer
     {
-        private const int Application = 1, Platform = 2, Universal = 3;
         /// <summary>The name the platform has for a picture as PNG.</summary>
         private static readonly string s_picture = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? "public.png" : OperatingSystem.IsWindows() ? "PNG" : "image/png";
         private Item[]? _items;
@@ -109,24 +108,21 @@ namespace Avalonia.Platform
             : format is DataFormat<Bitmap> ? new Bitmap(new MemoryStream(bytes))
             : bytes;
 
-        private static (int Kind, string Name) NameOf(DataFormat format) => format.Kind switch
-        {
-            DataFormatKind.Application => (Application, format.Identifier),
-            DataFormatKind.Platform => (Platform, format.Identifier),
-            _ => format.Equals(DataFormat.Bitmap) ? (Platform, s_picture) : (Universal, format.Identifier),
-        };
+        /// <summary>The kind of a format, which has the number FerroUI has for it, and its name.</summary>
+        private static (DataFormatKind Kind, string Name) NameOf(DataFormat format)
+            => format.Equals(DataFormat.Bitmap) ? (DataFormatKind.Platform, s_picture) : (format.Kind, format.Identifier);
 
         /// <summary>The formats FerroUI names, and that of a picture where it has one.</summary>
-        private static List<DataFormat> FormatsOf(IEnumerable<(int Kind, string Name)> names)
+        private static List<DataFormat> FormatsOf(IEnumerable<(DataFormatKind Kind, string Name)> names)
         {
             var found = new List<DataFormat>();
             foreach (var (kind, name) in names)
             {
                 DataFormat? format = kind switch
                 {
-                    Universal => name switch { "Text" => DataFormat.Text, "File" => DataFormat.File, "Bitmap" => DataFormat.Bitmap, _ => null },
-                    Application => DataFormat.CreateBytesApplicationFormat(name),
-                    Platform => DataFormat.CreateBytesPlatformFormat(name),
+                    DataFormatKind.Universal => name switch { "Text" => DataFormat.Text, "File" => DataFormat.File, "Bitmap" => DataFormat.Bitmap, _ => null },
+                    DataFormatKind.Application => DataFormat.CreateBytesApplicationFormat(name),
+                    DataFormatKind.Platform => DataFormat.CreateBytesPlatformFormat(name),
                     _ => null,
                 };
                 if (format != null && !found.Contains(format)) found.Add(format);
@@ -139,7 +135,7 @@ namespace Avalonia.Platform
         internal static unsafe FerroData Of(long data)
         {
             var formats = FormatsOf(Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFormatCount(data)))
-                .Select(i => ((int)FerroImports.DataFormatKind(data, i), Text(FerroImports.DataFormat(data, i)))));
+                .Select(i => ((DataFormatKind)FerroImports.DataFormatKind(data, i), Text(FerroImports.DataFormat(data, i)))));
             var files = Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFileCount(data))).Select(i => ItemOf(Text(FerroImports.DataFile(data, i)))).ToArray();
             return new FerroData(formats, format => Task.FromResult(ValueOf(format, Bytes(data, format))), files);
         }
@@ -155,16 +151,15 @@ namespace Avalonia.Platform
             byte* bytes = null;
             long length = 0;
             fixed (byte* text = known)
-                return FerroImports.DataBytes(data, kind, text, known.Length, &bytes, &length) == 0 && bytes != null ? new ReadOnlySpan<byte>(bytes, (int)length).ToArray() : null;
+                return FerroImports.DataBytes(data, (long)kind, text, known.Length, &bytes, &length) == 0 && bytes != null ? new ReadOnlySpan<byte>(bytes, (int)length).ToArray() : null;
         }
 
         /// <summary>What is on the clipboard of the window of an element, or null for nothing.</summary>
         internal static async Task<FerroData?> OfClipboard(ulong element)
         {
-            // The clipboard says names without their kinds: those of an application have no separators of a platform.
-            var names = await FerroOperation.Texts(FerroImports.ClipboardGetFormats(element));
-            var formats = FormatsOf(names.Select(name => name is "Text" or "File" or "Bitmap" ? (Universal, name)
-                : DataFormat.IsKnownApplicationFormat(name) ? (Application, name) : (Platform, name)));
+            var (applications, names) = await FerroOperation.Run(FerroImports.ClipboardGetFormats(element));
+            var formats = FormatsOf(names.Select(Encoding.UTF8.GetString).Select((name, i) => name is "Text" or "File" or "Bitmap" ? (DataFormatKind.Universal, name)
+                : i < 63 && (applications >> i & 1) != 0 ? (DataFormatKind.Application, name) : (DataFormatKind.Platform, name)));
             if (formats.Count == 0) return null;
             var files = formats.Contains(DataFormat.File) ? await FerroOperation.Texts(FerroImports.ClipboardGetFiles(element)) : [];
             return new FerroData(formats, async format => ValueOf(format, await ClipboardBytes(element, format)), Array.ConvertAll(files, ItemOf));
@@ -178,7 +173,7 @@ namespace Avalonia.Platform
             if (format.Equals(DataFormat.Text)) return FerroImports.ClipboardGetText(element);
             var (kind, name) = NameOf(format);
             var known = Encoding.UTF8.GetBytes(name);
-            fixed (byte* text = known) return FerroImports.ClipboardGetBytes(element, kind, text, known.Length);
+            fixed (byte* text = known) return FerroImports.ClipboardGetBytes(element, (long)kind, text, known.Length);
         }
 
         /// <summary>A data object of FerroUI with what .NET has, which only takes values of the process where they have a form outside of it.</summary>
@@ -219,7 +214,7 @@ namespace Avalonia.Platform
                 {
                     var (kind, name) = NameOf(format);
                     var known = Encoding.UTF8.GetBytes(name);
-                    fixed (byte* text = known) FerroImports.DataAddBytes(data, kind, text, known.Length, content, bytes.Length);
+                    fixed (byte* text = known) FerroImports.DataAddBytes(data, (long)kind, text, known.Length, content, bytes.Length);
                 }
             }
         }
@@ -266,7 +261,7 @@ namespace Avalonia.Platform
         {
             var name = Encoding.UTF8.GetBytes(s_mark.Identifier);
             byte one = 1;
-            fixed (byte* text = name) FerroImports.DataAddBytes(data, 1, text, name.Length, &one, 1);
+            fixed (byte* text = name) FerroImports.DataAddBytes(data, (long)s_mark.Kind, text, name.Length, &one, 1);
         }
 
         private static void Forget()

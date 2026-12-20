@@ -90,9 +90,6 @@ namespace Avalonia.Markup.Xaml.Styling
 
 namespace Avalonia.Markup.Xaml.Templates
 {
-    public static partial class TemplateContent
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime

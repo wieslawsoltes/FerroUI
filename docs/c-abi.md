@@ -1677,7 +1677,7 @@ the data object until its release (no later call overwrites them); the text read
 | `ferro_clipboard_get_text(element)` | one text item, or none when the clipboard holds no text |
 | `ferro_clipboard_get_bytes(element, kind, name, length)` | one item of bytes, or none |
 | `ferro_clipboard_get_files(element)` | one text item per file: its local path (its URI when it has none) |
-| `ferro_clipboard_get_formats(element)` | one text item per format: its identifier |
+| `ferro_clipboard_get_formats(element)` | one text item per format: its identifier; the value has the bit `1 << i` for a format `i` of an application |
 | `ferro_clipboard_set(element, data)` | the integer `1` once the platform has the data |
 | `ferro_clipboard_set_text(element, text, length)` | the same for a text |
 | `ferro_clipboard_clear(element)` | the same, with the clipboard empty |

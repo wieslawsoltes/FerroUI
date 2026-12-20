@@ -14,9 +14,6 @@ namespace Avalonia
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public object TryGetFeature(global::System.Type featureType) { return default!; }
     }
-    public static partial class ClassicDesktopStyleApplicationLifetimeExtensions
-    {
-    }
     public static partial class SystemFontAppBuilderExtension
     {
         public static global::Avalonia.AppBuilder WithSystemFontSource(this global::Avalonia.AppBuilder appBuilder, global::System.Uri fontSource) { return default!; }
@@ -3774,31 +3771,12 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.ApplicationLifetimes
 {
-    public abstract partial class ActivatableLifetimeBase : global::Avalonia.Controls.ApplicationLifetimes.IActivatableLifetime
-    {
-        protected ActivatableLifetimeBase() { }
-        public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs> Activated;
-        public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs> Deactivated;
-        protected internal void OnActivated(global::Avalonia.Controls.ApplicationLifetimes.ActivationKind kind) { }
-        protected internal void OnActivated(global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs eventArgs) { }
-        protected internal void OnDeactivated(global::Avalonia.Controls.ApplicationLifetimes.ActivationKind kind) { }
-        protected internal void OnDeactivated(global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs eventArgs) { }
-        public virtual bool TryEnterBackground() { return default!; }
-        public virtual bool TryLeaveBackground() { return default!; }
-    }
     public enum ActivationKind : int
     {
         File = unchecked((int)10),
         OpenUri = unchecked((int)20),
         Reopen = unchecked((int)30),
         Background = unchecked((int)40),
-    }
-    public partial class ClassicDesktopStyleApplicationLifetime : global::Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.IControlledApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime, global::System.IDisposable
-    {
-        public ClassicDesktopStyleApplicationLifetime() { }
-        public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs> Exit;
-        public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs> ShutdownRequested;
-        public event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeStartupEventArgs> Startup;
     }
     public partial interface IActivatableLifetime
     {
@@ -4251,21 +4229,6 @@ namespace Avalonia.Controls.Platform
         protected internal virtual void RootPointerPressed(object sender, global::Avalonia.Input.PointerPressedEventArgs e) { }
         protected internal virtual void WindowDeactivated(object sender, global::System.EventArgs e) { }
     }
-    public partial interface IInputPane
-    {
-         global::Avalonia.Rect OccludedRect { get; }
-         global::Avalonia.Controls.Platform.InputPaneState State { get; }
-         event global::System.EventHandler<global::Avalonia.Controls.Platform.InputPaneStateEventArgs> StateChanged;
-    }
-    public partial interface IInsetsManager
-    {
-         bool DisplayEdgeToEdgePreference { get; set; }
-         bool DisplaysEdgeToEdge { get; }
-         global::System.Nullable<bool> IsSystemBarVisible { get; set; }
-         global::Avalonia.Thickness SafeAreaPadding { get; }
-         global::System.Nullable<global::Avalonia.Media.Color> SystemBarColor { get; set; }
-         event global::System.EventHandler<global::Avalonia.Controls.Platform.SafeAreaChangedArgs> SafeAreaChanged;
-    }
     public partial interface IMenuInteractionHandler
     {
          void Attach(global::Avalonia.Controls.MenuBase menu);
@@ -4325,28 +4288,6 @@ namespace Avalonia.Controls.Platform
          void SetNetWmWindowType(global::Avalonia.Controls.Platform.X11NetWmWindowType type);
          void SetWmClass(string className);
     }
-    public abstract partial class InputPaneBase : global::Avalonia.Controls.Platform.IInputPane
-    {
-    }
-    public enum InputPaneState : int
-    {
-        Closed = unchecked((int)0),
-        Open = unchecked((int)1),
-    }
-    public sealed partial class InputPaneStateEventArgs : global::System.EventArgs
-    {
-    }
-    public abstract partial class InsetsManagerBase : global::Avalonia.Controls.Platform.IInsetsManager
-    {
-        protected InsetsManagerBase() { }
-        public virtual bool DisplayEdgeToEdgePreference { get; set; }
-        public virtual bool DisplaysEdgeToEdge { get => default!; }
-        public virtual global::System.Nullable<bool> IsSystemBarVisible { get; set; }
-        public virtual global::Avalonia.Thickness SafeAreaPadding { get; protected set; }
-        public virtual global::System.Nullable<global::Avalonia.Media.Color> SystemBarColor { get; set; }
-        public event global::System.EventHandler<global::Avalonia.Controls.Platform.SafeAreaChangedArgs> SafeAreaChanged;
-        protected void OnSafeAreaChanged(global::Avalonia.Controls.Platform.SafeAreaChangedArgs eventArgs) { }
-    }
     [global::System.Flags]
     public enum PlatformAllowedWindowActions : int
     {
@@ -4373,17 +4314,6 @@ namespace Avalonia.Controls.Platform
         Border = unchecked((int)2),
         ResizeGrips = unchecked((int)4),
         TitleBar = unchecked((int)8),
-    }
-    public partial class SafeAreaChangedArgs : global::System.EventArgs
-    {
-        public SafeAreaChangedArgs(global::Avalonia.Thickness safeArePadding) { SafeAreaPadding = safeArePadding; }
-        protected internal SafeAreaChangedArgs() { }
-        public global::Avalonia.Thickness SafeAreaPadding { get; }
-    }
-    public enum SystemBarTheme : int
-    {
-        Light = unchecked((int)0),
-        Dark = unchecked((int)1),
     }
     public enum X11NetWmWindowType : int
     {
@@ -5609,17 +5539,6 @@ namespace Avalonia.Platform
          void SetWindowManagerAddShadowHint(bool enabled);
          void TakeFocus();
     }
-    public partial interface IScreenImpl
-    {
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Screen> AllScreens { get; }
-         global::System.Action Changed { get; set; }
-         int ScreenCount { get; }
-         global::System.Threading.Tasks.Task<bool> RequestScreenDetails();
-         global::Avalonia.Platform.Screen ScreenFromPoint(global::Avalonia.PixelPoint point);
-         global::Avalonia.Platform.Screen ScreenFromRect(global::Avalonia.PixelRect rect);
-         global::Avalonia.Platform.Screen ScreenFromTopLevel(global::Avalonia.Platform.ITopLevelImpl topLevel);
-         global::Avalonia.Platform.Screen ScreenFromWindow(global::Avalonia.Platform.IWindowBaseImpl window);
-    }
     public partial interface ITrayIconImpl : global::System.IDisposable
     {
          global::Avalonia.Controls.Platform.INativeMenuExporter MenuExporter { get; }
@@ -5656,39 +5575,6 @@ namespace Avalonia.Platform
          global::Avalonia.Platform.ITrayIconImpl CreateTrayIcon();
          global::Avalonia.Platform.IWindowImpl CreateWindow();
          void GetWindowsZOrder(global::System.ReadOnlySpan<global::Avalonia.Platform.IWindowImpl> windows, global::System.Span<long> zOrder);
-    }
-    public partial class PlatformScreen : global::Avalonia.Platform.Screen
-    {
-    }
-    public abstract partial class Screen : global::System.IEquatable<global::Avalonia.Platform.Screen>
-    {
-        protected internal Screen() { }
-        public global::Avalonia.PixelRect Bounds { get; protected set; }
-        public global::Avalonia.Platform.ScreenOrientation CurrentOrientation { get; protected set; }
-        public string DisplayName { get; protected set; }
-        public bool IsPrimary { get; protected set; }
-        public double Scaling { get; protected set; }
-        public global::Avalonia.PixelRect WorkingArea { get; protected set; }
-        public override bool Equals(object obj) => ReferenceEquals(this, obj);
-        public abstract bool Equals(global::Avalonia.Platform.Screen other);
-        public abstract override int GetHashCode();
-        public override string ToString() { return base.ToString(); }
-        public virtual global::Avalonia.Platform.IPlatformHandle TryGetPlatformHandle() { return default!; }
-        public static bool operator ==(global::Avalonia.Platform.Screen left, global::Avalonia.Platform.Screen right) => object.Equals(left, right);
-        public static bool operator !=(global::Avalonia.Platform.Screen left, global::Avalonia.Platform.Screen right) => !object.Equals(left, right);
-    }
-    public enum ScreenOrientation : int
-    {
-        None = unchecked((int)0),
-        Landscape = unchecked((int)1),
-        Portrait = unchecked((int)2),
-        LandscapeFlipped = unchecked((int)4),
-        PortraitFlipped = unchecked((int)8),
-    }
-    public abstract partial class ScreensBase<TKey, TScreen> : global::Avalonia.Platform.IScreenImpl where TScreen : global::Avalonia.Platform.PlatformScreen
-    {
-        protected abstract TScreen CreateScreenFromKey(TKey key);
-        protected abstract global::System.Collections.Generic.IReadOnlyList<TKey> GetAllScreenKeys();
     }
 }
 

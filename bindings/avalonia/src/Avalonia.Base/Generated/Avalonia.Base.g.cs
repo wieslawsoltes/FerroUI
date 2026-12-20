@@ -1496,18 +1496,12 @@ namespace Avalonia.Input
     public partial class Cursor : global::System.IDisposable
     {
     }
-    public abstract partial class DataFormat : global::System.IEquatable<global::Avalonia.Input.DataFormat>
-    {
-    }
     public enum DataFormatKind : int
     {
         Application = unchecked((int)0),
         Platform = unchecked((int)1),
         Universal = unchecked((int)2),
         InProcess = unchecked((int)3),
-    }
-    public sealed partial class DataFormat<T> : global::Avalonia.Input.DataFormat where T : class
-    {
     }
     public static partial class DataFormats
     {
@@ -6584,9 +6578,6 @@ namespace Avalonia.Platform
         public bool RetainsPreviousFrameContents { get => _retains_previous_frame_contents; init => _retains_previous_frame_contents = value; }
         public bool SupportsPartialPresentation { get; init; }
     }
-    public partial class StandardAssetLoader : global::Avalonia.Platform.IAssetLoader
-    {
-    }
     public enum SurfaceOrientation : int
     {
         Rotation0 = unchecked((int)0),
@@ -7377,102 +7368,6 @@ namespace Avalonia.Styling
 
 namespace Avalonia.Threading
 {
-    public partial class AvaloniaSynchronizationContext : global::System.Threading.SynchronizationContext
-    {
-        public partial struct RestoreContext : global::System.IDisposable, global::System.IEquatable<global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext>
-        {
-            public override bool Equals(object obj) => base.Equals((object)obj);
-            public bool Equals(global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext other) => base.Equals((object)other);
-            public override int GetHashCode() => base.GetHashCode();
-            public override string ToString() => $"RestoreContext {{  }}";
-            public static bool operator ==(global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext left, global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext right) => object.Equals(left, right);
-            public static bool operator !=(global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext left, global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext right) => !object.Equals(left, right);
-        }
-        public static bool AutoInstall { get; set; } = true;
-        public override int Wait(nint[] waitHandles, bool waitAll, int millisecondsTimeout) { return base.Wait(waitHandles, waitAll, millisecondsTimeout); }
-    }
-    public partial class Dispatcher : global::Avalonia.Threading.IDispatcher
-    {
-        public partial struct DispatcherProcessingDisabled : global::System.IDisposable, global::System.IEquatable<global::Avalonia.Threading.Dispatcher.DispatcherProcessingDisabled>
-        {
-            public override bool Equals(object obj) => base.Equals((object)obj);
-            public bool Equals(global::Avalonia.Threading.Dispatcher.DispatcherProcessingDisabled other) => base.Equals((object)other);
-            public override int GetHashCode() => base.GetHashCode();
-            public override string ToString() => $"DispatcherProcessingDisabled {{  }}";
-            public static bool operator ==(global::Avalonia.Threading.Dispatcher.DispatcherProcessingDisabled left, global::Avalonia.Threading.Dispatcher.DispatcherProcessingDisabled right) => object.Equals(left, right);
-            public static bool operator !=(global::Avalonia.Threading.Dispatcher.DispatcherProcessingDisabled left, global::Avalonia.Threading.Dispatcher.DispatcherProcessingDisabled right) => !object.Equals(left, right);
-        }
-        public static global::Avalonia.Threading.Dispatcher UIThread { get; }
-        public event global::System.EventHandler ShutdownFinished;
-        public event global::System.EventHandler ShutdownStarted;
-        public event global::Avalonia.Threading.DispatcherUnhandledExceptionEventHandler UnhandledException;
-        public event global::Avalonia.Threading.DispatcherUnhandledExceptionFilterEventHandler UnhandledExceptionFilter;
-        public static void InitializeUIThreadDispatcher(global::Avalonia.Platform.IPlatformThreadingInterface impl) { }
-        public static void InitializeUIThreadDispatcher(global::Avalonia.Threading.IDispatcherImpl impl) { }
-    }
-    public partial class DispatcherFrame
-    {
-    }
-    public partial class DispatcherOperation
-    {
-        protected internal object Callback;
-        protected object TaskSource;
-        protected readonly bool ThrowOnUiThread;
-        public global::Avalonia.Threading.DispatcherPriority Priority { get; set; }
-        public event global::System.EventHandler Aborted;
-        public event global::System.EventHandler Completed;
-        protected virtual void AbortTask() { }
-        protected virtual void InvokeCore() { }
-    }
-    public enum DispatcherOperationStatus : int
-    {
-        Pending = unchecked((int)0),
-        Aborted = unchecked((int)1),
-        Completed = unchecked((int)2),
-        Executing = unchecked((int)3),
-    }
-    public partial class DispatcherOperation<T> : global::Avalonia.Threading.DispatcherOperation
-    {
-        protected override void AbortTask() { base.AbortTask(); }
-        protected override void InvokeCore() { base.InvokeCore(); }
-    }
-    public partial class DispatcherOptions
-    {
-        public DispatcherOptions() { }
-        public global::System.TimeSpan InputStarvationTimeout { get; set; } = global::System.TimeSpan.FromTicks(10000000L);
-    }
-    public partial class DispatcherTimer
-    {
-    }
-    public partial interface IControlledDispatcherImpl : global::Avalonia.Threading.IDispatcherImplWithPendingInput, global::Avalonia.Threading.IDispatcherImpl
-    {
-         void RunLoop(global::System.Threading.CancellationToken token);
-    }
-    public partial interface IDispatcher
-    {
-         bool CheckAccess();
-         void Post(global::System.Action action, global::Avalonia.Threading.DispatcherPriority priority = default);
-         void VerifyAccess();
-    }
-    public partial interface IDispatcherImpl
-    {
-         bool CurrentThreadIsLoopThread { get; }
-         long Now { get; }
-         event global::System.Action Signaled;
-         event global::System.Action Timer;
-         void Signal();
-         void UpdateTimer(global::System.Nullable<long> dueTimeInMs);
-    }
-    public partial interface IDispatcherImplWithExplicitBackgroundProcessing : global::Avalonia.Threading.IDispatcherImpl
-    {
-         event global::System.Action ReadyForBackgroundProcessing;
-         void RequestBackgroundProcessing();
-    }
-    public partial interface IDispatcherImplWithPendingInput : global::Avalonia.Threading.IDispatcherImpl
-    {
-         bool CanQueryPendingInput { get; }
-         bool HasPendingInput { get; }
-    }
 }
 
 namespace Avalonia.Utilities
