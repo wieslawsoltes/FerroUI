@@ -157,6 +157,20 @@ public unsafe struct FerroScreenRow
     public int IsPrimary;
 }
 
+/// <summary>Where what the layout knows of an element is in it, for a language binding that reads it in
+/// place: sizes and rectangles of doubles, the previous ones with a width that is not a number where there
+/// are none, and a byte with two bits.</summary>
+public unsafe struct LayoutPlaces
+{
+    public uint Bounds;
+    public uint DesiredSize;
+    public uint PreviousMeasure;
+    public uint PreviousArrange;
+    public uint Flags;
+    public uint MeasureValid;
+    public uint ArrangeValid;
+}
+
 /// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
 /// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
 /// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
@@ -283,11 +297,12 @@ public unsafe struct BindingCalls
 {
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Open;
     public delegate* unmanaged[Cdecl]<void*, int, void> Close;
-    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
-    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
+    public delegate* unmanaged[Cdecl]<void*, int, int> Write;
+    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, int> Truth;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, void*, BindingFailure*, int> Shape;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, byte> Instance;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, ManagedItem*, int, ManagedItem*, BindingFailure*, void> Convert;
 }
 
 /// <summary>An expression for the store: it, and the object of .NET it goes with, which the target
@@ -302,7 +317,7 @@ public unsafe struct BindingInstance
 public unsafe struct StyleCalls
 {
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, FerroObjectForm*, void> Build;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
     public delegate* unmanaged[Cdecl]<void*, ResourceQuestion*, FoundResource*, byte> Find;
@@ -342,6 +357,56 @@ public unsafe struct SetterForm
     public ulong Second;
     public ulong Third;
     public ulong Fourth;
+}
+
+/// <summary>What .NET does for its animations.</summary>
+public unsafe struct AnimationCalls
+{
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, ulong> Prepare;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, double, void*, void*, void*, byte> Step;
+    public delegate* unmanaged[Cdecl]<void*, double, double> Ease;
+    public delegate* unmanaged[Cdecl]<long, byte*, long, void> Ended;
+}
+
+/// <summary>The time of an animation: spans are ticks of 100 nanoseconds.</summary>
+public unsafe struct AnimationTime
+{
+    public long Duration;
+    public long Delay;
+    public long Between;
+    public ulong Iterations;
+    public int IsEndless;
+    public int Direction;
+    public int Behavior;
+    public int Fill;
+    public double Speed;
+}
+
+/// <summary>A key frame: at a part of the duration, or with <c>is_time</c> at <c>ticks</c>; the points of
+/// its curve, where it has one; and how many of the setters, which are in a row for all frames, are its
+/// own.</summary>
+public unsafe struct AnimationFrame
+{
+    public double Cue;
+    public long Ticks;
+    public int IsTime;
+    public int HasSpline;
+    public double X1;
+    public double Y1;
+    public double X2;
+    public double Y2;
+    public long Count;
+}
+
+/// <summary>A setter of a key frame, with the animator of .NET for it, where it has one. As a
+/// <c>SetterForm</c> it has a value or a binding for a property both sides have, and for the property of
+/// FerroUI beside one of .NET, whose ID is <c>second</c>, what it stands for: with 5 for <c>what</c> the
+/// handle <c>value</c>, with 6 the text at <c>value</c> with <c>third</c> bytes.</summary>
+public unsafe struct FrameSetter
+{
+    public SetterForm Setter;
+    public FerroObjectForm Animator;
+    public long HasAnimator;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -402,9 +467,10 @@ public static unsafe partial class FerroImports
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// UI thread only.</summary>
+    /// <c>own</c> is the weak handle of an object whose class finds typefaces for characters itself, with
+    /// <c>find</c>, else null. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
-    public static partial ulong FontCollection(byte* key, long length, ulong* filled);
+    public static partial ulong FontCollection(byte* key, long length, ulong* filled, void* own, delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> find);
 
     /// <summary>Adds the font of a file to a collection. The handle of its typeface, or <c>0</c> where the
     /// file has none. UI thread only.</summary>
@@ -417,6 +483,12 @@ public static unsafe partial class FerroImports
     {
         fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) return FontAdd(collection, __bytes, bytes.Length);
     }
+
+    /// <summary>Finds the typeface that is nearest to a key among some, each with the key it is known by
+    /// (three numbers: its style, its weight and its stretch) and its handle, 0 for none: its place, -1 for
+    /// none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_nearest")]
+    public static partial long FontNearest(int* keys, ulong* typefaces, long count, int* wanted);
 
     /// <summary>Names a family among those of a collection. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_family_add")]
@@ -628,6 +700,36 @@ public static unsafe partial class FerroImports
         fixed (double* __places = &MemoryMarshal.GetReference(places)) TextPlaces(__places, places.Length);
     }
 
+    /// <summary>Writes the parts of a text as numbers. <c>kind</c> is 0 for graphemes (the first code point,
+    /// the place and the length of each), 1 for words (the place and the length in units, then in code
+    /// points), 2 for sentences (the place and the length) and 3 for the places a line may break (where it
+    /// is measured to, where the next one begins, and 1 where it must break). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_breaks")]
+    public static partial int TextBreaks(char* text, long length, int kind, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+    /// <summary>Writes the first and the last code point of each range a font has glyphs for, by the handle
+    /// of its map.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_ranges")]
+    public static partial int GlyphRanges(ulong map, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+    /// <summary>Writes what a font says of itself, a line for each item: with 0 for <c>what</c> the
+    /// languages it is designed for, with 1 those it supports; with 2 its axes (the tag, the name, the
+    /// least, the usual and the greatest value, and 1 for a hidden one, with tabs between); with 3 its named
+    /// instances (the name, a tab, and <c>tag=value</c> for each axis with commas between).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_text")]
+    public static partial int TypefaceText(ulong typeface, int what, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+    /// <summary>The typeface with other values of its axes: those of the named instance <c>instance</c> (-1
+    /// for none) and over them those of <c>settings</c> (0 for none). <c>0</c> where it stays the one it
+    /// is.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_varied")]
+    public static partial ulong TypefaceVaried(ulong typeface, ulong settings, int instance);
+
+    /// <summary>Writes the measures of glyphs to <c>metrics</c>: whether the font has them all.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_metrics")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool GlyphMetrics(ulong typeface, char* glyphs, long count, void* metrics);
+
     /// <summary>Writes the settings of the platform, and gives its language and its key gestures to
     /// <c>write</c>: a line <c>name=gesture,gesture</c> for each, the language first. UI thread
     /// only.</summary>
@@ -714,6 +816,10 @@ public static unsafe partial class FerroImports
     /// them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
     public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
+
+    /// <summary>Where .NET reads what the layout knows of an element.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
+    public static partial LayoutPlaces LayoutPlaces();
 
     /// <summary>Where the selected items of a control are after the change
     /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
@@ -876,6 +982,18 @@ public static unsafe partial class FerroImports
     /// 2, the selection is given up. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list_event")]
     public static partial int SearchListEvent(ulong control, int @event);
+
+    /// <summary>Gives a property of FerroUI the conventions for numbers in <c>text</c> (UTF-8). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_number_format")]
+    public static partial int SetNumberFormat(ulong @object, long property, byte* text, long length);
+
+    /// <summary>Gives a property of FerroUI the conventions for numbers in <c>text</c> (UTF-8). UI thread
+    /// only.</summary>
+    public static int SetNumberFormat(ulong @object, long property, ReadOnlySpan<byte> text)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) return SetNumberFormat(@object, property, __text, text.Length);
+    }
 
     /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
@@ -1080,11 +1198,15 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool BindingPathStep(void* path, int index, BindingStepInfo* info);
 
+    /// <summary>Gives a property of FerroUI a converter of .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_converter")]
+    public static partial int SetConverter(ulong @object, long property, FerroObjectForm* converter);
+
     /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
     /// <c>mode</c> is the <c>BindingMode</c>, <c>trigger</c> the <c>UpdateSourceTrigger</c>; <c>flags</c>
-    /// are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
-    /// With a property the expression is for the store, which gives the property its values; without, it
-    /// publishes them to .NET.</summary>
+    /// are 1 for the validation of data, 2 for values of the store only .NET makes, 4 for a source that is a
+    /// data context. With a property the expression is for the store, which gives the property its values;
+    /// without, it publishes them to .NET.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_new")]
     public static partial void* BindingNew(void* target, void* path, int mode, int trigger, int flags, int delay, void* property, ManagedItem* fallback);
 
@@ -1106,7 +1228,7 @@ public static unsafe partial class FerroImports
     /// Whether it was written.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_write")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool BindingWrite(void* binding, ManagedItem* given, [MarshalAs(UnmanagedType.U1)] bool atOnce);
+    public static partial bool BindingWrite(void* binding, [MarshalAs(UnmanagedType.U1)] bool atOnce);
 
     /// <summary>Reads the source again and gives the target its value.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_update")]
@@ -1221,6 +1343,25 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool IsUsed(void* @object);
 
+    /// <summary>Sets what .NET does for its animations. Once, before the first animation. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_calls")]
+    public static partial void AnimationCalls(AnimationCalls* calls);
+
+    /// <summary>Gives an animation its time, its curve by its name, and its key frames, for an object it
+    /// starts on. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_set")]
+    public static partial int AnimationSet(ulong animation, ulong target, AnimationTime* time, byte* easing, long easingLength, AnimationFrame* frames, long frameCount, FrameSetter* setters, long setterCount, byte* texts, long textsLength);
+
+    /// <summary>Runs an animation on an object. .NET is told the end, which may come before this returns. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_run")]
+    public static partial int AnimationRun(ulong animation, ulong target, long number);
+
+    /// <summary>Ends a run before its time. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
+    public static partial void AnimationCancel(long number);
+
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with
     /// (see <c>ferro_operation_status</c>). On an operation that has ended it is called from the next round
@@ -1261,6 +1402,25 @@ public static unsafe partial class FerroImports
     /// NUL. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_operation_bytes")]
     public static partial int OperationBytes(long operation, long index, byte** data, long* length);
+
+    /// <summary>Turns the manual clock on (<c>true</c>) or off: runs started while it is on follow the time
+    /// the language gives with <c>ferro_animation_clock_advance</c> instead of the frames of the platform
+    /// (for tests, and for a host that renders at times of its own). Runs keep the clock they started with.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_manual")]
+    public static partial int AnimationClockManual([MarshalAs(UnmanagedType.U1)] bool enabled);
+
+    /// <summary>Advances the manual clock by <c>seconds</c> and ticks every run on it, which apply their
+    /// values of the new time. <c>FERRO_INVALID_STATE</c> while the manual clock is off. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_advance")]
+    public static partial int AnimationClockAdvance(double seconds);
+
+    /// <summary>Makes the manual clock the clock of an element and its descendants (<c>attach</c>), or gives
+    /// them their own again: their transitions and the animations of their styles follow it too. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_attach")]
+    public static partial int AnimationClockAttach(ulong @object, [MarshalAs(UnmanagedType.U1)] bool attach);
 
     /// <summary>Starts a timer on the UI thread: <c>function(token, elapsed)</c> is called every
     /// <c>interval</c> milliseconds (at least 1), on the UI thread, with the time since the previous tick

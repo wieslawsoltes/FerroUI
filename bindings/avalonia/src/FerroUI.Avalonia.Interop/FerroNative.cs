@@ -351,7 +351,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 12;
+    private const uint ApiTableVersion = 15;
 
     public static bool TryEnsureLoaded()
     {
@@ -725,17 +725,6 @@ public static unsafe partial class FerroNative
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void PanelClear(ulong parent)
-    {
-        if (parent == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueuePanelClear(parent);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->PanelClear(parent);
-        }
-    }
 
     public static void TextBlockSetInlines(ulong tbHandle, ReadOnlySpan<ulong> runHandles)
     {

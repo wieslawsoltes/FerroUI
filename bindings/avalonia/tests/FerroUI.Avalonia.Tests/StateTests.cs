@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
 namespace FerroUI.Avalonia.Tests;
@@ -38,6 +40,68 @@ internal static partial class Program
                 child.Height = Wanted;
             }
             return new Size(Wanted, Wanted);
+        }
+    }
+
+    /// <summary>The child of a decorator is one value that both sides have: it is written once, and read as the object it is.</summary>
+    private static void TestAChildIsOneValue()
+    {
+        var (first, second) = (new Border { Width = 10, Height = 10 }, new TextBlock { Text = "second" });
+        var holder = new Border { Child = first };
+        var told = new List<(object?, object?)>();
+        holder.PropertyChanged += (_, e) => { if (e.Property == Decorator.ChildProperty) told.Add((e.OldValue, e.NewValue)); };
+        var window = new Window { Width = 100, Height = 100, Content = holder };
+        window.Show();
+        Assert(ReferenceEquals(holder.Child, first) && first.Parent == holder && first.GetVisualParent() == holder && first.Bounds.Width == 10, $"The child is there: {holder.Child}, {first.Bounds}");
+        holder.Child = second;
+        window.UpdateLayout();
+        Assert(ReferenceEquals(holder.Child, second) && first.Parent == null && first.GetVisualParent() == null && second.IsEffectivelyVisible, "Another child takes its place");
+        holder.SetCurrentValue(Decorator.ChildProperty, first);
+        holder.Child = null;
+        Assert(holder.Child is null && first.Parent == null && !holder.GetVisualChildren().GetEnumerator().MoveNext(), "No child is there any more");
+        Assert(told.Count == 3 && told[0] == (first, second) && told[1] == (second, first) && told[2] == (first, null), $"Each change is told once: {told.Count}");
+
+        // It goes to another one after the first let it go.
+        var other = new Viewbox { Child = second };
+        window.Content = other;
+        window.UpdateLayout();
+        Assert(ReferenceEquals(other.Child, second) && ReferenceEquals(other.GetValue(Viewbox.ChildProperty), second) && second.Bounds.Height > 0, $"A view box has it: {second.Bounds}");
+
+        // A weaker value that is hidden is the same object later, whatever the collector did meanwhile.
+        Hide(holder);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Dispatcher.UIThread.RunJobs();
+        Assert(holder.Child is TextBlock { Text: "seen" }, $"The stronger value is seen: {holder.Child}");
+        holder.ClearValue(Decorator.ChildProperty);
+        Assert(holder.Child is TextBlock { Text: "hidden", Tag: "kept" } hidden && hidden.Parent == holder, $"The weaker one comes back: {holder.Child}");
+
+        // Bound to a value of another object, and in a popup.
+        var source = new ContentControl { Tag = first };
+        var bound = new Border();
+        bound.Bind(Decorator.ChildProperty, new Binding("Tag") { Source = source });
+        Assert(ReferenceEquals(bound.Child, first) && first.Parent == bound, $"The child comes from a binding: {bound.Child}");
+        source.Tag = null;
+        Assert(bound.Child is null && first.Parent == null, $"And goes with it: {bound.Child}");
+        // A template in a style makes one for each element.
+        var styled = new Decorator();
+        var setting = new Style(x => x.OfType<Decorator>()) { Setters = { new Setter(Decorator.ChildProperty, new FuncTemplate<Control>(() => new Canvas { Name = "made" })) } };
+        window.Styles.Add(setting);
+        window.Content = styled;
+        window.UpdateLayout();
+        Assert(styled.Child is Canvas { Name: "made" } made && made.Parent == styled, $"The template of a style made the child: {styled.Child}");
+        var popup = new global::Avalonia.Controls.Primitives.Popup { Child = first };
+        Assert(ReferenceEquals(popup.Child, first) && first.Parent == popup, $"A popup has its child: {popup.Child}, {first.Parent}");
+        popup.Child = null;
+        Assert(first.Parent == null, "And lets it go");
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Hide(Border holder)
+        {
+            holder.SetValue(Decorator.ChildProperty, new TextBlock { Text = "hidden", Tag = "kept" }, BindingPriority.Style);
+            holder.Child = new TextBlock { Text = "seen" };
         }
     }
 
@@ -162,6 +226,30 @@ internal static partial class Program
         window.UpdateLayout();
         Assert(item.Bounds.X == 80, $"What a handler changes of the arrangement is arranged with the layout: {item.Bounds}");
         Assert(wrap.IsArrangeValid, "Nothing is left to arrange");
+
+        // Many children leave a panel at once: each is told, in their order, and those that stay are where they were.
+        var left = new List<int>();
+        var some = new Border[6];
+        var line = new StackPanel();
+        for (int i = 0; i < some.Length; i++)
+        {
+            int at = i;
+            line.Children.Add(some[i] = new Border { Width = 5, Height = 10 + i });
+            some[i].DetachedFromVisualTree += (_, _) => left.Add(at);
+            some[i].DetachedFromLogicalTree += (_, _) => left.Add(10 + at);
+        }
+        window.Content = line;
+        window.UpdateLayout();
+        line.Children.RemoveRange(1, 3);
+        window.UpdateLayout();
+        Assert(string.Join(",", left) == "11,12,13,1,2,3", $"The ones in the middle left: {string.Join(",", left)}");
+        Assert(line.Children.Count == 3 && some[4].Bounds.Y == 10 && some[2].Parent == null && some[2].GetVisualParent() == null, $"The others moved up: {some[4].Bounds}");
+        left.Clear();
+        line.Children.Clear();
+        Assert(string.Join(",", left) == "10,14,15,0,4,5" && !line.GetVisualChildren().GetEnumerator().MoveNext(), $"All left: {string.Join(",", left)}");
+        line.Children.Add(some[2]);
+        window.UpdateLayout();
+        Assert(some[2].Bounds.Height == 12, $"One of them is there again: {some[2].Bounds}");
 
         // FerroUI keeps the changes of a property nobody hears to itself, until somebody asks for them, on whatever thread.
         var given = new Border { MinHeight = 1 };

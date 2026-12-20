@@ -81,8 +81,8 @@ namespace Avalonia.Controls
             if (child.VisualParent == this) using (new AdoptionScope()) VisualChildren.Remove(child);
         }
 
-        /// <summary>A property of this control has another element, which is its child in both trees and the value of <paramref name="id"/> in FerroUI.</summary>
-        private protected void ChangeChild(AvaloniaPropertyChangedEventArgs change, long id = 0)
+        /// <summary>A property of this control has another element, which is its child in both trees.</summary>
+        private protected void ChangeChild(AvaloniaPropertyChangedEventArgs change)
         {
             if (change.OldValue is Control before)
             {
@@ -94,9 +94,6 @@ namespace Avalonia.Controls
                 AdoptLogicalChild(now);
                 AttachVisualChild(now);
             }
-            if (id == 0 || FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
-            ulong child = (change.NewValue as Control)?.FerroHandle ?? 0;
-            FerroNative.SetHandle(handle, id, child);
         }
 
         /// <summary>A header that is an element is a logical child.</summary>
@@ -156,7 +153,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty) ChangeChild(change, FerroIds.Properties.Child);
+            if (change.Property == ChildProperty) ChangeChild(change);
         }
     }
 
@@ -169,7 +166,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty) ChangeChild(change, FerroIds.Properties.Child);
+            if (change.Property == ChildProperty) ChangeChild(change);
         }
     }
 
@@ -476,6 +473,17 @@ namespace Avalonia.Controls
             finally { _adoptingContainers = false; }
         }
 
+        /// <summary>Has FerroUI remove children at once, or one by one where its panel does not have them all any more.</summary>
+        private static void RemoveFromFerro(ulong panel, System.Collections.IList children, int index)
+        {
+            if (!FerroElementBridge.RemoveChildren(panel, index, children.Count, ((Control)children[0]!).FerroHandle, ((Control)children[^1]!).FerroHandle))
+            {
+                foreach (Control child in children) NativeDetachChild(panel, child, null, useRing: false);
+                return;
+            }
+            foreach (Control child in children) child.NativePanelParentHandle = 0;
+        }
+
         /// <summary>FerroUI and both trees follow the list. It says what it removes, also when it is cleared.</summary>
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
@@ -487,8 +495,9 @@ namespace Avalonia.Controls
                 else FerroNative.PanelMoveChild(handle, e.OldStartingIndex, e.NewStartingIndex);
                 return;
             }
-            // Each one is where the list had it, as those before it are gone already.
-            for (int i = 0; i < e.OldItems?.Count; i++)
+            // Each one is where the list had it, as those before it are gone already. Many go at once, or all that follow move up for each.
+            if (e.OldItems is { Count: > 1 } many && ring == null && ReleaseRange(many, e.OldStartingIndex)) RemoveFromFerro(handle, many, e.OldStartingIndex);
+            else for (int i = 0; i < e.OldItems?.Count; i++)
             {
                 var child = (Control)e.OldItems[i]!;
                 ReleaseLogicalChild(child, e.OldStartingIndex);

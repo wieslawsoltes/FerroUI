@@ -66,7 +66,7 @@ public unsafe struct FerroHeld
 
     public readonly void Empty(in FerroObjectForm form)
     {
-        if (_places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default;
+        if (form.Place != 0 && _places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default;
     }
 }
 

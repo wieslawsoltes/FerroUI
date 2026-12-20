@@ -10,7 +10,7 @@
 //!   callback invoked during property/tree/render dispatch can safely enqueue new
 //!   commands into `ring.buffer[0..]` without clobbering the in-flight batch.
 
-use crate::backend::{ferro_avalonia_invalidate, ferro_avalonia_panel_clear, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child};
+use crate::backend::{ferro_avalonia_invalidate, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child};
 use crate::drawing::{draw, FerroDrawRecord};
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
 use ferroui_capi::{
@@ -40,7 +40,6 @@ pub const FERRO_RING_OP_STYLE_CLASS_REMOVE: u16 = 10;
 pub const FERRO_RING_OP_PSEUDO_CLASS_SET: u16 = 11;
 pub const FERRO_RING_OP_PANEL_INSERT_CHILD: u16 = 14;
 pub const FERRO_RING_OP_PANEL_MOVE_CHILD: u16 = 15;
-pub const FERRO_RING_OP_PANEL_CLEAR: u16 = 16;
 pub const FERRO_RING_OP_DRAW: u16 = 20;
 pub const FERRO_RING_OP_INVALIDATE_VISUAL: u16 = 30;
 pub const FERRO_RING_OP_INVALIDATE_MEASURE: u16 = 31;
@@ -330,10 +329,6 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let old_idx = read_i32(rec, 16);
             let new_idx = read_i32(rec, 20);
             ferro_avalonia_panel_move_child(parent, old_idx, new_idx)
-        }
-        FERRO_RING_OP_PANEL_CLEAR if rec.len() >= 16 => {
-            let parent: FerroHandle = read_u64(rec, 8);
-            ferro_avalonia_panel_clear(parent)
         }
         FERRO_RING_OP_DRAW if rec.len() >= std::mem::size_of::<FerroDrawRecord>() => {
             let (start, numbers) = rec.split_at(std::mem::size_of::<FerroDrawRecord>());

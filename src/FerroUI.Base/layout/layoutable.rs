@@ -69,6 +69,8 @@ pub struct Layoutable {
     /// `FLAG_SUBTREE_MEASURE_INVALID`, `FLAG_MEASURING`, `FLAG_ARRANGE_MOVED_ONLY`,
     /// `FLAG_ATTACHING`), saving 5 bytes over six individual `Cell<bool>` fields.
     layout_flags: Cell<u8>,
+    /// Where the element is in the two queues of a layout, three bytes each, in room the alignment leaves free ([`Layoutable::queue_place`]).
+    queue_places: [Cell<[u8; 3]>; 2],
 }
 
 /// Where what the layout knows of an element is in it, for a language binding that reads it in place: sizes and rectangles of doubles, the
@@ -699,6 +701,7 @@ impl Layoutable {
             previous_arrange: AbsentCell::new(),
             rare: OnceCell::new(),
             layout_flags: Cell::new(0),
+            queue_places: Default::default(),
         }
     }
 
@@ -948,6 +951,21 @@ impl Layoutable {
             return;
         }
         self.set_and_raise_cell(Self::desired_size_property(), &self.desired_size, value);
+    }
+
+    /// Where the element says it is in a queue of a layout ([`super::layout_queue`]).
+    #[inline]
+    pub(super) fn queue_place(&self, queue: usize) -> usize {
+        let [low, middle, high] = self.queue_places[queue].get();
+        u32::from_le_bytes([low, middle, high, 0]) as usize
+    }
+
+    /// One beyond the last place three bytes can name is not found again: the element is queued as often as it asks, which only a loop of
+    /// sixteen million elements in a cycle would notice.
+    #[inline]
+    pub(super) fn set_queue_place(&self, queue: usize, place: usize) {
+        let [low, middle, high, ..] = u32::try_from(place).unwrap_or(u32::MAX).to_le_bytes();
+        self.queue_places[queue].set([low, middle, high]);
     }
 
     /// Whether the control's layout measure is valid.

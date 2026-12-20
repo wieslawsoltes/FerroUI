@@ -249,18 +249,17 @@ namespace Avalonia.UnitTests
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // In a canvas, which gives the root the size it wants. The window is larger than any root of the
                 // tests, and the root clips, so that the viewport is that of the root.
-                var canvas = FerroNative.Create(FerroIds.Types.Canvas);
+                _canvas = FerroNative.Create(FerroIds.Types.Canvas);
                 // The layers are those of the template of a window, which is there with a theme only.
                 _layers = new Avalonia.Controls.Primitives.VisualLayerManager { EnableOverlayLayer = true, EnableAdornerLayer = true, EnableTextSelectorLayer = true, EnablePopupOverlayLayer = true };
-                FerroNative.SetHandle(_layers.FerroHandle, FerroIds.Properties.Child, canvas);
+                FerroNative.SetHandle(_layers.FerroHandle, FerroIds.Properties.Child, _canvas);
                 FerroNative.SetHandle(_host, FerroIds.Properties.Content, _layers.FerroHandle);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
-                FerroNative.AddChild(canvas, EnsureElement());
+                FerroNative.AddChild(_canvas, EnsureElement());
                 if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
-                FerroHandleRegistry.ScheduleRelease(canvas);
                 FerroElementBridge.UpdateLayout(_host);
             }
             AttachAsVisualRoot();
@@ -268,13 +267,21 @@ namespace Avalonia.UnitTests
 
         ~TestRoot()
         {
-            var host = _host;
-            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.CloseWindow(host); FerroHandleRegistry.ScheduleRelease(host); });
+            var (host, canvas) = (_host, _canvas);
+            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.CloseWindow(host); FerroHandleRegistry.ScheduleRelease(canvas); FerroHandleRegistry.ScheduleRelease(host); });
         }
 
         /// <summary>FerroUI lays out what is in a window: the root is in a headless one.</summary>
-        private readonly ulong _host;
         private readonly Avalonia.Controls.Primitives.VisualLayerManager? _layers;
+        private readonly ulong _host, _canvas;
+
+        /// <summary>A root in another one is its child, and no longer in a window of its own.</summary>
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ParentProperty && change.NewValue != null && _canvas != 0) FerroNative.RemoveChild(_canvas, FerroHandle);
+        }
+
         private double _layoutScaling = 1.0;
 
         /// <summary>The layout manager of the window the root is in. As in Avalonia's, the root has the size it wants.</summary>

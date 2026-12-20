@@ -143,7 +143,6 @@ public sealed unsafe class FerroSharedRing
     public const ushort OpPseudoClassSet = 11;
     public const ushort OpPanelInsertChild = 14;
     public const ushort OpPanelMoveChild = 15;
-    public const ushort OpPanelClear = 16;
     public const ushort OpDraw = 20;
     public const ushort OpInvalidateVisual = 30;
     public const ushort OpInvalidateMeasure = 31;
@@ -403,15 +402,6 @@ public sealed unsafe class FerroSharedRing
         Unsafe.WriteUnaligned(p + 8, parent);
         Unsafe.WriteUnaligned(p + 16, oldIndex);
         Unsafe.WriteUnaligned(p + 20, newIndex);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueuePanelClear(ulong parent)
-    {
-        var p = Reserve(16);
-        if (p == null) { FerroNative.Api->PanelClear(parent); return; }
-        WriteHeader(p, OpPanelClear, 0, 16u);
-        Unsafe.WriteUnaligned(p + 8, parent);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

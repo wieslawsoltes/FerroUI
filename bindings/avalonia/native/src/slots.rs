@@ -15,10 +15,11 @@ use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
+use ferroui_controls::Control;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -135,6 +136,30 @@ impl Shared for ManagedObject {
     }
     fn form(&self) -> Form {
         ManagedObject::form(self)
+    }
+}
+
+/// An element that is the value of a property, as the child of a decorator: the same on both sides.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(crate) struct ElementForm {
+    object: *const FerroObject,
+    /// The weak handle of its object of .NET, for who reads the value; null where .NET knows none.
+    peer: *mut c_void,
+}
+
+impl Shared for Option<Ref<Control>> {
+    type Form = ElementForm;
+    /// An element comes into the tree: each change is a call.
+    const IS_FORM: bool = false;
+    fn of(form: ElementForm) -> Self {
+        // SAFETY: .NET gives the address of an element it holds.
+        unsafe { form.object.as_ref() }.and_then(|object| object.to_ref().cast::<Control>())
+    }
+    fn form(&self) -> ElementForm {
+        let Some(control) = self else { return ElementForm { object: std::ptr::null(), peer: std::ptr::null_mut() } };
+        let object: &FerroObject = (**control).upcast();
+        ElementForm { object, peer: managed_of(object).map_or(std::ptr::null_mut(), |(data, _)| data) }
     }
 }
 
@@ -471,6 +496,8 @@ kinds! {
     13 => ManagedObject,
     14 => Decimal,
     15 => Option<Decimal>,
+    // An element, as the child of a decorator.
+    16 => Option<Ref<Control>>,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

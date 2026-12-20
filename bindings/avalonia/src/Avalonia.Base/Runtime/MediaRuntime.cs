@@ -86,7 +86,8 @@ namespace Avalonia.Media
         {
             if (brush is null) return default;
             if (brush is not ISolidColorBrush solid) return new FerroPaint { Object = HandleOf(brush), IsSet = 1 };
-            uint argb = solid.Color.ToUInt32();
+            // Its four bytes are alpha, red, green and blue.
+            uint argb = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(Unsafe.BitCast<Color, uint>(solid.Color));
             if (solid.Opacity < 1.0) argb = (uint)Math.Clamp(Math.Round((argb >> 24) * solid.Opacity), 0, 255) << 24 | argb & 0x00FFFFFFu;
             return new FerroPaint { Argb = argb, IsSet = 1 };
         }
@@ -110,10 +111,16 @@ namespace Avalonia.Media
         /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
         internal static bool Give<T>(AvaloniaObject owner, AvaloniaProperty property, T old, T value)
         {
-            if (typeof(T).IsValueType) return false;
+            if (typeof(T).IsValueType || typeof(T) == typeof(string)) return false;
             var (before, parts) = (old as INotifyCollectionChanged, value as IEnumerable);
             bool areNumbers = parts is IEnumerable<double> or IEnumerable<Point>;
             if (!areNumbers && (owner is StyledElement || (parts ?? before as object) is not INotifyCollectionChanged)) return false;
+            return GiveParts(owner, property, old, before, parts);
+        }
+
+        /// <summary>Apart from the question before it, which every object that is a value is asked: what a function here captures is made for this alone.</summary>
+        private static bool GiveParts(AvaloniaObject owner, AvaloniaProperty property, object? old, INotifyCollectionChanged? before, IEnumerable? parts)
+        {
             var all = s_all.GetOrCreateValue(owner);
             if (all.Find(known => known.Property == property) is not { } own) all.Add(own = new(owner, property));
             if (before != null) before.CollectionChanged -= own.OnChanged;
