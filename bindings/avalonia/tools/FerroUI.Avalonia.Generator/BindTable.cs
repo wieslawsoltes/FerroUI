@@ -41,11 +41,7 @@ internal sealed class BindTable
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
-<<<<<<< HEAD
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
-=======
-        return new() { Members = Read("members"), Net = Read("net"), Idle = doc.RootElement.TryGetProperty("idle", out var idle) ? idle.EnumerateArray().Select(static m => m.GetString()!).ToHashSet(StringComparer.Ordinal) : [], Kernel = doc.RootElement.GetProperty("kernel").EnumerateArray().Select(static f => f.GetString()!).ToArray() };
->>>>>>> avalonia-generated-links
+        return new() { Idle = doc.RootElement.TryGetProperty("idle", out _) ? [.. Names("idle")] : [], Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

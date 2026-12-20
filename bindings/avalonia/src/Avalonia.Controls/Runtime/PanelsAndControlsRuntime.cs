@@ -111,17 +111,6 @@ namespace Avalonia.Controls
     {
         public static FlexAlignItems? GetAlignSelf(Layoutable layoutable) => layoutable.GetValue(AlignSelfProperty);
         public static void SetAlignSelf(Layoutable layoutable, FlexAlignItems? value) => layoutable.SetValue(AlignSelfProperty, value);
-<<<<<<< HEAD
-        public static FlexBasis GetBasis(Layoutable layoutable) => layoutable.GetValue(BasisProperty);
-        public static void SetBasis(Layoutable layoutable, FlexBasis value) => layoutable.SetValue(BasisProperty, value);
-        public static double GetGrow(Layoutable layoutable) => layoutable.GetValue(GrowProperty);
-        public static void SetGrow(Layoutable layoutable, double value) => layoutable.SetValue(GrowProperty, value);
-        public static int GetOrder(Layoutable layoutable) => layoutable.GetValue(OrderProperty);
-        public static void SetOrder(Layoutable layoutable, int value) => layoutable.SetValue(OrderProperty, value);
-        public static double GetShrink(Layoutable layoutable) => layoutable.GetValue(ShrinkProperty);
-        public static void SetShrink(Layoutable layoutable, double value) => layoutable.SetValue(ShrinkProperty, value);
-=======
->>>>>>> avalonia-generated-links
     }
 
     public partial class LayoutTransformControl

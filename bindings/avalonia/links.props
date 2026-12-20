@@ -307,7 +307,6 @@
     <Linked Include="Avalonia.Controls/Platform/Screen.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/ItemSelectionEventTriggers.cs" />
-    <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositioner.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TemplateAppliedEventArgs.cs" />

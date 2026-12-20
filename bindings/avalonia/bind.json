@@ -111,6 +111,11 @@
       "ferro_control_automation_peer_create_peer_for_element"
     ]
   },
+  "idle": [
+    "Avalonia.Controls.TextBox.CopyGesture",
+    "Avalonia.Controls.TextBox.CutGesture",
+    "Avalonia.Controls.TextBox.PasteGesture"
+  ],
   "kernel": [
     "ferro_culture_info_get_culture_info",
     "ferro_culture_info_current_formatting",

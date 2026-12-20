@@ -243,7 +243,6 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls.Primitives.PopupPositioning
 {
-<<<<<<< HEAD
     /// <summary>Places a popup of .NET where FerroUI places its own.</summary>
     public unsafe partial class ManagedPopupPositioner
     {
@@ -260,14 +259,5 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
                     (int)parameters.ConstraintAdjustment, parameters.Offset, _popup.ParentClientAreaScreenGeometry, _popup.Scaling, first, screens.Length, &place));
             _popup.MoveAndResize(place.Position, place.Size);
         }
-=======
-    /// <summary>What <see cref="ManagedPopupPositioner"/> needs of the file it has in Avalonia with the classes of a window.</summary>
-    internal static class PopupPositioningEdgeHelper
-    {
-        public static PopupAnchor FlipX(this PopupAnchor edge) => (edge & PopupAnchor.HorizontalMask) != 0 ? edge ^ PopupAnchor.HorizontalMask : edge;
-        public static PopupAnchor FlipY(this PopupAnchor edge) => (edge & PopupAnchor.VerticalMask) != 0 ? edge ^ PopupAnchor.VerticalMask : edge;
-        public static PopupGravity FlipX(this PopupGravity gravity) => (PopupGravity)((PopupAnchor)gravity).FlipX();
-        public static PopupGravity FlipY(this PopupGravity gravity) => (PopupGravity)((PopupAnchor)gravity).FlipY();
->>>>>>> avalonia-generated-links
     }
 }
