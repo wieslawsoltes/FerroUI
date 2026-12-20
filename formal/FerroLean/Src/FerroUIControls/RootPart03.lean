@@ -49,6 +49,20 @@ theorem modal_surfaces_stack_dedup_close_and_topmost (stack : List Nat) (s : Nat
   · simp [List.filter_append, List.filter_filter]
   · simp [List.filter_filter]
 
+/-- `src/FerroUI.Controls/density_style.rs` (`DensityStyle`, #1330):
+    `Normal = 0` and `Compact = 1` are distinct discriminants and clamping raw tags
+    into `[0, 1]` is bounded and idempotent. -/
+def clampDensityStyleTag (raw : Int) : Int :=
+  if raw ≤ 0 then 0 else 1
+
+theorem density_style_discriminants_valid (raw : Int) :
+    (0 : Int) ≠ 1 ∧
+    0 ≤ clampDensityStyleTag raw ∧
+    clampDensityStyleTag raw ≤ 1 ∧
+    clampDensityStyleTag (clampDensityStyleTag raw) = clampDensityStyleTag raw := by
+  unfold clampDensityStyleTag
+  split <;> omega
+
 /-- `NavigationView` overlaying pane shadow and title bar padding (`navigation_view_pane_shadow.rs`,
     `navigation_view.rs`, #1394):
     settling to `overlaying` yields opacity `1` (or `0` when closing) and clears a pending shadow
