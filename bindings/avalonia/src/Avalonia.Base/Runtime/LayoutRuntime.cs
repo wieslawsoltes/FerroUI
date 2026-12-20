@@ -68,8 +68,8 @@ namespace Avalonia.Layout
     /// </summary>
     public partial class Layoutable
     {
-        private EventHandler? _layoutUpdated;
-        private EventHandler<EffectiveViewportChangedEventArgs>? _effectiveViewportChanged;
+        private EventHandler? _layoutUpdated { get => _extra?.LayoutUpdated; set => Extra.LayoutUpdated = value; }
+        private EventHandler<EffectiveViewportChangedEventArgs>? _effectiveViewportChanged { get => _extra?.EffectiveViewportChanged; set => Extra.EffectiveViewportChanged = value; }
 
         public Layoutable() { }
 

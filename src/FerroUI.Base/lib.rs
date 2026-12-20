@@ -33,6 +33,10 @@ pub mod visual_tree;
 #[doc(hidden)]
 pub mod property_store;
 
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub mod language_binding;
+
 mod class_binding_manager;
 mod combined_geometry;
 mod direct_property;

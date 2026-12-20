@@ -442,6 +442,9 @@ pub struct PropertyChangedObservable {
     /// Who hears a change of the property that reaches an object from an ancestor: kept for a
     /// property that inherits only.
     hearing: Option<Box<Hearing>>,
+    /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
+    #[cfg(feature = "language-binding")]
+    effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
 }
 
 /// Whether a change of an inherited property that reaches an object from an ancestor is heard
@@ -753,7 +756,12 @@ impl Hearing {
 
 impl PropertyChangedObservable {
     fn new(inherits: bool) -> Self {
-        Self { handlers: HandlerList::new(), hearing: inherits.then(|| Box::new(Hearing::new())) }
+        Self {
+            handlers: HandlerList::new(),
+            hearing: inherits.then(|| Box::new(Hearing::new())),
+            #[cfg(feature = "language-binding")]
+            effects: RefCell::new(Vec::new()),
+        }
     }
 
     /// Whether a change of the property that reaches `object` from an ancestor has anything to
@@ -783,8 +791,18 @@ impl PropertyChangedObservable {
         if let Some(hearing) = &self.hearing {
             hearing.handler_added(token, target, question);
         }
+        #[cfg(feature = "language-binding")]
+        {
+            self.effects.borrow_mut().push((token, target, 0));
+            crate::language_binding::advance_hearing();
+        }
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
+            #[cfg(feature = "language-binding")]
+            {
+                self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
+                crate::language_binding::advance_hearing();
+            }
             if let Some(hearing) = &self.hearing {
                 hearing.handler_removed(token);
             }
@@ -826,6 +844,38 @@ impl PropertyChangedObservable {
                 }
             }),
         )
+    }
+
+    /// As [`add_class_handler`](Self::add_class_handler), for a handler that does nothing but make something of the
+    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what.
+    pub(crate) fn add_class_effect<TTarget: ObjectType>(
+        &'static self,
+        effect: u8,
+        handler: impl Fn(&TTarget, &FerroPropertyChangedEventArgs<'_>) + 'static,
+    ) -> Subscription {
+        let added = self.add_class_handler::<TTarget>(handler);
+        #[cfg(feature = "language-binding")]
+        if let Some(last) = self.effects.borrow_mut().last_mut() {
+            last.2 = effect;
+        }
+        #[cfg(not(feature = "language-binding"))]
+        let _ = effect;
+        added
+    }
+
+    /// What the handlers of the property make invalid on an object of a class, `None` where one of them may do anything else.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn effects_on(&self, class: &'static TypeInfo) -> Option<u8> {
+        let mut effects = 0;
+        for (_, target, effect) in self.effects.borrow().iter() {
+            if target.is_none_or(|target| class.derives_from(target)) {
+                if *effect == 0 {
+                    return None;
+                }
+                effects |= effect;
+            }
+        }
+        Some(effects)
     }
 
     /// Subscribes a handler that is only invoked for the objects of class `TTarget` (or of

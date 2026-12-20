@@ -298,6 +298,7 @@ namespace Avalonia.Controls.Primitives
     }
 
     /// <summary>FerroUI has the selection of the control. .NET has the item of an index, its value, and a list an application gives.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedIndex", "SelectionMode")]
     public partial class SelectingItemsControl
     {
         private ISelectionModel? _selection;

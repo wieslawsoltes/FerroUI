@@ -90,6 +90,7 @@ namespace Avalonia.Themes.Fluent
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class FluentTheme
     {
         private readonly AvaloniaDictionary<ThemeVariant, ColorPaletteResources> _palettes = new(2);
