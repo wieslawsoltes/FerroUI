@@ -73,25 +73,23 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             AvaloniaProperty targetProperty,
             BindingPriority? priorityOverride = null,
             Action<object?>? valueSink = null)
-            => new DynamicResourceBindingExpression(target, targetProperty, ResourceKey, target as StyledElement ?? _anchor, _theme, priorityOverride ?? _ownPriority, valueSink);
+            => valueSink == null ? base.CreateExpression(target, targetProperty, priorityOverride ?? _ownPriority)
+                : new DynamicResourceBindingExpression(targetProperty, ResourceKey, target as StyledElement ?? _anchor, _theme, priorityOverride ?? _ownPriority, valueSink);
 
         private sealed class DynamicResourceBindingExpression : BindingExpressionBase
         {
-            private readonly AvaloniaObject _target;
             private readonly object? _key;
-            private readonly Action<object?>? _valueSink;
+            private readonly Action<object?> _valueSink;
             private bool _disposed;
 
             public DynamicResourceBindingExpression(
-                AvaloniaObject target,
                 AvaloniaProperty targetProperty,
                 object? key,
                 object? place,
                 ThemeVariant? theme,
                 BindingPriority priority,
-                Action<object?>? valueSink)
+                Action<object?> valueSink)
             {
-                _target = target;
                 _targetProperty = targetProperty;
                 _key = key;
                 _priority = priority;
@@ -161,8 +159,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             {
                 if (_disposed || _key == null || _targetProperty == null) return;
                 var val = TryFind(_key, out var found) ? Converters.ColorToBrushConverter.Convert(found, _targetProperty.PropertyType) : AvaloniaProperty.UnsetValue;
-                if (_valueSink != null) _valueSink(val);
-                else _target.ApplyUntypedBindingValueInternal(_targetProperty, val, _priority);
+                _valueSink(val);
             }
 
             public override void Dispose()
@@ -179,11 +176,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
                     vis.AttachedToVisualTree -= OnVisualTreeChanged;
                 if (_provider != null) _provider.OwnerChanged -= OnOwnerChanged;
                 if (_owner != null) _owner.ResourcesChanged -= OnResourcesChanged;
-                if (_targetProperty != null)
-                {
-                    if (_valueSink != null) _valueSink(AvaloniaProperty.UnsetValue);
-                    else _target.ApplyUntypedBindingValueInternal(_targetProperty, AvaloniaProperty.UnsetValue, _priority);
-                }
             }
         }
     }

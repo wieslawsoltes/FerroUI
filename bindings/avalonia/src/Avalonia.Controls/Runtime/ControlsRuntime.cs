@@ -204,7 +204,7 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class ContentControl
+    public partial class ContentControl : IContentControl
     {
         private ContentPresenter? _presenter;
         private bool _isAdoptingContent;
@@ -316,11 +316,11 @@ namespace Avalonia.Controls
 
     public partial class Panel
     {
-        private readonly Controls _children;
+        // FerroUI may fill the panel as soon as its object is made, before the body of a constructor.
+        private readonly Controls _children = new();
 
         public Panel()
         {
-            _children = new Controls();
             _children.CollectionChanged += OnChildrenChanged;
         }
 
@@ -693,10 +693,11 @@ namespace Avalonia.Controls
 
         public Generators.ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Items;
+
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            RequestHooks(handle, FerroHooks.Items);
             FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
             ShowItems(handle);
         }
@@ -757,14 +758,14 @@ namespace Avalonia.Controls
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
         }
 
-        private Templates.IDataTemplate? EffectiveItemTemplate => ItemTemplate ?? (DisplayMemberBinding is { } display
+        private protected Templates.IDataTemplate? EffectiveItemTemplate => ItemTemplate ?? (DisplayMemberBinding is { } display
             ? _displayTemplate ??= new Templates.FuncDataTemplate<object?>((_, _) => new TextBlock { [!TextBlock.TextProperty] = display }) : null);
 
         internal override string? ElementItemText(int index)
         {
             var item = ItemAt(index);
-            while (item is ContentControl control) item = control.Content;
-            return item is HeaderedItemsControl headered ? headered.Header?.ToString() : item is Control ? null : item?.ToString();
+            using var evaluator = Utils.BindingEvaluator<string?>.TryCreate(Primitives.TextSearch.GetTextBinding(this) ?? DisplayMemberBinding);
+            return Primitives.TextSearch.GetEffectiveText(item is HeaderedItemsControl { Header: { } header } headered && Primitives.TextSearch.GetText(headered) is null ? header : item, evaluator);
         }
 
         internal override ulong ElementBuildItem(int index)

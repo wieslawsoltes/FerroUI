@@ -2129,6 +2129,8 @@ namespace Avalonia.Controls
         public PageNavigationHost() { }
         public global::Avalonia.Controls.Page Page { get => GetValue(PageProperty); set => SetValue(PageProperty, value); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
+        protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
+        protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
     }
     public partial class Panel : global::Avalonia.Controls.Control, global::Avalonia.LogicalTree.IChildIndexProvider
     {
@@ -4977,7 +4979,6 @@ namespace Avalonia.Controls.Primitives
         unsafe protected bool AlwaysSelected { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_selecting_items_control_always_selected(__object0, &__result)); return __result != 0; } }
         public bool AutoScrollToSelectedItem { get => GetValue(AutoScrollToSelectedItemProperty); set => SetValue(AutoScrollToSelectedItemProperty, value); }
         public bool IsTextSearchEnabled { get => GetValue(IsTextSearchEnabledProperty); set => SetValue(IsTextSearchEnabledProperty, value); }
-        public int SelectedIndex { get => TryGetDirectStoreValue<int>(SelectedIndexProperty, out var __value) ? __value : -1; set { var __field = SelectedIndex; SetAndRaise(SelectedIndexProperty, ref __field, value); } }
         public object SelectedItem { get => TryGetDirectStoreValue<object>(SelectedItemProperty, out var __value) ? __value : default!; set { var __field = SelectedItem; SetAndRaise(SelectedItemProperty, ref __field, value); } }
         public object SelectedValue { get => GetValue(SelectedValueProperty); set => SetValue(SelectedValueProperty, value); }
         [global::Avalonia.Data.AssignBindingAttribute()]
@@ -4986,11 +4987,9 @@ namespace Avalonia.Controls.Primitives
         protected global::Avalonia.Controls.SelectionMode SelectionMode { get => GetValue(SelectionModeProperty); set => SetValue(SelectionModeProperty, value); }
         public bool WrapSelection { get => GetValue(WrapSelectionProperty); set => SetValue(WrapSelectionProperty, value); }
         public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged { add => AddHandler(SelectionChangedEvent, value); remove => RemoveHandler(SelectionChangedEvent, value); }
-        public override void BeginInit() { base.BeginInit(); }
         protected internal override void ClearContainerForItemOverride(global::Avalonia.Controls.Control element) { base.ClearContainerForItemOverride(element); }
         protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object item, int index) { base.ContainerForItemPreparedOverride(container, item, index); }
         protected override void ContainerIndexChangedOverride(global::Avalonia.Controls.Control container, int oldIndex, int newIndex) { base.ContainerIndexChangedOverride(container, oldIndex, newIndex); }
-        public override void EndInit() { base.EndInit(); }
         public static bool GetIsSelected(global::Avalonia.Controls.Control control) => control.GetValue(IsSelectedProperty);
         unsafe protected bool MoveSelection(global::Avalonia.Input.NavigationDirection direction, bool wrap = false, bool rangeModifier = false) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_selecting_items_control_move_selection(__object0, (int)direction, (byte)(wrap ? 1 : 0), (byte)(rangeModifier ? 1 : 0), &__result)); return __result != 0; }
         unsafe protected bool MoveSelection(global::Avalonia.Controls.Control from, global::Avalonia.Input.NavigationDirection direction, bool wrap = false, bool rangeModifier = false) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_selecting_items_control_move_selection(__object0, (int)direction, (byte)(wrap ? 1 : 0), (byte)(rangeModifier ? 1 : 0), &__result)); return __result != 0; }
@@ -5092,16 +5091,6 @@ namespace Avalonia.Controls.Primitives
         protected virtual void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { }
         protected virtual void OnTemplateChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs e) { }
         public static void SetIsTemplateFocusTarget(global::Avalonia.Controls.Control control, bool value) => control.SetValue(IsTemplateFocusTargetProperty, value);
-    }
-    public static unsafe partial class TextSearch
-    {
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Data.BindingBase> TextBindingProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Data.BindingBase>("TextBinding", typeof(global::Avalonia.Controls.Primitives.TextSearch));
-        public static readonly global::Avalonia.AttachedProperty<string> TextProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("Text", typeof(global::Avalonia.Controls.Primitives.TextSearch));
-        public static string GetText(global::Avalonia.AvaloniaObject element) => element.GetValue(TextProperty);
-        [global::Avalonia.Data.AssignBindingAttribute()]
-        public static global::Avalonia.Data.BindingBase GetTextBinding(global::Avalonia.AvaloniaObject element) => element.GetValue(TextBindingProperty);
-        public static void SetText(global::Avalonia.AvaloniaObject element, string text) => element.SetValue(TextProperty, text);
-        public static void SetTextBinding(global::Avalonia.AvaloniaObject element, global::Avalonia.Data.BindingBase value) => element.SetValue(TextBindingProperty, value);
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Indicator", typeof(global::Avalonia.Controls.Border))]
     public partial class TextSelectionHandle : global::Avalonia.Controls.Primitives.Thumb

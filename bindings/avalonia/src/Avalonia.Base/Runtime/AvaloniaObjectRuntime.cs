@@ -154,6 +154,10 @@ namespace Avalonia
         /// <summary>FerroUI knew what the class overrides when it made the object.</summary>
         private protected unsafe bool IsMadeKnown => _record != 0 && ((FerroRecord*)_record)->IsKnown;
 
+        /// <summary>How many times the initialization of the element has begun and not ended: the count is FerroUI's.</summary>
+        private protected ref int InitCount => ref _address != 0 ? ref FerroSlots.InitCount(_address) : ref s_initCount;
+        [ThreadStatic] private static int s_initCount;
+
         /// <summary>FerroUI initializes the element: what waits for that, as the coercion of a range, is done.</summary>
         private protected void InitializeInFerro()
         {
@@ -232,8 +236,10 @@ namespace Avalonia
         /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
         private unsafe void Hear(ulong properties)
         {
-            // From any thread: FerroUI adds to it on its own.
-            if (_record != 0) System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
+            if (_record == 0) return;
+            // From any thread: FerroUI adds to the first on its own.
+            System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Heard, properties);
+            System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
@@ -248,7 +254,8 @@ namespace Avalonia
         {
             if (property.ReportedBy is not null) OnReportRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
-            Hear(1UL << (int)(property.Slot.Id & 63));
+            // Who sets a direct property tells its change itself.
+            if (!property.IsDirect) Hear(1UL << (int)(property.Slot.Id & 63));
             _propertyChanged += handler;
         }
 
@@ -491,7 +498,7 @@ namespace Avalonia
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
         internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
-            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
+            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
             if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
@@ -517,6 +524,7 @@ namespace Avalonia
                 (_owner, _property) = (new(owner), property);
                 ulong* room = stackalloc ulong[4];
                 _number = FerroSlots.Set(owner.Address, property.Slot.Address, property.Slot.Kind, ToForm(owner, value, room), (int)priority);
+                if (_number == 0) FerroElementBridge.ThrowPending();
             }
 
             public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority)
@@ -582,8 +590,8 @@ namespace Avalonia
             public void OnCompleted()
             {
                 _subscription = null;
-                if (_number != 0) FerroSlots.Next(_number, 3, null);
                 Validated(BindingValueType.UnsetValue, null);
+                if (_number != 0 && FerroSlots.Next(_number, 3, null) is not 1 and var status) FerroNative.Check(status);
             }
 
             public void OnError(Exception error) => OnCompleted();
@@ -592,9 +600,9 @@ namespace Avalonia
             {
                 if (System.Threading.Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
                 System.Threading.Interlocked.Exchange(ref _subscription, null)?.Dispose();
+                Validated(BindingValueType.UnsetValue, null);
                 FerroNative.Check(FerroSlots.End(number));
                 FerroFreed.Take();
-                Validated(BindingValueType.UnsetValue, null);
             }
         }
 
@@ -708,6 +716,7 @@ namespace Avalonia
                     case float number: FerroNative.SetF64(handle, id, number); break;
                     case bool state: FerroNative.SetBool(handle, id, state); break;
                     case int or long: FerroNative.SetI64(handle, id, Convert.ToInt64(value)); break;
+                    case Matrix matrix: GiveMatrix(id, matrix); break;
                     case Enum when prop.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed): FerroNative.SetI64(handle, id, Convert.ToInt64(value, CultureInfo.InvariantCulture)); break;
                     case ISolidColorBrush and not AvaloniaObject when prop.PropertyType != typeof(object): FerroNative.SetI64(handle, id, Media.NativeMedia.Paint((IBrush)value!).Argb); break;
                     // A family of a collection of .NET has its name there.
@@ -715,6 +724,12 @@ namespace Avalonia
                     case { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known: FerroNative.SetHandle(handle, id, known, other); break;
                     case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum) is { } text: FerroNative.SetStr16(handle, id, text); break;
                 }
+        }
+
+        private unsafe void GiveMatrix(long id, Matrix matrix)
+        {
+            FerroSharedRing.FlushIfPending();
+            FerroNative.Check(FerroImports.SetNumbers(_ferroHandle, id, (double*)&matrix, sizeof(Matrix) / sizeof(double), false));
         }
 
         /// <summary>The text FerroUI reads a value from, as markup has it; null for one only .NET knows. A number of a property is that of its name,
@@ -821,12 +836,8 @@ namespace Avalonia
             }
         }
 
-        /// <summary>Gives a property what a binding expression has; without a value it has its default one, not what it inherits or has by a
-        /// lower priority.</summary>
-        internal void ApplyExpressionValue(AvaloniaProperty property, object? value, BindingPriority priority) => Apply(property, value, priority, isExpression: true);
-        internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? value, BindingPriority priority) => Apply(property, value, priority, isExpression: false);
-
-        private void Apply(AvaloniaProperty property, object? value, BindingPriority priority, bool isExpression)
+        /// <summary>Gives a direct property, or an animated one, a value of any type. A direct one without a value has its default.</summary>
+        internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? value, BindingPriority priority)
         {
             if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
             var notification = value as BindingNotification;
@@ -841,7 +852,7 @@ namespace Avalonia
             if (hasValue) property.RouteSetValue(this, property.AllowedUntyped(this, converted), priority);
             else if (type != BindingValueType.DataValidationError)
             {
-                if (isExpression || property.IsDirect) property.RouteSetValue(this, property.GetDefaultValueUntyped(GetType()), priority);
+                if (property.IsDirect) property.RouteSetValue(this, property.GetDefaultValueUntyped(GetType()), priority);
                 else if (priority == BindingPriority.LocalValue) property.RouteClearValue(this);
             }
             NotifyDataValidation(property, type, error);

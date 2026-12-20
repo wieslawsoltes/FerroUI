@@ -89,6 +89,8 @@ internal static partial class Program
         Run("41. Texts Nobody Has Are Released Without Another One", TestTextsAreReleased);
         Run("42. Texts Added to the Inlines of a Block", TestTextOfInlines);
         Run("43. Selecting One of Many Items Costs No More Than One of Few", TestSelectingOfMany);
+        Run("44. Transforms, Geometries, Drawings & Events Are FerroUI's Too", TestMediaInFerro);
+        Run("45. What Is at a Place: Points, Shapes, Filters & the Source of a Window", TestWhatIsAtAPlace);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -748,7 +750,8 @@ internal static partial class Program
         Assert(target.Text == "A-42", $"MultiBinding INPC live update failed: '{target.Text}'");
         expr.Dispose();
         vm.Count = 99;
-        Assert(target.Text == "A-42", $"Disposed MultiBinding must stop updating: '{target.Text}'");
+        // As upstream, a property without its binding has its default value.
+        Assert(string.IsNullOrEmpty(target.Text), $"Disposed MultiBinding must stop updating: '{target.Text}'");
     }
 
     private sealed class ActionObserver<T>(Action<T> onNext) : IObserver<T>

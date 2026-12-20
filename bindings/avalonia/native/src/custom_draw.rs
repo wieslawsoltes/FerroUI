@@ -125,15 +125,6 @@ pub(crate) fn end_drawing(token: i64) -> FerroStatus {
 }
 
 #[inline]
-fn solid_brush(argb: u32) -> Option<Rc<dyn IBrush>> {
-    if argb == 0 {
-        None
-    } else {
-        Some(cached_solid_brush(argb))
-    }
-}
-
-#[inline]
 pub(crate) fn solid_pen(argb: u32, thickness: f64) -> Option<Rc<dyn IPen>> {
     if argb == 0 || !thickness.is_finite() || thickness <= 0.0 {
         return None;

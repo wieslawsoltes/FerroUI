@@ -694,7 +694,7 @@ impl PipsPager {
     fn update_pseudo_classes(&self) {
         let pseudo_classes = self.pseudo_classes();
         let wraps = self.wraps();
-        pseudo_classes.set(PC_FIRST_PAGE, !wraps && self.selected_page_index() == 0);
+        pseudo_classes.set(PC_FIRST_PAGE, !wraps && self.number_of_pages() != 0 && self.selected_page_index() == 0);
         pseudo_classes.set(
             PC_LAST_PAGE,
             !wraps && self.number_of_pages() > 0 && self.selected_page_index() >= self.number_of_pages() - 1,
@@ -910,7 +910,11 @@ impl PipsPager {
 
         let visible_count = i32::min(self.number_of_pages(), self.max_visible_pips());
 
+        // Without pages the list takes no room.
         if visible_count <= 0 {
+            let (width, height) = if self.orientation() == Orientation::Horizontal { (0.0, f64::NAN) } else { (f64::NAN, 0.0) };
+            list.set_width(width);
+            list.set_height(height);
             return;
         }
 

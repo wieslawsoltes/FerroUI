@@ -70903,7 +70903,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 7008457614353755446,
+ "model_fingerprint": -8702335574118626859,
  "generated_areas": [
   {
    "name": "base",
@@ -111348,6 +111348,8 @@
     "ferro_ios_shown_frame",
     "ferro_ios_default_sound",
     "ferro_ios_feedback_plan",
+    "ferro_ios_feedback_haptic_plan",
+    "ferro_ios_feedback_to_haptic",
     "ferro_ios_kind_of_cursor",
     "ferro_ios_default_corner_radius",
     "ferro_ios_line_height_factor",
@@ -111434,6 +111436,7 @@
     "ferro_ios_system_navigation_manager_end",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
+    "ferro_impact_style_all",
     "ferro_ios_rendering_mode_to_string",
     "ferro_text_scale_curve_is_identity",
     "ferro_text_scale_curve_scale",

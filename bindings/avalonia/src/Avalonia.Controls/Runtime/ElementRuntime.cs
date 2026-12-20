@@ -151,7 +151,7 @@ namespace Avalonia.Controls
     {
         public void Open(Control? control) => FerroElementBridge.ShowFlyout(EnsureElement(), control?.EnsureElement() ?? 0, false);
         public override void Open() => Open(null);
-        public override void Close() => FerroElementBridge.HideFlyout(FerroHandle);
+        public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
     }
 
     public partial class Spinner
@@ -159,6 +159,7 @@ namespace Avalonia.Controls
         static Spinner()
         {
             InputElement.SpinArgs = static (direction, wheel) => new SpinEventArgs((SpinDirection)direction, wheel);
+            InputElement.SpinOf = static e => e is SpinEventArgs spin ? ((int)spin.Direction, spin.UsingMouseWheel ? 1 : 0) : default;
             RouteInput(FerroInput.Spin, SpinEvent);
         }
     }
