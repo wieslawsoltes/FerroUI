@@ -60971,16 +60971,16 @@
       "law": "FerroLean.Src.FerroUIControls.PlatformPicker.time_picker_minute_step_clamped"
     },
     {
-      "id": "pickers.controls.flyout_show_at",
-      "file": "src/FerroUI.Controls/flyouts/flyout.rs",
-      "pattern": "if !crate::PlatformPicker::try_show_for_flyout\\(placement_target, this\\) \\{\\s*Self::parent_show_at\\(this, placement_target\\);",
+      "id": "pickers.controls.drop_down_button_open_flyout",
+      "file": "src/FerroUI.Controls/drop_down_button.rs",
+      "pattern": "if crate::PlatformPicker::try_show_for_button_flyout\\(this, &flyout\\) \\{\\s*return;",
       "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
-      "description": "A Flyout opens only when no platform picker stands for it."
+      "description": "A DropDownButton opens its flyout only when no platform picker stands for it."
     },
     {
-      "id": "pickers.controls.menu_flyout_show_at",
-      "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
-      "pattern": "if !crate::PlatformPicker::try_show_for_menu_flyout\\(placement_target, this\\) \\{\\s*Self::parent_show_at\\(this, placement_target\\);",
+      "id": "pickers.controls.split_button_open_flyout",
+      "file": "src/FerroUI.Controls/split_button/split_button.rs",
+      "pattern": "if crate::PlatformPicker::try_show_for_button_flyout\\(self, &flyout\\) \\{\\s*return;",
       "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_request_radio_items_of_one_group"
     },
     {
