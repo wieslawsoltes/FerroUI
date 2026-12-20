@@ -25,18 +25,6 @@ namespace Avalonia.Controls
             _selectedItems = list;
         }
 
-        public bool AutoScrollToSelectedItem
-        {
-            get => GetValue(AutoScrollToSelectedItemProperty);
-            set => SetValue(AutoScrollToSelectedItemProperty, value);
-        }
-
-        public SelectionMode SelectionMode
-        {
-            get => GetValue(SelectionModeProperty);
-            set => SetValue(SelectionModeProperty, value);
-        }
-
         public object? SelectedItem
         {
             get => _selectedItem;
@@ -479,20 +467,6 @@ namespace Avalonia.Controls
             RequestBringIntoViewEvent.AddClassHandler<TreeViewItem>((x, e) => x.OnRequestBringIntoView(e));
         }
 
-        public TreeViewItem() { }
-
-        public bool IsExpanded
-        {
-            get => GetValue(IsExpandedProperty);
-            set => SetValue(IsExpandedProperty, value);
-        }
-
-        public bool IsSelected
-        {
-            get => GetValue(IsSelectedProperty);
-            set => SetValue(IsSelectedProperty, value);
-        }
-
         public int Level
         {
             get => _level;
@@ -503,18 +477,6 @@ namespace Avalonia.Controls
                 _level = value;
                 RaisePropertyChanged(LevelProperty, old, value);
             }
-        }
-
-        public event EventHandler<RoutedEventArgs>? Collapsed
-        {
-            add => AddHandler(CollapsedEvent, value);
-            remove => RemoveHandler(CollapsedEvent, value);
-        }
-
-        public event EventHandler<RoutedEventArgs>? Expanded
-        {
-            add => AddHandler(ExpandedEvent, value);
-            remove => RemoveHandler(ExpandedEvent, value);
         }
 
         internal void SetIsSelectedFromTree(bool value)
@@ -572,7 +534,6 @@ namespace Avalonia.Controls
 
         protected internal override void ContainerForItemPreparedOverride(Control container, object? item, int index)
             => base.ContainerForItemPreparedOverride(container, item, index);
-
 
         protected virtual void OnRequestBringIntoView(RequestBringIntoViewEventArgs e)
         {

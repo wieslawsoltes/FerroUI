@@ -264,7 +264,12 @@
     <Linked Include="Avalonia.Controls/DateTimePickers/DatePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DateTimePickers/TimePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/FlexPanel/FlexBasis.cs" />
+    <Linked Include="Avalonia.Controls/Generators/ItemContainerGenerator.cs" />
+    <Linked Include="Avalonia.Controls/GridLength.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Mixins/PressedMixin.cs" />
+    <Linked Include="Avalonia.Controls/Mixins/SelectableMixin.cs" />
     <Linked Include="Avalonia.Controls/Notifications/Notification.cs" />
     <Linked Include="Avalonia.Controls/NumericUpDown/NumericUpDownValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Page/INavigation.cs" />
@@ -290,6 +295,7 @@
     <Linked Include="Avalonia.Controls/Platform/Screen.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/ItemSelectionEventTriggers.cs" />
+    <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositioner.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TemplateAppliedEventArgs.cs" />

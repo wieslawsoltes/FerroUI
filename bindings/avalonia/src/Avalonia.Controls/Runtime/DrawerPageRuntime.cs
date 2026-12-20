@@ -26,9 +26,6 @@ namespace Avalonia.Controls
     public partial class DrawerClosingEventArgs
     {
         internal override bool IsCanceled => Cancel;
-        public DrawerClosingEventArgs(RoutedEvent routedEvent) : base(routedEvent) { }
-        protected internal DrawerClosingEventArgs() { }
-        public bool Cancel { get; set; }
     }
 
     public abstract partial class Page
@@ -41,10 +38,6 @@ namespace Avalonia.Controls
                     e.Handled = true;
             });
         }
-
-        public event EventHandler<NavigatedFromEventArgs>? NavigatedFrom;
-        public event EventHandler<NavigatedToEventArgs>? NavigatedTo;
-        public event Func<NavigatingFromEventArgs, Task>? Navigating;
 
         internal void SendNavigatedTo(NavigatedToEventArgs args)
         {
@@ -74,15 +67,6 @@ namespace Avalonia.Controls
             return true;
         }
 
-        protected virtual void OnNavigatedTo(NavigatedToEventArgs args) { }
-        protected virtual void OnNavigatedFrom(NavigatedFromEventArgs args) { }
-        protected virtual void OnNavigatingFrom(NavigatingFromEventArgs args) { }
-
-        protected override void OnLoaded(RoutedEventArgs e)
-        {
-            base.OnLoaded(e);
-        }
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
@@ -91,8 +75,6 @@ namespace Avalonia.Controls
         }
 
         protected virtual bool OnSystemBackButtonPressed() => false;
-        protected virtual void UpdateActivePage() { }
-        protected virtual void UpdateContentSafeAreaPadding() { }
     }
 
     public partial class PageNavigationHost
@@ -289,33 +271,12 @@ namespace Avalonia.Controls
 
     public partial class ToolTip
     {
-        public static int GetBetweenShowDelay(Control element) => element.GetValue(BetweenShowDelayProperty);
-        public static void SetBetweenShowDelay(Control element, int value) => element.SetValue(BetweenShowDelayProperty, value);
-        public static Primitives.PopupPositioning.CustomPopupPlacementCallback GetCustomPopupPlacementCallback(Control element) => element.GetValue(CustomPopupPlacementCallbackProperty);
-        public static void SetCustomPopupPlacementCallback(Control element, Primitives.PopupPositioning.CustomPopupPlacementCallback value) => element.SetValue(CustomPopupPlacementCallbackProperty, value);
-        public static double GetHorizontalOffset(Control element) => element.GetValue(HorizontalOffsetProperty);
-        public static void SetHorizontalOffset(Control element, double value) => element.SetValue(HorizontalOffsetProperty, value);
-        public static bool GetIsOpen(Control element) => element.GetValue(IsOpenProperty);
         public static void SetIsOpen(Control element, bool value)
         {
             if (value && element.TemplatedParent != null && GetTip(element) is StyledElement tipSe && tipSe.TemplatedParent == null)
                 tipSe.TemplatedParent = element.TemplatedParent;
             element.SetValue(IsOpenProperty, value);
         }
-        public static PlacementMode GetPlacement(Control element) => element.GetValue(PlacementProperty);
-        public static void SetPlacement(Control element, PlacementMode value) => element.SetValue(PlacementProperty, value);
-        public static bool GetServiceEnabled(Control element) => element.GetValue(ServiceEnabledProperty);
-        public static void SetServiceEnabled(Control element, bool value) => element.SetValue(ServiceEnabledProperty, value);
-        public static bool GetShouldUseOverlayLayer(Control element) => element.GetValue(ShouldUseOverlayLayerProperty);
-        public static void SetShouldUseOverlayLayer(Control element, bool value) => element.SetValue(ShouldUseOverlayLayerProperty, value);
-        public static int GetShowDelay(Control element) => element.GetValue(ShowDelayProperty);
-        public static void SetShowDelay(Control element, int value) => element.SetValue(ShowDelayProperty, value);
-        public static bool GetShowOnDisabled(Control element) => element.GetValue(ShowOnDisabledProperty);
-        public static void SetShowOnDisabled(Control element, bool value) => element.SetValue(ShowOnDisabledProperty, value);
-        public static object? GetTip(Control element) => element.GetValue(TipProperty);
-        public static void SetTip(Control element, object? value) => element.SetValue(TipProperty, value!);
-        public static double GetVerticalOffset(Control element) => element.GetValue(VerticalOffsetProperty);
-        public static void SetVerticalOffset(Control element, double value) => element.SetValue(VerticalOffsetProperty, value);
     }
 }
 

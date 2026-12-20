@@ -15,8 +15,6 @@ namespace Avalonia.Controls.Notifications
         private readonly List<NotificationCard> _cards = new();
         private Panel? _items;
 
-        public WindowNotificationManager() { }
-
         public WindowNotificationManager(TopLevel? host)
         {
             if (host is null) return;

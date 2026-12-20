@@ -47,17 +47,16 @@ namespace Avalonia.Controls
         private static readonly Screen s_defaultScreen = new FerroHeadlessScreen();
         private readonly IScreenImpl? _impl;
 
+        protected internal Screens() { }
+
         public Screens(IScreenImpl iScreenImpl)
         {
             _impl = iScreenImpl;
         }
 
-        protected internal Screens() { }
-
         public IReadOnlyList<Screen> All => _impl?.AllScreens ?? new[] { s_defaultScreen };
         public Screen? Primary => All.FirstOrDefault(s => s.IsPrimary) ?? All.FirstOrDefault();
         public int ScreenCount => All.Count;
-        public event EventHandler? Changed;
 
         public Task<bool> RequestScreenDetails() => Task.FromResult(true);
 
@@ -93,11 +92,6 @@ namespace Avalonia.Controls
         internal PixelPoint EffectivePosition =>
             (this is not PopupRoot && TopLevel.SupportsWindowPositioningProvider?.Invoke() == false) ? PixelPoint.Origin : PositionInternal;
 
-        public double DesktopScaling =>
-            (TopLevel.UseLogicalDesktopCoordinatesProvider?.Invoke() == true) ? 1.0 : RenderScaling;
-
-        public new Screens Screens => base.Screens;
-
         internal void RaisePositionChanged(PixelPoint pos)
             => PositionChanged?.Invoke(this, new PixelPointEventArgs(pos));
 
@@ -127,9 +121,7 @@ namespace Avalonia.Controls.Primitives
     {
         internal PopupRoot() { }
 
-        public TopLevel? ParentTopLevel => null;
         public void SetChild(Control? control) => Content = control;
-        public void Dispose() { }
     }
 
     /// <summary>The layers over the content of a window, which FerroUI makes: those of its tree hold them.</summary>
@@ -154,13 +146,11 @@ namespace Avalonia.Controls.Primitives
 
     public partial class OverlayLayer
     {
-        public Size AvailableSize => Bounds.Size;
         public static OverlayLayer? GetOverlayLayer(Visual visual) => AdornerLayer.Of(visual, 1, static () => new OverlayLayer());
     }
 
     public partial class TextSelectorLayer
     {
-        public Size AvailableSize => Bounds.Size;
         public void Add(Control control) => Children.Add(control);
         public void Remove(Control control) => Children.Remove(control);
         public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of(visual, 2, static () => new TextSelectorLayer());
@@ -189,18 +179,6 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        public event EventHandler<EventArgs>? Closed;
-        public event EventHandler? Opened;
-
-        public bool IsOpen
-        {
-            get => GetValue(IsOpenProperty);
-            set => SetValue(IsOpenProperty, value);
-        }
-
-        public IReadOnlyList<Popup> OpenedPopups => _opened;
-        private readonly List<Popup> _opened = new();
-
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
@@ -219,16 +197,6 @@ namespace Avalonia.Controls.Primitives
                 if (change.OldValue is Control before) ReleaseLogicalChild(before);
                 if (change.NewValue is Control { Parent: null } after) AdoptLogicalChild(after);
             }
-        }
-
-        public void Open() => SetCurrentValue(IsOpenProperty, true);
-        public void Close() => SetCurrentValue(IsOpenProperty, false);
-
-        public bool IsInsidePopup(Visual? visual)
-        {
-            for (StyledElement? element = visual; element != null; element = (element as Visual)?.VisualParent ?? element.Parent)
-                if (ReferenceEquals(element, this) || ReferenceEquals(element, Child)) return true;
-            return false;
         }
     }
 }

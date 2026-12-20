@@ -19,9 +19,6 @@ namespace Avalonia.Controls.Primitives
             ScrollEventType = eventType;
             NewValue = newValue;
         }
-        protected internal ScrollEventArgs() { }
-        public ScrollEventType ScrollEventType { get; }
-        public double NewValue { get; }
     }
 
     /// <summary>FerroUI places the thumb and the two buttons.</summary>

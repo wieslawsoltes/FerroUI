@@ -65,7 +65,6 @@ namespace Avalonia.Controls
         public int Count => _source.Count;
         public object? this[int index] => _source[index];
         public IList Source => _source;
-        public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
         public bool Contains(object? item) => _source.Contains(item);
         public object? GetAt(int index) => _source[index];
@@ -126,17 +125,8 @@ namespace Avalonia.Controls
 
     public partial class ListBox
     {
-        public static readonly DirectProperty<ListBox, IScrollable?> ScrollProperty =
-            AvaloniaProperty.RegisterDirect<ListBox, IScrollable?>(nameof(Scroll), o => o.Scroll);
-
-        public new static readonly DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty =
-            SelectingItemsControl.SelectedItemsProperty;
-
-        public new static readonly StyledProperty<SelectionMode> SelectionModeProperty =
-            SelectingItemsControl.SelectionModeProperty;
-
-        public new static readonly DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty =
-            SelectingItemsControl.SelectionProperty;
+        public new static readonly DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty = SelectingItemsControl.SelectedItemsProperty;
+        public new static readonly DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty = SelectingItemsControl.SelectionProperty;
 
         private IScrollable? _scroll;
 
@@ -164,18 +154,10 @@ namespace Avalonia.Controls
             set => base.SelectionMode = value;
         }
 
-        public void SelectAll() => Selection.SelectAll();
-        public void UnselectAll() => Selection.Clear();
-
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
             Scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
-        }
-
-        protected override void OnKeyDown(KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
         }
     }
 }
@@ -566,12 +548,6 @@ namespace Avalonia.Controls.Selection
                 return list;
             }
         }
-
-        public event EventHandler<SelectionModelIndexesChangedEventArgs>? IndexesChanged;
-        public event EventHandler? LostSelection;
-        public event PropertyChangedEventHandler? PropertyChanged;
-        public event EventHandler<SelectionModelSelectionChangedEventArgs<T>>? SelectionChanged;
-        public event EventHandler? SourceReset;
 
         event EventHandler<SelectionModelSelectionChangedEventArgs>? ISelectionModel.SelectionChanged
         {
@@ -1147,8 +1123,6 @@ namespace Avalonia.Controls.Primitives
             FerroElementBridge.SetSelection(handle, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ranges), selection.SelectedIndex, selection.AnchorIndex);
         }
 
-        protected bool AlwaysSelected => SelectionMode.HasFlag(SelectionMode.AlwaysSelected);
-
         protected ISelectionModel Selection
         {
             get => _selection ??= CreateDefaultSelectionModel();
@@ -1271,9 +1245,6 @@ namespace Avalonia.Controls.Primitives
                     if (e.NewItems != null) Select(e.NewItems, isSelected: true);
                 }
         });
-
-        public static bool GetIsSelected(Control control) => control.GetValue(IsSelectedProperty);
-        public static void SetIsSelected(Control control, bool value) => control.SetValue(IsSelectedProperty, value);
 
         private void OnSelectionModelLostSelection(object? sender, EventArgs e) => SendSelection();
 
