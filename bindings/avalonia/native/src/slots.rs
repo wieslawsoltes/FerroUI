@@ -10,7 +10,7 @@
 use ferroui_base::data::BindingPriority;
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::{CornerRadius, FerroObject, FerroProperty, Point, Rect, Size, Thickness, Vector};
+use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyOptions, Thickness, TypeInfo, Vector};
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
 use std::ffi::c_void;
@@ -64,6 +64,40 @@ macro_rules! kinds {
             }
         }
 
+        /// Registers a property with values of the type of `kind`.
+        ///
+        /// # Safety
+        /// `default` is the address of a value of the type of `kind`.
+        unsafe fn register(name: &str, owner: Option<&'static TypeInfo>, kind: u32, default: *const c_void, inherits: bool) -> Option<&'static FerroProperty> {
+            Some(match kind {
+                $($number => {
+                    // SAFETY: the caller's.
+                    let default = unsafe { default.cast::<$type>().read() };
+                    let property = FerroProperty::register_with::<ManagedProperties, $type>(name, StyledPropertyOptions::new(default).inherits(inherits));
+                    if let Some(owner) = owner {
+                        FerroPropertyRegistry::instance().register(owner, property);
+                    }
+                    property.as_property()
+                })*
+                _ => return None,
+            })
+        }
+
+        /// Gives a class another default for a property: whether the property has values of the type of `kind`.
+        ///
+        /// # Safety
+        /// `default` is the address of a value of the type of `kind`.
+        unsafe fn give_default(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, default: *const c_void) -> bool {
+            match kind {
+                $($number => match property.as_styled::<$type>() {
+                    // SAFETY: the caller's.
+                    Some(property) => { property.override_default_value_for(class, unsafe { default.cast::<$type>().read() }); true }
+                    None => false,
+                },)*
+                _ => false,
+            }
+        }
+
         /// Writes a value of the type of `kind` to `out`: whether it is one.
         ///
         /// # Safety
@@ -97,6 +131,8 @@ kinds! {
     9 => Size,
     10 => Vector,
     11 => Color,
+    // A number of .NET: an enumeration FerroUI does not know.
+    12 => i64,
 }
 
 /// Room for two values of every kind.
@@ -108,6 +144,47 @@ pub struct SlotProperty {
     property: *const FerroProperty,
     id: u32,
     kind: u32,
+}
+
+/// The owner of the properties .NET registers: a class of its own, so that no class of FerroUI finds them by name.
+#[repr(C)]
+pub struct ManagedProperties {
+    base: FerroObject,
+}
+
+ferroui_base::ferro_class!(ManagedProperties: FerroObject);
+ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
+
+/// Registers the property `name` of the class `owner` of .NET, null for one that is no object of FerroUI. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes, `default` is the address of a value of the type of `kind`, and `out` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property(
+    name: *const u8, length: i32, owner: *const TypeInfo, kind: u32, default: *const c_void, inherits: bool, out: *mut SlotProperty,
+) -> bool {
+    // SAFETY: the caller's.
+    let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name, length as usize) }).unwrap_or_default();
+    // SAFETY: the caller's; a type lives as long as the process.
+    let Some(property) = (unsafe { register(name, owner.as_ref::<'static>(), kind, default, inherits) }) else {
+        return false;
+    };
+    if property.id() >= u32::from(u16::MAX) {
+        return false;
+    }
+    // SAFETY: the caller's.
+    unsafe { out.write(SlotProperty { property, id: property.id(), kind }) };
+    true
+}
+
+/// Gives the objects of a class another default for a property. UI thread only.
+///
+/// # Safety
+/// The addresses are those of a property and a type of FerroUI, and of a value of the type of `kind`.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroProperty, class: *const TypeInfo, kind: u32, default: *const c_void) -> bool {
+    // SAFETY: the caller's.
+    unsafe { give_default(&*property, &*class, kind, default) }
 }
 
 /// Where the objects keep the values.

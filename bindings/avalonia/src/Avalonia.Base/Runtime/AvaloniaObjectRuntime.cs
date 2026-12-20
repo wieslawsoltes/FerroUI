@@ -553,13 +553,8 @@ namespace Avalonia
             s_writing = (this, property);
             try
             {
-                long number;
-                if (typeof(T).IsEnum)
-                {
-                    number = Unsafe.SizeOf<T>() switch { 1 => Unsafe.As<T, byte>(ref value), 2 => Unsafe.As<T, short>(ref value), 4 => Unsafe.As<T, int>(ref value), _ => Unsafe.As<T, long>(ref value) };
-                    FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, &number, current));
-                }
-                else FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, Unsafe.AsPointer(ref value), current));
+                ulong* room = stackalloc ulong[4];
+                FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
             }
             finally { s_writing = before; }
             if (ReferenceEquals(s_told, property)) { s_told = null; return; }
@@ -1158,6 +1153,8 @@ namespace Avalonia
             }
             var uncoerced = value;
             var coerced = property.CoerceAndValidateUntyped(this, value, isSet: true);
+            // What it was coerced from is kept, to be coerced again.
+            if (!Equals(uncoerced, coerced)) Layer(property);
             if (IsInSlot(property)) { property.WriteSlot(this, coerced, current: true); return; }
             var oldValue = GetValueInternal(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
@@ -1186,6 +1183,7 @@ namespace Avalonia
             var coerced = property.CoerceValue(this, value);
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
+            if (!EqualityComparer<T>.Default.Equals(value, coerced)) Layer(property);
             if (IsInSlot(property)) { WriteSlot(property, coerced, current: true); return; }
             var oldValue = GetValue(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;

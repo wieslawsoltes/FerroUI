@@ -36,6 +36,20 @@ public static unsafe partial class FerroSlots
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")] public static partial int Read(nint target, nint property, uint kind, void* value);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_clear")] public static partial int Clear(nint target, nint property);
 
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property")] [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool Register(byte* name, int length, nint owner, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool inherits, FerroSlotProperty* property);
+    /// <summary>Gives the objects of a class another default for a property.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_default")] [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool SetDefault(nint property, nint type, uint kind, void* value);
+
+    /// <summary>Registers a property of .NET in FerroUI.</summary>
+    public static FerroSlotProperty Register(string name, nint owner, uint kind, void* value, bool inherits)
+    {
+        FerroSlotProperty property = default;
+        var text = Encoding.UTF8.GetBytes(name);
+        fixed (byte* bytes = text) return Register(bytes, text.Length, owner, kind, value, inherits, &property) ? property : default;
+    }
+
     private static readonly Layout s_layout = Load();
     private static readonly nint s_presence = (nint)s_layout.Presence, s_ids = (nint)s_layout.Ids, s_meta = (nint)s_layout.Meta, s_payloads = (nint)s_layout.Payloads, s_rare = (nint)s_layout.Rare;
     private static readonly ushort s_arena = (ushort)s_layout.ArenaBit;

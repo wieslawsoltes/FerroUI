@@ -120,7 +120,7 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if (!element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
+                if (property.Slot.Kind is 0 or 1 && !element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
         }
 
         internal long FerroPropertyId { get; private set; }
@@ -130,8 +130,8 @@ namespace Avalonia
         /// <summary>The properties found in the memory of FerroUI so far.</summary>
         internal static List<AvaloniaProperty> InSlots => s_inSlots;
 
-        private FerroSlotProperty _slot;
-        private bool _isSlotKnown;
+        private protected FerroSlotProperty _slot;
+        private protected bool _isSlotKnown;
 
         /// <summary>The property in the memory of FerroUI; the kind 0 for one whose values .NET keeps.</summary>
         internal ref readonly FerroSlotProperty Slot
@@ -148,12 +148,22 @@ namespace Avalonia
         {
             _isSlotKnown = true;
             // What an element inherits, and what FerroUI writes without telling, is still kept here.
-            if (FerroPropertyId <= 0 || _inherits || _isDirect || ReferenceEquals(this, Visual.IsVisibleProperty)) return;
-            var slot = FerroSlots.Property(_ownerType.Name, _name);
+            if (_inherits || _isDirect || IsClass || ReferenceEquals(this, Visual.IsVisibleProperty)) return;
+            FerroSlotProperty slot;
+            if (FerroPropertyId > 0) slot = FerroSlots.Property(_ownerType.Name, _name);
+            // One a class of an application registers is a property of FerroUI from now on.
+            else if (!OwnAssemblies.Contains(_ownerType)) slot = RegisterSlot();
+            else return;
             if (slot.Kind == 0 || !IsSlotKind(slot.Kind)) return;
             _slot = slot;
             s_inSlots.Add(this);
+            foreach (var type in s_defaults.Keys) SendDefault(type);
         }
+
+        private protected virtual FerroSlotProperty RegisterSlot() => default;
+
+        /// <summary>Gives FerroUI the default a class of an application has for this property.</summary>
+        internal virtual void SendDefault(Type type) { }
 
         /// <summary>Whether the values have the form in memory the kind stands for.</summary>
         private protected virtual bool IsSlotKind(uint kind) => false;
@@ -564,8 +574,41 @@ namespace Avalonia
             2 => typeof(TValue) == typeof(double), 3 => typeof(TValue) == typeof(bool), 4 => typeof(TValue) == typeof(int),
             5 => typeof(TValue) == typeof(Thickness), 6 => typeof(TValue) == typeof(CornerRadius), 7 => typeof(TValue) == typeof(Rect),
             8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
-            11 => typeof(TValue) == typeof(Media.Color), _ => false,
+            11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), _ => false,
         };
+
+        private static uint KindOfValues => typeof(TValue) == typeof(double) ? 2u : typeof(TValue) == typeof(bool) ? 3u : typeof(TValue) == typeof(int) ? 4u
+            : typeof(TValue) == typeof(Thickness) ? 5u : typeof(TValue) == typeof(CornerRadius) ? 6u : typeof(TValue) == typeof(Rect) ? 7u
+            : typeof(TValue) == typeof(Point) ? 8u : typeof(TValue) == typeof(Size) ? 9u : typeof(TValue) == typeof(Vector) ? 10u
+            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u : 0u;
+
+        private protected override unsafe FerroSlotProperty RegisterSlot()
+        {
+            if (KindOfValues is not (not 0 and var kind)) return default;
+            var value = GetDefaultValue(_ownerType);
+            ulong* room = stackalloc ulong[4];
+            return FerroSlots.Register(_name, FerroClasses.Of(_ownerType), kind, ToSlot(value, kind, room), _inherits);
+        }
+
+        /// <summary>The address of a value in the form FerroUI keeps it: an enumeration is a number in 64 bits.</summary>
+        internal static unsafe void* ToSlot(TValue value, uint kind, ulong* room)
+        {
+            if (kind is 1 or 12)
+                *(long*)room = System.Runtime.CompilerServices.Unsafe.SizeOf<TValue>() switch
+                {
+                    1 => System.Runtime.CompilerServices.Unsafe.As<TValue, byte>(ref value), 2 => System.Runtime.CompilerServices.Unsafe.As<TValue, short>(ref value),
+                    4 => System.Runtime.CompilerServices.Unsafe.As<TValue, int>(ref value), _ => System.Runtime.CompilerServices.Unsafe.As<TValue, long>(ref value),
+                };
+            else System.Runtime.CompilerServices.Unsafe.WriteUnaligned(room, value);
+            return room;
+        }
+
+        internal override unsafe void SendDefault(Type type)
+        {
+            if (Slot.Kind is 0 or 1 || FerroClasses.Of(type) is not (not 0 and var known) || !s_defaults.TryGetValue(type, out var own) || !own.Contains(this)) return;
+            ulong* room = stackalloc ulong[4];
+            FerroSlots.SetDefault(Slot.Address, known, Slot.Kind, ToSlot(GetDefaultValue(type), Slot.Kind, room));
+        }
 
         internal override object? ReadSlot(AvaloniaObject target, out bool isOwn) => target.ReadSlot(this, out isOwn);
         internal override void WriteSlot(AvaloniaObject target, object? value, bool current) => target.WriteSlot(this, (TValue)value!, current);
@@ -604,6 +647,7 @@ namespace Avalonia
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
             SetMetadata(type, metadata);
+            if (metadata.HasDefaultValue && _isSlotKnown && _slot.Kind != 0 && !OwnAssemblies.Contains(type)) SendDefault(type);
         }
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
         {
