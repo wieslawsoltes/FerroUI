@@ -1596,6 +1596,15 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_ALPHA_FORMAT_UNPREMUL 1
 #define FERRO_BASE_ALPHA_FORMAT_OPAQUE 2
 
+/* The members of `ferroui_base::platform::BackGestureEdge`. */
+#define FERRO_BASE_BACK_GESTURE_EDGE_LEFT 0
+#define FERRO_BASE_BACK_GESTURE_EDGE_RIGHT 1
+#define FERRO_BASE_BACK_GESTURE_EDGE_NONE 2
+
+/* The members of `ferroui_base::platform::BackGestureTransition`. */
+#define FERRO_BASE_BACK_GESTURE_TRANSITION_SLIDE 0
+#define FERRO_BASE_BACK_GESTURE_TRANSITION_SCALE_AND_SLIDE 1
+
 /* The members of `ferroui_base::platform::ColorContrastPreference`. */
 #define FERRO_BASE_COLOR_CONTRAST_PREFERENCE_NO_PREFERENCE 0
 #define FERRO_BASE_COLOR_CONTRAST_PREFERENCE_HIGH 1
@@ -6294,6 +6303,22 @@ FerroStatus ferro_i_render_target_dispose(FerroHandle this);
 // Calls `ferroui_base::platform::ISurfaceOrientation::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_surface_orientation_orientation(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled(FerroHandle this, bool enabled);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_back_gesture_transition(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_needs_can_go_back(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_set_can_go_back(FerroHandle this, bool can_go_back);
 
 // Calls `ferroui_base::platform::IGeometryContext::arc_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -27423,6 +27448,22 @@ FerroStatus ferro_retained_framebuffer_alpha_format(FerroHandle this, int32_t* o
 // Calls `ferroui_base::platform::RetainedFramebuffer::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_retained_framebuffer_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_back_gesture_event_args_new(double progress, FerroBasePoint position, int32_t edge, FerroHandle* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_progress(double* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_position(FerroBasePoint* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_edge(int32_t* out);
 
 // Calls `ferroui_base::platform::PathGeometryContext::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

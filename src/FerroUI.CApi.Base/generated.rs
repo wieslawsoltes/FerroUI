@@ -4241,6 +4241,42 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::BackGestureEdge` with the value `value`.
+    pub fn back_gesture_edge_from(value: i32) -> Outcome<::ferroui_base::platform::BackGestureEdge> {
+        match value {
+            0 => Ok(::ferroui_base::platform::BackGestureEdge::Left),
+            1 => Ok(::ferroui_base::platform::BackGestureEdge::Right),
+            2 => Ok(::ferroui_base::platform::BackGestureEdge::None),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::BackGestureEdge`.
+    pub fn back_gesture_edge_to(value: ::ferroui_base::platform::BackGestureEdge) -> i32 {
+        match value {
+            ::ferroui_base::platform::BackGestureEdge::Left => 0,
+            ::ferroui_base::platform::BackGestureEdge::Right => 1,
+            ::ferroui_base::platform::BackGestureEdge::None => 2,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::BackGestureTransition` with the value `value`.
+    pub fn back_gesture_transition_from(value: i32) -> Outcome<::ferroui_base::platform::BackGestureTransition> {
+        match value {
+            0 => Ok(::ferroui_base::platform::BackGestureTransition::Slide),
+            1 => Ok(::ferroui_base::platform::BackGestureTransition::ScaleAndSlide),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::BackGestureTransition`.
+    pub fn back_gesture_transition_to(value: ::ferroui_base::platform::BackGestureTransition) -> i32 {
+        match value {
+            ::ferroui_base::platform::BackGestureTransition::Slide => 0,
+            ::ferroui_base::platform::BackGestureTransition::ScaleAndSlide => 1,
+        }
+    }
+
     /// The member of `ferroui_base::platform::ColorContrastPreference` with the value `value`.
     pub fn color_contrast_preference_from(value: i32) -> Outcome<::ferroui_base::platform::ColorContrastPreference> {
         match value {
@@ -19970,6 +20006,62 @@ pub unsafe extern "C" fn ferro_i_surface_orientation_orientation(this: FerroHand
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISurfaceOrientation, _>(this, |receiver| {
             let result = ::ferroui_base::platform::ISurfaceOrientation::orientation(receiver);
             out.set(crate::enums::surface_orientation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled(this: FerroHandle, enabled: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled(receiver, enabled);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_navigation_manager_impl_back_gesture_transition(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition(receiver);
+            out.set(crate::enums::back_gesture_transition_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_navigation_manager_impl_needs_can_go_back(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_system_navigation_manager_impl_set_can_go_back(this: FerroHandle, can_go_back: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back(receiver, can_go_back);
             Ok(())
         })?;
         Ok(())
@@ -81645,6 +81737,59 @@ pub extern "C" fn ferro_retained_framebuffer_dispose(this: FerroHandle) -> Ferro
             ::ferroui_base::platform::RetainedFramebuffer::dispose(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_back_gesture_event_args_new(progress: f64, position: crate::FerroBasePoint, edge: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::BackGestureEventArgs::new(progress, position.into_rust()?, crate::enums::back_gesture_edge_from(edge)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::BackGestureEventArgs>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::progress` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_progress(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::progress(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_position(out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::position(receiver);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::edge` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_edge(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::edge(receiver);
+            out.set(crate::enums::back_gesture_edge_to(result));
+            Ok(())
+        })??;
         Ok(())
     })
 }

@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": 4981396862085409226,
+ "fingerprint": 1250064495861740355,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -20875,6 +20875,9 @@
     "TransparencyLevelHint"
    ],
    "events": [
+    "BackGestureCancelled",
+    "BackGestureProgressed",
+    "BackGestureStarted",
     "BackRequested"
    ],
    "doc": "Base class for top-level widgets. This class acts as a base for top level widget. It handles scheduling layout, styling and rendering as well as tracking the widget's [`client_size`](TopLevel::client_size)."
@@ -56661,6 +56664,33 @@
      "doc": "Defines the `IsTextScaleFactorEnabled` property (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the text under it at the sizes and weights it sets (#1829). Registered on the first use of an accessor of the property, and with the properties of the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]: ferroui_base::platform::IPlatformAccessibilitySettings::text_scale [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled"
     }
    ]
+  },
+  {
+   "id": 1164,
+   "name": "SystemNavigationManager.IsBackGestureEnabled",
+   "words": [
+    "system",
+    "navigation",
+    "manager",
+    "is",
+    "back",
+    "gesture",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "SystemNavigationManager",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsBackGestureEnabled` attached property."
+    }
+   ]
   }
  ],
  "events": [
@@ -59153,6 +59183,75 @@
      "args": "TextInputMethodClientRequeryRequestedEventArgs",
      "raisable": false,
      "doc": "Defines the `TextInputMethodClientRequeryRequested` event: raise it on an element to have the input system query the focused element for its text input method client again."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
+  },
+  {
+   "id": 105,
+   "name": "BackGestureCancelled",
+   "words": [
+    "back",
+    "gesture",
+    "cancelled"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "args": "BackGestureEventArgs",
+     "raisable": false,
+     "doc": "Defines the `BackGestureCancelled` event: a running back gesture is cancelled."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
+  },
+  {
+   "id": 106,
+   "name": "BackGestureProgressed",
+   "words": [
+    "back",
+    "gesture",
+    "progressed"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "args": "BackGestureEventArgs",
+     "raisable": false,
+     "doc": "Defines the `BackGestureProgressed` event: a running back gesture moves."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
+  },
+  {
+   "id": 107,
+   "name": "BackGestureStarted",
+   "words": [
+    "back",
+    "gesture",
+    "started"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "args": "BackGestureEventArgs",
+     "raisable": false,
+     "doc": "Defines the `BackGestureStarted` event: a back gesture of the platform starts."
     }
    ],
    "value_property": null,
@@ -70804,7 +70903,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 743465590497632803,
+ "model_fingerprint": 735044390196785971,
  "generated_areas": [
   {
    "name": "base",
@@ -71657,6 +71756,10 @@
     "ferro_i_render_target_clips_regions_per_draw",
     "ferro_i_render_target_dispose",
     "ferro_i_surface_orientation_orientation",
+    "ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled",
+    "ferro_i_system_navigation_manager_impl_back_gesture_transition",
+    "ferro_i_system_navigation_manager_impl_needs_can_go_back",
+    "ferro_i_system_navigation_manager_impl_set_can_go_back",
     "ferro_i_geometry_context_arc_to",
     "ferro_i_geometry_context_begin_figure",
     "ferro_i_geometry_context_cubic_bezier_to",
@@ -76536,6 +76639,10 @@
     "ferro_retained_framebuffer_format",
     "ferro_retained_framebuffer_alpha_format",
     "ferro_retained_framebuffer_dispose",
+    "ferro_back_gesture_event_args_new",
+    "ferro_event_back_gesture_event_args_progress",
+    "ferro_event_back_gesture_event_args_position",
+    "ferro_event_back_gesture_event_args_edge",
     "ferro_path_geometry_context_new",
     "ferro_default_platform_settings_new",
     "ferro_default_platform_settings_on_color_values_changed",
@@ -82768,6 +82875,8 @@
     "ferro_acrylic_platform_compensation_levels_transparent_level",
     "ferro_acrylic_platform_compensation_levels_blur_level",
     "ferro_acrylic_platform_compensation_levels_acrylic_blur_level",
+    "ferro_system_navigation_manager_get_is_back_gesture_enabled",
+    "ferro_system_navigation_manager_set_is_back_gesture_enabled",
     "ferro_border_new",
     "ferro_border_background",
     "ferro_border_set_background",
@@ -84232,6 +84341,7 @@
     "ferro_app_builder_use_text_shaping_subsystem",
     "ferro_app_builder_use_runtime_platform_subsystem",
     "ferro_app_builder_use_standard_runtime_platform_subsystem",
+    "ferro_app_builder_with_back_navigation",
     "ferro_app_builder_with_controls_text_scaling",
     "ferro_application_new",
     "ferro_application_data_context",
@@ -86508,6 +86618,9 @@
     "ferro_tool_tip_subscribe_tool_tip_opening",
     "ferro_tool_tip_subscribe_tool_tip_closing",
     "ferro_top_level_subscribe_back_requested",
+    "ferro_top_level_subscribe_back_gesture_started",
+    "ferro_top_level_subscribe_back_gesture_progressed",
+    "ferro_top_level_subscribe_back_gesture_cancelled",
     "ferro_transitioning_content_control_subscribe_transition_completed",
     "ferro_tree_view_item_subscribe_expanded",
     "ferro_tree_view_item_subscribe_collapsed",
@@ -102024,6 +102137,7 @@
     "vulkan"
    ],
    "structs": [
+    "FerroAndroidAndroidBackEvent",
     "FerroAndroidRangeInfo"
    ],
    "functions": [
@@ -102039,6 +102153,8 @@
     "ferro_android_result_first_user",
     "ferro_android_permission_granted",
     "ferro_android_permission_denied",
+    "ferro_i_activity_navigation_service_set_takes_back",
+    "ferro_i_activity_navigation_service_set_follows_back_gesture",
     "ferro_i_ferro_activity_content",
     "ferro_i_ferro_activity_set_content",
     "ferro_i_ferro_activity_move_task_to_back",
@@ -102063,7 +102179,10 @@
     "ferro_application_lifetime_new",
     "ferro_android_back_requested_event_args_new",
     "ferro_android_back_requested_event_args_handled",
-    "ferro_android_back_requested_event_args_set_handled"
+    "ferro_android_back_requested_event_args_set_handled",
+    "ferro_android_back_event_edge_left",
+    "ferro_android_back_event_edge_right",
+    "ferro_android_back_event_edge_none"
    ]
   },
   {
@@ -108650,6 +108769,10 @@
     "ferro_ios_possible",
     "ferro_ios_ios_changed",
     "ferro_ios_failed",
+    "ferro_ios_complete_velocity",
+    "ferro_ios_leading_edge",
+    "ferro_ios_progress",
+    "ferro_ios_completes",
     "ferro_ios_hidden_frame",
     "ferro_ios_shown_frame",
     "ferro_ios_default_sound",
@@ -108731,6 +108854,13 @@
     "ferro_momentum_scrolling_cached_scroll_location",
     "ferro_momentum_scrolling_start_inertia",
     "ferro_momentum_scrolling_stop",
+    "ferro_ios_system_navigation_manager_new",
+    "ferro_ios_system_navigation_manager_is_enabled",
+    "ferro_ios_system_navigation_manager_is_running",
+    "ferro_ios_system_navigation_manager_begin",
+    "ferro_ios_system_navigation_manager_edge",
+    "ferro_ios_system_navigation_manager_update",
+    "ferro_ios_system_navigation_manager_end",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
     "ferro_text_scale_curve_is_identity",

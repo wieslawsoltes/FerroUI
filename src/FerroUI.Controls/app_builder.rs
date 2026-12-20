@@ -288,6 +288,19 @@ impl AppBuilder {
         self.after_setup(move |_| action(&FontManager::current()))
     }
 
+    /// Puts the back navigation of the top levels in use from the start (#1824): each top level
+    /// follows the system back and the back gesture of the platform, and an unhandled system back
+    /// goes back in its navigation controls (`SystemNavigationManager.IsBackGestureEnabled`).
+    ///
+    /// The Android and iOS platforms call it, as their system back reaches the application only
+    /// through it; an application does not need to. Elsewhere back navigation is in use from the
+    /// first navigation control (`Frame`, `NavigationView`) attached to a top level or the first
+    /// handler of a back gesture event, so an application without them links none of it.
+    pub fn with_back_navigation(&self) -> AppBuilder {
+        crate::back_navigation::enable();
+        self.clone()
+    }
+
     /// Makes the text of the application follow the text size and bold text settings of the
     /// system (WinUI's `UISettings.TextScaleFactor`, iOS Dynamic Type and Bold Text, the font
     /// scale and font weight adjustment of Android): text is drawn at the size the platform
