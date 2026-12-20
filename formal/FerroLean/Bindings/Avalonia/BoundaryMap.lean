@@ -3,7 +3,7 @@
 
   The places where the C ABI and .NET meet, as data: who has the state, who writes it, the form it has in
   memory, which way it crosses and why, on which thread, and what keeps it alive. `today` is what the code of
-  `bindings/avalonia` does; `planned` is the design with a table of state, sets of changes and islands.
+  `bindings/avalonia` does; `planned` is the design with birth blocks, columns and islands.
   `BoundaryRules` checks both against the rules of the architecture, `BoundaryPage` writes the page.
 -/
 
@@ -77,9 +77,12 @@ structure Boundary where
   deriving Repr
 
 def today : List Boundary := [
-  { area := .values, state := "Values of properties: numbers, states, structs", owners := [.rust], writers := [.rust],
-    form := "8 slots in the object, an arena for more than 8 bytes", ways := [.readInPlace, .call, .callBack],
-    reason := .missingState, alive := .owner },
+  { area := .values, state := "Values of properties: numbers, states, structs", owners := [.rust], writers := [.rust, .net],
+    form := "8 slots in the object, an arena for more than 8 bytes; 64 bits in the record say which changes somebody hears",
+    ways := [.readInPlace, .writeInPlace, .call, .callBack], reason := .applicationCode, alive := .owner },
+  { area := .changes, state := "Elements .NET has written to", owners := [.rust], writers := [.rust, .net],
+    form := "a list of records, and in each record what its changes have an effect on", ways := [.changeSet], reason := .batch,
+    alive := .process },
   { area := .objectValues, state := "Values that are objects of .NET", owners := [.rust, .net], writers := [.rust, .net],
     form := "a counted pointer to the number and the serial of a place; a second property of FerroUI gets some of them too",
     ways := [.readInPlace, .call, .callBack], reason := .missingState, alive := .weakHandle },
@@ -135,8 +138,9 @@ def today : List Boundary := [
     thread := .any, alive := .process },
   { area := .release, state := "Handles that .NET gives back", owners := [.net], writers := [.net],
     form := "a queue, 64 handles for a call", ways := [.call], reason := .batch, thread := .any, alive := .process },
-  { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.net],
-    form := "a map by address to a weak handle", netBytes := 560, ways := [.call], reason := .missingState, alive := .weakHandle },
+  { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.rust, .net],
+    form := "a record of 64 bytes, found by a number in the element; made by 64 for a call", netBytes := 336,
+    ways := [.readInPlace, .writeInPlace, .call], reason := .batch, alive := .weakHandle },
   { area := .startUp, state := "Functions of the ABI, their fingerprint, sizes and offsets", owners := [.rust],
     writers := [.rust], form := "a table of addresses, read once", ways := [.readInPlace, .call], reason := .startUp,
     alive := .process },
