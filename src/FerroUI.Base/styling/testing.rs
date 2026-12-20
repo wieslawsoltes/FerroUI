@@ -49,11 +49,11 @@ pub fn use_new_engine(value: bool) {
 
 /// How often an element went to another state since the last call, and how often by looks because it had frames of
 /// styles, values that a look changes, or setters with other values.
-pub fn take_going_counts() -> [u32; 4] {
+pub fn take_going_counts() -> [u32; 5] {
     crate::property_store::take_going_counts()
 }
 
 /// The frames of styles that an element has, and the rules of its set.
-pub fn frames_and_rules(element: &FerroObject) -> (usize, usize) {
+pub fn frames_and_rules(element: &FerroObject) -> (usize, usize, usize) {
     crate::property_store::frames_and_rules(&element.values())
 }

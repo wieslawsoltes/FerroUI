@@ -326,14 +326,14 @@ pub fn why() {
         let (scene, all) = shown(Theme::Fluent, (0..2).map(|_| element(kind)).collect());
         let first = all[0].clone().cast::<Visual>().expect("a visual");
         for element in first.get_self_and_visual_descendants() {
-            let (frames, rules) = frames_and_rules(&element);
-            println!("{kind}: {} frames {frames} rules {rules}", element.get_type().name());
+            let (frames, given, rules) = frames_and_rules(&element);
+            println!("{kind}: {} frames {frames} given {given} rules {rules}", element.get_type().name());
         }
         take_going_counts();
         set(&all, &[":pointerover", ":pressed", ":focus"], true);
         set(&all, &[":pointerover", ":pressed", ":focus"], false);
-        let [all_of, frames, current, stale] = take_going_counts();
-        println!("{kind}: {all_of} went, by looks for frames {frames}, current values {current}, stale setters {stale}");
+        let [all_of, frames, current, stale, given] = take_going_counts();
+        println!("{kind}: {all_of} went, by looks for frames {frames}, current values {current}, stale setters {stale}, a given value of a changed property {given}");
         drop(scene);
     }
 }

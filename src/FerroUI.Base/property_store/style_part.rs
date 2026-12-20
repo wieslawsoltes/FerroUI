@@ -652,6 +652,12 @@ impl ValueStore {
             _ => Edge::between(from.as_deref(), to.as_deref(), turned),
         };
         if self.has_frames() && self.frames_have_one_of(&edge) {
+            #[cfg(any(test, feature = "testing"))]
+            GOING_BY.with(|by| {
+                let mut all = by.get();
+                all[4] += 1;
+                by.set(all);
+            });
             return self.go_by_looks(owner, from, to, turned);
         }
         crate::perf_count!(FullValueReevaluations);
@@ -1366,7 +1372,7 @@ impl ValueStore {
 
 #[cfg(any(test, feature = "testing"))]
 crate::ferro_thread_local! {
-    static GOING_BY: Cell<[u32; 4]> = const { Cell::new([0; 4]) };
+    static GOING_BY: Cell<[u32; 5]> = const { Cell::new([0; 5]) };
 }
 
 #[cfg(any(test, feature = "testing"))]
@@ -1380,17 +1386,19 @@ fn testing_note(reasons: [bool; 3]) {
 }
 
 /// How often an element went to another state, and how often by looks because it had frames of styles, values that a
-/// look changes, or setters with other values; the counts begin anew.
+/// look changes, setters with other values, or a frame (as of values given at a priority) with an entry for a property
+/// that changes; the counts begin anew.
 #[cfg(any(test, feature = "testing"))]
-pub(crate) fn take_going_counts() -> [u32; 4] {
-    GOING_BY.with(|by| by.replace([0; 4]))
+pub(crate) fn take_going_counts() -> [u32; 5] {
+    GOING_BY.with(|by| by.replace([0; 5]))
 }
 
-/// The frames of styles of an element and the rules of its set.
+/// The frames of styles of an element, its other frames (values given at a priority) and the rules of its set.
 #[cfg(any(test, feature = "testing"))]
-pub(crate) fn frames_and_rules(store: &ValueStore) -> (usize, usize) {
+pub(crate) fn frames_and_rules(store: &ValueStore) -> (usize, usize, usize) {
+    let all = store.rare.get().map_or(0, |rare| rare.frames.borrow().len());
     let frames = store.rare.get().map_or(0, |rare| rare.frames.borrow().iter().filter(|frame| !frame.as_any().is::<ImmediateValueFrame>()).count());
-    (frames, store.style_now().map_or(0, |state| state.set().rules.len()))
+    (frames, all - frames, store.style_now().map_or(0, |state| state.set().rules.len()))
 }
 
 /// Marks the frames that elements share as met, after the first look at all with a set.
