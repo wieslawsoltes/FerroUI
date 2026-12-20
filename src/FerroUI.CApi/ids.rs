@@ -378,6 +378,11 @@ pub fn routed_event_of(owner: &str, name: &str) -> Option<RoutedEvent> {
     }
 }
 
+/// The type the type ID `id` stands for. UI thread only.
+pub fn type_of(id: i64) -> Option<&'static TypeInfo> {
+    type_info(id).ok()
+}
+
 /// The registered or attached property `name` of the class `owner` (`Canvas`, `Left`). UI thread only.
 pub fn property_named(owner: &str, name: &str) -> Option<&'static FerroProperty> {
     match find_property(find_type(owner).ok()?, &format!("{owner}.{name}"))? {

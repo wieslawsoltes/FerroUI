@@ -20,7 +20,7 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::DrawingContext;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectVTable, ObjectType, Rect, Ref, Size, StyledElement, Upcast, Visual, Matrix};
+use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -59,6 +59,8 @@ struct Peer {
 struct PatchedHead {
     magic: usize,
     original: *const FerroObjectVTable,
+    /// The class of .NET of the object, null for an object of a class of FerroUI.
+    class: *const ManagedClass,
 }
 
 const MAGIC: usize = 0x4645_5252_4f4d_4754;
@@ -93,7 +95,7 @@ ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<ManagedCallbacks>> = const { Cell::new(None) };
     static PEERS: RefCell<Addresses<Peer>> = RefCell::new(Addresses::default());
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
-    static TABLES: RefCell<HashMap<(usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
+    static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
     /// The name scopes of the templates being built, the innermost last.
     static SCOPES: RefCell<Vec<NameScopeRef>> = const { RefCell::new(Vec::new()) };
     static TEMPLATES: RefCell<HashMap<i64, Rc<ManagedTemplate>>> = RefCell::new(HashMap::new());
@@ -161,8 +163,11 @@ pub(crate) fn set_interest(object: &FerroObject, interest: u32) {
 }
 
 fn is_patched(object: &FerroObject) -> bool {
-    peer_of(object).is_some_and(|peer| peer.hooks != 0)
+    std::ptr::eq(object.get_type().module_path().as_ptr(), MANAGED.as_ptr()) || peer_of(object).is_some_and(|peer| peer.hooks != 0)
 }
+
+/// The module path of the types of the classes of .NET: its address tells them from all others.
+static MANAGED: &str = "avalonia";
 
 // ---- the slots ----------------------------------------------------------------------------------
 
@@ -378,13 +383,13 @@ fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
 
 /// The size of the virtual table of the class of an object.
 fn table_size(object: &FerroObject) -> Option<usize> {
-    let class = object.get_type();
+    let class = class_of(object).map_or_else(|| object.get_type(), |class| class.made_as);
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
 /// The table of the class `original` with the slots of `hooks` replaced: made once for each.
-fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, object: &FerroObject) -> *const () {
-    let key = (original as usize, hooks);
+fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *const ManagedClass, object: &FerroObject) -> *const () {
+    let key = (original as usize, class as usize, hooks);
     if let Some(head) = TABLES.with(|tables| tables.borrow().get(&key).copied()) {
         // SAFETY: the table follows its head.
         return unsafe { (head as *const PatchedHead).add(1) } as *const ();
@@ -396,9 +401,15 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, object: 
     // most-derived class of `object`, `size` bytes long (`table_size`). A table is `#[repr(C)]` and starts
     // with the table of its base, so the part of a base class is written where the object derives from it.
     unsafe {
-        head.write(PatchedHead { magic: MAGIC, original });
+        head.write(PatchedHead { magic: MAGIC, original, class });
         let table = head.add(1) as *mut u8;
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
+        if !class.is_null() {
+            (*(table as *mut FerroObjectVTable)).type_info = (*class).type_info;
+            if object.is::<StyledElement>() {
+                (*(table as *mut StyledTable)).style_key_override = style_key_slot;
+            }
+        }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
         }
@@ -446,6 +457,119 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, object: 
     }
 }
 
+/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` for a class
+/// whose table this module does not know.
+fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> bool {
+    let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable;
+    // SAFETY: a patched table follows its head.
+    let original = if is_patched(object) { unsafe { (*(table as *const PatchedHead).sub(1)).original } } else { table };
+    let Some(size) = table_size(object) else {
+        return false;
+    };
+    let table = patched(original, size, hooks, class, object);
+    // SAFETY: the table is a copy of the one of the most-derived class of the object, which is
+    // instantiated: its reference to itself is set, and the one given here is not kept.
+    unsafe { object.attach(Weak::<()>::new(), table) };
+    true
+}
+
+// ---- the classes of .NET ------------------------------------------------------------------------
+
+/// A class of .NET that derives from one of FerroUI, or from another of .NET. It is a type of FerroUI: selectors, themes,
+/// properties and their defaults know it.
+pub struct ManagedClass {
+    type_info: &'static TypeInfo,
+    /// The class of FerroUI its objects are made as.
+    made_as: &'static TypeInfo,
+    /// The class whose theme its objects have.
+    style_key: Cell<&'static TypeInfo>,
+}
+
+type StyledTable = <StyledElement as ObjectType>::VTable;
+
+/// The class of .NET of an object.
+pub(crate) fn class_of(object: &FerroObject) -> Option<&'static ManagedClass> {
+    if !is_patched(object) {
+        return None;
+    }
+    let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable;
+    // SAFETY: a patched table follows its head; a class lives as long as the process.
+    unsafe { (*(table as *const PatchedHead).sub(1)).class.as_ref() }
+}
+
+fn style_key_slot(this: &StyledElement) -> &'static TypeInfo {
+    class_of(this.upcast()).map_or_else(|| (original_table(this).style_key_override)(this), |class| class.style_key.get())
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The classes of .NET by the address of their type.
+    static CLASSES: RefCell<HashMap<usize, &'static ManagedClass>> = RefCell::new(HashMap::new());
+}
+
+/// The type of the class of FerroUI with the type ID `id`, null for none. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
+    ferroui_capi::type_of(id).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
+}
+
+/// Makes the class `name` of .NET a type of FerroUI that derives from `parent`. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes of UTF-8; `parent` is a type this module gave.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, parent: *const TypeInfo) -> *const TypeInfo {
+    // SAFETY: the caller's.
+    let (name, parent) = unsafe { (std::slice::from_raw_parts(name, length as usize), &*parent) };
+    let name: &'static str = Box::leak(String::from_utf8_lossy(name).into_owned().into_boxed_str());
+    let identity: &'static TypeIdentity = Box::leak(Box::new(TypeIdentity::new(name)));
+    let type_info: &'static TypeInfo = Box::leak(Box::new(
+        TypeInfo::new(name, Some(parent))
+            .with_identity(identity)
+            .with_module_path(MANAGED)
+            // The class reacts to a change through the hooks, not through a handler of its type.
+            .with_change_handler_layer(ChangeHandlerLayer::Absent),
+    ));
+    let made_as = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).map_or(parent, |class| class.made_as));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(made_as) }));
+    CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
+    type_info
+}
+
+/// Has the objects of a class of .NET take the theme of the class `key`. UI thread only.
+///
+/// # Safety
+/// Both are types this module gave.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, key: *const TypeInfo) {
+    if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
+        // SAFETY: the caller's.
+        class.style_key.set(unsafe { &*key });
+    }
+}
+
+/// Makes an object of a class of FerroUI or of .NET: its handle, 0 where it has no constructor. Its address goes to `address`. UI
+/// thread only.
+///
+/// # Safety
+/// `class` is a type this module gave; `address` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, address: *mut *const FerroObject) -> FerroHandle {
+    let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
+    // SAFETY: the caller's.
+    let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
+    let mut handle = 0;
+    status_of(|| {
+        let Some(object) = made_as.create_instance() else { return };
+        if let Some(class) = managed {
+            give_table(&object, 0, class);
+        }
+        // SAFETY: the caller's.
+        unsafe { address.write(&*object as *const FerroObject) };
+        handle = ferroui_capi::handle_of(object).unwrap_or(0);
+    });
+    handle
+}
+
 /// Forgets the .NET object of an element: called when .NET releases its handle.
 pub(crate) fn forget(object: &FerroObject) {
     let address = address_of(object);
@@ -483,21 +607,8 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     };
     let before = peer_of(&object);
     let hooks = hooks | before.map_or(0, |peer| peer.hooks);
-    if hooks != before.map_or(0, |peer| peer.hooks) {
-        let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable;
-        let original = if before.is_some_and(|peer| peer.hooks != 0) {
-            // SAFETY: an element with hooks has a patched table.
-            unsafe { (*(table as *const PatchedHead).sub(1)).original }
-        } else {
-            table
-        };
-        let Some(size) = table_size(&object) else {
-            return FERRO_TYPE_MISMATCH;
-        };
-        let table = patched(original, size, hooks, &object);
-        // SAFETY: the table is a copy of the one of the most-derived class of the object, which is
-        // instantiated: its reference to itself is set, and the one given here is not kept.
-        unsafe { object.attach(Weak::<()>::new(), table) };
+    if hooks != before.map_or(0, |peer| peer.hooks) && !give_table(&object, hooks, class_of(&object).map_or(std::ptr::null(), |class| class)) {
+        return FERRO_TYPE_MISMATCH;
     }
     let (interest, template_child) = before.map_or((0, 0), |peer| (peer.interest, peer.template_child));
     PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks, interest, template_child }));

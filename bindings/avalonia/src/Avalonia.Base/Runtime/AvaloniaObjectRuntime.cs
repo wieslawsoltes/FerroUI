@@ -25,6 +25,8 @@ namespace Avalonia
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
 
+        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
+
         private ulong _ferroHandle;
         /// <summary>The address of the object in FerroUI, where its values are.</summary>
         private nint _address;
@@ -113,6 +115,8 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return 0;
             FerroNative.EnsureUiInitialized();
+            // A class of an application is a type of its own in FerroUI.
+            if (!OwnAssemblies.Contains(GetType()) && FerroClasses.Make(GetType(), out _address) is not 0 and var made) return made;
             var typeId = FerroTypeId;
             if (typeId == 0)
             {
@@ -171,7 +175,7 @@ namespace Avalonia
                 {
                     _ferroHandle = h;
                     _native = new NativeElement(h);
-                    _address = FerroSlots.AddressOf(h);
+                    if (_address == 0) _address = FerroSlots.AddressOf(h);
                     OnNativeObjectCreated(h);
                     OnNativeHandleCreated(h);
                     return;

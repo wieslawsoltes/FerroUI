@@ -332,7 +332,7 @@ pub use lifetimes::{
 pub use images::*;
 #[cfg(feature = "input")]
 pub use input::*;
-pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, property_named, property_of, routed_event_of};
+pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, property_named, property_of, routed_event_of, type_of};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 #[cfg(feature = "operations")]
 pub use operation::{

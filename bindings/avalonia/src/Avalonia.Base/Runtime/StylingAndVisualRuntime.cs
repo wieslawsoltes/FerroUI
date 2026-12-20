@@ -994,7 +994,11 @@ namespace Avalonia
             base.OnNativeHandleCreated(handle);
             var type = GetType();
             var hooks = HooksOf(type);
-            if (!s_reporting.TryGetValue(type, out bool reports)) s_reporting[type] = reports = ReportProperties(type);
+            if (!s_reporting.TryGetValue(type, out bool reports))
+            {
+                s_reporting[type] = reports = ReportProperties(type);
+                if (!OwnAssemblies.Contains(type)) FerroClasses.SetStyleKey(type, StyleKey);
+            }
             AvaloniaProperty.SendDefaults(this, type);
             if (BoundsProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Bounds;
             if (hooks != FerroHooks.None || reports) RequestHooks(handle, hooks);
