@@ -18,7 +18,8 @@ theorem same_finish_one (n : Option Nat) : Same (fun s => (n.map (finish tell s)
   | none => exact same_id
   | some n => exact same_end tell tell' tells n
 
-theorem same_look_down (p : Nat) (l : List Nat) : ∀ n : Option Nat, Same (lookDown tell p l n) (lookDown tell' p l n) := by
+theorem same_look_down (again again' : Option Nat → State → State) (anew : ∀ n, Same (again n) (again' n)) (g p : Nat) (l : List Nat) :
+    ∀ n : Option Nat, Same (lookDown tell again g p l n) (lookDown tell' again' g p l n) := by
   induction l with
   | nil => intro n; exact same_finish_one tell tell' tells n
   | cons i rest ih =>
@@ -39,56 +40,83 @@ theorem same_look_down (p : Nat) (l : List Nat) : ∀ n : Option Nat, Same (look
           by_cases all : ((look s i).2.2 && decide (f.rule.setters.length > 1)) = true
           · exact ⟨_, _, same_then (same_look i) (same_look_at_all tell tell' tells), by simp only [lookDown, h, weaker, found, all, ite_true]; rfl,
               by simp only [lookDown, h', weaker', found, seen, all, ite_true]; rfl⟩
-          · have next : Same
+          · have goOn : ∀ m, Same (fun t => if t.generation = g then lookDown tell again g p rest (some m) t else again (some m) t)
+                (fun t => if t.generation = g then lookDown tell' again' g p rest (some m) t else again' (some m) t) := fun m => by
+              refine same_of (fun t _ => ?_)
+              by_cases c : t.generation = g
+              · exact ⟨_, _, ih (some m), by simp only [c, ite_true], by simp only [show (up t).generation = g from c, ite_true]⟩
+              · exact ⟨_, _, anew (some m), by simp only [c, ite_false], by simp only [show ¬ (up t).generation = g from c, ite_false]⟩
+            have next : Same
                 (fun t => if (look s i).2.1 && stronger t n i f.rule.priority then
                   let (t, m) := match n with | some m => (t, m) | none => make t p
-                  lookDown tell p rest (some m) (write tell t m v f.rule.priority false (some i)) else lookDown tell p rest n t)
+                  let t := write tell t m v f.rule.priority false (some i)
+                  if t.generation = g then lookDown tell again g p rest (some m) t else again (some m) t else lookDown tell again g p rest n t)
                 (fun t => if (look s i).2.1 && stronger t n i f.rule.priority then
                   let (t, m) := match n with | some m => (t, m) | none => make t p
-                  lookDown tell' p rest (some m) (write tell' t m v f.rule.priority false (some i)) else lookDown tell' p rest n t) := by
+                  let t := write tell' t m v f.rule.priority false (some i)
+                  if t.generation = g then lookDown tell' again' g p rest (some m) t else again' (some m) t else lookDown tell' again' g p rest n t) := by
               refine same_of (fun t _ => ?_)
               have see : stronger (up t) n i f.rule.priority = stronger t n i f.rule.priority := by cases n <;> rfl
               by_cases c : ((look s i).2.1 && stronger t n i f.rule.priority) = true
               · cases n with
-                | some m => exact ⟨_, _, same_then (same_set tell tell' tells m v f.rule.priority false (some i)) (ih (some m)),
+                | some m => exact ⟨_, _, same_then (same_set tell tell' tells m v f.rule.priority false (some i)) (goOn m),
                     by simp only [c, ite_true]; rfl, by simp only [see, c, ite_true]; rfl⟩
                 | none =>
                   have made : Same (fun s => (make s p).1) (fun s => (make s p).1) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
-                  exact ⟨_, _, same_then made (same_then (same_set tell tell' tells t.objects.length v f.rule.priority false (some i)) (ih (some t.objects.length))),
+                  exact ⟨_, _, same_then made (same_then (same_set tell tell' tells t.objects.length v f.rule.priority false (some i)) (goOn t.objects.length)),
                     by simp only [c, ite_true]; rfl, by simp only [see, c, ite_true]; rfl⟩
               · exact ⟨_, _, ih n, by simp only [c, Bool.false_eq_true, ite_false], by simp only [see, c, Bool.false_eq_true, ite_false]⟩
             exact ⟨_, _, same_then (same_look i) next, by simp only [lookDown, h, weaker, found, all]; rfl,
               by simp only [lookDown, h', weaker', found, seen, all]; rfl⟩
 
-theorem same_look_at (p : Nat) (clears : Bool) : Same (lookAt tell · p clears) (lookAt tell' · p clears) := by
-  refine same_of (fun s _ => ?_)
-  cases h : objectOf s p with
-  | none => exact ⟨_, _, same_look_down tell tell' tells p (List.range s.frames.length).reverse none, by simp only [lookAt, h]; rfl, by
-      unfold lookAt; rw [show objectOf (up s) p = none from h]; rfl⟩
-  | some n =>
-    have begins : Same (change · n (begin_ clears)) (change · n (begin_ clears)) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
-    exact ⟨_, _, same_then begins (same_look_down tell tell' tells p (List.range s.frames.length).reverse (some n)), by simp only [lookAt, h]; rfl, by
-      unfold lookAt; rw [show objectOf (up s) p = some n from h]; rfl⟩
+theorem same_look_at_again (p : Nat) (clears : Bool) (more : Nat) : ∀ n, Same (lookAtAgain tell p clears more n) (lookAtAgain tell' p clears more n) := by
+  induction more with
+  | zero => exact fun _ => same_id
+  | succ k ih =>
+    intro n
+    refine same_of (fun s _ => ?_)
+    cases n with
+    | none => exact ⟨_, _, same_look_down tell tell' tells _ _ ih s.generation p (List.range s.frames.length).reverse none, rfl, rfl⟩
+    | some n =>
+      have begins : Same (change · n (begin_ clears)) (change · n (begin_ clears)) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
+      exact ⟨_, _, same_then begins (same_look_down tell tell' tells _ _ ih s.generation p (List.range s.frames.length).reverse (some n)), rfl, rfl⟩
+
+theorem same_look_at (p : Nat) (clears : Bool) : Same (lookAt tell · p clears) (lookAt tell' · p clears) :=
+  same_of (fun s _ => ⟨_, _, same_look_at_again tell tell' tells p clears (s.frames.length + 1) (objectOf s p), rfl, rfl⟩)
+
+theorem same_look_for (f : Frame) : Same (lookFor tell f) (lookFor tell' f) := by
+  unfold lookFor
+  split
+  · exact same_id
+  · exact same_look_at tell tell' tells _ false
+  · exact same_look_at_all tell tell' tells
 
 theorem same_hear (i : Nat) : Same (hear tell · i) (hear tell' · i) := by
-  refine same_of (fun s _ => ?_)
+  intro s hs
   cases h : s.frames[i]? with
-  | none => exact ⟨_, _, same_id, by simp only [hear, h, id], by simp only [hear, show (up s).frames[i]? = none from h, id]⟩
+  | none => simp only [hear, h, show (up s).frames[i]? = none from h]; exact ⟨hs, id, fun _ => trivial⟩
   | some f =>
     have h' : (up s).frames[i]? = some f := h
-    by_cases told : f.told = some (classesMatch s.classes f.rule.asks)
-    · have told' : f.told = some (classesMatch (up s).classes f.rule.asks) := told
-      exact ⟨_, _, same_id, by simp only [hear, h, ← told, ite_true, id], by simp only [hear, h', ← told', ite_true, id]⟩
-    · have told' : ¬ f.told = some (classesMatch (up s).classes f.rule.asks) := told
-      have first : Same (fun t => { t with frames := t.frames.modify i (fun x => { x with told := some (classesMatch s.classes f.rule.asks) }) })
-          (fun t => { t with frames := t.frames.modify i (fun x => { x with told := some (classesMatch s.classes f.rule.asks) }) }) :=
-        same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
-      match sets : f.rule.setters with
-      | [] => exact ⟨_, _, first, by simp only [hear, h, told, ite_false, sets], by simp only [hear, h', told', ite_false, sets]; rfl⟩
-      | [(p, v)] => exact ⟨_, _, same_then first (same_look_at tell tell' tells p false), by simp only [hear, h, told, ite_false, sets]; rfl,
-          by simp only [hear, h', told', ite_false, sets]; rfl⟩
-      | a :: b :: rest => exact ⟨_, _, same_then first (same_look_at_all tell tell' tells), by simp only [hear, h, told, ite_false, sets]; rfl,
-          by simp only [hear, h', told', ite_false, sets]; rfl⟩
+    have on' : isOn (up s) f = isOn s f := rfl
+    have ups : (up s).asUpstream = true := rfl
+    have mine : (s.asUpstream = true) = False := by simp [hs]
+    simp only [hear, h, h', on', ups, mine, true_or, and_true, false_or]
+    by_cases told : f.gone = true ∨ f.told = some (isOn s f)
+    · rw [ite_eq_left told]
+      by_cases skips : f.gone = true ∨ (f.told = some (isOn s f) ∧ f.seen = isOn s f)
+      · rw [ite_eq_left skips]; exact ⟨hs, id, fun _ => rfl⟩
+      · -- A look that upstream does not make. It is remembered, so nothing more is claimed.
+        rw [ite_eq_right skips]
+        have isTold : (f.told == some (isOn s f)) = true := by simpa using told.resolve_left (fun x => skips (.inl x))
+        have look_ := same_look_for tell tell' tells f
+          { s with frames := s.frames.modify i (fun x => { x with told := some (isOn s f) }), held := s.held || f.told == some (isOn s f) } hs
+        have held : (s.held || f.told == some (isOn s f)) = true := by simp [isTold]
+        exact ⟨look_.1, fun _ => look_.2.1 held, fun x => by rw [look_.2.1 held] at x; cases x⟩
+    · have skips : ¬ (f.gone = true ∨ (f.told = some (isOn s f) ∧ f.seen = isOn s f)) := fun x => told (x.imp id And.left)
+      rw [ite_eq_right told, ite_eq_right skips]
+      have quiet : (f.told == some (isOn s f)) = false := by simpa using fun x => told (.inr x)
+      simp only [quiet, Bool.or_false]
+      exact same_look_for tell tell' tells f { s with frames := s.frames.modify i (fun x => { x with told := some (isOn s f) }) } hs
 
 theorem same_put (p : Nat) (v : Int) (c : Bool) : Same (put tell · p v c) (put tell' · p v c) := by
   refine same_of (fun s _ => ?_)
@@ -100,8 +128,8 @@ theorem same_put (p : Nat) (v : Int) (c : Bool) : Same (put tell · p v c) (put 
     exact ⟨_, _, same_then made (same_set tell tell' tells s.objects.length v (if c then (object (make s p).1 s.objects.length).priority else 0) c
       (object (make s p).1 s.objects.length).giver), by simp only [put, h]; rfl, by unfold put; rw [show objectOf (up s) p = none from h]; rfl⟩
 
-theorem same_classes : Same (classesChanged tell) (classesChanged tell') :=
-  same_loop _ _ (·.listeners) (fun _ => rfl) (same_hear tell tell' tells)
+theorem same_classes (ofParent : Bool) : Same (classesChanged tell ofParent) (classesChanged tell' ofParent) :=
+  same_loop _ _ (fun s => s.listeners.filter (fun i => (s.frames[i]?.map (fun f : Frame => f.rule.ofParent)) == some ofParent)) (fun _ => rfl) (same_hear tell tell' tells)
 
 theorem same_event (e : Event) : Same (happen tell · e) (happen tell' · e) := by
   cases e with
@@ -114,14 +142,39 @@ theorem same_event (e : Event) : Same (happen tell · e) (happen tell' · e) := 
     · exact ⟨_, _, same_id, by simp only [happen, has, ite_true, id], by simp only [happen, show (up s).classes.contains c = true from has, ite_true, id]⟩
     · have adds : Same (fun t => { t with classes := s.classes ++ [c] }) (fun t => { t with classes := s.classes ++ [c] }) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
       have has' : ¬ (up s).classes.contains c = true := has
-      exact ⟨_, _, same_then adds (same_classes tell tell' tells), by simp only [happen, has]; rfl, by simp only [happen, has']; rfl⟩
+      exact ⟨_, _, same_then adds (same_classes tell tell' tells false), by simp only [happen, has]; rfl, by simp only [happen, has']; rfl⟩
   | removeClass c =>
     refine same_of (fun s _ => ?_)
     by_cases has : s.classes.contains c = true
     · have takes : Same (fun t => { t with classes := s.classes.filter (· ≠ c) }) (fun t => { t with classes := s.classes.filter (· ≠ c) }) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
       have has' : (up s).classes.contains c = true := has
-      exact ⟨_, _, same_then takes (same_classes tell tell' tells), by simp only [happen, has, ite_true]; rfl, by simp only [happen, has', ite_true]; rfl⟩
+      exact ⟨_, _, same_then takes (same_classes tell tell' tells false), by simp only [happen, has, ite_true]; rfl, by simp only [happen, has', ite_true]; rfl⟩
     · have has' : ¬ (up s).classes.contains c = true := has
+      exact ⟨_, _, same_id, by simp only [happen, has]; rfl, by simp only [happen, has']; rfl⟩
+  | addParentClass c =>
+    refine same_of (fun s _ => ?_)
+    by_cases has : s.parentClasses.contains c = true
+    · exact ⟨_, _, same_id, by simp only [happen, has, ite_true, id], by simp only [happen, show (up s).parentClasses.contains c = true from has, ite_true, id]⟩
+    · have adds : Same (fun t => { t with parentClasses := s.parentClasses ++ [c] }) (fun t => { t with parentClasses := s.parentClasses ++ [c] }) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
+      have has' : ¬ (up s).parentClasses.contains c = true := has
+      exact ⟨_, _, same_then adds (same_classes tell tell' tells true), by simp only [happen, has]; rfl, by simp only [happen, has']; rfl⟩
+  | removeParentClass c =>
+    refine same_of (fun s _ => ?_)
+    by_cases has : s.parentClasses.contains c = true
+    · have takes : Same (fun t => { t with parentClasses := s.parentClasses.filter (· ≠ c) }) (fun t => { t with parentClasses := s.parentClasses.filter (· ≠ c) }) := same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
+      have has' : (up s).parentClasses.contains c = true := has
+      exact ⟨_, _, same_then takes (same_classes tell tell' tells true), by simp only [happen, has, ite_true]; rfl, by simp only [happen, has', ite_true]; rfl⟩
+    · have has' : ¬ (up s).parentClasses.contains c = true := has
+      exact ⟨_, _, same_id, by simp only [happen, has]; rfl, by simp only [happen, has']; rfl⟩
+  | removeRule i =>
+    refine same_of (fun s _ => ?_)
+    by_cases has : (s.frames[i]?.map (!·.gone)).getD false = true
+    · have goes : Same (fun t => { t with frames := t.frames.modify i (fun f => { f with gone := true }), generation := t.generation + 1, listeners := t.listeners.filter (· ≠ i) })
+          (fun t => { t with frames := t.frames.modify i (fun f => { f with gone := true }), generation := t.generation + 1, listeners := t.listeners.filter (· ≠ i) }) :=
+        same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
+      have has' : ((up s).frames[i]?.map (!·.gone)).getD false = true := has
+      exact ⟨_, _, same_then goes (same_look_at_all tell tell' tells), by simp only [happen, has, ite_true]; rfl, by simp only [happen, has', ite_true]; rfl⟩
+    · have has' : ¬ ((up s).frames[i]?.map (!·.gone)).getD false = true := has
       exact ⟨_, _, same_id, by simp only [happen, has]; rfl, by simp only [happen, has']; rfl⟩
   | clear p =>
     refine same_of (fun s _ => ?_)
@@ -155,9 +208,9 @@ theorem same_act (fuel : Nat) : ∀ e, Same (act fuel · e) (act fuel · e) := b
       exact ⟨_, _, same_then takes (ih x.event), rfl, by rw [show (up s).handlers.find? (fun h => h.property = p ∧ h.value = v) = some x from h]; rfl⟩
 
 omit tells in
-/-- However many events and handlers there are: when no setter had to be held back, upstream has the same values and has told
+/-- However many events and handlers there are: when neither repair had to act, upstream has the same values and has told
     the same changes in the same order. -/
-theorem equal_to_upstream_unless_a_style_was_turned_off_while_it_gave (fuel : Nat) (events : List Event) (s : State) (ours : s.asUpstream = false)
+theorem equal_to_upstream_where_no_repair_acts (fuel : Nat) (events : List Event) (s : State) (ours : s.asUpstream = false)
     (none_ : (events.foldl (act fuel) s).held = false) : events.foldl (act fuel) (up s) = up (events.foldl (act fuel) s) :=
   (same_fold (act fuel) (act fuel) events (same_act fuel) s ours).2.2 none_
 

@@ -126,39 +126,64 @@ theorem same_give (p i k : Nat) (v : Int) : Same (give tell · p i k v) (give te
     exact ⟨_, _, same_then made (same_set tell tell' tells s.objects.length v k false (some i)), by simp only [give, h]; rfl, by
       unfold give; rw [show objectOf (up s) p = none from h]; rfl⟩
 
-theorem same_offer (i : Nat) (f : Frame) (x : Nat × Int) : Same (offer tell i f · x) (offer tell' i f · x) := by
+theorem same_offer (g i : Nat) (f : Frame) (x : Nat × Int) : Same (offer tell g i f · x) (offer tell' g i f · x) := by
   intro s hs
-  have on' : stillOn (up s) f = true := by simp [stillOn, up]
-  have see : stronger (up s) (objectOf (up s) x.1) i f.rule.priority = stronger s (objectOf s x.1) i f.rule.priority := rfl
-  by_cases on : stillOn s f = true
-  · by_cases st : stronger s (objectOf s x.1) i f.rule.priority = true
-    · simp only [offer, on, on', see, st, ite_true]
-      exact same_give tell tell' tells x.1 i f.rule.priority x.2 s hs
-    · simp only [offer, on, on', see, st, ite_true, Bool.false_eq_true, ite_false]
-      exact ⟨hs, id, fun _ => trivial⟩
-  · simp only [offer, on, Bool.false_eq_true, ite_false]
-    exact ⟨hs, fun _ => trivial, fun h => by cases h⟩
+  by_cases old : s.generation = g
+  · have old' : (up s).generation = g := old
+    have on' : stillOn (up s) f = true := by simp [stillOn, up]
+    have see : stronger (up s) (objectOf (up s) x.1) i f.rule.priority = stronger s (objectOf s x.1) i f.rule.priority := rfl
+    by_cases on : stillOn s f = true
+    · by_cases st : stronger s (objectOf s x.1) i f.rule.priority = true
+      · simp only [offer, old, old', ne_eq, not_true_eq_false, ite_false, on, on', see, st, ite_true]
+        exact same_give tell tell' tells x.1 i f.rule.priority x.2 s hs
+      · simp only [offer, old, old', ne_eq, not_true_eq_false, on, on', see, st, ite_true, Bool.false_eq_true, ite_false]
+        exact ⟨hs, id, fun _ => trivial⟩
+    · simp only [offer, old, ne_eq, not_true_eq_false, on, Bool.false_eq_true, ite_false]
+      exact ⟨hs, fun _ => trivial, fun h => by cases h⟩
+  · have old' : ¬ (up s).generation = g := old
+    simp only [offer, old, old', ne_eq, not_false_eq_true, ite_true]
+    exact ⟨hs, id, fun _ => trivial⟩
 
-theorem same_ask (i : Nat) : Same (ask tell · i) (ask tell' · i) := by
+theorem same_ask (g i : Nat) : Same (ask tell g · i) (ask tell' g · i) := by
   refine same_of (fun s _ => ?_)
-  have seen := looks_see_the_same s i
-  by_cases on : (look s i).2.1 = true
-  · have next : Same (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell i f) s)
-        (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell' i f) s) := by
-      refine same_of (fun s _ => ?_)
-      cases h : s.frames[i]? with
-      | none => exact ⟨_, _, same_id, rfl, by rw [show (up s).frames[i]? = none from h]; rfl⟩
-      | some f => exact ⟨_, _, same_fold _ _ f.rule.setters (same_offer tell tell' tells i f), rfl, by rw [show (up s).frames[i]? = some f from h]⟩
-    exact ⟨_, _, same_then (same_look i) next, by simp only [ask, on, ite_true]; rfl, by simp only [ask, seen, on, ite_true]; rfl⟩
-  · exact ⟨_, _, same_look i, by simp only [ask, on]; rfl, by simp only [ask, seen, on]; rfl⟩
+  by_cases old : s.generation = g
+  · have old' : (up s).generation = g := old
+    have seen := looks_see_the_same s i
+    by_cases on : (look s i).2.1 = true
+    · have next : Same (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell g i f) s)
+          (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell' g i f) s) := by
+        refine same_of (fun s _ => ?_)
+        cases h : s.frames[i]? with
+        | none => exact ⟨_, _, same_id, rfl, by rw [show (up s).frames[i]? = none from h]; rfl⟩
+        | some f => exact ⟨_, _, same_fold _ _ f.rule.setters (same_offer tell tell' tells g i f), rfl, by rw [show (up s).frames[i]? = some f from h]⟩
+      exact ⟨_, _, same_then (same_look i) next, by simp only [ask, old, ne_eq, not_true_eq_false, ite_false, on, ite_true]; rfl,
+        by simp only [ask, old', ne_eq, not_true_eq_false, ite_false, seen, on, ite_true]; rfl⟩
+    · exact ⟨_, _, same_look i, by simp only [ask, old, ne_eq, not_true_eq_false, ite_false, on]; rfl,
+        by simp only [ask, old', ne_eq, not_true_eq_false, ite_false, seen, on]; rfl⟩
+  · have old' : ¬ (up s).generation = g := old
+    exact ⟨_, _, same_id, by simp only [ask, old, ne_eq, not_false_eq_true, ite_true, id], by simp only [ask, old', ne_eq, not_false_eq_true, ite_true, id]⟩
 
 omit tells in
 theorem same_begin : Same beginAll beginAll :=
   same_loop _ _ (·.values) (fun _ => rfl) (fun v => same_write (change · v.2 (begin_ false)) (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl))
 
-theorem same_look_at_all : Same (lookAll tell) (lookAll tell') := by
-  have asks : Same (askAll tell) (askAll tell') := same_loop _ _ (fun s => (List.range s.frames.length).reverse) (fun _ => rfl) (same_ask tell tell' tells)
+theorem same_look_again (more : Nat) : Same (lookAllAgain tell more) (lookAllAgain tell' more) := by
+  have asks : ∀ g, Same (askAll tell g ∘ beginAll) (askAll tell' g ∘ beginAll) := fun g =>
+    same_then same_begin (same_loop _ _ (fun s => (List.range s.frames.length).reverse) (fun _ => rfl) (same_ask tell tell' tells g))
   have ends : Same (endAll tell) (endAll tell') := same_loop _ _ (fun s => s.values.reverse.map (fun x : Nat × Nat => x.2)) (fun _ => rfl) (same_end tell tell' tells)
-  exact (same_then (same_then same_begin asks) ends : Same (endAll tell ∘ askAll tell ∘ beginAll) (endAll tell' ∘ askAll tell' ∘ beginAll))
+  induction more with
+  | zero => exact same_of (fun s _ => ⟨_, _, same_then (asks s.generation) ends, rfl, rfl⟩)
+  | succ n ih =>
+    refine same_of (fun s _ => ?_)
+    have next : Same (fun t => if t.generation = s.generation then endAll tell t else lookAllAgain tell n t)
+        (fun t => if t.generation = s.generation then endAll tell' t else lookAllAgain tell' n t) := by
+      refine same_of (fun t _ => ?_)
+      by_cases c : t.generation = s.generation
+      · exact ⟨_, _, ends, by simp only [c, ite_true], by simp only [show (up t).generation = s.generation from c, ite_true]⟩
+      · exact ⟨_, _, ih, by simp only [c, ite_false], by simp only [show ¬ (up t).generation = s.generation from c, ite_false]⟩
+    exact ⟨_, _, same_then (asks s.generation) next, rfl, rfl⟩
+
+theorem same_look_at_all : Same (lookAll tell) (lookAll tell') :=
+  same_of (fun s _ => ⟨_, _, same_look_again tell tell' tells s.frames.length, rfl, rfl⟩)
 
 end FerroLean.Src.FerroUIBase.StyleHandlerDeviation

@@ -161,7 +161,19 @@ def chance (seed : Nat) : String := StateT.run' (m := Id) (do
   let m := machine elements themes themeOf stylesOf [some 500, some 501]
   let mut events : List Event := [.enter 1]
   let mut lengths := stylesOf.map (·.length)
+  -- Children of a panel may leave it, and come back to another place.
+  let parentOf : Nat → Nat := fun e => ((elements.getD e { key := 0 }).parent).getD 0
+  let movable := (List.range elements.length).filter (fun e => e > 1 && (elements.getD (parentOf e) { key := 0 }).key == 2)
+  let mut out : Option Nat := none
   for round in [0:14] do
+    if !movable.isEmpty then if ← outOf 12 then
+      match out with
+      | none =>
+        let e ← pick 0 movable
+        events := events ++ [.leave e]; out := some e
+      | some e =>
+        let others := (movable.filter (fun x => x != e && parentOf x == parentOf e)).length
+        events := events ++ [.insert (parentOf e) (← below (others + 1)) e]; out := none
     let new ← style 1 false false
     let e ← event elements.length 4 [0, 0, 1, 2] (fun id => (new id).1) round
     match e with
