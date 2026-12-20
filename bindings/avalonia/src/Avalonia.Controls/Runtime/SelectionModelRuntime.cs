@@ -9,6 +9,7 @@ using Avalonia.Collections;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
 using Avalonia.Data;
+using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
@@ -21,14 +22,18 @@ namespace Avalonia.Controls
 
         public new IList? SelectedItems { get => base.SelectedItems; set => base.SelectedItems = value; }
         public new ISelectionModel Selection { get => base.Selection; set => base.Selection = value; }
-        public IScrollable? Scroll { get; private set; }
+        private IScrollable? _scroll;
+
+        /// <summary>The scroll viewer in the template, also in one of FerroUI.</summary>
+        public IScrollable? Scroll => Template is null ? this.FindDescendantOfType<ScrollViewer>() : _scroll;
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
-            var before = Scroll;
-            Scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
-            RaisePropertyChanged(ScrollProperty, before, Scroll);
+            if (Template is null) return;
+            var before = _scroll;
+            _scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
+            RaisePropertyChanged(ScrollProperty, before, _scroll);
         }
     }
 

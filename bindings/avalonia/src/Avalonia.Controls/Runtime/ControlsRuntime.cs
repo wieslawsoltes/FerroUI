@@ -1571,7 +1571,13 @@ namespace Avalonia.Controls.Presenters
     [global::FerroUI.Avalonia.Interop.FerroHears("RecognizesAccessKey")]
     public partial class ContentPresenter
     {
+        public static readonly DirectProperty<ContentPresenter, Control?> ChildProperty = AvaloniaProperty.RegisterDirect<ContentPresenter, Control?>(nameof(Child), static presenter => presenter.Child);
+
         private Control? _presentedChild;
+
+        /// <summary>The control that shows the content: in a template of FerroUI it made that for a text.</summary>
+        public Control? Child => _presentedChild is null && _isOfFerro ? VisualChildren.FirstOrDefault() as Control : _presentedChild;
+
         private object? _presentedContent;
         private Templates.IDataTemplate? _presentedTemplate;
         private StyledElement? _presentedBy;
@@ -1647,7 +1653,6 @@ namespace Avalonia.Controls.Presenters
         internal void Presents(ContentControl owner)
         {
             _presentedChild = owner.Shown;
-            SetDirectStoreValue(ChildProperty, _presentedChild);
         }
 
         public void UpdateChild()
@@ -1695,7 +1700,6 @@ namespace Avalonia.Controls.Presenters
                 else FerroNative.Clear(h, FerroIds.Properties.Content);
                 FerroElementBridge.UpdateContent(h);
             }
-            SetDirectStoreValue(ChildProperty, _presentedChild);
             RaisePropertyChanged(ChildProperty, oldChild!, _presentedChild!);
         }
 

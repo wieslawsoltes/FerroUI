@@ -4313,7 +4313,6 @@ namespace Avalonia.Controls.Presenters
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> BorderBrushProperty = global::Avalonia.Controls.Border.BorderBrushProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> BorderThicknessProperty = global::Avalonia.Controls.Border.BorderThicknessProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.BoxShadows> BoxShadowProperty = global::Avalonia.Controls.Border.BoxShadowProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Controls.Control> ChildProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Controls.Control>("Child", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<object> ContentProperty = global::Avalonia.Controls.ContentControl.ContentProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> ContentTemplateProperty = global::Avalonia.Controls.ContentControl.ContentTemplateProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.CornerRadius> CornerRadiusProperty = global::Avalonia.Controls.Border.CornerRadiusProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
@@ -4340,7 +4339,6 @@ namespace Avalonia.Controls.Presenters
         public global::Avalonia.Media.IBrush BorderBrush { get => GetValue(BorderBrushProperty); set => SetValue(BorderBrushProperty, value); }
         public global::Avalonia.Thickness BorderThickness { get => GetValue(BorderThicknessProperty); set => SetValue(BorderThicknessProperty, value); }
         public global::Avalonia.Media.BoxShadows BoxShadow { get => GetValue(BoxShadowProperty); set => SetValue(BoxShadowProperty, value); }
-        public global::Avalonia.Controls.Control Child { get => GetValue(ChildProperty); }
         [global::Avalonia.Metadata.ContentAttribute()]
         [global::Avalonia.Metadata.DependsOnAttribute("ContentTemplate")]
         public object Content { get => GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
