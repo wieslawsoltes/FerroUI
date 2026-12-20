@@ -52,14 +52,13 @@ def keeps (b : Boundary) : Rule → Bool
 def breaches (map : List Boundary) : List (Area × Rule) :=
   map.flatMap (fun b => (rules.filter (fun r => !(keeps b r))).map (fun r => (b.area, r)))
 
-/-- The steps that pay the debts. The first seven are those of the research. -/
+/-- The steps that pay the debts. The first five are those of the research that are left. -/
 inductive Step where
-  | writeSlots | changeSets | islands | birthBlocks | columns | quads | atRest | oneStyleEngine | oneStore | handlersAtSender | law
+  | islands | birthBlocks | columns | quads | atRest | oneStyleEngine | oneStore | handlersAtSender | law
   deriving DecidableEq, Repr
 
 /-- What breaks a rule today. An entry goes when its step is done. -/
 def debts : List ((Area × Rule) × Step) := [
-  ((.values, .reasonToCross), .writeSlots),
   ((.objectValues, .oneStore), .oneStore), ((.objectValues, .reasonToCross), .oneStore),
   ((.directProperties, .oneStore), .oneStore), ((.directProperties, .reasonToCross), .oneStore),
   ((.styles, .oneStore), .oneStyleEngine), ((.styles, .light), .oneStyleEngine),
@@ -69,12 +68,12 @@ def debts : List ((Area × Rule) × Step) := [
   ((.nativeEvents, .noStrongHandle), .handlersAtSender),
   ((.layoutResults, .reasonToCross), .columns),
   ((.pixels, .proven), .law),
-  ((.peers, .light), .islands), ((.peers, .reasonToCross), .islands),
+  ((.peers, .light), .islands),
   ((.startUp, .proven), .law), ((.signals, .proven), .law), ((.commandRing, .proven), .law)]
 
 /-- The shared forms of the plan that have no law yet: they are proven before or with their code. -/
 def toProve : List Area :=
-  [.changes, .classes, .markup, .tree, .selection, .layoutResults, .peers, .pixels, .startUp, .signals, .commandRing]
+  [.classes, .markup, .tree, .selection, .layoutResults, .pixels, .startUp, .signals, .commandRing]
 
 /-- Every breach of today is a debt that is named, and every named debt is still there. -/
 theorem breaches_are_the_named_debts : breaches today = debts.map (·.1) := by decide

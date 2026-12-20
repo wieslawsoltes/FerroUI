@@ -864,6 +864,7 @@ namespace Avalonia
             if (_initCount == 0 && !_isInitialized)
             {
                 _isInitialized = true;
+                InitializeInFerro();
                 OnInitialized();
             }
         }

@@ -24,19 +24,17 @@ structure Saving where
   note : String := ""
 
 def savings : List Saving := [
-  { step := .writeSlots, what := "Step 1 and 2: .NET writes the slot, effects go as sets of changes", wall := unheardLoss wall,
-    scroll := scrollWriteLoss list, days := 6, note := "The sets need levels, or a frame grows with the tree." },
-  { step := .islands, what := "Step 3: one .NET object holds a connected tree", wall := objectLoss wall, scroll := scrollFindLoss list
-    bytes := (today.makeElements wall.elements).netKept - (planned.makeElements wall.elements).netKept, days := 5
-    note := "Measured with a model. The collections that wait for these objects come on top." },
   { step := .oneStyleEngine, what := "FerroUI matches the styles of .NET, with numbers for class names", wall := styleLoss wall, scroll := 0
-    bytes := (styleCost today wall).2, note := "At least; matching in .NET is not measured. One style with two values for each element is supposed." },
-  { step := .birthBlocks, what := "Step 4: blocks of new elements, links as numbers", wall := childLoss wall + wall.elements * (makeWeight.tenths - birthWeight.tenths)
-    scroll := 0, bytes := wall.elements * childPlaceBytes, days := 6 },
+    bytes := (styleCost today wall).2, note := "From the time of a class that turns values on. One style with two values for each element is supposed; the wall of the comparison has none." },
+  { step := .islands, what := "Step 3: one .NET object holds a connected tree", wall := objectLoss wall, scroll := 0
+    bytes := (today.makeElements wall.elements).netKept - (planned.makeElements wall.elements).netKept, days := 5
+    note := "The island is measured with a model. The collections, which are half of the time in which the wall is made, come on top." },
+  { step := .oneStore, what := "Types of objects both sides know, so that a value has one property", wall := secondWriteLoss wall, scroll := scrollWriteLoss list
+    note := "One value that is an object is supposed for each element." },
+  { step := .birthBlocks, what := "Step 4: blocks of new elements, links as numbers", wall := birthLoss wall
+    scroll := 0, bytes := wall.elements * childPlaceBytes, days := 6, note := "After islands. Objects are made 64 with a call already, and their values need none." },
   { step := .columns, what := "Step 5: layout of closed kinds in columns", wall := wall.elements * (490 - 110), scroll := 0, days := 10
     note := "49 against 11 ns for an element in the order of the tree, in Rust alone." },
-  { step := .oneStore, what := "Types of objects both sides know, so that a value has one property", wall := secondWriteLoss wall, scroll := 0
-    note := "One value that is an object is supposed for each element." },
   { step := .handlersAtSender, what := "Handlers lie in the .NET object of the sender", wall := 0, scroll := 0, note := "Costs no time; a static table keeps what they refer to alive." },
   { step := .law, what := "Laws for shared forms that have none", wall := 0, scroll := 0, note := "Costs no time; the code may then leave checks out." }]
 
