@@ -75,6 +75,8 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# The share UI of the platform for `DataTransferManager` (#1848) on the desktop and in the browser.
+share = ["ferroui-desktop?/share"]
 # Docking (docs/release-components.md, section 2): the dock controls and their model; with
 # `dock-reactiveui`, the ReactiveUI docking models and their metadata; with `dock-serializer`, the
 # JSON serializer of layouts (and the metadata of the ReactiveUI models with `dock-reactiveui`).

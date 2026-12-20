@@ -6,3 +6,4 @@ import FerroLean.Native.FerroUINative.OSXFilesPart01
 import FerroLean.Native.FerroUINative.OSXFilesPart02
 import FerroLean.Native.FerroUINative.OSXFilesPart03
 import FerroLean.Native.FerroUINative.OSXHaptics
+import FerroLean.Native.FerroUINative.SharePicker

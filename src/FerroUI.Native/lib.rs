@@ -84,6 +84,8 @@ mod mac_os_native_menu_commands;
 mod mac_os_platform_dialog;
 #[cfg(all(target_os = "macos", feature = "haptics"))]
 mod mac_os_platform_feedback;
+#[cfg(all(target_os = "macos", feature = "share"))]
+mod mac_os_share;
 #[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
 mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
