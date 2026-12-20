@@ -403,6 +403,8 @@ namespace Avalonia.Controls.Primitives
         private int _updates;
         private (bool Is, object? Value) _wantedItem, _wantedValue;
         private bool _wantsItems;
+        /// <summary>The items selected before the first new list of an update: FerroUI names those it deselects at the end by their places there.</summary>
+        private object?[]? _leavingInUpdate;
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext;
 
@@ -456,7 +458,9 @@ namespace Avalonia.Controls.Primitives
                 var (items, item, value) = TakeWanted();
                 if (value.Is && IndexOfValue(value.Value) is >= 0 and var found) FerroImports.SelectItem(FerroHandle, found);
                 else if (item.Is) FerroImports.SelectItem(FerroHandle, ItemsView.IndexOf(item.Value));
-                FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false));
+                var leaving = _leavingInUpdate;
+                _leavingInUpdate = null;
+                LeavingItems.Tell(leaving, () => FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false)));
                 if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
                 // Without items what is wanted waits for them.
                 if (HasItems || !(item.Is || value.Is)) Follow(ShowSelectedItem);
@@ -500,6 +504,7 @@ namespace Avalonia.Controls.Primitives
         {
             // Their indexes are others now.
             if (_remembered.Count > 0) _last = int.MaxValue;
+            if (isAll && _updates > 0) _leavingInUpdate ??= _remembered.ToArray();
             if (!isAll || _remembered.Count == 0)
             {
                 base.TellChange(leaving, isAll, tell);

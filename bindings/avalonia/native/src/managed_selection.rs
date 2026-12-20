@@ -272,7 +272,8 @@ pub extern "C" fn ferro_avalonia_selecting_update(control: FerroHandle, begins: 
     let Some(control) = control_of(control) else {
         return FERRO_BAD_HANDLE;
     };
-    status_of(|| if begins { control.begin_init() } else { control.end_init() })
+    let owner = crate::managed::owner_of((*control).upcast());
+    status_of(|| crate::managed::update_items(owner, begins, || if begins { control.begin_init() } else { control.end_init() }))
 }
 
 /// Selects the item at `index` as the one a control was told, or none for -1. In a box that completes what is typed, -2 is an item that
