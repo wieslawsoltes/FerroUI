@@ -369,7 +369,7 @@ namespace Avalonia.Controls.Primitives
         {
             base.ResetItems(handle);
             // What was wanted before there were items.
-            if (ItemsView.Count > 0 && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            if ((ItemsView.Count > 0 || ItemsSource != null) && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
         }
 
         private void Select(object? item, object? value)
