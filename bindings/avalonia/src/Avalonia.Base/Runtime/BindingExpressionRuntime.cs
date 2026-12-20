@@ -135,19 +135,17 @@ namespace Avalonia.Data
         private readonly bool _isGiven, _validates;
 
         private FerroHeld _held;
-        private readonly int[] _places;
         private readonly IPropertyAccessor?[] _accessors;
-        private List<int>? _unused;
         private readonly GCHandle _self;
         private nint _binding;
-        private int _opening = -1, _calls;
+        private int _opening = -1;
         private object? _opened, _root;
         private StyledElement? _above;
         private bool _isWriting, _isPublishing, _isStarted, _awaitsName;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => GCHandle.ToIntPtr(_self);
-        private object? Current(in ManagedItem item) => item.Kind == 103 ? _held.Read((ulong)item.Bits, Self) : BindingItems.Read(item);
+        private object? Current(in ManagedItem item) => item.Kind == 103 ? _held.Read(new FerroObjectForm((ulong)item.Bits, (ulong)item.Length), Self) : BindingItems.Read(item);
 
         static FerroBindingExpression()
         {
@@ -198,13 +196,12 @@ namespace Avalonia.Data
             var defaults = property.GetMetadata(target.GetType());
             _mode = mode != BindingMode.Default ? mode : defaults.DefaultBindingMode is BindingMode.Default ? BindingMode.OneWay : defaults.DefaultBindingMode;
             _validates = defaults.EnableDataValidation == true;
-            _places = new int[Steps + _path.Steps.Length];
             _accessors = new IPropertyAccessor?[_path.Steps.Length];
             _self = GCHandle.Alloc(this, GCHandleType.Weak);
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
             ManagedItem fallback;
-            Keep(Fallback, _fallback, &fallback);
+            Keep(_fallback, &fallback);
             _binding = (nint)FerroImports.BindingNew((void*)Self, (void*)_path.Path, (int)_mode, (_validates ? 1 : 0) | (converts ? 2 : 0) | (ReadsDataContext ? 4 : 0), Delay, &fallback);
             GC.KeepAlive(_path);
             Hear(true);
@@ -218,32 +215,18 @@ namespace Avalonia.Data
 
         // ---- values
 
-        /// <summary>Writes a value for FerroUI: a number, or the place an object is kept at until the place has another.</summary>
-        private void Keep(int slot, object? value, ManagedItem* item)
+        /// <summary>Writes a value for FerroUI: a number, or the place an object is kept at as long as FerroUI has a copy of it.</summary>
+        private void Keep(object? value, ManagedItem* item)
         {
             *item = default;
-            int old = _places[slot];
-            if (value != null && ReferenceEquals(value, AvaloniaProperty.UnsetValue)) item->Kind = 200;
-            else if (value != null && ReferenceEquals(value, BindingOperations.DoNothing)) item->Kind = 201;
-            else if (value != null && !BindingItems.Write(value, item))
+            if (value == null) return;
+            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue)) item->Kind = 200;
+            else if (ReferenceEquals(value, BindingOperations.DoNothing)) item->Kind = 201;
+            else if (!BindingItems.Write(value, item))
             {
-                if (old == 0 || !ReferenceEquals(_held[old], value)) _places[slot] = _held.Keep(value);
-                (item->Kind, item->Bits) = (103, (long)FerroHeld.Number(Self, _places[slot]));
-                if (old == _places[slot]) return;
+                var form = _held.Keep(value, Self);
+                (item->Kind, item->Bits, item->Length) = (103, (long)form.Number, (long)form.Serial);
             }
-            else _places[slot] = 0;
-            if (item->Kind is 200 or 201) _places[slot] = 0;
-            // FerroUI may have the old number until the call that replaces it is over.
-            if (old != 0) (_unused ??= new(2)).Add(old);
-        }
-
-        private void Enter() => _calls++;
-
-        private void Leave()
-        {
-            if (--_calls > 0 || _unused == null) return;
-            foreach (int place in _unused) _held.Free(place);
-            _unused = null;
         }
 
         [ThreadStatic] private static byte[]? s_text;
@@ -266,12 +249,12 @@ namespace Avalonia.Data
                 {
                     Say(failure, told.ErrorType == BindingErrorType.DataValidationError ? 2 : 1, error.Message);
                     ManagedItem kept;
-                    Keep(Failure, error, &kept);
-                    failure->Exception = (ulong)kept.Bits;
+                    Keep(error, &kept);
+                    (failure->Exception, failure->ExceptionSerial) = ((ulong)kept.Bits, (ulong)kept.Length);
                 }
                 value = told.HasValue ? told.Value : AvaloniaProperty.UnsetValue;
             }
-            Keep(slot, value, item);
+            Keep(value, item);
         }
 
         // ---- what FerroUI calls
@@ -318,10 +301,9 @@ namespace Avalonia.Data
             if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => Changed(step, value)); return; }
             ManagedItem item;
             BindingFailure failure = default;
-            Enter();
             Give(Steps + step, value, &item, &failure);
             FerroImports.BindingChanged((void*)_binding, step, &item, &failure);
-            Leave();
+            FerroFreed.Take();
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -384,7 +366,7 @@ namespace Avalonia.Data
             var value = me.Current(*given);
             if (failure->Kind == 0) { me.Publish(value, null, BindingErrorType.None); return; }
             var text = BindingItems.Text(failure->Text, failure->TextLength);
-            var error = failure->Exception != 0 ? me._held.Read(failure->Exception, me.Self) as Exception : null;
+            var error = failure->Exception != 0 ? me._held.Read(new FerroObjectForm(failure->Exception, failure->ExceptionSerial), me.Self) as Exception : null;
             error ??= new BindingChainException(text, BindingItems.Text(failure->Expression, failure->ExpressionLength), BindingItems.Text(failure->Point, failure->PointLength));
             me.Publish(value, error, failure->Kind == 2 ? BindingErrorType.DataValidationError : BindingErrorType.Error);
         }
@@ -517,10 +499,9 @@ namespace Avalonia.Data
             if (_isStarted && ReferenceEquals(_root, source)) return;
             (_root, _isStarted) = (source, true);
             ManagedItem item;
-            Enter();
-            Keep(Source, source, &item);
+            Keep(source, &item);
             FerroImports.BindingSource((void*)_binding, &item);
-            Leave();
+            FerroFreed.Take();
         }
 
         private BindingChainException Missing() => !string.IsNullOrEmpty(_name)
@@ -559,7 +540,7 @@ namespace Avalonia.Data
 
         // ---- the target
 
-        public override void UpdateTarget() { if (_binding != 0 && _isStarted) { Enter(); FerroImports.BindingUpdate((void*)_binding); Leave(); } }
+        public override void UpdateTarget() { if (_binding != 0 && _isStarted) FerroImports.BindingUpdate((void*)_binding); }
         public override void UpdateSource() => UpdateSource(atOnce: true);
         private void UpdateSource(bool atOnce) { if (WritesSource) Send(_target.GetValue(_targetProperty!), atOnce); }
         internal override bool WriteValueToSource(object? value) => Send(value, atOnce: true);
@@ -570,13 +551,12 @@ namespace Avalonia.Data
             bool outer = _isWriting;
             _isWriting = true;
             ManagedItem item;
-            Enter();
             try
             {
-                Keep(Written, value, &item);
+                Keep(value, &item);
                 return FerroImports.BindingWrite((void*)_binding, &item, atOnce);
             }
-            finally { Leave(); _isWriting = outer; }
+            finally { _isWriting = outer; }
         }
 
         protected override void StartCore() { }

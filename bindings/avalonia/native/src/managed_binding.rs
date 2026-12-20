@@ -5,6 +5,7 @@
 //! it. FerroUI keeps no object of .NET alive, and nothing is made for a number that changes.
 
 use crate::managed_markup::{item, text_of, value, ManagedItem};
+use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::expression_nodes::{ExpressionNode, ISettableNode, NodeSource, NodeState, SourceNode};
 use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
@@ -27,6 +28,7 @@ use std::time::Duration;
 pub struct BindingFailure {
     pub kind: i32,
     pub exception: u64,
+    pub exception_serial: u64,
     pub text: *const u8,
     pub text_length: i64,
     pub expression: *const u8,
@@ -75,21 +77,21 @@ fn calls() -> &'static BindingCalls {
 impl BindingFailure {
     fn none() -> Self {
         let none = std::ptr::null();
-        Self { kind: 0, exception: 0, text: none, text_length: 0, expression: none, expression_length: 0, point: none, point_length: 0 }
+        Self { kind: 0, exception: 0, exception_serial: 0, text: none, text_length: 0, expression: none, expression_length: 0, point: none, point_length: 0 }
     }
 
     /// The error .NET told.
     fn error(&self) -> Option<BindingError> {
         // SAFETY: the text lives until .NET is called again.
         let text = unsafe { text_of(self.text, self.text_length) }.unwrap_or_default();
-        (self.kind != 0).then(|| BindingError::new(ManagedError { exception: self.exception, text }))
+        (self.kind != 0).then(|| BindingError::new(ManagedError { exception: ManagedObject::new(Form { number: self.exception, serial: self.exception_serial }), text }))
     }
 }
 
 /// An exception of .NET.
 #[derive(Debug)]
 struct ManagedError {
-    exception: u64,
+    exception: ManagedObject,
     text: String,
 }
 
@@ -442,7 +444,8 @@ impl IObserver<MarkupValue> for Target {
                     expression = chain.expression().unwrap_or_default().to_string();
                     point = chain.expression_error_point().unwrap_or_default().to_string();
                 } else if let Some(thrown) = error.inner().downcast_ref::<ManagedError>() {
-                    failure.exception = thrown.exception;
+                    let form = thrown.exception.form();
+                    (failure.exception, failure.exception_serial) = (form.number, form.serial);
                 }
             }
         }
