@@ -347,6 +347,8 @@ IMPORTED = {
     "f64": "double", "f32": "float", "i32": "int", "u32": "uint", "i64": "long", "u64": "ulong", "bool": "bool",
     "FerroHandle": "ulong", "FerroStatus": "int", "c_void": "void", "u8": "byte", "u16": "char", "c_char": "byte",
     "InputEvent": "FerroInputEvent",
+    # What .NET has by its address only.
+    "Binding": "void", "BindingPath": "void",
 }
 
 

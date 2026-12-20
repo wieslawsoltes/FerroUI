@@ -5,10 +5,12 @@
 //! A type or a member is a number .NET gave it, an object a `GCHandle`, a text a slice of UTF-8, and a number a number: no
 //! value of FerroUI is an object of .NET because it crosses the boundary.
 
+use crate::managed_object::ManagedObject;
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, ManagedType, ManagedTypes};
 use ferroui_base::metadata::{IServiceProvider, MarkupInvokeError, MarkupValue};
-use ferroui_base::BoxedValue;
+use ferroui_base::data::BindingOperations;
+use ferroui_base::{BoxedValue, FerroProperty, UnsetValueType};
 use ferroui_capi::{FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_OK};
 use ferroui_markup_xaml::{RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, RuntimeXamlLoaderConfiguration};
 use ferroui_markup_xaml_loader::runtime::foreign::{ForeignBackEnd, ForeignDocument, ForeignGroup, ForeignTypes};
@@ -24,10 +26,11 @@ use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{IXamlType, IXamlTypeSystem, XamlPseudoType};
 
 /// A value: `kind` is the `TypeCode` of .NET for a number, with the value in `bits`, and for a text, with its address in
-/// `bits`; 1 is an object, 100 a type, 101 a member of the enumeration `type_id`, 102 a member of a type.
+/// `bits`; 1 is an object, 100 a type, 101 a member of the enumeration `type_id`, 102 a member of a type. In a binding 103 is an object
+/// by its place (`managed_object.rs`), 200 no value and 201 that nothing is to be done.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
-pub struct MarkupItem {
+pub struct ManagedItem {
     pub kind: i32,
     pub type_id: i32,
     pub bits: i64,
@@ -69,8 +72,8 @@ pub struct MarkupCalls {
     pub instantiate: unsafe extern "C" fn(i32, i32, *const i32, i32) -> i32,
     pub type_of: unsafe extern "C" fn(*mut c_void) -> i32,
     pub is_assignable: unsafe extern "C" fn(i32, i32) -> i32,
-    pub invoke: unsafe extern "C" fn(i32, *const MarkupItem, i32, *mut MarkupItem) -> FerroStatus,
-    pub make: unsafe extern "C" fn(i32, *const MarkupItem, i32, *mut MarkupItem) -> FerroStatus,
+    pub invoke: unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus,
+    pub make: unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus,
     pub release: unsafe extern "C" fn(*mut c_void),
     pub diagnose: unsafe extern "C" fn(*mut c_void, *const MarkupProblem) -> i32,
 }
@@ -191,9 +194,9 @@ pub(crate) fn is_assignable(to: i32, from: i32) -> bool {
     unsafe { (host().is_assignable)(to, from) != 0 }
 }
 
-fn item(value: &MarkupValue) -> MarkupItem {
-    let Some(value) = value else { return MarkupItem::default() };
-    let number = |kind, bits| MarkupItem { kind, bits, ..Default::default() };
+pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
+    let Some(value) = value else { return ManagedItem::default() };
+    let number = |kind, bits| ManagedItem { kind, bits, ..Default::default() };
     macro_rules! numbers {
         ($($kind:literal $type_:ty)*) => {
             $(if let Some(value) = value.downcast_ref::<$type_>() { return number($kind, *value as i64); })*
@@ -202,8 +205,11 @@ fn item(value: &MarkupValue) -> MarkupItem {
     if let Some(object) = value.downcast_ref::<MarkupObject>() {
         return number(1, object.0.get() as i64);
     }
+    if let Some(object) = value.downcast_ref::<ManagedObject>() {
+        return number(103, object.0 as i64);
+    }
     if let Some(text) = value.downcast_ref::<String>() {
-        return MarkupItem { kind: 18, type_id: 0, bits: text.as_ptr() as i64, length: text.len() as i64 };
+        return ManagedItem { kind: 18, type_id: 0, bits: text.as_ptr() as i64, length: text.len() as i64 };
     }
     if let Some(value) = value.downcast_ref::<f64>() {
         return number(14, value.to_bits() as i64);
@@ -212,19 +218,25 @@ fn item(value: &MarkupValue) -> MarkupItem {
         return number(13, f64::from(*value).to_bits() as i64);
     }
     if let Some(value) = value.downcast_ref::<ManagedEnum>() {
-        return MarkupItem { kind: 101, type_id: value.type_id, bits: value.value, length: 0 };
+        return ManagedItem { kind: 101, type_id: value.type_id, bits: value.value, length: 0 };
     }
     if let Some(member) = value.downcast_ref::<ManagedMember>() {
-        return MarkupItem { kind: 102, type_id: member.0, ..Default::default() };
+        return ManagedItem { kind: 102, type_id: member.0, ..Default::default() };
     }
     if let Some(type_) = value.downcast_ref::<RuntimeTypeValue>() {
-        return MarkupItem { kind: 100, type_id: ManagedType::of(&**type_.type_()).map_or(0, |type_| type_.id), ..Default::default() };
+        return ManagedItem { kind: 100, type_id: ManagedType::of(&**type_.type_()).map_or(0, |type_| type_.id), ..Default::default() };
+    }
+    if value.is::<UnsetValueType>() {
+        return number(200, 0);
+    }
+    if BindingOperations::is_do_nothing(Some(value)) {
+        return number(201, 0);
     }
     numbers!(3 bool 4 char 5 i8 6 u8 7 i16 8 u16 9 i32 10 u32 11 i64 12 u64);
-    MarkupItem::default()
+    ManagedItem::default()
 }
 
-fn value(item: MarkupItem) -> MarkupValue {
+pub(crate) fn value(item: ManagedItem) -> MarkupValue {
     let value: BoxedValue = match item.kind {
         1 => Rc::new(MarkupObject(Cell::new(item.bits as *mut c_void))),
         3 => Rc::new(item.bits != 0),
@@ -240,17 +252,20 @@ fn value(item: MarkupItem) -> MarkupValue {
         13 => Rc::new(f64::from_bits(item.bits as u64) as f32),
         14 => Rc::new(f64::from_bits(item.bits as u64)),
         101 => Rc::new(ManagedEnum { type_id: item.type_id, value: item.bits }),
+        103 => Rc::new(ManagedObject(item.bits as u64)),
+        200 => FerroProperty::unset_value(),
+        201 => BindingOperations::do_nothing(),
         _ => return None,
     };
     Some(value)
 }
 
-type Function = unsafe extern "C" fn(i32, *const MarkupItem, i32, *mut MarkupItem) -> FerroStatus;
+type Function = unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus;
 
 /// Calls .NET with values. A failure is an exception, which .NET keeps and throws again when the load is over.
 fn ask(function: Function, what: i32, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
-    let mut few = [MarkupItem::default(); 8];
-    let many: Vec<MarkupItem>;
+    let mut few = [ManagedItem::default(); 8];
+    let many: Vec<ManagedItem>;
     let items = if arguments.len() <= few.len() {
         for (slot, argument) in few.iter_mut().zip(arguments) {
             *slot = item(argument);
@@ -260,7 +275,7 @@ fn ask(function: Function, what: i32, arguments: &[MarkupValue]) -> Result<Marku
         many = arguments.iter().map(item).collect();
         &many[..]
     };
-    let mut result = MarkupItem::default();
+    let mut result = ManagedItem::default();
     // SAFETY: the values, and the texts in them, live through the call; an object in the result is this side's.
     let status = unsafe { function(what, items.as_ptr(), items.len() as i32, &mut result) };
     if status < 0 {
@@ -429,7 +444,7 @@ fn fail(error: &XamlError) -> FerroStatus {
 
 /// # Safety
 /// `text` has `length` bytes, or is null.
-unsafe fn text_of(text: *const u8, length: i64) -> Option<String> {
+pub(crate) unsafe fn text_of(text: *const u8, length: i64) -> Option<String> {
     let length = usize::try_from(length).ok()?;
     // SAFETY: the caller's.
     (!text.is_null()).then(|| String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text, length) }).into_owned())
@@ -524,7 +539,7 @@ fn group_of(id: i64) -> Option<Rc<ForeignGroup>> {
 /// # Safety
 /// `services` and `target` are handles of objects this call takes over, or null; `result` takes a value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_build(id: i64, index: i32, services: *mut c_void, target: *mut c_void, result: *mut MarkupItem) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_markup_build(id: i64, index: i32, services: *mut c_void, target: *mut c_void, result: *mut ManagedItem) -> FerroStatus {
     let object = |handle: *mut c_void| (!handle.is_null()).then(|| Rc::new(MarkupObject(Cell::new(handle))) as BoxedValue);
     let (services, target) = (object(services), object(target));
     let services = services.map(|services| Rc::new(ManagedServices(Some(services))) as Rc<dyn IServiceProvider>);
@@ -550,7 +565,7 @@ pub unsafe extern "C" fn ferro_avalonia_markup_build(id: i64, index: i32, servic
 }
 
 /// A value for .NET to take: the handle of an object goes with it.
-fn lend(built: MarkupValue) -> MarkupItem {
+fn lend(built: MarkupValue) -> ManagedItem {
     let given = item(&built);
     match built.as_ref().and_then(|value| value.downcast_ref::<MarkupObject>()) {
         Some(object) if built.as_ref().is_some_and(|value| Rc::strong_count(value) == 1) => {

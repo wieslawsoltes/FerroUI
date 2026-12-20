@@ -19,6 +19,7 @@ pub mod custom_draw;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
+pub mod managed_binding;
 mod managed_culture;
 mod managed_grid;
 mod managed_made;

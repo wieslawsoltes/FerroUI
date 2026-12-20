@@ -151,8 +151,7 @@ impl ManagedTypes {
         let (namespace, name, full_name) = (reader.text(), reader.text(), reader.text());
         let is_own = namespace == "Avalonia" || namespace.starts_with("Avalonia.");
         let own = |name: String| if is_own { ferro_name(&name) } else { name };
-        let type_ = Rc::new_cyclic(|this| ManagedType {
-            this: this.clone(),
+        let type_ = Rc::new(ManagedType {
             system: self.this.clone(),
             id,
             flags,
@@ -297,7 +296,6 @@ const LITERAL: i32 = 512;
 
 /// A type of .NET.
 pub struct ManagedType {
-    this: Weak<Self>,
     system: Weak<ManagedTypes>,
     pub id: i32,
     flags: i32,
@@ -525,15 +523,6 @@ impl IXamlType for ManagedType {
     }
     fn as_any(&self) -> &dyn Any {
         self
-    }
-}
-
-impl ManagedType {
-    pub fn as_type(&self) -> Type {
-        match self.this.upgrade() {
-            Some(this) => this,
-            None => XamlPseudoType::unknown(),
-        }
     }
 }
 

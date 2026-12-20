@@ -205,6 +205,7 @@
     <Linked Include="Avalonia.Base/Utilities/AsyncEnumerableHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs" />
     <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
+    <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
     <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
     <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />

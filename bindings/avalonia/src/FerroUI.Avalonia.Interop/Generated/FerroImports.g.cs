@@ -210,8 +210,9 @@ public unsafe struct FerroGridDefinition
 
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
 /// and for a text, with its address in <c>bits</c>; 1 is an object, 100 a type, 101 a member of the
-/// enumeration <c>type_id</c>, 102 a member of a type.</summary>
-public unsafe struct MarkupItem
+/// enumeration <c>type_id</c>, 102 a member of a type. In a binding 103 is an object by its place
+/// (<c>managed_object.rs</c>), 200 no value and 201 that nothing is to be done.</summary>
+public unsafe struct ManagedItem
 {
     public int Kind;
     public int TypeId;
@@ -254,10 +255,50 @@ public unsafe struct MarkupCalls
     public delegate* unmanaged[Cdecl]<int, int, int*, int, int> Instantiate;
     public delegate* unmanaged[Cdecl]<void*, int> TypeOf;
     public delegate* unmanaged[Cdecl]<int, int, int> IsAssignable;
-    public delegate* unmanaged[Cdecl]<int, MarkupItem*, int, MarkupItem*, int> Invoke;
-    public delegate* unmanaged[Cdecl]<int, MarkupItem*, int, MarkupItem*, int> Make;
+    public delegate* unmanaged[Cdecl]<int, ManagedItem*, int, ManagedItem*, int> Invoke;
+    public delegate* unmanaged[Cdecl]<int, ManagedItem*, int, ManagedItem*, int> Make;
     public delegate* unmanaged[Cdecl]<void*, void> Release;
     public delegate* unmanaged[Cdecl]<void*, MarkupProblem*, int> Diagnose;
+}
+
+/// <summary>A failure of a binding: the exception of .NET by its place, or what FerroUI says. <c>kind</c> is
+/// 0 for none, 1 for an error of the binding, 2 for one of the validation of data. Texts are UTF-8, and live
+/// through the call.</summary>
+public unsafe struct BindingFailure
+{
+    public int Kind;
+    public ulong Exception;
+    public byte* Text;
+    public long TextLength;
+    public byte* Expression;
+    public long ExpressionLength;
+    public byte* Point;
+    public long PointLength;
+}
+
+/// <summary>A step of a path: <c>kind</c> is 0 for a property, 1 for an attached one of <c>owner</c>, 2 for
+/// an item by its arguments, which are lines, 3 for the opposite of a truth, 4 for what a stream gives last,
+/// 5 for the target, 6 for an element by its name, 7 for an ancestor of the type <c>owner</c> and the level
+/// <c>level</c>, 8 for a value as the type <c>owner</c>, 9 for the value itself.</summary>
+public unsafe struct BindingStepInfo
+{
+    public int Kind;
+    public int Level;
+    public int AcceptsNull;
+    public byte* Name;
+    public long NameLength;
+    public byte* Owner;
+    public long OwnerLength;
+}
+
+/// <summary>What .NET does for a binding. The first argument is the weak handle of its expression.</summary>
+public unsafe struct BindingCalls
+{
+    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Open;
+    public delegate* unmanaged[Cdecl]<void*, int, void> Close;
+    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
+    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
+    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -734,7 +775,7 @@ public static unsafe partial class FerroImports
     /// The result is an object of .NET or a number; a failure has its errors in
     /// <c>ferro_avalonia_markup_problem</c>. On the thread the number is from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
-    public static partial int MarkupBuild(long id, int index, void* services, void* target, MarkupItem* result);
+    public static partial int MarkupBuild(long id, int index, void* services, void* target, ManagedItem* result);
 
     /// <summary>Error <c>index</c> of the last load of this thread that failed, or false when there are no
     /// more.</summary>
@@ -745,6 +786,64 @@ public static unsafe partial class FerroImports
     /// <summary>Releases a group, or content that was left for later, by its number. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_free")]
     public static partial void MarkupFree(long id);
+
+    /// <summary>Gives FerroUI what .NET does for a binding. Once, before the first binding.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_calls")]
+    public static partial void BindingCalls(BindingCalls* calls);
+
+    /// <summary>Reads the path of a binding: a path, which lives as long as the program, or null with the
+    /// column of the error and its text in <c>failure</c>.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_path")]
+    public static partial void* BindingPath(byte* text, long length, BindingFailure* failure);
+
+    /// <summary>Frees a path of <c>ferro_avalonia_binding_path_new</c>, which no binding is made from any
+    /// more: a binding keeps none of it. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_path_free")]
+    public static partial void BindingPathFree(void* path);
+
+    /// <summary>Makes a path without steps, for one a compiler built.
+    /// <c>ferro_avalonia_binding_path_free</c> frees it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_path_new")]
+    public static partial void* BindingPathNew();
+
+    /// <summary>Adds a step to a path: its kind, how it is written, and whether it takes null for
+    /// null.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_path_add")]
+    public static partial void BindingPathAdd(void* path, int kind, byte* name, long length, [MarshalAs(UnmanagedType.U1)] bool acceptsNull);
+
+    /// <summary>Step <c>index</c> of a path, or false when it has no more. The texts live as long as the
+    /// path.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_path_step")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool BindingPathStep(void* path, int index, BindingStepInfo* info);
+
+    /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
+    /// <c>mode</c> is the <c>BindingMode</c>; <c>flags</c> are 1 for the validation of data, 2 for values
+    /// .NET converts, 4 for a source that is a data context; <c>fallback</c> is kept by .NET.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_new")]
+    public static partial void* BindingNew(void* target, void* path, int mode, int flags, int delay, ManagedItem* fallback);
+
+    /// <summary>Starts an expression with its source, or gives a running one another source.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_source")]
+    public static partial void BindingSource(void* binding, ManagedItem* source);
+
+    /// <summary>Tells an expression that a step has another value, or failed.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_changed")]
+    public static partial void BindingChanged(void* binding, int step, ManagedItem* read, BindingFailure* failure);
+
+    /// <summary>Writes the value of the target to the source, at once or after the delay of the binding.
+    /// Whether it was written.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_write")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool BindingWrite(void* binding, ManagedItem* given, [MarshalAs(UnmanagedType.U1)] bool atOnce);
+
+    /// <summary>Reads the source again and gives the target its value.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_update")]
+    public static partial void BindingUpdate(void* binding);
+
+    /// <summary>Stops an expression and releases it. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_release")]
+    public static partial void BindingRelease(void* binding);
 
     /// <summary>Makes a palette of the Fluent theme: its handle. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_new")]

@@ -162,7 +162,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                         foreach (var item in items) Constant(item.ArgumentType, item.Value);
                         return;
                 }
-                MarkupItem number;
+                ManagedItem number;
                 Items.Write(value, &number);
                 Int(number.Kind);
                 Bytes.Write(MemoryMarshal.AsBytes(new ReadOnlySpan<long>(ref number.Bits)));
@@ -270,7 +270,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 
         internal static class Items
         {
-            public static object? Read(in MarkupItem item) => item.Kind switch
+            public static object? Read(in ManagedItem item) => item.Kind switch
             {
                 0 => null,
                 1 => GCHandle.FromIntPtr((nint)item.Bits).Target,
@@ -291,7 +291,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 _ => Known(item.TypeId),
             };
 
-            public static void Write(object? value, MarkupItem* item)
+            public static void Write(object? value, ManagedItem* item)
             {
                 *item = default;
                 if (value == null) return;
@@ -318,13 +318,13 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         // ---- calls
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int Invoke(int member, MarkupItem* arguments, int count, MarkupItem* result)
+        private static int Invoke(int member, ManagedItem* arguments, int count, ManagedItem* result)
             => Answer(s_calls.TryGetValue(member, out var known) ? known : s_calls.GetOrAdd(member, static number => CallOf(Known(number))), arguments, count, result);
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int Make(int what, MarkupItem* arguments, int count, MarkupItem* result) => Answer(s_makers[what], arguments, count, result);
+        private static int Make(int what, ManagedItem* arguments, int count, ManagedItem* result) => Answer(s_makers[what], arguments, count, result);
 
-        private static int Answer(Func<object?[], object?> call, MarkupItem* arguments, int count, MarkupItem* result)
+        private static int Answer(Func<object?[], object?> call, ManagedItem* arguments, int count, ManagedItem* result)
         {
             try
             {
@@ -434,7 +434,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         /// <summary>Builds a document or content of one, or sets up an object from it.</summary>
         public static object? Build(long id, int index, IServiceProvider? services, object? target)
         {
-            MarkupItem built;
+            ManagedItem built;
             Check(FerroImports.MarkupBuild(id, index, Handle(services), Handle(target), &built));
             var value = Items.Read(built);
             if (built.Kind == 1) GCHandle.FromIntPtr((nint)built.Bits).Free();
