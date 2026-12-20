@@ -2818,9 +2818,13 @@ namespace Avalonia.Interactivity
     }
     public partial class RoutedEventArgs : global::System.EventArgs
     {
-    }
-    public partial class RoutedEventRegistry
-    {
+        public RoutedEventArgs() { }
+        public RoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent) : base() { this.RoutedEvent = routedEvent; }
+        public RoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, object source) : base() { this.RoutedEvent = routedEvent; this.Source = source; }
+        public bool Handled { get; set; }
+        public global::Avalonia.Interactivity.RoutingStrategies Route { get; set; }
+        public global::Avalonia.Interactivity.RoutedEvent RoutedEvent { get; set; }
+        public object Source { get; set; }
     }
     public partial class RoutedEvent<TEventArgs> : global::Avalonia.Interactivity.RoutedEvent where TEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {

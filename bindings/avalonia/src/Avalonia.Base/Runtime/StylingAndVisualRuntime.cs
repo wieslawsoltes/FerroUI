@@ -1427,73 +1427,6 @@ namespace Avalonia
 
 namespace Avalonia.Interactivity
 {
-    internal sealed class SimpleSubject<T> : IObservable<T>
-    {
-        private readonly List<IObserver<T>> _observers = new();
-        public bool HasObservers => _observers.Count > 0;
-        public IDisposable Subscribe(IObserver<T> observer)
-        {
-            if (observer is null) throw new ArgumentNullException(nameof(observer));
-            lock (_observers) _observers.Add(observer);
-            return new Sub(this, observer);
-        }
-        public void OnNext(T value)
-        {
-            IObserver<T>[] snapshot;
-            lock (_observers)
-            {
-                if (_observers.Count == 0) return;
-                snapshot = _observers.ToArray();
-            }
-            for (int i = 0; i < snapshot.Length; i++)
-                snapshot[i].OnNext(value);
-        }
-        private sealed class Sub(SimpleSubject<T> owner, IObserver<T> obs) : IDisposable
-        {
-            public void Dispose() { lock (owner._observers) owner._observers.Remove(obs); }
-        }
-    }
-
-    public partial class RoutedEventRegistry
-    {
-        private readonly Dictionary<Type, List<RoutedEvent>> _registered = new();
-        private readonly List<RoutedEvent> _all = new();
-
-        public static RoutedEventRegistry Instance { get; } = new();
-        public RoutedEventRegistry() { }
-
-        public void Register(Type type, RoutedEvent @event)
-        {
-            if (type is null || @event is null) return;
-            lock (_registered)
-            {
-                if (!_registered.TryGetValue(type, out var list))
-                {
-                    list = new List<RoutedEvent>();
-                    _registered[type] = list;
-                }
-                if (!list.Contains(@event)) list.Add(@event);
-                if (!_all.Contains(@event)) _all.Add(@event);
-            }
-        }
-
-        public IEnumerable<RoutedEvent> GetAllRegistered()
-        {
-            lock (_registered) return _all.ToArray();
-        }
-
-        public IReadOnlyList<RoutedEvent> GetRegistered(Type type)
-        {
-            lock (_registered)
-            {
-                if (_registered.TryGetValue(type, out var list))
-                    return list.ToArray();
-            }
-            return Array.Empty<RoutedEvent>();
-        }
-
-        public IReadOnlyList<RoutedEvent> GetRegistered<TOwner>() => GetRegistered(typeof(TOwner));
-    }
 
     public partial class RoutedEvent
     {
@@ -1503,8 +1436,8 @@ namespace Avalonia.Interactivity
         private readonly RoutingStrategies _routingStrategies;
         private readonly Type _eventArgsType;
         private readonly Type _ownerType;
-        private readonly SimpleSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
-        private readonly SimpleSubject<RoutedEventArgs> _routeFinished = new();
+        private readonly Avalonia.Reactive.LightweightSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
+        private readonly Avalonia.Reactive.LightweightSubject<RoutedEventArgs> _routeFinished = new();
         /// <summary>The handlers of classes: another array for each change, so that a raise reads it as it is.</summary>
         internal volatile ClassHandlerEntry[] _classHandlers = [];
         private bool _hasHandlers;
@@ -1625,16 +1558,6 @@ namespace Avalonia.Interactivity
         }
     }
 
-    public partial class RoutedEventArgs
-    {
-        public RoutedEventArgs() { }
-        public RoutedEventArgs(RoutedEvent? routedEvent) { RoutedEvent = routedEvent; }
-        public RoutedEventArgs(RoutedEvent? routedEvent, object? source) { RoutedEvent = routedEvent; Source = source; }
-        public bool Handled { get; set; }
-        public RoutingStrategies Route { get; set; }
-        public RoutedEvent? RoutedEvent { get; set; }
-        public object? Source { get; set; }
-    }
 
     public partial class EventRoute
     {
@@ -1799,48 +1722,25 @@ namespace Avalonia.Interactivity
 
     public static partial class InteractiveExtensions
     {
+        /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
         public static Interactive? GetInteractiveParent(this Interactive o)
         {
-            if (o is null) throw new ArgumentNullException(nameof(o));
-            for (Visual? cur = o.VisualParent; cur != null; cur = cur.VisualParent)
-                if (cur is Interactive i) return i;
-            for (StyledElement? cur = o.Parent; cur != null; cur = cur.Parent)
-                if (cur is Interactive i) return i;
+            ArgumentNullException.ThrowIfNull(o);
+            for (Visual? cur = o.VisualParent; cur != null; cur = cur.VisualParent) if (cur is Interactive above) return above;
+            for (StyledElement? cur = o.Parent; cur != null; cur = cur.Parent) if (cur is Interactive above) return above;
             return null;
         }
 
-        public static IDisposable AddDisposableHandler<TEventArgs>(
-            this Interactive o,
-            RoutedEvent<TEventArgs> routedEvent,
-            EventHandler<TEventArgs> handler,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
-            bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
+        public static IDisposable AddDisposableHandler<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
         {
             o.AddHandler(routedEvent, handler, routes, handledEventsToo);
-            return new HandlerDisp(o, routedEvent, handler);
+            return Reactive.Disposable.Create(() => o.RemoveHandler(routedEvent, handler));
         }
 
-        public static IObservable<TEventArgs> GetObservable<TEventArgs>(
-            this Interactive o,
-            RoutedEvent<TEventArgs> routedEvent,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
-            bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
-            => new EventObs<TEventArgs>(o, routedEvent, routes, handledEventsToo);
-
-        private sealed class HandlerDisp(Interactive target, RoutedEvent ev, Delegate handler) : IDisposable
-        {
-            public void Dispose() => target.RemoveHandler(ev, handler);
-        }
-
-        private sealed class EventObs<TEventArgs>(Interactive target, RoutedEvent<TEventArgs> ev, RoutingStrategies routes, bool handledToo)
-            : IObservable<TEventArgs> where TEventArgs : RoutedEventArgs
-        {
-            public IDisposable Subscribe(IObserver<TEventArgs> observer)
-            {
-                EventHandler<TEventArgs> h = (_, e) => observer.OnNext(e);
-                return target.AddDisposableHandler(ev, h, routes, handledToo);
-            }
-        }
+        public static IObservable<TEventArgs> GetObservable<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
+            => Reactive.Observable.Create<TEventArgs>(observer => o.AddDisposableHandler(routedEvent, (_, e) => observer.OnNext(e), routes, handledEventsToo));
     }
 }
 
