@@ -370,6 +370,7 @@ namespace Avalonia.Controls.Primitives
         }
 
         private int _toldIndex = -1;
+        private bool _isIndexSet;
 
         /// <summary>The index FerroUI has, also while it waits for the end of the initialization.</summary>
         public unsafe int SelectedIndex
@@ -384,6 +385,7 @@ namespace Avalonia.Controls.Primitives
             }
             set
             {
+                _isIndexSet = value >= 0;
                 TellItems();
                 FerroElementBridge.Call(() => FerroAbi.ferro_selecting_items_control_set_selected_index(FerroHandle, value));
             }
@@ -511,9 +513,14 @@ namespace Avalonia.Controls.Primitives
         {
             base.ResetItems(handle);
             // What was wanted before there were items.
-            if (_updates == 0 && HasItems && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            if (_updates > 0 || !HasItems) return;
+            // Reading the index makes FerroUI select, which waits until somebody asks: only who waits for items does.
+            if ((SelectedItem ?? SelectedValue) != null)
+            {
+                if (SelectedIndex < 0) Follow(() => Select(SelectedItem, SelectedValue));
+            }
             // An index that waited for the items has one now.
-            else if (_updates == 0 && HasItems && SelectedIndex >= 0) Follow(ShowSelectedItem);
+            else if (_isIndexSet) Follow(ShowSelectedItem);
         }
 
         private void Select(object? item, object? value)

@@ -911,6 +911,11 @@ public static unsafe partial class FerroImports
         fixed (ulong* __handles = &MemoryMarshal.GetReference(handles)) return VisualChildren(visual, __handles, handles.Length);
     }
 
+    /// <summary>The .NET object of the control an element is in the template of, 0 where it has none. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template_owner")]
+    public static partial nint TemplateOwner(ulong element);
+
     /// <summary>Has FerroUI tell .NET when an element shows others (<c>made</c>, 5). Once for an element; UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_visuals")]

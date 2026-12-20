@@ -1418,7 +1418,6 @@ namespace Avalonia.Controls.Primitives
         private INameScope? _templateScope;
 
         private protected override bool ShowsUnknown => base.ShowsUnknown || Template is null;
-        private protected override AvaloniaObject? OwnerOfShown => this;
 
         /// <summary>The names in a template of FerroUI: its parts get objects when one is looked for.</summary>
         private sealed class PartScope(TemplatedControl owner) : INameScope

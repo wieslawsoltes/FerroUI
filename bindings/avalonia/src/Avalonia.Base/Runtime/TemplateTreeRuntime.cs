@@ -23,9 +23,6 @@ namespace Avalonia
         /// <summary>FerroUI shows elements here that .NET does not know.</summary>
         private protected virtual bool ShowsUnknown => _isOfFerro;
 
-        /// <summary>Whose template the elements FerroUI shows here are part of.</summary>
-        private protected virtual AvaloniaObject? OwnerOfShown => TemplatedParent;
-
         private protected void AskForVisuals()
         {
             _isAsked = true;
@@ -67,7 +64,7 @@ namespace Avalonia
             {
                 // .NET puts what it made itself into the tree.
                 if (shown[i] is not { _isOfFerro: true, VisualParent: null } child) continue;
-                child.TemplatedParent ??= OwnerOfShown;
+                child.TemplatedParent ??= FerroElementBridge.ElementOfData(FerroImports.TemplateOwner(child.FerroHandle)) as AvaloniaObject;
                 child._isFound = true;
                 known.Insert(Math.Min(i, known.Count), child);
             }
