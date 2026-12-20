@@ -135,4 +135,19 @@ pub trait ISystemNavigationManagerImpl {
     fn back_gesture_transition(&self) -> BackGestureTransition {
         BackGestureTransition::Slide
     }
+
+    /// Whether the platform needs to know when the application can take a back (Android, where
+    /// the system shows its own back to home only while the application takes none). With
+    /// `true` the top level reports it with [`set_can_go_back`](Self::set_can_go_back) after
+    /// each layout pass; `false`, the default, costs nothing. A FerroUI addition (#1825).
+    fn needs_can_go_back(&self) -> bool {
+        false
+    }
+
+    /// Whether the application can take a back now: the top level has a `BackRequested` handler,
+    /// or a navigation control of it that follows the back of the platform can go back. Called
+    /// once when the top level connects and then for each change, on the UI thread.
+    fn set_can_go_back(&self, can_go_back: bool) {
+        let _ = can_go_back;
+    }
 }
