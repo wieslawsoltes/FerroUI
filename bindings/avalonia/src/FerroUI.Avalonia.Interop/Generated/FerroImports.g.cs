@@ -156,6 +156,20 @@ public unsafe struct FerroScreenRow
     public int IsPrimary;
 }
 
+/// <summary>Where what the layout knows of an element is in it, for a language binding that reads it in
+/// place: sizes and rectangles of doubles, the previous ones with a width that is not a number where there
+/// are none, and a byte with two bits.</summary>
+public unsafe struct LayoutPlaces
+{
+    public uint Bounds;
+    public uint DesiredSize;
+    public uint PreviousMeasure;
+    public uint PreviousArrange;
+    public uint Flags;
+    public uint MeasureValid;
+    public uint ArrangeValid;
+}
+
 /// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
 /// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
 /// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
@@ -631,6 +645,10 @@ public static unsafe partial class FerroImports
     /// them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
     public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
+
+    /// <summary>Where .NET reads what the layout knows of an element.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
+    public static partial LayoutPlaces LayoutPlaces();
 
     /// <summary>Where the selected items of a control are after the change
     /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1

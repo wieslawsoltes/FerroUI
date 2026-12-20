@@ -400,6 +400,8 @@ def imported(rust: str) -> str:
     if pointer:
         item = re.match(r"\[(\w+); \d+\]", pointer[1])
         return imported(item[1] if item else pointer[1]) + "*"
+    # A type of a crate goes by its own name.
+    rust = rust.rsplit("::", 1)[-1]
     return IMPORTED.get(rust, rust)
 
 

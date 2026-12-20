@@ -1,14 +1,14 @@
 {
   "total": {
-    "lines": 22721,
+    "lines": 22240,
     "imports": 34,
-    "unsafe": 121
+    "unsafe": 147
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 11331,
+      "lines": 10824,
       "imports": 0,
-      "unsafe": 65
+      "unsafe": 84
     },
     "Avalonia.Browser": {
       "lines": 10,
@@ -16,9 +16,9 @@
       "unsafe": 0
     },
     "Avalonia.Controls": {
-      "lines": 5641,
+      "lines": 5578,
       "imports": 0,
-      "unsafe": 23
+      "unsafe": 29
     },
     "Avalonia.Controls.ColorPicker": {
       "lines": 73,
@@ -56,7 +56,7 @@
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 861,
+      "lines": 862,
       "imports": 0,
       "unsafe": 2
     },
@@ -106,9 +106,9 @@
       "unsafe": 1
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 3680,
+      "lines": 3768,
       "imports": 34,
-      "unsafe": 26
+      "unsafe": 27
     },
     "FerroUI.Avalonia.Themes.Extras": {
       "lines": 24,
@@ -116,5 +116,19 @@
       "unsafe": 0
     }
   },
-  "reasons": []
+  "reasons": [
+    {
+      "was": {
+        "lines": 22721,
+        "imports": 34,
+        "unsafe": 121
+      },
+      "is": {
+        "lines": 22240,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "because": "Sizes, places and the values of styles are read where FerroUI keeps them, so each of these reads takes no call; the engine of styles in C# is gone with 600 lines."
+    }
+  ]
 }
