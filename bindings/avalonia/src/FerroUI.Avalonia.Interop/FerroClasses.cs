@@ -42,6 +42,7 @@ public static unsafe partial class FerroClasses
     }
 
     private static readonly ConcurrentDictionary<Type, nint> s_made = new();
+    [ThreadStatic] private static int s_count;
 
     /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
     /// happens to them.</summary>
@@ -56,6 +57,8 @@ public static unsafe partial class FerroClasses
     /// <summary>Makes the object of FerroUI for one of .NET, whose weak handle is <paramref name="data"/>, and gives its address.</summary>
     public static ulong Make(Type type, nint data, out nint address)
     {
+        // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
+        if ((++s_count & 63) == 0 && FerroHandleRegistry.IsPending) FerroHandleRegistry.DrainPendingReleases();
         nint at = 0;
         ulong handle = Make(s_made.GetOrAdd(type, MadeAs), data, &at);
         address = at;
