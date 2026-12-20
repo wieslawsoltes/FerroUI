@@ -418,6 +418,9 @@ impl World {
 
     fn run(seed: u64, shares: bool, steps: usize) -> Vec<String> {
         testing::use_new_engine(shares);
+        // Values end in the order of the numbers of their properties, which the first use gives.
+        (0..4).for_each(|index| { int_property(index).as_property().id(); });
+        large().as_property().id();
         let world = World::new(seed);
         let root = TestRoot::new();
         for _ in 0..1 + world.below(9) {
@@ -489,7 +492,8 @@ fn compare(seed: u64, steps: usize) -> Result<(), String> {
     let Some(at) = (0..old.len().max(new.len())).find(|at| old.get(*at) != new.get(*at)) else { return Ok(()) };
     let from = (0..=at.min(old.len() - 1)).rev().find(|line| !old[*line].starts_with(' ')).unwrap_or(0);
     let text = |log: &[String]| log[from..log.len().min(at + 3)].iter().filter(|line| !line.starts_with(" ") || line.starts_with("  ")).chain(log.get(at)).cloned().collect::<Vec<_>>().join("\n");
-    Err(format!("seed {seed}, line {at}\nframes:\n{}\nstates:\n{}", text(&old), text(&new)))
+    let told_by_handlers = if World::new(seed).reactions.is_empty() { "" } else { " (with handlers)" };
+    Err(format!("seed {seed}{told_by_handlers}, line {at}\nframes:\n{}\nstates:\n{}", text(&old), text(&new)))
 }
 
 #[test]

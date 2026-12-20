@@ -548,10 +548,11 @@ impl StyleBase {
 
     /// The entries of the instance that the style gives every element it always matches. The first of them has it made,
     /// and it stays: setters that come to the style later are not in it. `None` when some setter needs the element.
-    pub(super) fn shared_entries(&self, type_: FrameType) -> Option<SharedEntries> {
+    pub(super) fn shared_entries(&self, type_: FrameType) -> Option<(SharedEntries, Rc<StyleInstance>)> {
         if let Some(instance) = self.get_shared_instance(type_) {
             let base = instance.base();
-            return Some((0..base.entry_count()).map(|at| base.get_entry(at)).collect());
+            let entries = (0..base.entry_count()).map(|at| base.get_entry(at)).collect();
+            return Some((entries, instance));
         }
         let plan = self.setter_plan();
         if !plan.others.is_empty() {
@@ -559,8 +560,8 @@ impl StyleBase {
         }
         let instance = StyleInstance::new(self.to_ref().downgrade(), None, type_, plan.entries.clone());
         instance.make_shared();
-        self.set_shared_instance(type_, instance);
-        Some(plan.entries.clone())
+        self.set_shared_instance(type_, instance.clone());
+        Some((plan.entries.clone(), instance))
     }
 
     fn set_shared_instance(&self, type_: FrameType, instance: Rc<StyleInstance>) {

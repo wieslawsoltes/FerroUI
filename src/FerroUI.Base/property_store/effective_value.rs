@@ -409,6 +409,11 @@ impl dyn EffectiveValueDyn {
         }
     }
 
+    /// The value came without a look, from a source whose style may be off.
+    pub(crate) fn came_without_a_look(&self) {
+        self.state().took_current_value.set(true);
+    }
+
     /// Whether a look at the property can change the value though nothing that gives it a value did.
     pub(crate) fn changes_by_a_look(&self) -> bool {
         let state = self.state();

@@ -32,17 +32,19 @@ pub(super) struct StyleExtra {
     /// Listens to the classes of the templated parent.
     parent: Option<Rc<ParentClasses>>,
     /// The activators of the open rules of the set, in their order, and what they tell.
-    activators: Vec<Activated>,
-    sink: Option<Rc<RuleTurned>>,
+    activators: Vec<(Activated, Rc<RuleTurned>)>,
 }
 
-/// Is told by the activators of an element that a rule turned.
-struct RuleTurned(WeakRef<FerroObject>);
+/// Is told by an activator of an element that its rule turned.
+struct RuleTurned {
+    element: WeakRef<FerroObject>,
+    rule: Weak<engine::Rule>,
+}
 
 impl IStyleActivatorSink for RuleTurned {
     fn on_next(&self, _value: bool) {
-        if let Some(element) = self.0.upgrade() {
-            element.values().style_classes_changed(&element);
+        if let Some(element) = self.element.upgrade() {
+            element.values().style_changed(&element, Some(self.rule.as_ptr()));
         }
     }
 }
@@ -105,7 +107,7 @@ impl StyleExtra {
 impl Drop for StyleExtra {
     fn drop(&mut self) {
         self.stop_listening();
-        self.activators.iter().for_each(|(_, activator)| activator.dispose());
+        self.activators.iter().for_each(|((_, activator), _)| activator.dispose());
     }
 }
 
@@ -152,6 +154,14 @@ impl Met {
         Self { set: state.set_rc(), met: RefCell::new(met), told: RefCell::new(state.on.clone()), seen: RefCell::new(state.on.clone()) }
     }
 
+    /// The rule is new, and no look came to it yet: the one that does finds it turned. A frame that elements share is
+    /// new only once.
+    fn is_new(&self, rule: usize) {
+        set_on(&mut self.met.borrow_mut(), rule, false);
+        let was_met = self.set.rules[rule].shared.as_ref().is_some_and(|shared| shared.is_met());
+        set_on(&mut self.seen.borrow_mut(), rule, was_met);
+    }
+
     /// A look meets a rule: whether it turned since the last one did.
     fn meet(&self, rule: usize, now: bool) -> bool {
         if !is_on(&self.met.borrow(), rule) {
@@ -159,6 +169,7 @@ impl Met {
             set_on(&mut self.told.borrow_mut(), rule, now);
         }
         let turned = is_on(&self.seen.borrow(), rule) != now;
+        self.set.rules[rule].shared.iter().for_each(|shared| shared.set_met());
         set_on(&mut self.seen.borrow_mut(), rule, now);
         turned
     }
@@ -312,7 +323,8 @@ impl ValueStore {
 
     /// Takes the rules of a kind off.
     pub(super) fn remove_style_rules(&self, type_: FrameType) {
-        if let Some(set) = self.style_set() {
+        // Without one there is nothing to look at again either.
+        if let Some(set) = self.style_set().filter(|set| set.rules.iter().any(|rule| rule.type_ == type_)) {
             let rest = engine::without(&set, type_);
             if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, &set)) {
                 self.set_next(rest, 1 << type_ as u8, Vec::new());
@@ -384,11 +396,11 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return bits };
         let activators: SmallVec<[Rc<dyn IStyleActivator>; 4]> = {
             let extra = rare.style_extra.borrow();
-            extra.as_ref().map_or_else(SmallVec::new, |extra| extra.activators.iter().map(|(_, activator)| activator.clone()).collect())
+            extra.as_ref().map_or_else(SmallVec::new, |extra| extra.activators.iter().map(|((_, activator), _)| activator.clone()).collect())
         };
         bits.resize(activators.len().div_ceil(64), 0);
         for (index, activator) in activators.iter().enumerate() {
-            bits[index / 64] |= u64::from(activator.get_is_active()) << (index % 64);
+            bits[index / 64] |= u64::from(activator.look()) << (index % 64);
         }
         bits
     }
@@ -427,7 +439,7 @@ impl ValueStore {
         let mut ended = Vec::new();
         let next = needs.map(|set| {
             let mut entries = vec![None; set.own_entries.len()];
-            let (mut activators, mut sink) = (Vec::new(), None);
+            let mut activators = Vec::new();
             let mut parent = None;
             if let Some(extra) = &mut extra {
                 for (at, (rule, entry)) in extra.set.own_entries.iter().enumerate() {
@@ -454,27 +466,26 @@ impl ValueStore {
                 });
             }
             if !set.open.is_empty() {
-                let mut known = extra.as_mut().map_or_else(Vec::new, |extra| {
-                    sink = extra.sink.take();
-                    std::mem::take(&mut extra.activators)
-                });
-                known.extend(std::mem::take(&mut activated));
-                let sink = sink.get_or_insert_with(|| Rc::new(RuleTurned(owner.to_weak())));
-                let told: Weak<dyn IStyleActivatorSink> = Rc::downgrade(sink) as Weak<dyn IStyleActivatorSink>;
+                let mut known = extra.as_mut().map_or_else(Vec::new, |extra| std::mem::take(&mut extra.activators));
+                known.extend(std::mem::take(&mut activated).into_iter().map(|activated| {
+                    let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(&activated.0) };
+                    (activated, Rc::new(sink))
+                }));
                 // The strongest first, as a look meets them, and the newest where a rule was applied again.
                 for rule in set.open.iter().rev().map(|rule| &set.rules[*rule as usize]) {
-                    let Some(at) = known.iter().rposition(|(of, _)| Rc::ptr_eq(of, rule)) else { continue };
+                    let Some(at) = known.iter().rposition(|((of, _), _)| Rc::ptr_eq(of, rule)) else { continue };
                     let own = known.remove(at);
-                    if !own.1.is_subscribed() {
-                        own.1.subscribe(told.clone());
+                    if !own.0 .1.is_subscribed() {
+                        let sink: Weak<dyn IStyleActivatorSink> = Rc::downgrade(&own.1) as Weak<dyn IStyleActivatorSink>;
+                        own.0 .1.subscribe(sink);
                     }
                     activators.push(own);
                 }
                 activators.reverse();
                 debug_assert_eq!(activators.len(), set.open.len(), "an activator for each open rule");
-                known.iter().for_each(|(_, activator)| activator.dispose());
+                known.iter().for_each(|((_, activator), _)| activator.dispose());
             }
-            StyleExtra { set: set.clone(), entries, parent, activators, sink }
+            StyleExtra { set: set.clone(), entries, parent, activators }
         });
         let next = match next {
             Some(mut next) if !asks_parent => {
@@ -548,13 +559,21 @@ impl ValueStore {
 
     /// The classes of the element or of its templated parent changed.
     pub(crate) fn style_classes_changed(&self, owner: &FerroObject) {
+        self.style_changed(owner, None);
+    }
+
+    /// What turns the rules of the element changed. `only`: the rule whose activator said so. On the way to another
+    /// state no other one reacts to that.
+    fn style_changed(&self, owner: &FerroObject, only: Option<*const engine::Rule>) {
         let Some(state) = self.rare.state() else { return };
         if self.styling_count() > 0 {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
         }
         let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules());
-        if next != state {
+        if self.flag(FLAG_STYLE_GOING) {
+            self.go_on_the_way(owner, Some(next), true, only);
+        } else if next != state {
             self.go(owner, Some(next), true);
         }
     }
@@ -562,7 +581,7 @@ impl ValueStore {
     /// Gives the element another state and tells what changes by it. `turned`: the classes changed, the set is the same.
     fn go(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool) {
         if self.flag(FLAG_STYLE_GOING) {
-            return self.go_on_the_way(owner, to, turned);
+            return self.go_on_the_way(owner, to, turned, None);
         }
         let from = self.rare.state();
         // A look has an effect on values that were set over the value of a style, and each look has one. So it has
@@ -594,6 +613,9 @@ impl ValueStore {
             return;
         }
         let (going, _end) = self.begin_going(edge.clone(), from, turned);
+        let state = self.rare.state();
+        let set = state.as_ref().filter(|_| !turned).map(|state| state.set()).filter(|set| !set.is_met.replace(true));
+        let _met = set.map(|set| SharedAreMet(set));
         self.rebuild_bloom_mask();
         // Changes that wait for their place: the setter that would give the value has none (a binding without one).
         let mut waiting: SmallVec<[(Place, usize); 4]> = SmallVec::new();
@@ -650,7 +672,7 @@ impl ValueStore {
         }
         if going.turned {
             // The rules that turned and did not react yet.
-            self.react(owner, &met);
+            self.react(owner, &met, None);
         }
         true
     }
@@ -670,7 +692,7 @@ impl ValueStore {
                 for rule in 0..state.set().rules.len() {
                     let is_new = !from_rules(&going.from, &state.set().rules[rule]);
                     if is_new && Place::of(state, rule as u32, u32::MAX) > place.end_of_rule() {
-                        set_on(&mut met.met.borrow_mut(), rule, false);
+                        met.is_new(rule);
                     }
                 }
             }
@@ -708,7 +730,7 @@ impl ValueStore {
     }
 
     /// A handler gives the element another state while the changes to the last one are told.
-    fn go_on_the_way(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool) {
+    fn go_on_the_way(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool, only: Option<*const engine::Rule>) {
         let Some(going) = self.going() else { return };
         let from = self.rare.state();
         let met = going.met.borrow().clone();
@@ -729,7 +751,7 @@ impl ValueStore {
         going.by_looks(to.as_ref(), Some(met.clone()));
         self.rebuild_bloom_mask();
         if same && turned {
-            self.react(owner, &met);
+            self.react(owner, &met, only);
         } else {
             self.look_at_every(owner, None, &met);
         }
@@ -747,9 +769,12 @@ impl ValueStore {
     }
 
     /// The rules that were met and turned since they were told last react, the strongest first: with a look at their
-    /// only property, or, with several, at all.
-    fn react(&self, owner: &FerroObject, met: &Rc<Met>) {
+    /// only property, or, with several, at all. `only` one rule, where one is told.
+    fn react(&self, owner: &FerroObject, met: &Rc<Met>, only: Option<*const engine::Rule>) {
         for rule in met.set.in_told_order() {
+            if only.is_some_and(|only| !std::ptr::eq(only, Rc::as_ptr(&met.set.rules[rule]))) {
+                continue;
+            }
             let Some(state) = self.rare.state().filter(|state| std::ptr::eq(state.set(), &*met.set)) else { return };
             let now = is_on(&state.on, rule);
             if !is_on(&met.met.borrow(), rule) || is_on(&met.told.borrow(), rule) == now {
@@ -774,11 +799,12 @@ impl ValueStore {
     /// Where a change is told when the setter that would give the value has none now: with the next setter of the
     /// property that has one, or with the properties that lose theirs. `None` where it has one.
     fn place_without_value(&self, owner: &FerroObject, change: &engine::Change) -> Option<Place> {
-        if !change.is_kept || !matches!(change.place, Place::Of(..)) {
+        let id = change.property.id();
+        // Under a value that stays the setter is not asked, and a binding does not begin.
+        if !change.is_kept || !matches!(change.place, Place::Of(..)) || self.held(id).is_some() {
             return None;
         }
         let state = self.rare.state()?;
-        let id = change.property.id();
         for (index, (rule, place)) in state.on_for(id).enumerate() {
             if self.rule_entry(owner, &state, rule, place).is_some_and(|entry| entry.has_value()) {
                 return (index > 0).then(|| Place::of(&state, rule, place));
@@ -862,13 +888,14 @@ impl ValueStore {
                 *met.seen.borrow_mut() = from.on.clone();
                 let met = Rc::new(met);
                 *going.met.borrow_mut() = Some(met.clone());
-                self.react(owner, &met);
+                self.react(owner, &met, None);
             }
             None => {
                 // Rules that are new are met by the look.
                 for rule in 0..to.set().rules.len() {
-                    let known = from_rules(&from, &to.set().rules[rule]);
-                    set_on(&mut met.met.borrow_mut(), rule, known);
+                    if !from_rules(&from, &to.set().rules[rule]) {
+                        met.is_new(rule);
+                    }
                 }
                 let met = Rc::new(met);
                 *going.met.borrow_mut() = Some(met.clone());
@@ -1173,6 +1200,15 @@ impl ValueStore {
     /// Moves when a frame comes or goes, and when the set of the element changes: not when a rule turns.
     fn change_of_frames(&self) -> (u32, *const StyleSet) {
         (self.rare.get().map_or(0, |rare| rare.frames_changed.get()), self.style_now().map_or(std::ptr::null(), |state| state.set() as *const StyleSet))
+    }
+}
+
+/// Marks the frames that elements share as met, after the first look at all with a set.
+struct SharedAreMet<'a>(&'a StyleSet);
+
+impl Drop for SharedAreMet<'_> {
+    fn drop(&mut self) {
+        self.0.rules.iter().filter_map(|rule| rule.shared.as_ref()).for_each(|shared| shared.set_met());
     }
 }
 

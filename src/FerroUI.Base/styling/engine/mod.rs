@@ -682,6 +682,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
     // What every element is given that the style always matches is what the first was given.
     let shared = if when.is_none() && can_share { style.shared_entries(type_) } else { None };
     let setters = style.setters().snapshot();
+    let (shared, instance) = shared.map_or((None, None), |(entries, instance)| (Some(entries), Some(instance)));
     let count = shared.as_ref().map_or(setters.len(), |shared| shared.len());
     for at in 0..count {
         let entry = match &shared {
@@ -725,6 +726,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
         rank: FramePriority::new(priority, type_),
         when,
         entries: entries.into(),
+        shared: instance,
     })
 }
 

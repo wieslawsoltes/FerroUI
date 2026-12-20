@@ -4,7 +4,7 @@ use super::compile::{ClassTest, When};
 use super::names::Mask;
 use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType, IValueEntry};
-use crate::styling::{Setter, StyleBase};
+use crate::styling::{Setter, StyleBase, StyleInstance};
 use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -45,6 +45,8 @@ pub(crate) struct Rule {
     pub rank: FramePriority,
     pub when: Option<When>,
     pub entries: Box<[RuleEntry]>,
+    /// The instance that the style gives every element it always matches.
+    pub shared: Option<Rc<StyleInstance>>,
 }
 
 /// The value of a property that a state gives to every element that is in it.
@@ -111,6 +113,8 @@ pub(crate) struct StyleSet {
     all: RefCell<Vec<Box<StyleState>>>,
     /// The version of the setters that was looked at last, and whether one gives another value than the states have.
     looked_at: Cell<(u32, bool)>,
+    /// An element was told the values of the set.
+    pub is_met: Cell<bool>,
     /// Some of the rules come from the styles of one element.
     pub is_single: Cell<bool>,
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
@@ -237,6 +241,7 @@ impl StyleSet {
             states: RefCell::default(),
             all: RefCell::default(),
             looked_at: Cell::new((crate::styling::setter::setters_version(), false)),
+            is_met: Cell::new(false),
             is_single: Cell::new(false),
             without: RefCell::default(),
             with: RefCell::default(),

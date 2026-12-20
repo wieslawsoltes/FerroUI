@@ -1071,7 +1071,7 @@ impl ValueStore {
                             }
                         }
                     }
-                    None => self.add_effective_value_and_raise(owner, property, entry, priority),
+                    None => self.add_value_of_source(owner, property, entry, priority),
                 }
             }
         }
@@ -1907,8 +1907,22 @@ impl ValueStore {
                     self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
                 }
             }
-            None => self.add_effective_value_and_raise(owner, property, entry, priority),
+            None => self.add_value_of_source(owner, property, entry, priority),
         }
+    }
+
+    /// A value that a source gives, where the property has none. Nobody asks whether the frame is on: a source that
+    /// began while it was goes on until another value takes its place.
+    fn add_value_of_source(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        entry: &Rc<dyn IValueEntry>,
+        priority: BindingPriority,
+    ) {
+        let effective = self.create_and_add_effective_value(owner, property);
+        effective.set_and_raise(owner, entry, priority);
+        effective.came_without_a_look();
     }
 
     #[inline]
@@ -2628,6 +2642,10 @@ impl ValueStore {
             values.extend(rare.effective_values.borrow().iter().map(|(_, v)| v.clone()));
             for value in values.iter().rev() {
                 let property = value.property();
+                // A handler of one before may have ended it.
+                if !self.is_held(property, value) {
+                    continue;
+                }
                 value.finish_reevaluation(owner);
                 if value.can_remove() {
                     if value.base_priority() == BindingPriority::Unset {
