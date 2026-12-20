@@ -8,6 +8,7 @@ import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.StyleSharing
 import FerroLean.Bindings.Avalonia.OperationLaws
+import FerroLean.Src.FerroUIBase.LanguageBinding
 
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryPlaces
@@ -51,6 +52,7 @@ def placesOf : Area → Places
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
         ``SlotReading.current_value_has_no_slot, ``SlotReading.clearing_an_unseen_property_changes_nothing,
         ``DirectWrite.put_is_the_write_of_the_store, ``DirectWrite.what_is_put_is_read, ``DirectWrite.frames_above_have_to_be_asked,
+        ``FerroLean.Src.FerroUIBase.LanguageBinding.an_answer_has_the_effect_of_every_handler, ``FerroLean.Src.FerroUIBase.LanguageBinding.a_listener_has_its_bit,
         ``FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound]
       costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.unheard_change_never_crosses]
       contracts := ["told_back", "write_is_a_call", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",

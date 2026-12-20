@@ -61186,6 +61186,18 @@
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
+      "id": "base.language_binding.unknown_effect_is_heard",
+      "file": "src/FerroUI.Base/ferro_property.rs",
+      "pattern": "if \\*effect == 0 \\{\\s*return None;\\s*\\}\\s*effects \\|= effect;",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.an_unknown_handler_gives_no_answer"
+    },
+    {
+      "id": "base.language_binding.class_that_reacts_is_heard",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) if reactions\\.never_reacts_to\\(plain\\) => \\{\\}\\s*_ => return None,",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.a_class_that_reacts_gives_no_answer"
+    },
+    {
       "id": "avalonia.sets_of_changes.marked_then_listed",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
       "pattern": "record->Dirty = before \\| effects;\\s*if \\(before == 0\\) Add\\(record\\);",
@@ -61206,7 +61218,7 @@
     {
       "id": "avalonia.sets_of_changes.taken_before_a_release",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "// Records in the ring may still name these handles\\.\\s*FerroSharedRing\\.FlushIfPending\\(\\);",
+      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*int count = 0;\\s*ulong\\* handles = stackalloc ulong\\[64\\];",
       "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_release_comes_after_a_take"
     }
   ]
