@@ -46,6 +46,7 @@ namespace Avalonia.Controls
         internal void Attach(ItemsControl itemsControl)
         {
             var old = _itemsControl;
+            if (ReferenceEquals(old, itemsControl)) return;
             _itemsControl = itemsControl;
             _generator = itemsControl.ItemContainerGenerator;
             _items = itemsControl.ItemsView;
@@ -95,10 +96,6 @@ namespace Avalonia.Controls
             => GetControl(direction, from, wrap);
     }
 
-    public partial class Carousel
-    {
-    }
-
     /// <summary>FerroUI makes, places and moves the items of a carousel.</summary>
     public partial class VirtualizingCarouselPanel
     {
@@ -107,5 +104,20 @@ namespace Avalonia.Controls
         protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
         protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
         protected internal override Control? ScrollIntoView(int index) => null;
+    }
+
+    /// <summary>FerroUI makes the items that are in view.</summary>
+    public partial class VirtualizingStackPanel
+    {
+        protected override IInputElement? GetControl(NavigationDirection direction, IInputElement? from, bool wrap) => null;
+        protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
+        protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
+        protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
+
+        protected internal override Control? ScrollIntoView(int index)
+        {
+            ItemsControl?.ScrollIntoView(index);
+            return ContainerFromIndex(index);
+        }
     }
 }

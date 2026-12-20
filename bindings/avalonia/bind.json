@@ -111,7 +111,7 @@
     "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})"
   },
   "made": {
-    "Avalonia.Media.Geometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
+    "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
   },
   "temporary": {
@@ -127,6 +127,9 @@
   },
   "calls": {
     "Avalonia.Base": [
+      "ferro_geometry_transform",
+      "ferro_matrix_transform_matrix",
+      "ferro_polyline_geometry_fill_rule",
       "ferro_path_command_numbers_view",
       "ferro_font_manager_current",
       "ferro_font_manager_try_get_glyph_typeface",

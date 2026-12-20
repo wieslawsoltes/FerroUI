@@ -13,6 +13,7 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
+use crate::managed_range::ManagedRange;
 use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
@@ -31,7 +32,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ProgressBar, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -405,6 +406,8 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     if std::ptr::eq(class, FerroObject::TYPE) {
         return Some(std::mem::size_of::<FerroObjectVTable>());
     }
+    // It adds no function to the table.
+    let class = if std::ptr::eq(class, ManagedRange::TYPE) { RangeBase::TYPE } else { class };
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
@@ -559,7 +562,7 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
 fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
     if is(RangeBase::TYPE) {
-        ProgressBar::TYPE
+        ManagedRange::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
     } else if is(PopupFlyoutBase::TYPE) {
@@ -1414,10 +1417,7 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
-            4 => {
-                items.clear();
-                items.insert_range(0, new_items(owner, count));
-            }
+            4 => drop(items.replace_all(new_items(owner, count))),
             _ => {}
         });
     })

@@ -261,7 +261,7 @@ namespace Avalonia.Media
     {
         private readonly List<Transform> _known = new();
 
-        public TransformGroup() => Children = new Transforms();
+        public TransformGroup() { if (!FerroObjects.IsTaking) Children = new Transforms(); }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -562,7 +562,7 @@ namespace Avalonia.Media
     {
         private GeometryCollection _children = null!;
 
-        public GeometryGroup() => Children = new GeometryCollection();
+        public GeometryGroup() { if (!FerroObjects.IsTaking) Children = new GeometryCollection(); }
 
         [global::Avalonia.Metadata.Content]
         public GeometryCollection Children
@@ -601,12 +601,12 @@ namespace Avalonia.Media
 
         private IList<Point> _points = null!;
 
-        public PolylineGeometry() => Points = new Points();
+        public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
             => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
 
-        public FillRule FillRule { get; }
+        public FillRule FillRule { get; private set; }
 
         [global::Avalonia.Metadata.Content]
         public IList<Point> Points
@@ -695,7 +695,7 @@ namespace Avalonia.Media
     {
         private PathFigures? _figures;
 
-        public PathGeometry() => Figures = new PathFigures();
+        public PathGeometry() { if (!FerroObjects.IsTaking) Figures = new PathFigures(); }
 
         [global::Avalonia.Metadata.Content]
         public PathFigures? Figures

@@ -27,6 +27,8 @@ mod managed_grid;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
+mod managed_pages;
+mod managed_range;
 pub mod managed_input;
 mod managed_lists;
 pub mod managed_media;

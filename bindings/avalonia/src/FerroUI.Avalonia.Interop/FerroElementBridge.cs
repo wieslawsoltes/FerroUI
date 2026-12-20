@@ -109,7 +109,7 @@ public static unsafe partial class FerroElementBridge
 
     private static IFerroElement? OfHandle(ulong handle) => Of(FerroNative.Api->ManagedData(handle));
 
-    internal static void Failed(Exception e)
+    public static void Failed(Exception e)
     {
         if (s_calls > 0)
         {
