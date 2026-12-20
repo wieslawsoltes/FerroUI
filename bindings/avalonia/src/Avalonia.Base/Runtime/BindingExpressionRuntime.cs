@@ -531,11 +531,12 @@ namespace Avalonia.Data
             GC.KeepAlive(_path);
         }
 
-        /// <summary>Whether a property has values FerroUI can hand from one object to another, and takes each.</summary>
-        private static bool IsLinked(AvaloniaProperty? property) => property is StyledProperty<double> { ValidateValue: null } or StyledProperty<bool> { ValidateValue: null }
-            or StyledProperty<int> { ValidateValue: null } or StyledProperty<Thickness> { ValidateValue: null } or StyledProperty<CornerRadius> { ValidateValue: null }
-            or StyledProperty<Rect> { ValidateValue: null } or StyledProperty<Point> { ValidateValue: null } or StyledProperty<Size> { ValidateValue: null }
-            or StyledProperty<Vector> { ValidateValue: null } or StyledProperty<Media.Color> { ValidateValue: null };
+        private static readonly HashSet<Type> s_linked = [typeof(double), typeof(bool), typeof(int), typeof(Thickness), typeof(CornerRadius), typeof(Rect), typeof(Point), typeof(Size), typeof(Vector), typeof(Media.Color)];
+
+        /// <summary>Whether a property has values FerroUI can hand from one object to another, and takes each: those of its own it validates itself.</summary>
+        private static bool IsLinked(AvaloniaProperty? property) => property is { IsDirect: false } && s_linked.Contains(property.PropertyType)
+            && (property.FerroPropertyId > 0 && property.Slot.Kind != 0 && !property.NeedsSync || property is StyledProperty<double> { ValidateValue: null } or StyledProperty<bool> { ValidateValue: null } or StyledProperty<int> { ValidateValue: null }
+                or StyledProperty<Thickness> { ValidateValue: null } or StyledProperty<CornerRadius> { ValidateValue: null } or StyledProperty<Media.Color> { ValidateValue: null });
 
         /// <summary>Has FerroUI bind the property to that of another of its objects: from then on this is not asked any more.</summary>
         private bool Link(object? source)
