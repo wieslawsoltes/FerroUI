@@ -45,7 +45,7 @@
     {
       "path": "native/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 67,
+      "fileCount": 65,
       "primaryLaw": "FerroLean.Native.FerroUINative.Inc.native_com_weak_never_resurrects_zero"
     },
     {
@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 140,
+      "fileCount": 143,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -309,7 +309,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1228,
+      "fileCount": 1233,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -795,7 +795,7 @@
     {
       "path": "src/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 67,
+      "fileCount": 68,
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {

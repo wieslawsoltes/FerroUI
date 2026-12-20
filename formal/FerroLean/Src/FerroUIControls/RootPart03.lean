@@ -49,6 +49,26 @@ theorem modal_surfaces_stack_dedup_close_and_topmost (stack : List Nat) (s : Nat
   · simp [List.filter_append, List.filter_filter]
   · simp [List.filter_filter]
 
+/-- `BackNavigation` (`back_navigation.rs`, #1824):
+    a platform back request is consumed by a registered navigation control iff the application did
+    not already handle `BackRequested`, `IsBackGestureEnabled` is true, and a target can go back;
+    cancelling an interactive back gesture clears any in-flight gesture target idempotently. -/
+def navControlTakesBack (appHandled isBackGestureEnabled hasTarget : Bool) : Bool :=
+  !appHandled && isBackGestureEnabled && hasTarget
+
+def cancelBackGesture (activeTarget : Option Nat) : Option Nat :=
+  let _ := activeTarget
+  none
+
+theorem back_navigation_dispatch_priority_and_enable_guard
+    (appHandled isBackGestureEnabled hasTarget : Bool) (activeTarget : Option Nat) :
+    navControlTakesBack true isBackGestureEnabled hasTarget = false ∧
+    navControlTakesBack appHandled false hasTarget = false ∧
+    navControlTakesBack false true true = true ∧
+    cancelBackGesture activeTarget = none ∧
+    cancelBackGesture (cancelBackGesture activeTarget) = none := by
+  cases appHandled <;> cases isBackGestureEnabled <;> cases hasTarget <;>
+    simp [navControlTakesBack, cancelBackGesture]
 /-- `src/FerroUI.Controls/density_style.rs` (`DensityStyle`, #1330):
     `Normal = 0` and `Compact = 1` are distinct discriminants and clamping raw tags
     into `[0, 1]` is bounded and idempotent. -/
