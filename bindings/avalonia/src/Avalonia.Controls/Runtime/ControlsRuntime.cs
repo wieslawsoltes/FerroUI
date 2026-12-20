@@ -559,68 +559,35 @@ namespace Avalonia.Controls
             }
         }
 
-        private bool Have<T>(ref T? current, T? value) where T : class, INotifyCollectionChanged, System.Collections.IList
+        private bool Have<T>(ref T? current, T? value) where T : class, INotifyCollectionChanged
         {
             if (ReferenceEquals(current, value)) return false;
-            if (current != null)
-            {
-                current.CollectionChanged -= OnDefinitionsChanged;
-                foreach (DefinitionBase definition in current) definition.Owner = null;
-            }
+            if (current != null) current.CollectionChanged -= OnDefinitionsChanged;
             current = value;
             if (value is null) return false;
             value.CollectionChanged += OnDefinitionsChanged;
-            foreach (DefinitionBase definition in value) definition.Owner = this;
             return true;
         }
 
-        private void OnDefinitionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            foreach (DefinitionBase definition in e.OldItems ?? Array.Empty<DefinitionBase>()) definition.Owner = null;
-            foreach (DefinitionBase definition in e.NewItems ?? Array.Empty<DefinitionBase>()) definition.Owner = this;
-            SendDefinitions((System.Collections.IList)sender!);
-        }
-
-        private System.Collections.IList? ListOf(DefinitionBase definition) => definition is RowDefinition ? _rows : _columns;
+        private void OnDefinitionsChanged(object? sender, NotifyCollectionChangedEventArgs e) => SendDefinitions((System.Collections.IList)sender!);
 
         private unsafe void SendDefinitions(System.Collections.IList definitions)
         {
-            var handle = FerroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
-            Span<FerroGridDefinition> values = definitions.Count <= 32 ? stackalloc FerroGridDefinition[definitions.Count] : new FerroGridDefinition[definitions.Count];
-            for (int i = 0; i < values.Length; i++) values[i] = ((DefinitionBase)definitions[i]!).Value;
-            fixed (FerroGridDefinition* first = values) FerroImports.GridDefinitions(handle, definitions is RowDefinitions, first, values.Length);
-            foreach (DefinitionBase definition in definitions)
-                if (definition.SharedSizeGroup is { Length: > 0 }) SendGroup(definition);
-        }
-
-        /// <summary>A column or a row has another size, limit or group.</summary>
-        internal unsafe void SendDefinition(DefinitionBase definition, bool isGroup)
-        {
-            var handle = FerroHandle;
-            if (handle == 0 || !FerroNative.IsAvailable) return;
-            var value = definition.Value;
-            if (isGroup) SendGroup(definition);
-            else FerroImports.GridDefinition(handle, definition is RowDefinition, ListOf(definition)!.IndexOf(definition), &value);
-        }
-
-        private unsafe void SendGroup(DefinitionBase definition)
-        {
-            var group = definition.SharedSizeGroup ?? "";
-            fixed (char* text = group) FerroImports.GridGroup(FerroHandle, definition is RowDefinition, ListOf(definition)!.IndexOf(definition), text, group.Length);
-        }
-
-        internal unsafe FerroGridDefinition ReadDefinition(DefinitionBase definition)
-        {
-            FerroGridDefinition value = default;
-            if (FerroHandle is not 0 and var handle && FerroNative.IsAvailable) FerroImports.GridRead(handle, definition is RowDefinition, ListOf(definition)!.IndexOf(definition), &value);
-            return value;
+            if (FerroHandle is not (not 0 and var handle) || !FerroNative.IsAvailable) return;
+            Span<ulong> handles = definitions.Count <= 32 ? stackalloc ulong[definitions.Count] : new ulong[definitions.Count];
+            for (int i = 0; i < handles.Length; i++) handles[i] = ((DefinitionBase)definitions[i]!).FerroHandle;
+            fixed (ulong* first = handles) FerroImports.GridDefinitions(handle, definitions is RowDefinitions, first, handles.Length);
         }
 
         /// <summary>A splitter has changed the sizes.</summary>
-        internal void ReadDefinitions()
+        internal unsafe void ReadDefinitions()
         {
-            foreach (DefinitionBase definition in ((IEnumerable<DefinitionBase>?)_columns ?? []).Concat((IEnumerable<DefinitionBase>?)_rows ?? [])) definition.Read(ReadDefinition(definition));
+            double* sizes = stackalloc double[64];
+            int* units = stackalloc int[64];
+            int columns = FerroImports.GridSizes(FerroHandle, false, sizes, units, 64);
+            for (int i = 0; i < columns && i < _columns?.Count; i++) _columns[i].SetCurrentValue(ColumnDefinition.WidthProperty, new GridLength(sizes[i], (GridUnitType)units[i]));
+            int rows = FerroImports.GridSizes(FerroHandle, true, sizes, units, 64);
+            for (int i = 0; i < rows && i < _rows?.Count; i++) _rows[i].SetCurrentValue(RowDefinition.HeightProperty, new GridLength(sizes[i], (GridUnitType)units[i]));
         }
     }
 

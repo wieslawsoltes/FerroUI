@@ -66,51 +66,6 @@ namespace Avalonia.Controls
         }
     }
 
-    /// <summary>A column or a row, whose grid in FerroUI has the same one.</summary>
-    public abstract partial class DefinitionBase
-    {
-        private bool _isRead;
-
-        internal Grid? Owner { get; set; }
-        internal virtual FerroGridDefinition Value => default;
-        private protected virtual void SetLength(GridLength length) { }
-        private protected double Actual => Owner?.ReadDefinition(this).Actual ?? 0;
-
-        // It is in the grid, not an object of its own.
-        protected override ulong CreateNativeFerroHandle() => 0;
-
-        private protected static FerroGridDefinition Of(GridLength length, double minimum, double maximum)
-            => new() { Size = length.Value, Unit = (int)length.GridUnitType, Minimum = minimum, Maximum = maximum };
-
-        internal void Read(in FerroGridDefinition value)
-        {
-            if (value.Size == Value.Size && value.Unit == Value.Unit) return;
-            _isRead = true;
-            try { SetLength(new GridLength(value.Size, (GridUnitType)value.Unit)); }
-            finally { _isRead = false; }
-        }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (!_isRead) Owner?.SendDefinition(this, change.Property == SharedSizeGroupProperty);
-        }
-    }
-
-    public partial class ColumnDefinition
-    {
-        internal override FerroGridDefinition Value => Of(Width, MinWidth, MaxWidth);
-        private protected override void SetLength(GridLength length) => SetCurrentValue(WidthProperty, length);
-        public double ActualWidth => Actual;
-    }
-
-    public partial class RowDefinition
-    {
-        internal override FerroGridDefinition Value => Of(Height, MinHeight, MaxHeight);
-        private protected override void SetLength(GridLength length) => SetCurrentValue(HeightProperty, length);
-        public double ActualHeight => Actual;
-    }
-
     public partial class GridSplitter
     {
         static GridSplitter()

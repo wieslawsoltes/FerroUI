@@ -213,17 +213,6 @@ public unsafe struct FerroScreenRow
     public int IsPrimary;
 }
 
-/// <summary>A column or a row of a grid: its size with its unit (0 automatic, 1 pixels, 2 a share), its
-/// limits and the size it has.</summary>
-public unsafe struct FerroGridDefinition
-{
-    public double Size;
-    public double Minimum;
-    public double Maximum;
-    public double Actual;
-    public int Unit;
-}
-
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
 /// <c>ferro_buffer_release</c>. Rows are <c>stride</c> bytes apart; the first <c>width</c> pixels of a row
 /// are the image, what follows up to the stride is padding.</summary>
@@ -597,22 +586,13 @@ public static unsafe partial class FerroImports
 
     /// <summary>Gives a grid its columns, or with <c>rows</c> its rows. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions")]
-    public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, FerroGridDefinition* definitions, int count);
+    public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int count);
 
-    /// <summary>Changes a column or a row of a grid. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definition")]
-    public static partial int GridDefinition(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, int index, FerroGridDefinition* definition);
-
-    /// <summary>Has a column or a row of a grid share its size with those of the same <c>group</c> in the
-    /// scope around it; none for no text. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_group")]
-    public static partial int GridGroup(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, int index, char* group, int length);
-
-    /// <summary>Reads a column or a row of a grid, with the size the last layout gave it. False where there
-    /// is none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_read")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool GridRead(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, int index, FerroGridDefinition* into);
+    /// <summary>Writes the sizes of the columns of a grid, or with <c>rows</c> of its rows, and their units
+    /// (0 automatic, 1 pixels, 2 a share), as a splitter leaves them: how many there are; without room for
+    /// them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
+    public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
 
     /// <summary>Takes <c>removed</c> elements at <c>index</c> out of a list of a control, and puts
     /// <c>count</c> others there. The lists by number: 0 the commands of a command bar, 1 its secondary
