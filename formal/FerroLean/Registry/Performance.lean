@@ -94,7 +94,12 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.bounded_cache_eviction_never_exceeds_cap" "Performance/Cache" "src/ProGPU/FerroUI.ProGPU/scene.rs" "L450-L725" "Bounded cache eviction invariants keep StaticViewLocator <= 64 and GradientBrushCache <= 4096 forever.",
   LawEntry.mk "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.uleb128_compact_wire_bounds" "Performance/Wire" "src/ProGPU/FerroUI.ProGPU/scene.rs" "L1-L80" "ULEB128 encodes <128 in 1B, <16384 in <=2B, <2097152 in <=3B (up to 4-8x tighter than fixed u32/u64).",
   LawEntry.mk "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.pipeline_cache_revisit_zero_relinks" "Performance/ProGpu" "src/ProGPU/FerroUI.ProGPU/scene.rs" "L450-L520" "Revisiting compiled pipelines/shaders/brushes incurs 0 relinks (matching WebGPU navigation budget).",
-  LawEntry.mk "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.webgpu_bridge_upload_scratch_bounded_overalloc" "Performance/Memory" "src/ProGPU/FerroUI.ProGPU/targets.rs" "L1-L95" "progpuWebGpuBridge.ts piecewise uploadScratch growth caps large-upload over-allocation at exactly 1 MiB."
+  LawEntry.mk "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.webgpu_bridge_upload_scratch_bounded_overalloc" "Performance/Memory" "src/ProGPU/FerroUI.ProGPU/targets.rs" "L1-L95" "progpuWebGpuBridge.ts piecewise uploadScratch growth caps large-upload over-allocation at exactly 1 MiB.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.the_theme_is_paid_once_for_a_kind" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "More rules in a theme cost each kind of element once, and not each element.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.an_element_of_a_known_kind_does_not_see_the_theme" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "One more element of a known kind costs its lists and the properties it is told.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.one_generation_pays_the_theme_for_each" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "When any change lets go of all sets, elements with lists of their own pay the theme each.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.sets_by_list_pay_it_for_each_kind" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "With a set for each list they pay it once for a kind.",
+  LawEntry.mk "FerroLean.Performance.StyleWork.every_element_has_one_of_the_masks" "Performance/Workloads" "src/FerroUI.Base/styling/style.rs" "L1-L60" "The states of a set are bounded by the classes its rules ask for."
 ]
 
 end FerroLean.Registry.Performance

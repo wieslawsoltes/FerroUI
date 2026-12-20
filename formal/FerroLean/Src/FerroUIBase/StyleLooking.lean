@@ -248,9 +248,7 @@ theorem a_look_gives_the_first_offer (s : Store) (clean : FromFrames s)
     show (if l.frame.on = true then _ else _) = _
     cases l.frame.on <;> simp [seen]
   have begins : Looked src begun [] := by
-    intro q
-    simp only [firstOf, List.findSome?_nil]
-    intro e found
+    intro q; simp only [firstOf, List.findSome?_nil]; intro e found
     have inside := List.mem_of_find?_eq_some found
     obtain ⟨v, hv, rfl⟩ := List.mem_map.mp inside
     obtain ⟨a, b, c⟩ := clean v hv
@@ -275,8 +273,9 @@ theorem a_look_gives_the_first_offer (s : Store) (clean : FromFrames s)
       | none => rw [hg] at e; cases e
       | some u => rw [hg] at e; simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at e; rw [← e.2]; exact (range z hz).2
     · cases e
-  have whole : lookAll defaults src none s = (((begun.frames.reverse.foldl (offerAll defaults src none) begun).values.map (·.property)).reverse).foldl
+  have whole : (lookAtValues defaults src none s).2 = (((begun.frames.reverse.foldl (offerAll defaults src none) begun).values.map (·.property)).reverse).foldl
       (finish defaults) (begun.frames.reverse.foldl (offerAll defaults src none) begun) := rfl
+  change (lookAtValues defaults src none s).2.valueOf defaults p = _ ∧ (lookAtValues defaults src none s).2.priorityOf p = _
   rw [whole]
   generalize begun.frames.reverse.foldl (offerAll defaults src none) begun = t at looked
   have ends := finishing_drops_what_nobody_gave (defaults := defaults) (t.values.map (·.property)).reverse t _ looked high p

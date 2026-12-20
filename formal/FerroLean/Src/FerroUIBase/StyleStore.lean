@@ -58,6 +58,8 @@ structure Store where
   /-- From the weakest to the strongest. -/
   frames : List Live := []
   told : List Change := []
+  /-- The setters that were asked for their value and listen to its source since, in the order they began. -/
+  listening : List Entry := []
   deriving Repr
 
 def Store.find (s : Store) (p : Nat) : Option Effective := s.values.find? (·.property == p)
@@ -105,6 +107,22 @@ def offer (changed : Option Entry) (l : Live) (s : Store) (setter : Nat × Value
       (s.keep after).tell p before.value after.value
     else s
 
+/-- Who listens after an offer: the setter that was asked, also when its source had no value, and no more the one whose
+    value it replaced. -/
+def hear (changed : Option Entry) (l : Live) (s : Store) (setter : Nat × Value) : List Entry :=
+  let entry := entryOf l setter.1 setter.2
+  if comesBefore entry (priorityOf l.frame.rank) changed (s.find setter.1) then
+    let all := if s.listening.contains entry then s.listening else s.listening ++ [entry]
+    match given src setter.2, (s.find setter.1).bind (·.entry) with
+    | some _, some old => if old == entry then all else all.filter (· != old)
+    | _, _ => all
+  else s.listening
+def take (changed : Option Entry) (l : Live) (s : Store) (setter : Nat × Value) : Store :=
+  { offer defaults src changed l s setter with listening := hear src changed l s setter }
+/-- The setters whose values ended do not listen any more. -/
+def quiet (before after : Store) (l : List Entry) : List Entry :=
+  l.filter (fun e => !(before.values.any (fun v => v.entry == some e && (after.find v.property).isNone)))
+
 /-- `begin_reevaluation`: what came from frames has to be given again; a local and a current value stay. -/
 def begin_ (clearsLocal : Bool) (v : Effective) : Effective :=
   { v with priority := if clearsLocal ∨ (v.priority ≠ 0 ∧ v.current = false) then none_ else v.priority
@@ -124,10 +142,15 @@ def offerAll (changed : Option Entry) (s : Store) (l : Live) : Store :=
 
 /-- `reevaluate_effective_values`. The strongest frame is asked first; what has no value any more is told last, from the
     last property to the first. -/
-def lookAll (changed : Option Entry) (s : Store) : Store :=
+def lookAtValues (changed : Option Entry) (s : Store) : Store × Store :=
   let begun : Store := { s with values := s.values.map (begin_ false), frames := s.frames.map (fun (l : Live) => { l with seen := l.frame.on }) }
   let asked := begun.frames.reverse.foldl (offerAll defaults src changed) begun
-  (asked.values.map (·.property)).reverse.foldl (finish defaults) asked
+  (asked, (asked.values.map (·.property)).reverse.foldl (finish defaults) asked)
+def lookAll (changed : Option Entry) (s : Store) : Store :=
+  let (asked, finished) := lookAtValues defaults src changed s
+  let ears := s.frames.reverse.foldl (fun s l => if l.frame.on then l.frame.setters.foldl (take defaults src changed l) s else s)
+    { s with values := s.values.map (begin_ false) }
+  { finished with listening := quiet asked finished ears.listening }
 
 def Store.see (s : Store) (l : Live) : Store :=
   { s with frames := s.frames.map (fun (x : Live) => if x.serial == l.serial then { x with seen := x.frame.on } else x) }
@@ -147,13 +170,13 @@ def askOne (p : Nat) (changed : Option Entry) : List Live → Store → Option S
         let turned := l.frame.on != l.seen
         let s := if turned then s.see l else s
         if turned && l.frame.setters.length > 1 then (none, s)
-        else askOne p changed rest (if l.frame.on then offer defaults src changed l s setter else s)
+        else askOne p changed rest (if l.frame.on then take defaults src changed l s setter else s)
 
 /-- `reevaluate_effective_value`. -/
 def lookAt (p : Nat) (clearsLocal : Bool) (changed : Option Entry) (s : Store) : Store :=
   let begun : Store := { s with values := s.values.map (fun (v : Effective) => if v.property == p then begin_ clearsLocal v else v) }
   match askOne defaults src p changed begun.frames.reverse begun with
-  | (some asked, _) => finish defaults asked p
+  | (some asked, _) => let finished := finish defaults asked p; { finished with listening := quiet asked finished asked.listening }
   | (none, so_far) => lookAll defaults src changed so_far
 
 def setLocal (p : Nat) (value : Int) (s : Store) : Store :=

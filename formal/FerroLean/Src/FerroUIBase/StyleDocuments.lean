@@ -45,7 +45,7 @@ def Doc.then : Doc → Doc → Doc
 def Doc.ids : Doc → List Nat
   | .done => []
   | .style id _ _ n r => id :: n.ids ++ r.ids
-  | .query id _ _ _ n r => id :: n.ids ++ r.ids
+  | .query id _ _ v n r => (if v.isEmpty then [] else [id]) ++ n.ids ++ r.ids
 
 /-- `has_setters_or_animations` of a list of styles: without any of them nothing is styled again. -/
 def Doc.hasSetters : Doc → Bool
@@ -84,7 +84,8 @@ def hits (w : World) (host : Option Nat) (e : Nat) : Around Match → Doc → Li
       ++ hits w host e c rest
   | c, .query id ask name setters nested rest =>
     let asked := fun x => Match.sometimes (queryHolds w name x ask)
-    (if nested.isDone then [] else hitOf id (asked e) setters)
+    -- A container has a frame also without setters, and it counts when the frames are taken off.
+    (if nested.isDone then [] else [⟨id, asked e, setters⟩])
       ++ hits w host e ⟨c.nest, asked⟩ nested
       ++ hits w host e c rest
 

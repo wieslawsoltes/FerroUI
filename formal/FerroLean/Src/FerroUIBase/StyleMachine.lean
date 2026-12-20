@@ -60,7 +60,9 @@ def Machine.apply (e : Nat) : Machine :=
 /-- Frames that go: their values go with them at once. -/
 def Machine.takeOff (e : Nat) (which : Frame → Bool) : Machine :=
   if (m.store e).frames.any (fun l => which l.frame) then
-    (m.withStore e (fun s => { s with frames := s.frames.filter (fun l => !which l.frame) })).lookAll e
+    (m.withStore e (fun s =>
+      let stay := s.frames.filter (fun l => !which l.frame)
+      { s with frames := stay, listening := s.listening.filter (fun x => stay.any (·.serial == x.made)) })).lookAll e
   else m
 def Machine.forget (e kind : Nat) : Machine :=
   let after := m.takeOff e (·.kind == kind)
@@ -107,19 +109,15 @@ inductive Event where
   | apply (e : Nat)
   deriving Repr
 
-/-- A source has another value. Who listens to it: the entry that has given the value, also under a current one, and one
-    that is on and has no stronger one that gives a value. -/
+/-- A source has another value, which is told to the setters that listen. Where nothing has a value the setter's is taken
+    even if its style is off by now (`on_binding_value_changed`). -/
 def Machine.sourceChanged (before : Machine) (s : Nat) (m : Machine) (e : Nat) : Machine :=
-  let store := before.store e
-  let heard := store.frames.zipIdx.flatMap (fun (l, i) =>
-    (l.frame.setters.filter (fun x => x.2 == .bound s)).filterMap (fun (p, v) =>
-      let stronger := (store.frames.drop (i + 1)).any (fun k => (k.frame.gives before.src p).isSome)
-      let listens := (store.find p).any (fun x => x.entry == some (entryOf l p v)) || (l.frame.on && !stronger)
-      let reaches := match store.find p with
-        | some x => decide (priorityOf l.frame.rank ≤ x.basePriority)
-        | none => true
-      if listens && reaches then some (p, entryOf l p v) else none))
-  heard.foldl (fun m (p, entry) => m.withStore e (lookAt m.default_ m.src p false (some entry))) m
+  (before.store e).listening.foldl (fun m entry => m.withStore e (fun store =>
+    match store.frames.find? (fun l => l.serial == entry.made && l.frame.setters.any (fun x => x.1 == entry.property && x.2 == .bound s)) with
+    | none => store
+    | some l => match store.find entry.property with
+      | some v => if priorityOf l.frame.rank ≤ v.basePriority then lookAt m.default_ m.src entry.property false (some entry) store else store
+      | none => take m.default_ m.src none l store (entry.property, .bound s))) m
 
 def Machine.step (m : Machine) (event : Event) : Machine :=
   let all := m.elements.length

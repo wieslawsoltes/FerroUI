@@ -10,6 +10,7 @@ import FerroLean.Performance.MemoryPoolsAndWeakEvents
 import FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf
 import FerroLean.Performance.RenderingDirtyRectsAndCullingPerf
 import FerroLean.Performance.SectionBytesAndMipmapBounds
+import FerroLean.Performance.StyleWork
 import FerroLean.Performance.StylingSelectorCacheAndValueStore
 import FerroLean.Performance.Utf16RopeHeavyBranchProof
 import FerroLean.Performance.VirtualizationLayoutAndDataComplexity

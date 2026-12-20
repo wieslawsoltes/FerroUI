@@ -211,6 +211,9 @@ def main (args : List String) : IO UInt32 := do
   | ["--styles", first, count] =>
     IO.print (FerroLean.Src.FerroUIBase.StyleCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0))
     return 0
+  | ["--steady-styles", first, count] =>
+    IO.print (FerroLean.Src.FerroUIBase.StyleCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0) true)
+    return 0
   | ["--avalonia-places"] =>
     IO.print FerroLean.Bindings.Avalonia.BoundaryPage.places
     return 0
@@ -218,5 +221,5 @@ def main (args : List String) : IO UInt32 := do
     IO.print payload
     return 0
   | _ =>
-    IO.eprintln "Usage: export_conformance [--write <output-path> | --avalonia <root> | --avalonia-file <path> | --styles <first> <count> | --avalonia-places]"
+    IO.eprintln "Usage: export_conformance [--write <output-path> | --avalonia <root> | --avalonia-file <path> | --styles <first> <count> | --steady-styles <first> <count> | --avalonia-places]"
     return 1
