@@ -353,7 +353,7 @@ namespace Avalonia.Controls.Primitives
                 ShowSelectedItem();
                 if (_selectedItems is not { IsReadOnly: false, IsFixedSize: false } list) return;
                 foreach (var item in deselected) list.Remove(item);
-                foreach (var item in selected) if (!list.Contains(item)) list.Add(item);
+                foreach (var item in selected) list.Add(item);
             });
             RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, deselected, selected) { Source = this });
         }

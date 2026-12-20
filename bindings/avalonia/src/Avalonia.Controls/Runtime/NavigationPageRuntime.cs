@@ -74,7 +74,7 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The page that was last asked to show this one.</summary>
-        private protected NavigationPage? _host;
+        internal NavigationPage? _host;
 
         private async Task AskAsync(NavigatingFromEventArgs e)
         {
