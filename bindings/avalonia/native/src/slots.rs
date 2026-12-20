@@ -451,7 +451,8 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
     unsafe { write(&*object, &*property, kind, value, current) }
 }
 
-/// The value a property has, whatever gives it: 0 for the default one, 1 for one it inherits, 2 for one of its own.
+/// The value a property has, whatever gives it: 0 for one without a priority (the default one, or a current value over it), 1 for
+/// one it inherits, 2 for one of its own.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`]; `out` has room for the value.

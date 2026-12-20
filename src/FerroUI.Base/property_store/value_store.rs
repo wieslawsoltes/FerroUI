@@ -2070,6 +2070,11 @@ impl ValueStore {
         self.get_rare_effective_value(property).map(|v| v.priority())
     }
 
+    /// Whether the effective value is one of `set_current_value`.
+    pub fn is_overridden_current_value(&self, property: &FerroProperty) -> bool {
+        self.get_rare_effective_value(property).is_some_and(|value| value.is_overriden_current_value())
+    }
+
     /// The priority the property's effective value currently has.
     pub fn get_priority(&self, property: &'static FerroProperty) -> BindingPriority {
         match self.get_direct_priority(property) {

@@ -219,7 +219,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 }
 
 /// The priority of the value of a property (`BindingPriority`), and whether an animation gives it (256) and whether the
-/// property is set (512). UI thread only.
+/// property is set (512) and has a current value over the one of the priority (1024). UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_store_set`].
@@ -229,7 +229,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut state = 0;
     call(|| {
-        state = (object.value_priority(property) as i32 & 255) | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9;
+        state = (object.value_priority(property) as i32 & 255) | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10;
     });
     state
 }
