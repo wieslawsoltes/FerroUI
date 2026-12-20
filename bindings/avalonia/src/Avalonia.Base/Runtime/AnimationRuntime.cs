@@ -279,3 +279,6 @@ namespace Avalonia.Animation
         }
     }
 }
+
+/// <summary>The animators are those of FerroUI. Linked source names the namespace.</summary>
+namespace Avalonia.Animation.Animators { }

@@ -32,6 +32,7 @@
     <Linked Include="Avalonia.Base/Controls/NameScopeLocator.cs" />
     <Linked Include="Avalonia.Base/Controls/PseudoClassesExtensions.cs" />
     <Linked Include="Avalonia.Base/Controls/Templates/TemplateResult.cs" />
+    <Linked Include="Avalonia.Base/CornerRadius.cs" />
     <Linked Include="Avalonia.Base/Data/AssignBindingAttribute.cs" />
     <Linked Include="Avalonia.Base/Data/BindingChainException.cs" />
     <Linked Include="Avalonia.Base/Data/BindingNotification.cs" />
@@ -55,10 +56,10 @@
     <Linked Include="Avalonia.Base/Data/Core/Plugins/DataValidationBase.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ExceptionValidationPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/IDataValidationPlugin.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/Plugins/IPropertyAccessorPlugin.cs" />
-    <Linked Include="Avalonia.Base/Data/Core/Plugins/IStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/IndeiValidationPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/InpcPropertyAccessorPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/IPropertyAccessorPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/IStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin`1.cs" />
     <Linked Include="Avalonia.Base/Data/Core/Plugins/PropertyAccessorBase.cs" />
@@ -81,7 +82,6 @@
     <Linked Include="Avalonia.Base/GeneratedAttachedPropertyAttribute.cs" />
     <Linked Include="Avalonia.Base/GeneratedDirectPropertyAttribute.cs" />
     <Linked Include="Avalonia.Base/GeneratedStyledPropertyAttribute.cs" />
-    <Linked Include="Avalonia.Base/IOptionalFeatureProvider.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferItemExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
@@ -124,6 +124,8 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
+    <Linked Include="Avalonia.Base/IOptionalFeatureProvider.cs" />
+    <Linked Include="Avalonia.Base/Layout/LayoutInformation.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -132,6 +134,7 @@
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/LogicalExtensions.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Matrix.cs" />
     <Linked Include="Avalonia.Base/Media/BrushConverter.cs" />
     <Linked Include="Avalonia.Base/Media/BrushExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Effects/EffectConverter.cs" />
@@ -170,18 +173,22 @@
     <Linked Include="Avalonia.Base/Media/TransformExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Typeface.cs" />
     <Linked Include="Avalonia.Base/Metadata/MarkupExtensionOption.cs" />
+    <Linked Include="Avalonia.Base/PixelPoint.cs" />
+    <Linked Include="Avalonia.Base/PixelRect.cs" />
+    <Linked Include="Avalonia.Base/PixelSize.cs" />
+    <Linked Include="Avalonia.Base/PixelVector.cs" />
     <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/IExternalObjectsRenderInterfaceContextFeature.cs" />
-    <Linked Include="Avalonia.Base/Platform/IPlatformGpu.cs" />
-    <Linked Include="Avalonia.Base/Platform/IPlatformRenderInterface.cs" />
-    <Linked Include="Avalonia.Base/Platform/IRenderTarget.cs" />
-    <Linked Include="Avalonia.Base/Platform/IRuntimePlatform.cs" />
-    <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptorResolver.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/AssetDescriptor.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/Constants.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/SlicedStream.cs" />
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
+    <Linked Include="Avalonia.Base/Platform/IPlatformGpu.cs" />
+    <Linked Include="Avalonia.Base/Platform/IPlatformRenderInterface.cs" />
+    <Linked Include="Avalonia.Base/Platform/IRenderTarget.cs" />
+    <Linked Include="Avalonia.Base/Platform/IRuntimePlatform.cs" />
+    <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Platform/PathGeometryContext.cs" />
@@ -201,6 +208,7 @@
     <Linked Include="Avalonia.Base/Platform/Storage/StorageProviderExtensions.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IPlatformRenderSurface.cs" />
+    <Linked Include="Avalonia.Base/Point.cs" />
     <Linked Include="Avalonia.Base/Points.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserver.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
@@ -215,8 +223,9 @@
     <Linked Include="Avalonia.Base/Reactive/Operators/Sink.cs" />
     <Linked Include="Avalonia.Base/Reactive/Operators/Switch.cs" />
     <Linked Include="Avalonia.Base/Reactive/SingleSubscriberObservableBase.cs" />
-    <Linked Include="Avalonia.Base/RenderTargetCorruptedException.cs" />
-    <Linked Include="Avalonia.Base/RenderTargetNotReadyException.cs" />
+    <Linked Include="Avalonia.Base/Rect.cs" />
+    <Linked Include="Avalonia.Base/RelativePoint.cs" />
+    <Linked Include="Avalonia.Base/RelativeRect.cs" />
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ICustomHitTest.cs" />
@@ -227,18 +236,23 @@
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
+    <Linked Include="Avalonia.Base/RenderTargetCorruptedException.cs" />
+    <Linked Include="Avalonia.Base/RenderTargetNotReadyException.cs" />
+    <Linked Include="Avalonia.Base/RoundedRect.cs" />
+    <Linked Include="Avalonia.Base/Size.cs" />
     <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
     <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/Thickness.cs" />
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
     <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Exceptions.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Invoke.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.MainLoop.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Queue.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.ThreadStorage.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Timers.cs" />
-    <Linked Include="Avalonia.Base/Threading/Dispatcher.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherFrame.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherOperation.cs" />
@@ -256,9 +270,9 @@
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
     <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
-    <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />
     <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/ImmutableReadOnlyListStructEnumerator.cs" />
+    <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />
     <Linked Include="Avalonia.Base/Utilities/MathUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpanHelpers.cs" />
@@ -273,6 +287,7 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakHashList.cs" />
+    <Linked Include="Avalonia.Base/Vector.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
