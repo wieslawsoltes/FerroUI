@@ -260,7 +260,7 @@ impl Engine {
         if let Some(set) = known.iter().filter_map(Weak::upgrade).find(|set| std::ptr::eq(set.class, class) && set.same_rules(&rules)) {
             return Some(set);
         }
-        let set = StyleSet::new(rules, class);
+        let set = StyleSet::new(rules, class, 0);
         known.push(Rc::downgrade(&set));
         // What is gone leaves an empty entry: they are looked for when there are as many as sets.
         if self.by_rules.len() > 1024 && self.by_rules.len().is_power_of_two() {
@@ -748,6 +748,38 @@ pub(crate) fn union(one: Option<Rc<StyleSet>>, other: Option<Rc<StyleSet>>) -> O
     set.is_single.set(is_single || set.is_single.get());
     keeper.remember_with(beside, set.clone());
     Some(set)
+}
+
+/// The set for an element that had `before`: the kinds of rules that stay came before those that are new. `removed`: the
+/// kinds that were taken off in between, a bit for each.
+pub(crate) fn in_batches(set: &Rc<StyleSet>, before: &StyleSet, removed: u8) -> Rc<StyleSet> {
+    let has = |set: &StyleSet, type_: FrameType| set.rules.iter().any(|rule| rule.type_ == type_);
+    let mut stays: SmallVec<[(u8, FrameType); 3]> = SmallVec::new();
+    let mut is_new: SmallVec<[FrameType; 3]> = SmallVec::new();
+    for type_ in [FrameType::Style, FrameType::TemplatedParentTheme, FrameType::Theme] {
+        if !has(set, type_) {
+            continue;
+        }
+        if has(before, type_) && removed >> type_ as u8 & 1 == 0 {
+            stays.push((set::batch_of(before.batches, type_), type_));
+        } else {
+            is_new.push(type_);
+        }
+    }
+    let mut known: SmallVec<[u8; 3]> = stays.iter().map(|(batch, _)| *batch).collect();
+    known.sort_unstable();
+    known.dedup();
+    let mut batches = 0;
+    for (batch, type_) in &stays {
+        batches |= (known.iter().position(|known| known == batch).expect("a known batch") as u8) << (2 * *type_ as u8);
+    }
+    for type_ in is_new {
+        batches |= (known.len() as u8) << (2 * type_ as u8);
+    }
+    if batches != set.batches && !set.has_links() {
+        with_engine(|engine| engine.linked.push(Rc::downgrade(set)));
+    }
+    set.in_batches(batches)
 }
 
 /// The set without the rules of a kind.

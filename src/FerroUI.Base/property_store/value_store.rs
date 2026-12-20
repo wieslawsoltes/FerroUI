@@ -1254,6 +1254,9 @@ impl ValueStore {
     ) {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_current_write(property);
+        if self.is_on_the_way() {
+            self.current_value_on_the_way(owner);
+        }
         let effective = self.get_or_add_effective_value(owner, property);
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
@@ -2507,7 +2510,8 @@ impl ValueStore {
                 }
             }
 
-            if let Some(current) = &current {
+            // Deviation (DEVIATIONS.md, Styling): a handler may have ended this value and begun another one, which stays.
+            if let Some(current) = current.as_ref().filter(|current| self.is_held(property, current)) {
                 current.finish_reevaluation(owner);
 
                 if current.can_remove() {
@@ -2685,6 +2689,12 @@ impl ValueStore {
         } else {
             values.binary_search_by_key(&id, |(i, _)| *i).ok()
         }
+    }
+
+    /// Whether `value` is the effective value that the store has for the property now.
+    #[inline]
+    fn is_held(&self, property: &FerroProperty, value: &EffectiveValueRef) -> bool {
+        self.get_rare_effective_value(property).is_some_and(|held| std::ptr::addr_eq(Rc::as_ptr(&held), Rc::as_ptr(value)))
     }
 
     #[inline]

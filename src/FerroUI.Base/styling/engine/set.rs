@@ -113,6 +113,12 @@ pub(crate) struct StyleSet {
     looked_at: Cell<(u32, bool)>,
     /// Some of the rules come from the styles of one element.
     pub is_single: Cell<bool>,
+    /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
+    /// And the order in which the rules are told, where it is not from the strongest down.
+    pub batches: u8,
+    told_order: Option<Box<[u32]>>,
+    /// The sets with the same rules in other batches.
+    batched: RefCell<SmallVec<[Rc<StyleSet>; 1]>>,
     /// The set without the rules of a kind.
     without: RefCell<SmallVec<[(FrameType, Option<Rc<StyleSet>>); 1]>>,
     /// The set with the rules of another one as well.
@@ -140,8 +146,34 @@ fn presence(id: u32) -> u64 {
     1 << (id & 63)
 }
 
+/// The batch of a kind of rules.
+pub(crate) fn batch_of(batches: u8, type_: FrameType) -> u8 {
+    batches >> (2 * type_ as u8) & 3
+}
+
 impl StyleSet {
-    pub fn new(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo) -> Rc<Self> {
+    /// The rules in the order in which they are told of a change of classes: the strongest first.
+    pub fn in_told_order(&self) -> impl Iterator<Item = usize> + '_ {
+        let count = self.rules.len();
+        (0..count).map(move |at| self.told_order.as_ref().map_or(count - 1 - at, |order| order[at] as usize))
+    }
+
+    /// The set with the same rules that came in other batches.
+    pub fn in_batches(self: &Rc<Self>, batches: u8) -> Rc<Self> {
+        if self.batches == batches {
+            return self.clone();
+        }
+        let mut batched = self.batched.borrow_mut();
+        if let Some(set) = batched.iter().find(|set| set.batches == batches) {
+            return set.clone();
+        }
+        let set = Self::new(self.rules.to_vec(), self.class, batches);
+        set.is_single.set(self.is_single.get());
+        batched.push(set.clone());
+        set
+    }
+
+    pub fn new(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8) -> Rc<Self> {
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
         rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
         let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
@@ -183,7 +215,15 @@ impl StyleSet {
         uncertain.retain(|id| among_others.contains(id));
         kept.sort_unstable();
         kept.dedup();
+        let told_order = (batches != 0).then(|| {
+            let mut order: Vec<u32> = (0..rules.len() as u32).rev().collect();
+            order.sort_by_key(|rule| batch_of(batches, rules[*rule as usize].type_));
+            order.into()
+        });
         Rc::new(Self {
+            batches,
+            told_order,
+            batched: RefCell::default(),
             rules: rules.into(),
             own,
             parent,
@@ -364,13 +404,14 @@ impl StyleSet {
     }
 
     pub(super) fn has_links(&self) -> bool {
-        !self.without.borrow().is_empty() || !self.with.borrow().is_empty()
+        !self.without.borrow().is_empty() || !self.with.borrow().is_empty() || !self.batched.borrow().is_empty()
     }
 
     /// Lets go of other sets, which may hold this one.
     pub(super) fn forget(&self) {
         self.without.borrow_mut().clear();
         self.with.borrow_mut().clear();
+        self.batched.borrow_mut().clear();
     }
 }
 
@@ -626,7 +667,7 @@ impl Edge {
         let mut changes: Vec<Change> = Vec::new();
         let mut is_full = false;
         let mut all_from = None;
-        for index in (0..set.rules.len()).rev().filter(|index| turns(*index)) {
+        for index in set.in_told_order().filter(|index| turns(*index)) {
             match &*set.rules[index].entries {
                 [] => continue,
                 [entry] => {
