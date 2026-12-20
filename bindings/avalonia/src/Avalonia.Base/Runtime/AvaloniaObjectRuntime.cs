@@ -1227,7 +1227,9 @@ namespace Avalonia
         internal Data.BindingExpressionBase? GetBindingExpressionBaseInternal(AvaloniaProperty property)
         {
             if (_bindings is not null && _bindings.TryGetValue(property.Id, out var bound) && bound is Data.BindingExpressionBase local) return local;
-            return null;
+            // Those of styles are kept here for the store.
+            FerroFreed.Take();
+            return _held.Last<Data.BindingExpressionBase>(known => ReferenceEquals(known.TargetProperty, property));
         }
 
         internal sealed class UntypedPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty prop, object? oldVal, object? newVal, BindingPriority prio)
