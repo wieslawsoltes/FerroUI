@@ -16,11 +16,15 @@
 
 @class FrnAlerts;
 
-// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only.
+// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnHapticFeedback with
+// its `haptics` feature (FRN_HAPTICS) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
 #if FRN_ALERTS
                      public virtual IFrnAlerts,
+#endif
+#if FRN_HAPTICS
+                     public virtual IFrnHapticFeedback,
 #endif
                      public INSViewHolder{
     
@@ -30,6 +34,9 @@ public:
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
 #if FRN_ALERTS
     INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
+#endif
+#if FRN_HAPTICS
+    INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
 #endif
     END_INTERFACE_MAP()
     
@@ -82,6 +89,10 @@ public:
     virtual HRESULT AddAlertButton(const char* text, int flags) override;
     virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
     virtual void DismissAlert() override;
+#endif
+#if FRN_HAPTICS
+    // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
+    virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
 #endif
 
 protected:

@@ -17,6 +17,8 @@ pub mod completion_helper;
 pub mod dom_helper;
 pub mod edit_context_helper;
 pub mod element_bridge_helper;
+#[cfg(feature = "haptics")]
+pub mod feedback_helper;
 pub mod ferro_module;
 pub mod input_helper;
 pub mod native_control_host_helper;

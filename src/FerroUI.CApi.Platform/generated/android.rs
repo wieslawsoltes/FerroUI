@@ -10,6 +10,25 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The member of `ferroui_android::AndroidBackGesturePhase` with the value `value`.
+    pub fn android_back_gesture_phase_from(value: i32) -> Outcome<::ferroui_android::AndroidBackGesturePhase> {
+        match value {
+            0 => Ok(::ferroui_android::AndroidBackGesturePhase::Started),
+            1 => Ok(::ferroui_android::AndroidBackGesturePhase::Progressed),
+            2 => Ok(::ferroui_android::AndroidBackGesturePhase::Cancelled),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_android::AndroidBackGesturePhase`.
+    pub fn android_back_gesture_phase_to(value: ::ferroui_android::AndroidBackGesturePhase) -> i32 {
+        match value {
+            ::ferroui_android::AndroidBackGesturePhase::Started => 0,
+            ::ferroui_android::AndroidBackGesturePhase::Progressed => 1,
+            ::ferroui_android::AndroidBackGesturePhase::Cancelled => 2,
+        }
+    }
+
     /// The member of `ferroui_android::AndroidRenderingMode` with the value `value`.
     pub fn android_rendering_mode_from(value: i32) -> Outcome<::ferroui_android::AndroidRenderingMode> {
         match value {
@@ -54,6 +73,28 @@ pub mod enums {
         }
     }
 
+}
+
+/// `ferroui_android::AndroidBackEvent` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroAndroidAndroidBackEvent {
+    pub progress: f32,
+    pub touch_x: f32,
+    pub touch_y: f32,
+    pub swipe_edge: i32,
+}
+
+impl FerroAndroidAndroidBackEvent {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_android::AndroidBackEvent> {
+        Ok(::ferroui_android::AndroidBackEvent { progress: self.progress, touch_x: self.touch_x, touch_y: self.touch_y, swipe_edge: self.swipe_edge })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_android::AndroidBackEvent) -> Self {
+        Self { progress: value.progress, touch_x: value.touch_x, touch_y: value.touch_y, swipe_edge: value.swipe_edge }
+    }
 }
 
 /// `ferroui_android::automation::RangeInfo` as a C struct.
@@ -228,6 +269,32 @@ pub unsafe extern "C" fn ferro_android_permission_denied(out: *mut i32) -> Ferro
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_android::PERMISSION_DENIED;
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::IActivityNavigationService::set_takes_back` (generated; see `include/ferroui_android.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_activity_navigation_service_set_takes_back(this: FerroHandle, takes_back: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_android::IActivityNavigationService, _>(this, |receiver| {
+            ::ferroui_android::IActivityNavigationService::set_takes_back(receiver, takes_back);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::IActivityNavigationService::set_follows_back_gesture` (generated; see `include/ferroui_android.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_activity_navigation_service_set_follows_back_gesture(this: FerroHandle, follows: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_android::IActivityNavigationService, _>(this, |receiver| {
+            ::ferroui_android::IActivityNavigationService::set_follows_back_gesture(receiver, follows);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -554,6 +621,39 @@ pub extern "C" fn ferro_android_back_requested_event_args_set_handled(this: Ferr
             ::ferroui_android::AndroidBackRequestedEventArgs::set_handled(receiver, value);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::AndroidBackEvent::EDGE_LEFT` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_back_event_edge_left(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_android::AndroidBackEvent::EDGE_LEFT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::AndroidBackEvent::EDGE_RIGHT` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_back_event_edge_right(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_android::AndroidBackEvent::EDGE_RIGHT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::AndroidBackEvent::EDGE_NONE` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_back_event_edge_none(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_android::AndroidBackEvent::EDGE_NONE;
+        out.set(result);
         Ok(())
     })
 }
