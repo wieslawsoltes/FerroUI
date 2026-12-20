@@ -229,7 +229,7 @@ private def fcbChunk10 : List CodebaseUnit := [
 private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Markup/FerroUI.Markup.Syntax", .markupAndReload, 14, "FerroLean.Src.Markup.FerroUIMarkupSyntax.Root.markup_syntax_reader_byte_offset_sound"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 108, "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"⟩,
-  ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 163, "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"⟩,
+  ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 164, "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml.WinUI", .markupAndReload, 13, "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Root.markup_xaml_winui_edits_non_overlapping"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,

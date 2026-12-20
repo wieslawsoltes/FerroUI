@@ -5,11 +5,12 @@
 ## Architecture & Report
 
 - Detailed architecture & mandatory requirements traceability: [`docs/avalonia-shim-architecture.md`](../../docs/avalonia-shim-architecture.md)
+- Map of the boundary between .NET and FerroUI, with diagrams, costs, lifetimes, and links to code and proofs: [`docs/avalonia-boundary-map.md`](../../docs/avalonia-boundary-map.md)
 - Verification, ApiCompat, ControlCatalog & benchmark report: [`docs/avalonia-shim-report.md`](../../docs/avalonia-shim-report.md)
 
 ## Rules for Contributions
 
-No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/avalonia-shim-architecture.md`, section 2.1](../../docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change).
+No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/avalonia-shim-architecture.md`, section 2.1](../../docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change). A change of a boundary changes the model in `formal/FerroLean/Bindings/Avalonia`, the code and [the map](../../docs/avalonia-boundary-map.md) in one commit.
 
 ## Quick Start (Drop-In NuGet Replacement)
 

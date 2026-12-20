@@ -1,0 +1,153 @@
+import FerroLean.Bindings.Avalonia.BoundaryMap
+import FerroLean.Bindings.Avalonia.ObjectPlaceResults
+import FerroLean.Bindings.Avalonia.OperationLaws
+
+/-!
+  # FerroLean.Bindings.Avalonia.BoundaryPlaces
+
+  Where each boundary is: its code in Rust and C#, its tests, its laws and its source contracts. The names of laws
+  are checked when this file is compiled. `check_boundary_map.py` checks that each file has what is named in it, and
+  that each boundary has a contract in `contracts.json`.
+-/
+
+namespace FerroLean.Bindings.Avalonia.BoundaryPlaces
+open FerroLean.Bindings.Avalonia.BoundaryMap
+
+/-- A function or a type in a file, below `bindings/avalonia` if the path does not say `src/FerroUI`. -/
+structure CodePlace where
+  file : String
+  name : String
+  deriving DecidableEq, Repr
+
+structure Places where
+  code : List CodePlace
+  tests : List String
+  /-- Laws about the form or the protocol. -/
+  laws : List Lean.Name := []
+  /-- Laws about the cost. -/
+  costs : List Lean.Name := []
+  /-- The last part of the names `avalonia.<boundary>.<fact>` of the source contracts. -/
+  contracts : List String
+
+private def native (file name : String) : CodePlace := ⟨"bindings/avalonia/native/src/" ++ file ++ ".rs", name⟩
+private def base (file name : String) : CodePlace := ⟨"bindings/avalonia/src/Avalonia.Base/Runtime/" ++ file ++ "Runtime.cs", name⟩
+private def controls (file name : String) : CodePlace :=
+  ⟨"bindings/avalonia/src/Avalonia.Controls/Runtime/" ++ file ++ "Runtime.cs", name⟩
+private def interop (file name : String) : CodePlace := ⟨"bindings/avalonia/src/FerroUI.Avalonia.Interop/" ++ file ++ ".cs", name⟩
+
+def placesOf : Area → Places
+  | .values => {
+      code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
+        native "store" "tell", interop "FerroSlots" "Find", base "AvaloniaObject" "ValueChanged"]
+      tests := ["TestPropertySystem", "TestAuthenticDefaultsAndInheritance", "TestRefusedValues"]
+      costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.today_tells_what_nobody_hears,
+        ``OperationLaws.planned_unheard_change_never_crosses, ``OperationLaws.frame_crossings]
+      contracts := ["told_back", "write_is_a_call", "read_in_place"] }
+  | .objectValues => {
+      code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
+        interop "FerroHeld" "FerroFreed", base "AvaloniaProperty" "NeedsSync"]
+      tests := ["TestPropertySystem"]
+      laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
+        ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
+        ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
+      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "second_property"] }
+  | .directProperties => {
+      code := [base "AvaloniaObject" "SetAndRaise", base "AvaloniaObject" "SetDirectStoreValue"]
+      tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
+  | .sources => {
+      code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
+      tests := ["TestDataBinding", "TestPropertySystem"], contracts := ["last_value_is_repeated"] }
+  | .bindings => {
+      code := [native "managed_binding" "BindingCalls", native "managed_binding" "ferro_avalonia_binding_changed",
+        base "BindingExpression" "FerroBindingExpression"]
+      tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"], contracts := ["changes_are_calls"] }
+  | .styles => {
+      code := [base "StylingEngine" "TryAttach", base "StylingEngine" "StyleAttachment", base "AvaloniaObject" "StyleValueFrame"]
+      tests := ["TestResourcesAndThemes", "TestConverters"]
+      costs := [``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
+      contracts := ["made_for_each_element", "values_are_sources"] }
+  | .classes => {
+      code := [base "CollectionsAndData" "SyncNative", native "managed_reports" "tell_class"]
+      tests := ["TestControlsAndLayout"], contracts := ["sent_as_text"] }
+  | .markup => {
+      code := [native "managed_markup" "ferro_avalonia_markup_build", native "managed_markup" "MarkupCalls",
+        ⟨"bindings/avalonia/src/Avalonia.Markup.Xaml/Runtime/MarkupHost.cs", "MarkupHost"⟩]
+      tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
+  | .tree => {
+      code := [base "StylingAndVisual" "SyncVisualChildren", native "managed" "ferro_avalonia_visual_insert",
+        controls "Controls" "NativeAttachChild"]
+      tests := ["TestVisualTreeAndPanelOps", "TestManyChildren"], costs := [``OperationLaws.attach_crossings]
+      contracts := ["second_list"] }
+  | .items => {
+      code := [native "managed" "needs_container_slot", native "managed" "ferro_avalonia_items_changed",
+        controls "Controls" "ElementPrepareContainer"]
+      tests := ["TestVirtualizingItemsControl"], contracts := ["containers_are_asked_for"] }
+  | .selection => {
+      code := [native "managed_selection" "ferro_avalonia_selection_set", controls "SelectionModel" "SelectionModel"]
+      tests := ["TestNotifications"], contracts := ["told_as_ranges"] }
+  | .input => {
+      code := [native "managed_input" "ferro_avalonia_input_interest", native "managed_events" "InputEvent",
+        ⟨"bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs", "FerroInputEvent"⟩]
+      tests := ["TestInputReachesElements", "TestEventsOfControls"], contracts := ["only_for_handlers"] }
+  | .nativeEvents => {
+      code := [interop "FerroFrameAndDispatcher" "FerroDispatcher"]
+      tests := ["TestSingleDispatcher"], contracts := ["static_table"] }
+  | .layoutOverrides => {
+      code := [native "managed" "measure_slot", native "managed" "arrange_slot", base "StylingAndVisual" "HooksOf"]
+      tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
+      contracts := ["call_back"] }
+  | .layoutResults => {
+      code := [native "managed" "ferro_avalonia_layout_info", interop "FerroElementBridge" "LayoutInfo"]
+      tests := ["TestControlsAndLayout"], contracts := ["copied"] }
+  | .drawing => {
+      code := [native "custom_draw" "run_managed_render", base "StylingAndVisual" "FerroDrawingContext"]
+      tests := ["TestForeignControl", "TestSpans"], contracts := ["context_lives_for_the_call"] }
+  | .media => {
+      code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia"]
+      tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps"], contracts := ["parts_by_handle"] }
+  | .pixels => {
+      code := [native "managed_media" "ferro_avalonia_bitmap_copy", base "Bitmap" "WriteableBitmap"]
+      tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }
+  | .text => {
+      code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]
+      tests := ["TestInlinesAndMultiBindingInpc"], contracts := ["pinned_for_the_call"] }
+  | .dispatcher => {
+      code := [interop "FerroJobs" "FerroJobs", base "Threading" "DispatcherPriorityQueue"]
+      tests := ["TestThreading", "TestOneQueue"], contracts := ["job_stays_in_net"] }
+  | .release => {
+      code := [interop "FerroFrameAndDispatcher" "FerroHandleRegistry", base "AvaloniaObject" "NativeElement"]
+      tests := ["TestRound3Regressions", "TestElementsThatLeft"]
+      costs := [``OperationLaws.collector_work_for_elements], contracts := ["by_sixty_four"] }
+  | .peers => {
+      code := [native "managed" "PEERS", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
+        base "AvaloniaObject" "InitializeNativeHandle"]
+      tests := ["TestBuiltPartsLive"]
+      costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
+      contracts := ["found_by_address", "weak_handle", "finalizer"] }
+  | .startUp => {
+      code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
+      tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }
+  | .signals => {
+      code := [⟨"src/FerroUI.CApi/signals.rs", "FerroSignalTable"⟩, interop "FerroSharedMemory" "FerroSharedSignals"]
+      tests := ["TestSharedSignals"], contracts := ["atomic_words"] }
+  | .commandRing => {
+      code := [native "ring" "ferro_avalonia_ring_flush", interop "FerroSharedMemory" "FerroSharedRing"]
+      tests := ["TestSharedRing", "TestRound4Regressions"], contracts := ["copied_before_it_runs"] }
+  | .frames => {
+      code := [interop "FerroFrameAndDispatcher" "FerroSharedFrameBuffer"]
+      tests := ["TestSharedFrameBuffer", "TestFramesShowWhatIsDescribed"], contracts := ["one_commit"] }
+  | .culture => {
+      code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
+      tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
+  | .popups => {
+      code := [native "managed_popups" "tell_attached", controls "WindowPopupAndScreens" "Popup"]
+      tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_attached"] }
+  | .changes => { code := [], tests := [], costs := [``OperationLaws.flat_bitmap_grows_with_the_tree,
+      ``OperationLaws.levelled_bitmap_grows_with_the_change], contracts := [] }
+
+/-- Every boundary that is in code names its code, a test and a source contract. -/
+theorem every_boundary_has_its_places :
+    today.all (fun b => !(placesOf b.area).code.isEmpty && !(placesOf b.area).tests.isEmpty && !(placesOf b.area).contracts.isEmpty) = true := by
+  decide
+
+end FerroLean.Bindings.Avalonia.BoundaryPlaces
