@@ -3529,6 +3529,9 @@ fn isTitleBarAutoPaddingEnabled(value) = AttrBool { attrBoolProperty: 1160, attr
 // shoulderNavigationEnabled(value: NavigationViewShoulderNavigationEnabled) -> Attr<M>: sets
 // ShoulderNavigationEnabled (NavigationView).
 fn shoulderNavigationEnabled(value) = AttrText { attrTextProperty: 1161, attrTextValue: navigationViewShoulderNavigationEnabledName(value: value) }
+// platformPickerUseSystemPicker(value: bool) -> Attr<M>: sets PlatformPicker.UseSystemPicker
+// (PlatformPicker).
+fn platformPickerUseSystemPicker(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

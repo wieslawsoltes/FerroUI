@@ -11197,6 +11197,17 @@ fn shoulderNavigationEnabled(object, value) = {
     let _ = ferro_set_str(object: object, property: 1161, text: navigationViewShoulderNavigationEnabledName(value: value), length: -1)
     object
 }
+// platformPickerUseSystemPicker(object: int, value: bool) -> int: sets
+// PlatformPicker.UseSystemPicker (PlatformPicker). Defines the `UseSystemPicker` attached
+// property.
+fn platformPickerUseSystemPicker(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1162, value: value)
+    object
+}
+// getPlatformPickerUseSystemPicker(object: int) -> bool: reads PlatformPicker.UseSystemPicker
+// (PlatformPicker); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getPlatformPickerUseSystemPicker(object) = ferro_get_bool_or(object: object, property: 1162, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 

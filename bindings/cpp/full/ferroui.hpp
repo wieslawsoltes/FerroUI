@@ -233,7 +233,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -7130281976017107715;
+inline constexpr std::int64_t api_fingerprint = -2532712198900068800;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The

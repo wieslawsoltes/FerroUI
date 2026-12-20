@@ -462,7 +462,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -7130281976017107715;
+const int _apiFingerprint = -2532712198900068800;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
