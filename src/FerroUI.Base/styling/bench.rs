@@ -1,114 +1,18 @@
-//! The benchmarks of the style engine: one mechanism each, small trees, all of them in under a
-//! minute. `scripts/perf/style-engine.sh [filter]` builds and runs them; a case whose name
-//! contains the filter runs.
+//! The benchmarks of the style engine alone: one mechanism each, on small trees of the classes of the tests. Those on
+//! real controls under the real themes are in `tests/FerroUI.StyleBenchmarks`; `scripts/perf/style-engine.py` runs both.
 //!
-//! The least and the middle time of an operation, the instructions, and the bytes and blocks
-//! allocated. Cases whose name ends with a number are there at two sizes or more: what grows
-//! faster than the size shows.
+//! Cases whose name ends with a number are there at two sizes or more: what grows faster than the size shows.
 
 use super::test_support::*;
 use crate::styling::{ControlTheme, Selectors, Setter, Style};
 use crate::*;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::hint::black_box;
 use std::rc::Rc;
-use std::time::Instant;
 
-thread_local! {
-    static BLOCKS: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
-}
+#[path = "bench_harness.rs"]
+mod harness;
 
-struct Counting;
-
-// SAFETY: every call goes to the system allocator as it came; the count beside it allocates nothing.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let _ = BLOCKS.try_with(|b| b.set((b.get().0 + 1, b.get().1 + layout.size() as u64)));
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        unsafe { System.dealloc(ptr, layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
-        let _ = BLOCKS.try_with(|b| b.set((b.get().0 + 1, b.get().1 + size.saturating_sub(layout.size()) as u64)));
-        unsafe { System.realloc(ptr, layout, size) }
-    }
-}
-
-#[global_allocator]
-static ALLOCATOR: Counting = Counting;
-
-#[cfg(target_os = "macos")]
-fn instructions() -> u64 {
-    extern "C" {
-        fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut u64) -> i32;
-        fn getpid() -> i32;
-    }
-    let mut buffer = [0_u64; 64];
-    // SAFETY: the buffer is longer than the structure of version 4, whose thirtieth 64-bit field after the
-    // identifier is the count.
-    unsafe { proc_pid_rusage(getpid(), 4, buffer.as_mut_ptr()) };
-    buffer[31]
-}
-
-#[cfg(not(target_os = "macos"))]
-fn instructions() -> u64 {
-    0
-}
-
-/// What a case does: `prepare` is not measured, `run` is, and does `operations` of them.
-struct Case {
-    operations: usize,
-    prepare: Box<dyn FnMut()>,
-    run: Box<dyn FnMut()>,
-}
-
-impl Case {
-    fn new(operations: usize, prepare: impl FnMut() + 'static, run: impl FnMut() + 'static) -> Self {
-        Self { operations, prepare: Box::new(prepare), run: Box::new(run) }
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-struct Figures {
-    least: f64,
-    middle: f64,
-    instructions: f64,
-    bytes: f64,
-    blocks: f64,
-}
-
-fn measure(case: &mut Case) -> Figures {
-    const ROUNDS: usize = 15;
-    let mut times = Vec::new();
-    let mut figures = Figures { instructions: f64::MAX, ..Figures::default() };
-    let per = case.operations as f64;
-    // The first rounds fill what is kept from one to the next.
-    for _ in 0..3 {
-        (case.prepare)();
-        (case.run)();
-    }
-    let began = Instant::now();
-    while times.len() < ROUNDS && (times.len() < 3 || began.elapsed().as_millis() < 400) {
-        (case.prepare)();
-        let blocks = BLOCKS.with(Cell::get);
-        let work = instructions();
-        let start = Instant::now();
-        (case.run)();
-        let time = start.elapsed().as_nanos() as f64;
-        let work = instructions() - work;
-        let after = BLOCKS.with(Cell::get);
-        times.push(time / per);
-        figures.instructions = figures.instructions.min(work as f64 / per);
-        figures.blocks = (after.0 - blocks.0) as f64 / per;
-        figures.bytes = (after.1 - blocks.1) as f64 / per;
-    }
-    times.sort_by(f64::total_cmp);
-    figures.least = times[0];
-    figures.middle = times[times.len() / 2];
-    figures
-}
+use harness::{live, Case, Run};
 
 const ELEMENTS: usize = 1_000;
 
@@ -488,7 +392,7 @@ fn cases() -> Vec<(String, Make)> {
 }
 
 /// Bytes an element keeps for its styles: a themed element beside one without.
-fn memory(engine: &str) {
+fn memory() -> f64 {
     let held = |with: bool| {
         let theme = theme(6);
         let tree = Tree::with(ELEMENTS, |root| if with { hover(root) }, |_, item| if with { item.set_theme(theme.clone()) });
@@ -498,52 +402,15 @@ fn memory(engine: &str) {
         let without = live();
         (before - without) as f64 / ELEMENTS as f64
     };
-    println!("{engine:>4}  memory.themed_element                 {:8.0} bytes for an element", held(true) - held(false));
-}
-
-/// The bytes in use.
-fn live() -> i64 {
-    #[cfg(target_os = "macos")]
-    {
-        #[repr(C)]
-        #[derive(Default)]
-        struct Statistics { blocks: u32, in_use: usize, most: usize, allocated: usize }
-        extern "C" { fn malloc_zone_statistics(zone: *mut u8, statistics: *mut Statistics); }
-        let mut statistics = Statistics::default();
-        // SAFETY: a null zone asks for all; the call fills the structure.
-        unsafe { malloc_zone_statistics(std::ptr::null_mut(), &mut statistics) };
-        statistics.in_use as i64
-    }
-    #[cfg(not(target_os = "macos"))]
-    0
+    held(true) - held(false)
 }
 
 #[test]
-#[ignore = "a benchmark: scripts/perf/style-engine.sh"]
+#[ignore = "a benchmark: scripts/perf/style-engine.py"]
 fn style_engine_benchmarks() {
-    let filter = std::env::var("FERROUI_STYLE_BENCH").unwrap_or_default();
-    let only = std::env::var("FERROUI_STYLE_ENGINE").unwrap_or_default();
-    let engines: Vec<(&str, bool)> = [("old", false), ("new", true)].into_iter().filter(|(name, _)| only.is_empty() || only == *name).collect();
-    println!("{:40} {:>4} {:>10} {:>10} {:>9} {:>8} {:>7} {:>7}", "case", "", "least ns", "middle ns", "instr.", "bytes", "blocks", "factor");
+    let run = Run::of_environment(super::testing::use_new_engine);
     for (name, make) in cases() {
-        if !filter.split(',').any(|part| name.contains(part)) {
-            continue;
-        }
-        let mut first = None;
-        for (engine, _new) in &engines {
-            super::testing::use_new_engine(*_new);
-            let mut case = make();
-            let f = measure(&mut case);
-            let factor = first.map_or(String::new(), |old: f64| format!("{:.1}x", old / f.least));
-            first.get_or_insert(f.least);
-            println!(
-                "{name:40} {engine:>4} {:10.1} {:10.1} {:9.0} {:8.0} {:7.1} {factor:>7}",
-                f.least, f.middle, f.instructions, f.bytes, f.blocks
-            );
-        }
+        run.case(&name, make);
     }
-    for (engine, new) in &engines {
-        super::testing::use_new_engine(*new);
-        memory(engine);
-    }
+    run.held("memory.themed_element", memory);
 }

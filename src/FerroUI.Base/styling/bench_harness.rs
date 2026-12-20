@@ -1,0 +1,160 @@
+//! What the benchmarks of the style engine share: a case, its measurement, and the lines that
+//! `scripts/perf/style-engine.py` reads. The crate of the benchmarks on real controls has this file too.
+
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
+use std::time::Instant;
+
+thread_local! {
+    /// The blocks and bytes allocated so far, and the bytes held.
+    static BLOCKS: Cell<(u64, u64, i64)> = const { Cell::new((0, 0, 0)) };
+}
+
+struct Counting;
+
+fn count(blocks: u64, bytes: usize, held: i64) {
+    let _ = BLOCKS.try_with(|all| {
+        let (known, allocated, in_use) = all.get();
+        all.set((known + blocks, allocated + bytes as u64, in_use + held));
+    });
+}
+
+// SAFETY: every call goes to the system allocator as it came; the count beside it allocates nothing.
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        count(1, layout.size(), layout.size() as i64);
+        unsafe { System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        count(0, 0, -(layout.size() as i64));
+        unsafe { System.dealloc(ptr, layout) }
+    }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        count(1, size.saturating_sub(layout.size()), size as i64 - layout.size() as i64);
+        unsafe { System.realloc(ptr, layout, size) }
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: Counting = Counting;
+
+/// The bytes the thread holds.
+pub fn live() -> i64 {
+    BLOCKS.with(Cell::get).2
+}
+
+#[cfg(target_os = "macos")]
+fn instructions() -> u64 {
+    extern "C" {
+        fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut u64) -> i32;
+        fn getpid() -> i32;
+    }
+    let mut buffer = [0_u64; 64];
+    // SAFETY: the buffer is longer than the structure of version 4, whose thirtieth 64-bit field after the
+    // identifier is the count.
+    unsafe { proc_pid_rusage(getpid(), 4, buffer.as_mut_ptr()) };
+    buffer[31]
+}
+
+#[cfg(not(target_os = "macos"))]
+fn instructions() -> u64 {
+    0
+}
+
+/// What a case does: `prepare` is not measured, `run` is, and does `operations` of them.
+pub struct Case {
+    operations: usize,
+    prepare: Box<dyn FnMut()>,
+    run: Box<dyn FnMut()>,
+}
+
+impl Case {
+    pub fn new(operations: usize, prepare: impl FnMut() + 'static, run: impl FnMut() + 'static) -> Self {
+        Self { operations, prepare: Box::new(prepare), run: Box::new(run) }
+    }
+}
+
+struct Figures {
+    least: f64,
+    middle: f64,
+    instructions: f64,
+    bytes: f64,
+    blocks: f64,
+}
+
+fn measure(case: &mut Case, rounds: usize, budget: u128) -> Figures {
+    let mut times = Vec::new();
+    let per = case.operations as f64;
+    let mut figures = Figures { least: 0.0, middle: 0.0, instructions: f64::MAX, bytes: f64::MAX, blocks: f64::MAX };
+    // The first rounds fill what is kept from one to the next.
+    let began = Instant::now();
+    for _ in 0..2 {
+        (case.prepare)();
+        (case.run)();
+    }
+    while times.len() < rounds && (times.len() < 3 || began.elapsed().as_millis() < budget) {
+        (case.prepare)();
+        let blocks = BLOCKS.with(Cell::get);
+        let work = instructions();
+        let start = Instant::now();
+        (case.run)();
+        let time = start.elapsed().as_nanos() as f64;
+        let work = instructions() - work;
+        let after = BLOCKS.with(Cell::get);
+        times.push(time / per);
+        figures.instructions = figures.instructions.min(work as f64 / per);
+        figures.blocks = figures.blocks.min((after.0 - blocks.0) as f64 / per);
+        figures.bytes = figures.bytes.min((after.1 - blocks.1) as f64 / per);
+    }
+    times.sort_by(f64::total_cmp);
+    figures.least = times[0];
+    figures.middle = times[times.len() / 2];
+    figures
+}
+
+/// A run of one of the two engines, or of both: `FERROUI_STYLE_ENGINE` (old, new), the cases whose names contain one of
+/// the parts in `FERROUI_STYLE_BENCH`, and `FERROUI_STYLE_BENCH_MS` milliseconds for a case.
+pub struct Run {
+    parts: Vec<String>,
+    engines: Vec<(&'static str, bool)>,
+    milliseconds: u128,
+    choose: fn(bool),
+}
+
+impl Run {
+    pub fn of_environment(choose: fn(bool)) -> Self {
+        let of = |name: &str| std::env::var(name).unwrap_or_default();
+        let only = of("FERROUI_STYLE_ENGINE");
+        Self {
+            parts: of("FERROUI_STYLE_BENCH").split(';').map(str::to_string).collect(),
+            engines: [("old", false), ("new", true)].into_iter().filter(|(name, _)| only.is_empty() || only == *name).collect(),
+            milliseconds: of("FERROUI_STYLE_BENCH_MS").parse().unwrap_or(120),
+            choose,
+        }
+    }
+
+    fn asks_for(&self, name: &str) -> bool {
+        self.parts.iter().any(|part| name.contains(part.as_str()))
+    }
+
+    /// Measures a case with each engine. A line is the name, the engine, the least and the middle time, the instructions,
+    /// the bytes and the blocks of an operation, with tabs between them.
+    pub fn case(&self, name: &str, make: impl Fn() -> Case) {
+        for (engine, is_new) in self.engines.iter().filter(|_| self.asks_for(name)) {
+            (self.choose)(*is_new);
+            let f = measure(&mut make(), 15, self.milliseconds);
+            println!(
+                "case\t{name}\t{engine}\t{:.1}\t{:.1}\t{:.0}\t{:.0}\t{:.2}",
+                f.least, f.middle, f.instructions, f.bytes, f.blocks
+            );
+        }
+    }
+
+    /// The bytes that something holds, with each engine.
+    pub fn held(&self, name: &str, bytes: impl Fn() -> f64) {
+        for (engine, is_new) in self.engines.iter().filter(|_| self.asks_for(name)) {
+            (self.choose)(*is_new);
+            println!("held\t{name}\t{engine}\t{:.0}", bytes());
+        }
+    }
+}

@@ -143,7 +143,7 @@ impl Classes {
         Self::panic_if_pseudoclass(name, "added");
         if !self.contains(name) {
             self.0.items.add(name.to_string());
-            self.notify_changed();
+            self.notify_of(name, true);
         }
     }
 
@@ -202,7 +202,7 @@ impl Classes {
     pub fn remove(&self, name: &str) -> bool {
         Self::panic_if_pseudoclass(name, "removed");
         if self.0.items.remove(&name.to_string()) {
-            self.notify_changed();
+            self.notify_of(name, false);
             true
         } else {
             false
@@ -316,17 +316,47 @@ impl Classes {
         }
     }
 
+    /// A class came that was not there, or went. One that no selector names, or that no style of the element asks for,
+    /// is nothing to the styles.
+    fn notify_of(&self, name: &str, is_there: bool) {
+        let (mask, epoch, is_twice) = self.0.mask.get();
+        let asked = self.0.asked.get();
+        if asked == 0 || epoch != engine::names_epoch() || is_twice {
+            return self.notify_changed();
+        }
+        if let Some(class) = engine::class_number(name) {
+            let bit = engine::bit(class);
+            if bit == 0 {
+                return self.notify_changed();
+            }
+            self.0.mask.set((if is_there { mask | bit } else { mask & !bit }, epoch, false));
+            if bit & asked != 0 {
+                self.notify_styles();
+            }
+        }
+        self.notify_listeners();
+    }
+
+    fn notify_styles(&self) {
+        if let Some(element) = self.0.styled.upgrade() {
+            element.values().style_classes_changed(&element);
+        }
+    }
+
     fn notify_changed(&self) {
         let (before, epoch, was_exact) = self.0.mask.replace((0, 0, false));
         let asked = self.0.asked.get();
         if asked != 0 {
             let (now, is_exact) = self.mask();
             if was_exact || is_exact || asked == Mask::MAX || epoch != engine::names_epoch() || (before ^ now) & asked != 0 {
-                if let Some(element) = self.0.styled.upgrade() {
-                    element.values().style_classes_changed(&element);
-                }
+                self.notify_styles();
             }
         }
+        self.notify_listeners();
+    }
+
+    #[inline]
+    fn notify_listeners(&self) {
         if self.0.listeners.is_empty() {
             return;
         }
@@ -346,7 +376,7 @@ impl IPseudoClasses for Classes {
     fn add_pseudo(&self, name: &str) {
         if !Classes::contains(self, name) {
             self.0.items.add(name.to_string());
-            self.notify_changed();
+            self.notify_of(name, true);
         }
     }
 
@@ -356,7 +386,7 @@ impl IPseudoClasses for Classes {
         let index = self.0.items.snapshot().iter().position(|c| c == name);
         if let Some(index) = index {
             self.0.items.remove_at(index);
-            self.notify_changed();
+            self.notify_of(name, false);
             true
         } else {
             false

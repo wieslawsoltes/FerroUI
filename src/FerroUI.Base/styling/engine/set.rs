@@ -47,6 +47,8 @@ pub(crate) struct Rule {
     pub entries: Box<[RuleEntry]>,
     /// The setters of the style when the rule was made.
     pub setters: Rc<Vec<Rc<dyn SetterBase>>>,
+    /// What held when the rule was made: the versions of all setters and of the metadata.
+    pub generation: (u32, u32),
     /// The instance that the style gives every element it always matches.
     pub shared: Option<Rc<StyleInstance>>,
 }
@@ -190,7 +192,7 @@ impl StyleSet {
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
         rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
         let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
-        let mut by_property = Vec::new();
+        let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
         let mut kept = Vec::new();
         for (index, rule) in rules.iter().enumerate() {

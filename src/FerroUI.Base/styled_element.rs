@@ -1232,31 +1232,22 @@ impl StyledElement {
             None
         };
         let mut all: smallvec::SmallVec<[StyleHostRef; 4]> = smallvec::SmallVec::new();
-        if asked.styles {
-            match hosts {
-                Some((above, has_own)) => {
-                    all.extend(above.iter().cloned());
-                    if has_own {
-                        all.push(StyleHostRef::Element(self.to_ref()));
-                    }
-                }
-                None => {
-                    let mut host = Some(StyleHostRef::Element(self.to_ref()));
-                    while let Some(current) = host {
-                        host = current.styling_parent();
-                        if current.is_styles_initialized() && current.styles().count() > 0 {
-                            all.push(current);
-                        }
-                    }
-                    all.reverse();
+        let (above, has_own) = hosts.unwrap_or_else(|| {
+            let mut host = StyleHostRef::Element(self.to_ref()).styling_parent().filter(|_| asked.styles);
+            while let Some(current) = host {
+                host = current.styling_parent();
+                if current.is_styles_initialized() && current.styles().count() > 0 {
+                    all.push(current);
                 }
             }
-        }
+            all.reverse();
+            (&all, self.is_styles_initialized() && self.styles().count() > 0)
+        });
         let give = |asked: engine::Asked| {
             let theme = theme.as_ref().filter(|_| asked.theme);
             let parent_theme = parent_theme.as_ref().filter(|_| asked.parent_theme);
-            let hosts: &[StyleHostRef] = if asked.styles { &all } else { &[] };
-            let Ok((found, activated)) = engine::find(self, theme, parent_theme, hosts) else { return false };
+            let above = if asked.styles { above } else { &[] };
+            let Ok((found, activated)) = engine::find(self, theme, parent_theme, above, has_own && asked.styles) else { return false };
             if found.is_some() {
                 let values = self.values();
                 values.set_style_set(engine::union(values.style_set(), found), activated);

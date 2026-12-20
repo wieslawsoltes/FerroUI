@@ -14,7 +14,7 @@ use crate::collections::FerroList;
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{ferro_class, BoxedValue, FerroObject, FerroObjectImpl, ObjectType, Ref, StyledElement, Upcast, WeakRef};
 use std::cell::{Cell, OnceCell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// Base class for [`Style`](super::Style), [`ControlTheme`](super::ControlTheme)
 /// and [`ContainerQuery`](super::ContainerQuery).
@@ -39,6 +39,7 @@ pub struct StyleBase {
     source: OptionCell<Rc<dyn Fn(&StyleBase)>>,
     /// Whether the engine made something of the style.
     known: super::engine::Known,
+    rule: OptionCell<Weak<super::engine::Rule>>,
     is_watched: Cell<bool>,
 }
 
@@ -141,6 +142,7 @@ impl StyleBase {
             plan: RefCell::new(None),
             source: OptionCell::new(),
             known: Default::default(),
+            rule: OptionCell::new(),
             is_watched: Cell::new(false),
         }
     }
@@ -148,6 +150,12 @@ impl StyleBase {
     #[inline]
     pub(super) fn known(&self) -> &super::engine::Known {
         &self.known
+    }
+
+    /// The rule the engine made of the style, the first of those that hold.
+    #[inline]
+    pub(super) fn rule(&self) -> &OptionCell<Weak<super::engine::Rule>> {
+        &self.rule
     }
 
     /// Has the lists of setters and animations say when they change.
