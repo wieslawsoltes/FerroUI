@@ -363,7 +363,7 @@ namespace Avalonia.Data
             if (value == null && !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue)) value = _forNull;
             else if (!string.IsNullOrWhiteSpace(_format) && (type == typeof(string) || type == typeof(object)))
                 return string.Format(_culture ?? CultureInfo.CurrentCulture, FormatOf(_format), value);
-            if (_targetProperty.IsValidValue(value) || AvaloniaObject.TryConvertForSetValue(value, type, out value)) return value;
+            if (_targetProperty.IsValidValue(value) || TypeUtilities.TryConvertImplicit(type, value, out value)) return value;
             throw new InvalidCastException();
         }
 

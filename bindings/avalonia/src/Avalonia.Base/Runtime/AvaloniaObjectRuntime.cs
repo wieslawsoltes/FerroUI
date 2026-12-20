@@ -732,76 +732,6 @@ namespace Avalonia
                 UpdateDataValidation(property, state, error);
         }
 
-        internal static bool TryConvertForSetValue(object? value, Type targetType, out object? converted)
-        {
-            if (value is null)
-            {
-                converted = null;
-                return !targetType.IsValueType || Nullable.GetUnderlyingType(targetType) != null;
-            }
-            if (targetType.IsInstanceOfType(value))
-            {
-                converted = value;
-                return true;
-            }
-            var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
-            if (underlying.IsInstanceOfType(value))
-            {
-                converted = value;
-                return true;
-            }
-            var srcType = value.GetType();
-            if (TryImplicitNumericConversion(value, srcType, underlying, out converted))
-                return true;
-            // Check user-defined op_Implicit on source or target type
-            foreach (var candidateType in new[] { srcType, underlying })
-            {
-                foreach (var m in candidateType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
-                {
-                    if (m.Name != "op_Implicit") continue;
-                    var ps = m.GetParameters();
-                    if (ps.Length == 1 && ps[0].ParameterType.IsAssignableFrom(srcType) && underlying.IsAssignableFrom(m.ReturnType))
-                    {
-                        converted = m.Invoke(null, new[] { value });
-                        return true;
-                    }
-                }
-            }
-            converted = null;
-            return false;
-        }
-
-        private static bool TryImplicitNumericConversion(object value, Type src, Type dst, out object? converted)
-        {
-            converted = null;
-            if (dst == typeof(double) && src is { } && (src == typeof(float) || src == typeof(int) || src == typeof(uint) || src == typeof(long) || src == typeof(ulong) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
-            {
-                converted = Convert.ToDouble(value, CultureInfo.InvariantCulture);
-                return true;
-            }
-            if (dst == typeof(float) && (src == typeof(int) || src == typeof(uint) || src == typeof(long) || src == typeof(ulong) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
-            {
-                converted = Convert.ToSingle(value, CultureInfo.InvariantCulture);
-                return true;
-            }
-            if (dst == typeof(decimal) && (src == typeof(int) || src == typeof(uint) || src == typeof(long) || src == typeof(ulong) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
-            {
-                converted = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
-                return true;
-            }
-            if (dst == typeof(long) && (src == typeof(int) || src == typeof(uint) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
-            {
-                converted = Convert.ToInt64(value, CultureInfo.InvariantCulture);
-                return true;
-            }
-            if (dst == typeof(int) && (src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
-            {
-                converted = Convert.ToInt32(value, CultureInfo.InvariantCulture);
-                return true;
-            }
-            return false;
-        }
-
         public BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding)
         {
             VerifyAccessIfStrict();
@@ -894,7 +824,7 @@ namespace Avalonia
             var error = notification?.Error;
             if (notification is not null) value = notification.HasValue ? notification.Value : AvaloniaProperty.UnsetValue;
             object? converted = null;
-            bool hasValue = !ReferenceEquals(value, AvaloniaProperty.UnsetValue) && TryConvertForBinding(value, property, out converted);
+            bool hasValue = !ReferenceEquals(value, AvaloniaProperty.UnsetValue) && (property.IsValidValue(converted = value) || Utilities.TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out converted) && property.IsValidValue(converted));
             if (!hasValue && type == BindingValueType.Value)
                 (type, error) = ReferenceEquals(value, AvaloniaProperty.UnsetValue) ? (BindingValueType.UnsetValue, null)
                     : (BindingValueType.BindingError, new InvalidCastException($"Unable to convert '{value ?? "(null)"}' to '{property.PropertyType.Name}'."));
@@ -905,58 +835,6 @@ namespace Avalonia
                 else if (priority == BindingPriority.LocalValue) property.RouteClearValue(this);
             }
             NotifyDataValidation(property, type, error);
-        }
-
-        private static bool TryConvertForBinding(object? value, AvaloniaProperty property, out object? converted)
-        {
-            if (property.IsValidValue(value))
-            {
-                converted = value;
-                return true;
-            }
-            if (TryConvertForSetValue(value, property.PropertyType, out converted) && property.IsValidValue(converted))
-                return true;
-            if (value is null)
-            {
-                converted = null;
-                return false;
-            }
-            var targetType = property.PropertyType;
-            var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
-            try
-            {
-                var tc = System.ComponentModel.TypeDescriptor.GetConverter(underlying);
-                if (tc != null && tc.CanConvertFrom(value.GetType()))
-                {
-                    var res = tc.ConvertFrom(null, System.Globalization.CultureInfo.InvariantCulture, value);
-                    if (property.IsValidValue(res))
-                    {
-                        converted = res;
-                        return true;
-                    }
-                }
-                var srcTc = System.ComponentModel.TypeDescriptor.GetConverter(value.GetType());
-                if (srcTc != null && srcTc.CanConvertTo(underlying))
-                {
-                    var res = srcTc.ConvertTo(null, System.Globalization.CultureInfo.InvariantCulture, value, underlying);
-                    if (property.IsValidValue(res))
-                    {
-                        converted = res;
-                        return true;
-                    }
-                }
-                var fc = FerroTypeConverter.Convert(value, targetType);
-                if (property.IsValidValue(fc))
-                {
-                    converted = fc;
-                    return true;
-                }
-            }
-            catch
-            {
-            }
-            converted = null;
-            return false;
         }
 
         private void AttachBinding(AvaloniaProperty property, IDisposable sub)

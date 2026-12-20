@@ -163,7 +163,7 @@ namespace Avalonia
         private protected object? Taken(object? value)
         {
             if (IsValidValue(value)) return value;
-            if (AvaloniaObject.TryConvertForSetValue(value, _propertyType, out var converted)) return converted;
+            if (Utilities.TypeUtilities.TryConvertImplicit(_propertyType, value, out var converted)) return converted;
             throw new ArgumentException($"Invalid value for Property '{Name}': '{value}' ({value?.GetType().FullName ?? "(null)"})");
         }
 
