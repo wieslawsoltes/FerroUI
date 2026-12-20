@@ -28,8 +28,57 @@ use crate::error::{guard, status, Error, Result};
 use crate::thread;
 use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
 use std::ffi::c_char;
+use std::sync::Mutex;
 
 pub(crate) use imp::compare_window;
+#[cfg(not(target_os = "android"))]
+pub(crate) use imp::apply_headless_text_settings;
+
+/// Explicit headless text rendering settings configured through [`ferro_headless_set_text`] (#2428).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct HeadlessTextConfig {
+    /// Explicit Skia surface text contrast (`0.0..=1.0`), or `None` for Skia's surface default.
+    pub(crate) contrast: Option<f32>,
+    /// Explicit Skia surface text gamma (`0.0..4.0`, where `0.0` is sRGB), or `None` for Skia's
+    /// surface default.
+    pub(crate) gamma: Option<f32>,
+    /// Whether text is drawn as deterministic glyph outlines (`true`) or through Skia's glyph
+    /// masks (`false`).
+    pub(crate) outlines: bool,
+}
+
+static HEADLESS_TEXT: Mutex<Option<HeadlessTextConfig>> = Mutex::new(None);
+
+/// Validates the arguments of [`ferro_headless_set_text`].
+pub(crate) fn parse_headless_text_args(contrast: f64, gamma: f64, outlines: i32) -> Result<HeadlessTextConfig> {
+    if !contrast.is_finite() || contrast > 1.0 {
+        return Err(Error::new(
+            FERRO_INVALID_ARGUMENT,
+            format!("contrast {contrast} must be negative (Skia default) or in 0..=1"),
+        ));
+    }
+    if !gamma.is_finite() || gamma >= 4.0 {
+        return Err(Error::new(
+            FERRO_INVALID_ARGUMENT,
+            format!("gamma {gamma} must be negative (Skia default) or in 0..4"),
+        ));
+    }
+    let outlines = match outlines {
+        0 => false,
+        1 => true,
+        _ => {
+            return Err(Error::new(
+                FERRO_INVALID_ARGUMENT,
+                format!("outlines {outlines} must be 0 (glyph masks) or 1 (outlines)"),
+            ))
+        }
+    };
+    Ok(HeadlessTextConfig {
+        contrast: if contrast < 0.0 { None } else { Some(contrast as f32) },
+        gamma: if gamma < 0.0 { None } else { Some(gamma as f32) },
+        outlines,
+    })
+}
 
 /// [`ferro_headless_init`]: the light theme variant.
 pub const FERRO_THEME_LIGHT: i32 = 0;
@@ -74,6 +123,32 @@ pub extern "C" fn ferro_headless_init(theme: i32, accent: i64) -> FerroStatus {
         let accent = if accent == 0 { FERRO_HEADLESS_ACCENT } else { accent };
         thread::init()?;
         imp::init(theme, accent)
+    })
+}
+
+/// Configures how the headless platform rasterises text (#2428): deterministic glyph outlines
+/// (`outlines = 1`, the default) or Skia's glyph masks (`outlines = 0`), with surface text
+/// `contrast` (`0.0` to `1.0`, or a negative value such as `-1.0` for Skia's surface default) and
+/// `gamma` (`0.0` for sRGB up to below `4.0`, or a negative value such as `-1.0` for Skia's
+/// surface default).
+///
+/// Called before [`ferro_headless_init`] (or before [`ferro_app_run`](crate::ferro_app_run) with
+/// `FERROUI_HEADLESS=1`), the settings apply instead of the deterministic outline defaults; called
+/// after headless setup on the UI thread, they take effect from the next rendered frame. Returns
+/// [`FERRO_INVALID_ARGUMENT`] when `contrast` is non-finite or greater than `1.0`, `gamma` is
+/// non-finite or `>= 4.0`, or `outlines` is neither `0` nor `1`. Any thread before init; UI thread
+/// after init.
+#[no_mangle]
+pub extern "C" fn ferro_headless_set_text(contrast: f64, gamma: f64, outlines: i32) -> FerroStatus {
+    status(|| {
+        let config = parse_headless_text_args(contrast, gamma, outlines)?;
+        {
+            let mut slot = HEADLESS_TEXT
+                .lock()
+                .map_err(|_| Error::new(crate::FERRO_ERROR, "headless text config lock poisoned"))?;
+            *slot = Some(config);
+        }
+        imp::apply_headless_text_if_active()
     })
 }
 
@@ -494,23 +569,97 @@ mod imp {
     use std::rc::Rc;
     use std::time::Duration;
 
-    /// The builder of a deterministic headless application (docs/c-abi.md, section 37.2): Skia on
-    /// the CPU, the embedded Inter family as the default font, text drawn as outlines, unhinted,
-    /// antialiased in grey with a fixed contrast and gamma, and the theme variant and accent given
-    /// (`theme` is a checked `FERRO_THEME_*`, `accent` a checked `0xAARRGGBB`).
-    pub(crate) fn deterministic_builder(builder: &AppBuilder, theme: i32, accent: i64) -> AppBuilder {
-        // Text: the outlines of the glyphs filled by Skia, not the masks of the font scaler of the
-        // system, and the same edging, hinting, contrast, gamma and baseline on every surface.
-        // The frames of headless windows go through the shared-buffer pattern (section 32.1).
-        let _ = crate::buffers::register_provider(frames_of);
-        ferroui_skia::set_text_as_outlines(true);
-        ferroui_skia::set_text_rendering_override(TextRenderingOverride {
+    /// Resolves the headless text rendering settings from deterministic defaults, optional
+    /// `FERROUI_TEXT_*` environment overrides, and any explicit [`ferro_headless_set_text`] call
+    /// (#2428). Deterministic outlines (`contrast = 0.0`, `gamma = 1.0`, `outlines = true`) remain
+    /// the default whenever neither environment variables nor [`ferro_headless_set_text`] override
+    /// them.
+    pub(crate) fn resolve_headless_text_settings(
+        explicit: Option<super::HeadlessTextConfig>,
+        lookup: impl Fn(&str) -> Option<String>,
+    ) -> (bool, TextRenderingOverride) {
+        let mut outlines = true;
+        let mut text_override = TextRenderingOverride {
             text_contrast: Some(0.0),
             text_gamma: Some(1.0),
             text_rendering_mode: Some(TextRenderingMode::Antialias),
             text_hinting_mode: Some(TextHintingMode::None),
             baseline_pixel_alignment: Some(BaselinePixelAlignment::Aligned),
-        });
+        };
+
+        let mut env_contrast_or_gamma = false;
+        for key in ferroui_skia::TEXT_OVERRIDE_KEYS {
+            let name = format!("{}{}", ferroui_skia::TEXT_OVERRIDE_ENV_PREFIX, key.to_ascii_uppercase());
+            let Some(val) = lookup(&name).filter(|text| !text.trim().is_empty()) else {
+                continue;
+            };
+            match text_override.set(key, &val) {
+                Ok(()) => {
+                    if *key == "contrast" || *key == "gamma" {
+                        env_contrast_or_gamma = true;
+                    }
+                }
+                Err(error) => {
+                    eprintln!("ferroui-capi: {name}: {error} (headless text override left out)");
+                }
+            }
+        }
+
+        let env_outlines = lookup("FERROUI_TEXT_OUTLINES")
+            .filter(|text| !text.trim().is_empty())
+            .and_then(|val| match val.trim().to_ascii_lowercase().as_str() {
+                "1" | "true" | "on" => Some(true),
+                "0" | "false" | "off" => Some(false),
+                _ => {
+                    eprintln!("ferroui-capi: FERROUI_TEXT_OUTLINES: {val:?} is not on or off (left out)");
+                    None
+                }
+            });
+        if let Some(flag) = env_outlines {
+            outlines = flag;
+        } else if env_contrast_or_gamma {
+            // Skia surface contrast/gamma only affect glyph masks, not outline paths.
+            outlines = false;
+        }
+
+        if let Some(config) = explicit {
+            text_override.text_contrast = config.contrast;
+            text_override.text_gamma = config.gamma;
+            outlines = config.outlines;
+        }
+
+        (outlines, text_override)
+    }
+
+    /// Applies the resolved headless text rendering settings to `ferroui-skia`.
+    pub(crate) fn apply_headless_text_settings() {
+        let explicit = super::HEADLESS_TEXT.lock().ok().and_then(|slot| *slot);
+        let (outlines, text_override) = resolve_headless_text_settings(explicit, |name| std::env::var(name).ok());
+        ferroui_skia::set_text_as_outlines(outlines);
+        ferroui_skia::set_text_rendering_override(text_override);
+    }
+
+    /// Applies updated headless text settings immediately if headless mode is already active on
+    /// the UI thread.
+    pub(super) fn apply_headless_text_if_active() -> Result<()> {
+        if crate::thread::check().is_ok() && crate::app::is_headless() {
+            apply_headless_text_settings();
+        }
+        Ok(())
+    }
+
+    /// The builder of a deterministic headless application (docs/c-abi.md, section 37.2): Skia on
+    /// the CPU, the embedded Inter family as the default font, text drawn as outlines, unhinted,
+    /// antialiased in grey with a fixed contrast and gamma (unless overridden by
+    /// [`ferro_headless_set_text`] or `FERROUI_TEXT_*`), and the theme variant and accent given
+    /// (`theme` is a checked `FERRO_THEME_*`, `accent` a checked `0xAARRGGBB`).
+    pub(crate) fn deterministic_builder(builder: &AppBuilder, theme: i32, accent: i64) -> AppBuilder {
+        // Text: the outlines of the glyphs filled by Skia, not the masks of the font scaler of the
+        // system, and the same edging, hinting, contrast, gamma and baseline on every surface,
+        // unless overridden by `ferro_headless_set_text` or `FERROUI_TEXT_*` (#2428).
+        // The frames of headless windows go through the shared-buffer pattern (section 32.1).
+        let _ = crate::buffers::register_provider(frames_of);
+        apply_headless_text_settings();
 
         let dark = theme == FERRO_THEME_DARK;
         let colors = PlatformColorValues::new()
@@ -1221,6 +1370,10 @@ mod imp {
         unsupported()
     }
 
+    pub(super) fn apply_headless_text_if_active() -> Result<()> {
+        Ok(())
+    }
+
     pub(super) fn resize(_: FerroHandle, _: f64, _: f64, _: f64) -> Result<()> {
         unsupported()
     }
@@ -1311,4 +1464,85 @@ pub(crate) fn check_headless() -> Result<()> {
         ));
     }
     Ok(())
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod text_config_tests {
+    use super::imp::resolve_headless_text_settings;
+    use super::{parse_headless_text_args, HeadlessTextConfig};
+    use crate::FERRO_INVALID_ARGUMENT;
+    use std::collections::HashMap;
+
+    fn lookup(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let map: HashMap<String, String> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        move |name| map.get(name).cloned()
+    }
+
+    #[test]
+    fn parse_args_accepts_explicit_and_skia_default_sentinels() {
+        assert_eq!(
+            parse_headless_text_args(-1.0, -1.0, 0).unwrap(),
+            HeadlessTextConfig { contrast: None, gamma: None, outlines: false }
+        );
+        assert_eq!(
+            parse_headless_text_args(0.5, 0.0, 0).unwrap(),
+            HeadlessTextConfig { contrast: Some(0.5), gamma: Some(0.0), outlines: false }
+        );
+        assert_eq!(
+            parse_headless_text_args(0.0, 1.0, 1).unwrap(),
+            HeadlessTextConfig { contrast: Some(0.0), gamma: Some(1.0), outlines: true }
+        );
+    }
+
+    #[test]
+    fn parse_args_rejects_invalid_values() {
+        assert_eq!(parse_headless_text_args(f64::NAN, 1.0, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(1.1, 1.0, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(0.5, 4.0, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(0.5, f64::INFINITY, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(0.5, 1.0, 2).unwrap_err().status, FERRO_INVALID_ARGUMENT);
+    }
+
+    #[test]
+    fn resolve_keeps_deterministic_outlines_by_default() {
+        let (outlines, over) = resolve_headless_text_settings(None, lookup(&[]));
+        assert!(outlines);
+        assert_eq!(over.text_contrast, Some(0.0));
+        assert_eq!(over.text_gamma, Some(1.0));
+    }
+
+    #[test]
+    fn env_contrast_and_gamma_override_defaults_and_enable_glyph_masks() {
+        let (outlines, over) =
+            resolve_headless_text_settings(None, lookup(&[("FERROUI_TEXT_CONTRAST", "0.5"), ("FERROUI_TEXT_GAMMA", "srgb")]));
+        assert!(!outlines);
+        assert_eq!(over.text_contrast, Some(0.5));
+        assert_eq!(over.text_gamma, Some(0.0));
+
+        let (outlines_def, over_def) = resolve_headless_text_settings(
+            None,
+            lookup(&[("FERROUI_TEXT_CONTRAST", "default"), ("FERROUI_TEXT_GAMMA", "default")]),
+        );
+        assert!(!outlines_def);
+        assert_eq!(over_def.text_contrast, None);
+        assert_eq!(over_def.text_gamma, None);
+
+        let (outlines_explicit, _) = resolve_headless_text_settings(
+            None,
+            lookup(&[("FERROUI_TEXT_CONTRAST", "0.5"), ("FERROUI_TEXT_OUTLINES", "1")]),
+        );
+        assert!(outlines_explicit);
+    }
+
+    #[test]
+    fn explicit_capi_config_takes_precedence_over_env() {
+        let cfg = HeadlessTextConfig { contrast: None, gamma: None, outlines: false };
+        let (outlines, over) = resolve_headless_text_settings(
+            Some(cfg),
+            lookup(&[("FERROUI_TEXT_CONTRAST", "0.2"), ("FERROUI_TEXT_OUTLINES", "1")]),
+        );
+        assert!(!outlines);
+        assert_eq!(over.text_contrast, None);
+        assert_eq!(over.text_gamma, None);
+    }
 }

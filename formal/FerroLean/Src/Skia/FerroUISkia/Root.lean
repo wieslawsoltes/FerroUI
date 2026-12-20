@@ -33,4 +33,22 @@ theorem skia_compare_frame_gpu_tile_reduction_sound (pixels : List Bool) :
     skiaTileMaxDiff pixels = false ↔ ∀ p ∈ pixels, p = false := by
   simp [skiaTileMaxDiff, List.any_eq_false]
 
+/-- Row-vector pre-multiplication `T(dx, dy) * M` (`shadow_offset_transform`, #2427):
+    translates in local logical coordinates before applying `M` (scaling/rotation/translation). -/
+def shadowOffsetTx (m11 m21 m31 dx dy : Int) : Int :=
+  dx * m11 + dy * m21 + m31
+
+def shadowOffsetTy (m12 m22 m32 dx dy : Int) : Int :=
+  dx * m12 + dy * m22 + m32
+
+/-- `src/Skia/FerroUI.Skia/drawing_context_impl.rs` (`shadow_offset_transform`, #2427):
+    under a pure DPI scale `(sx, sy)`, local offset `(dx, dy)` maps to device offset `(dx * sx, dy * sy)`,
+    and under identity scale `(1, 1)` with translation `(tx, ty)` it adds `(dx, dy)`. -/
+theorem skia_shadow_offset_transform_scales_in_local_space (sx sy tx ty dx dy : Int) :
+    shadowOffsetTx sx 0 tx dx dy = dx * sx + tx ∧
+    shadowOffsetTy 0 sy ty dx dy = dy * sy + ty ∧
+    shadowOffsetTx 1 0 tx dx dy = dx + tx ∧
+    shadowOffsetTy 0 1 ty dx dy = dy + ty := by
+  simp [shadowOffsetTx, shadowOffsetTy]
+
 end FerroLean.Src.Skia.FerroUISkia.Root

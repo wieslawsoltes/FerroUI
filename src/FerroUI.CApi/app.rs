@@ -521,19 +521,12 @@ fn headless_requested() -> bool {
 /// machine reaches the pixels (#2257).
 #[cfg(all(feature = "headless", not(target_os = "android")))]
 fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
-    use ferroui_base::media::{BaselinePixelAlignment, FontManagerOptions, TextHintingMode, TextRenderingMode};
+    use ferroui_base::media::FontManagerOptions;
     use ferroui_fonts_inter::AppBuilderExtension;
     use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
+    use ferroui_skia::SkiaApplicationExtensions;
 
-    ferroui_skia::set_text_as_outlines(true);
-    ferroui_skia::set_text_rendering_override(TextRenderingOverride {
-        text_contrast: Some(0.0),
-        text_gamma: Some(1.0),
-        text_rendering_mode: Some(TextRenderingMode::Antialias),
-        text_hinting_mode: Some(TextHintingMode::None),
-        baseline_pixel_alignment: Some(BaselinePixelAlignment::Aligned),
-    });
+    crate::headless::apply_headless_text_settings();
 
     builder
         .use_skia()
