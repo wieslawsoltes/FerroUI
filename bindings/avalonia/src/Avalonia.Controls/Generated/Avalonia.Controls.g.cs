@@ -1029,7 +1029,9 @@ namespace Avalonia.Controls
     }
     public static unsafe partial class ControlExtensions
     {
-        public static global::System.IDisposable Set(this global::Avalonia.Controls.IPseudoClasses classes, string name, global::System.IObservable<bool> trigger) { return default!; }
+        public static void BringIntoView(this global::Avalonia.Controls.Control control) { ulong __object0 = FerroBound.NotNull(control).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_control_bring_into_view(__object0)); }
+        public static void BringIntoView(this global::Avalonia.Controls.Control control, global::Avalonia.Rect rect) { ulong __object0 = FerroBound.NotNull(control).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_control_bring_into_view_rect(__object0, rect)); }
+        public static global::System.IDisposable Set(this global::Avalonia.Controls.IPseudoClasses classes, string name, global::System.IObservable<bool> trigger) { global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.AvaloniaObject.AnonymousObserver<bool>(value => classes.Set(name, value))); }
     }
     public partial class Controls : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Control>
     {

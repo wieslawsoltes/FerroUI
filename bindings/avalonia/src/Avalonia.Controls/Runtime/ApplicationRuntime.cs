@@ -18,6 +18,8 @@ namespace Avalonia
 
         public Application()
         {
+            s_last = this;
+            FerroNative.Check(FerroImports.ApplicationStyles(0));
             FerroAppResourceRegistry.GlobalLookup = (key, theme) =>
             {
                 if (TryGetResource(key, theme, out var v)) return (true, v);
@@ -26,7 +28,17 @@ namespace Avalonia
         }
 
         public static Application? Current => AvaloniaLocator.Current.GetService<Application>();
-        public Styles Styles => _styles ??= new Styles(this);
+        /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
+        public Styles Styles
+        {
+            get
+            {
+                if (_styles != null) return _styles;
+                _styles = new Styles(this);
+                if (s_last == this) FerroNative.Check(FerroImports.ApplicationStyles(_styles.FerroHandle));
+                return _styles;
+            }
+        }
         public Controls.Templates.DataTemplates DataTemplates => _dataTemplates ??= new Controls.Templates.DataTemplates();
         bool Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
 
@@ -39,6 +51,7 @@ namespace Avalonia
                 _resources?.RemoveOwner(this);
                 _resources = value;
                 _resources?.AddOwner(this);
+                TellResources();
             }
         }
 
@@ -56,18 +69,16 @@ namespace Avalonia
 
         bool IStyleHost.IsStylesInitialized => _styles != null;
         IStyleHost? IStyleHost.StylingParent => null;
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles)
+        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) => _globalStylesAdded?.Invoke(styles);
+        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) => _globalStylesRemoved?.Invoke(styles);
+        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
         {
-            _globalStylesAdded?.Invoke(styles);
-            TopLevel.ForEachRoot(root => ((IStyleHost)root).StylesAdded(styles));
+            TellResources();
+            ResourcesChanged?.Invoke(this, e);
         }
 
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles)
-        {
-            _globalStylesRemoved?.Invoke(styles);
-            TopLevel.ForEachRoot(root => ((IStyleHost)root).StylesRemoved(styles));
-        }
-        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => ResourcesChanged?.Invoke(this, e);
+        private unsafe void TellResources() => FerroElementBridge.Call(() => FerroImports.ResourcesChanged((void*)NativeAddress));
+
         bool IResourceNode.HasResources => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
 
         public ThemeVariant? RequestedThemeVariant

@@ -395,20 +395,20 @@ namespace Avalonia.Data
 
         /// <summary>Makes the expression of a binding of a setter for one of the elements it is for. The element keeps it as long as its store has it.</summary>
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static bool Instance(FerroObjectForm* binding, void* target, int property, BindingInstance* made)
+        private static byte Instance(FerroObjectForm* binding, void* target, int property, BindingInstance* made)
         {
             try
             {
-                if (default(FerroHeld).Read(in *binding, 0) is not BindingBase known || FerroElementBridge.ElementOfData((nint)target) is not AvaloniaObject element) return false;
+                if (default(FerroHeld).Read(in *binding, 0) is not BindingBase known || FerroElementBridge.ElementOfData((nint)target) is not AvaloniaObject element) return 0;
                 var expression = new FerroBindingExpression(element, AvaloniaProperty.OfNumber(property), known, inStore: true);
                 made->Binding = (void*)expression._binding;
                 made->Keeper = element.KeepValue(expression);
-                return true;
+                return 1;
             }
             catch (Exception e)
             {
                 Logging.Logger.TryGet(Logging.LogEventLevel.Error, Logging.LogArea.Binding)?.Log(null, "A binding could not be made: {Error}", e);
-                return false;
+                return 0;
             }
         }
 

@@ -52,6 +52,10 @@ internal sealed class BindTable
     /// <summary>Classes whose members are those of an interface of FerroUI.</summary>
     public Dictionary<string, string> Through { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes with the members of types of FerroUI under other names, by the class: each type with the handle of it, <c>Type:handle</c>,
+    /// with bars between. A handle that is a call is one for the time of a call.</summary>
+    public Dictionary<string, string> Views { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
@@ -60,6 +64,6 @@ internal sealed class BindTable
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Through = Read("through"), Extends = Read("extends"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
+        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

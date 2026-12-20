@@ -187,7 +187,6 @@ namespace Avalonia.Layout
         {
             if (double.IsNaN(availableSize.Width) || double.IsNaN(availableSize.Height))
                 throw new InvalidOperationException("Cannot call Measure using a size with NaN values.");
-            EnsureStylingUpToDate();
             var h = FerroHandle;
             if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.Measure(h, availableSize.Width, availableSize.Height);
         }

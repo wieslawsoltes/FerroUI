@@ -354,6 +354,22 @@ namespace Avalonia.UnitTests
         }
     }
 
+    /// <summary>Gives an event to the recognizer that captured the pointer, else to the element, as the devices do.</summary>
+    internal static class Pointers
+    {
+        public static void Move(Avalonia.Input.Pointer pointer, Interactive target, PointerEventArgs e)
+        {
+            if (pointer.CapturedGestureRecognizer is { } recognizer) recognizer.PointerMovedInternal(e);
+            else target.RaiseEvent(e);
+        }
+
+        public static void Release(Avalonia.Input.Pointer pointer, Interactive target, PointerReleasedEventArgs e)
+        {
+            if (pointer.CapturedGestureRecognizer is { } recognizer) recognizer.PointerReleasedInternal(e);
+            else target.RaiseEvent(e);
+        }
+    }
+
     public class MouseTestHelper
     {
         private readonly Avalonia.Input.Pointer _pointer;
@@ -399,7 +415,7 @@ namespace Avalonia.UnitTests
         public void Move(Interactive target, Interactive source, in Point position, KeyModifiers modifiers = default)
         {
             var props = new PointerPointProperties(_pressedButtons, PointerUpdateKind.Other);
-            target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, source, _pointer, target, position, _nextStamp++, props, modifiers));
+            Pointers.Move(_pointer, target, new PointerEventArgs(InputElement.PointerMovedEvent, source, _pointer, target, position, _nextStamp++, props, modifiers));
         }
 
         public void Up(Interactive target, MouseButton mouseButton = MouseButton.Left, Point? position = null, KeyModifiers modifiers = default)
@@ -413,7 +429,7 @@ namespace Avalonia.UnitTests
                 mouseButton == MouseButton.Left ? PointerUpdateKind.LeftButtonReleased
                 : mouseButton == MouseButton.Middle ? PointerUpdateKind.MiddleButtonReleased
                 : mouseButton == MouseButton.Right ? PointerUpdateKind.RightButtonReleased : PointerUpdateKind.Other);
-            target.RaiseEvent(new PointerReleasedEventArgs(source, _pointer, target, position ?? default, _nextStamp++, props, modifiers, _pressedButton));
+            Pointers.Release(_pointer, target, new PointerReleasedEventArgs(source, _pointer, target, position ?? default, _nextStamp++, props, modifiers, _pressedButton));
             _pointer.Capture(null);
         }
 
@@ -450,7 +466,7 @@ namespace Avalonia.UnitTests
 
         public void Move(Interactive target, Interactive source, in Point position, KeyModifiers modifiers = default)
         {
-            target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, source, _pointer, target, position,
+            Pointers.Move(_pointer, target, new PointerEventArgs(InputElement.PointerMovedEvent, source, _pointer, target, position,
                 _nextStamp++, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other), modifiers));
         }
 
@@ -459,7 +475,7 @@ namespace Avalonia.UnitTests
 
         public void Up(Interactive target, Interactive source, Point position = default, KeyModifiers modifiers = default)
         {
-            source.RaiseEvent(new PointerReleasedEventArgs(source, _pointer, target, position, _nextStamp++,
+            Pointers.Release(_pointer, source, new PointerReleasedEventArgs(source, _pointer, target, position, _nextStamp++,
                 new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased),
                 modifiers, MouseButton.Left));
             Cancel();

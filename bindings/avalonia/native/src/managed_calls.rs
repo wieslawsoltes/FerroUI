@@ -25,8 +25,10 @@ pub const HOOK_SCROLL: u32 = 1 << 7;
 pub const HOOK_INPUT: u32 = 1 << 8;
 /// The class overrides one of `members` (one with `call` is only called).
 pub const HOOK_MEMBERS: u32 = 1 << 9;
+/// The class overrides a member of a gesture recognizer.
+pub const HOOK_GESTURES: u32 = 1 << 10;
 /// The class overrides `OnDataContextBeginUpdate` or `OnDataContextEndUpdate`.
-pub const HOOK_DATA_CONTEXT: u32 = 1 << 10;
+pub const HOOK_DATA_CONTEXT: u32 = 1 << 11;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]

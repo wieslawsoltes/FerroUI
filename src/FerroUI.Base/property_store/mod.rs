@@ -31,5 +31,5 @@ pub use value_entry::IValueEntry;
 #[cfg(feature = "language-binding")]
 pub(crate) use compact_store::word_meta;
 pub use value_store::StoreLayout;
-pub(crate) use value_frame::{frame_ptr_eq, ValueFrame, ValueFrameBase};
+pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};
 pub(crate) use value_store::ValueStore;

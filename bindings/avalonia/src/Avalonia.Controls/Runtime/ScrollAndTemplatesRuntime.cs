@@ -20,52 +20,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
-    public static partial class ControlExtensions
-    {
-        public static void BringIntoView(this Control control)
-        {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            BringIntoViewCore(control, null);
-        }
-
-        public static void BringIntoView(this Control control, Rect rect)
-        {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            BringIntoViewCore(control, rect);
-        }
-
-        private static void BringIntoViewCore(Control control, Rect? rect)
-        {
-            if (!control.IsEffectivelyVisible)
-                return;
-            if (control.VisualRoot != null && (!control.IsMeasureValid || !control.IsArrangeValid))
-            {
-                // Where the control is, is known at the end of the layout.
-                EventHandler? handler = null;
-                handler = (_, _) =>
-                {
-                    control.LayoutUpdated -= handler;
-                    if (control.IsEffectivelyVisible) RaiseBringIntoView(control, rect ?? new Rect(control.Bounds.Size));
-                };
-                control.LayoutUpdated += handler;
-                return;
-            }
-            RaiseBringIntoView(control, rect ?? new Rect(control.Bounds.Size));
-        }
-
-        private static void RaiseBringIntoView(Control control, Rect rect)
-        {
-            var args = new RequestBringIntoViewEventArgs
-            {
-                RoutedEvent = Control.RequestBringIntoViewEvent,
-                TargetObject = control,
-                TargetRect = rect,
-                Source = control,
-            };
-            control.RaiseEvent(args);
-        }
-    }
-
     public partial class GridSplitter
     {
         static GridSplitter()

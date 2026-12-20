@@ -1355,6 +1355,13 @@ impl<T: ObjectType> Ref<T> {
         std::ptr::addr_eq(Rc::as_ptr(&self.ptr), Rc::as_ptr(&other.ptr))
     }
 
+    /// Whether the object has more than `known` strong handles: for a binding that asks whether
+    /// anybody beside it keeps an object.
+    #[doc(hidden)]
+    pub fn has_more_handles_than(&self, known: usize) -> bool {
+        Rc::strong_count(&self.ptr) > known
+    }
+
     /// The number of handles to the object, the number of weak handles to it and its address:
     /// what a leak test says of an object that survived its scenario. For tests only.
     #[cfg(feature = "testing")]
