@@ -62,8 +62,8 @@ namespace Avalonia.Animation.Easings
                 : throw new FormatException($"Easing \"{e}\" was not found in {typeof(Easing).Namespace} namespace.");
         }
 
-        /// <summary>The curve of FerroUI of the same name.</summary>
-        internal virtual string FerroName => GetType().Name;
+        /// <summary>The curve of FerroUI of the same name; one an application writes is asked for each step.</summary>
+        internal virtual string FerroName => OwnAssemblies.Contains(GetType()) ? GetType().Name : $"own:{OwnTransitions.NumberOf(this)}";
 
         internal static unsafe double Native(string name, double progress)
         {

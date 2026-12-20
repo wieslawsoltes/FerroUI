@@ -4,7 +4,7 @@
 
 use crate::backend::{
     ferro_avalonia_active_renderer, ferro_avalonia_active_theme, ferro_avalonia_active_windowing,
-    ferro_avalonia_add_font_bytes,
+
     ferro_avalonia_capabilities, ferro_avalonia_element_arrange,
     ferro_avalonia_element_bounds, ferro_avalonia_element_desired_size, ferro_avalonia_element_measure,
     ferro_avalonia_element_update_layout,
@@ -38,7 +38,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 11;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 12;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -137,7 +137,6 @@ pub struct FerroAvaloniaApiTable {
     pub stop_loop: extern "C" fn() -> FerroStatus,
     pub request_animation_frame: extern "C" fn(FerroHandle, FerroAnimFrameFn, i64) -> FerroStatus,
     pub render_scaling: extern "C" fn(FerroHandle) -> f64,
-    pub add_font_bytes: unsafe extern "C" fn(*const c_char, i64, *const u8, i64) -> FerroStatus,
     pub panel_insert_child: extern "C" fn(FerroHandle, i32, FerroHandle) -> FerroStatus,
     pub panel_move_child: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
     pub panel_clear: extern "C" fn(FerroHandle) -> FerroStatus,
@@ -283,7 +282,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     stop_loop: ferro_avalonia_stop_loop,
     request_animation_frame: ferro_avalonia_request_animation_frame,
     render_scaling: ferro_avalonia_render_scaling,
-    add_font_bytes: ferro_avalonia_add_font_bytes,
     panel_insert_child: ferro_avalonia_panel_insert_child,
     panel_move_child: ferro_avalonia_panel_move_child,
     panel_clear: ferro_avalonia_panel_clear,

@@ -351,7 +351,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 11;
+    private const uint ApiTableVersion = 12;
 
     public static bool TryEnsureLoaded()
     {
@@ -696,18 +696,6 @@ public static unsafe partial class FerroNative
         var st = Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPostTrampoline, token);
         if (st != FerroOk)
             s_postCallbacks.TryRemove(token, out _);
-    }
-
-    private static int AddFontBytesCore(byte* uptr, int ulen, (nint Data, int Len) s)
-        => Api->AddFontBytes(uptr, ulen, (byte*)s.Data, s.Len);
-
-    public static bool AddFontBytes(string uri, ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.IsEmpty || !IsAvailable) return false;
-        fixed (byte* dataPtr = bytes)
-        {
-            return WithUtf8(uri, ((nint)dataPtr, bytes.Length), &AddFontBytesCore) == FerroOk;
-        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

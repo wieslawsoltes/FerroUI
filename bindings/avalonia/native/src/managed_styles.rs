@@ -6,14 +6,14 @@
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
 use crate::managed::managed_of;
+use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::ManagedBinding;
 use crate::managed_object::{Form, ManagedObject};
 use crate::slots::take;
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
-use ferroui_base::animation::{Animatable, AnimationTask, IAnimation, IClock};
+use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::{IResourceNode, IResourceProvider, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs, WeakResourceHost};
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable, ObservableExt};
-use ferroui_base::threading::CancellationToken;
+use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles, ThemeVariant};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
 use ferroui_controls::Application;
@@ -32,8 +32,7 @@ pub struct StyleCalls {
     pub setters: unsafe extern "C" fn(*mut c_void, *const StyleBase) -> u8,
     /// Builds what the template of a setter makes for an element, which keeps it.
     pub build: unsafe extern "C" fn(*const Form, *mut c_void, *mut Form),
-    /// Gives an element the value of a setter whose property .NET keeps (the last argument: whether the style has an activator), or starts
-    /// an animation on it and ends it (whether it runs).
+    /// Gives an element the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
     pub apply: unsafe extern "C" fn(*const Form, *mut c_void, u8),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, *mut c_void, i32) -> u8,
@@ -139,7 +138,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             // SAFETY: the caller's.
             let Some(property) = (unsafe { given.property.as_ref::<'static>() }) else {
                 if given.what == 4 {
-                    style.add_animation(Rc::new(Animation(object())) as Rc<dyn IAnimation>);
+                    style.add_animation(Rc::new(StyleAnimation(object())) as Rc<dyn IAnimation>);
                 } else {
                     style.add_setter(Rc::new(Applied(object())));
                 }
@@ -189,45 +188,6 @@ impl SetterBase for Applied {
             unsafe { (calls.apply)(&self.0.form(), data, u8::from(instance.has_activator())) };
         }
         SetterInstance::applied()
-    }
-}
-
-/// An animation of .NET in a style: .NET runs it while the style is on.
-struct Animation(ManagedObject);
-
-struct Running {
-    animation: ManagedObject,
-    target: WeakRef<FerroObject>,
-    is_on: Cell<bool>,
-}
-
-impl Running {
-    fn turn(&self, on: bool) {
-        if self.is_on.replace(on) == on {
-            return;
-        }
-        let Some(target) = self.target.upgrade() else { return };
-        if let (Some((data, _)), Some(calls)) = (managed_of(&target), CALLS.with(Cell::get)) {
-            // SAFETY: .NET gave the function and the data; the form lives through the call.
-            unsafe { (calls.apply)(&self.animation.form(), data, u8::from(on)) };
-        }
-    }
-}
-
-impl IAnimation for Animation {
-    fn apply(&self, control: &Animatable, _: Option<Rc<dyn IClock>>, match_: Rc<dyn IObservable<bool>>, _: Option<Rc<dyn Fn()>>, _: bool) -> Rc<dyn IDisposable> {
-        let target: &FerroObject = control.upcast();
-        let running = Rc::new(Running { animation: self.0.clone(), target: target.to_weak(), is_on: Cell::new(false) });
-        let turned = running.clone();
-        let subscription = match_.subscribe_fn(move |on| turned.turn(on));
-        Disposable::create(move || {
-            subscription.dispose();
-            running.turn(false);
-        })
-    }
-
-    fn run_async(&self, _: &Animatable, _: Option<Rc<dyn IClock>>, _: CancellationToken) -> AnimationTask {
-        AnimationTask::completed()
     }
 }
 

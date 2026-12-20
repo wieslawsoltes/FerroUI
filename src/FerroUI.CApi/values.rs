@@ -345,6 +345,18 @@ pub extern "C" fn ferro_set_handle(object: FerroHandle, property: i64, value: Fe
     })
 }
 
+/// The value a text stands for in a property, as [`ferro_set_str`] writes it, and that of an object, as
+/// [`ferro_set_handle`] does (`0` for none): for a value that is kept, as that of a key frame.
+pub fn value_of_text(property: &'static FerroProperty, text: &str) -> Option<BoxedValue> {
+    convert(Some(&text_value(property.property_type(), text).ok()?), value_type(property))
+}
+
+/// See [`value_of_text`].
+pub fn value_of_object(property: &'static FerroProperty, object: FerroHandle) -> Option<BoxedValue> {
+    let value = if object == 0 { None } else { Some(object_value(handles::get(object).ok()?)) };
+    convert(value.as_ref(), value_type(property))
+}
+
 /// [`ferro_set_handle`] on an object and a property resolved already (a batch of values).
 #[cfg(feature = "values")]
 #[inline]

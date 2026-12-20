@@ -4,14 +4,10 @@
 //! `FerroUI.Avalonia`.
 
 use ferroui_base::layout::Layoutable;
-use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{
-    FontManager, IBrush,
-};
+use ferroui_base::media::IBrush;
 use ferroui_base::platform::PixelFormat;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
-use ferroui_base::utilities::UriRef;
 use ferroui_base::{Rect, Ref, Size, Visual};
 use ferroui_capi::{
     ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
@@ -131,27 +127,12 @@ pub struct FerroAvaloniaFramebuffer {
     pub checksum: u64,
 }
 
-struct DynamicFontCollection {
-    base: FontCollectionBase,
-    key: url::Url,
-}
-
-impl FontCollectionBaseImpl for DynamicFontCollection {
-    fn base(this: &Self) -> &FontCollectionBase {
-        &this.base
-    }
-    fn key(this: &Self) -> url::Url {
-        this.key.clone()
-    }
-}
-
 ferroui_base::ferro_thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
     static LAST_PIXELS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     /// `(width, height, stride, format)` where `format`: `1 = BGRA8888`, `2 = RGBA8888`.
     static LAST_DIMS: Cell<(u32, u32, u32, u32)> = const { Cell::new((0, 0, 0, 1)) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
-    static FONT_COLLECTIONS: RefCell<HashMap<String, Rc<DynamicFontCollection>>> = RefCell::new(HashMap::new());
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
     static LINUXFB_LIFETIME: RefCell<Option<Rc<ferroui_linuxframebuffer::LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
 }
@@ -806,49 +787,6 @@ pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
     };
     let s = top.render_scaling();
     if s > 0.0 && s.is_finite() { s } else { 1.0 }
-}
-
-/// Registers a TrueType/OpenType font face from raw bytes under a custom font collection URI
-/// (e.g., `"fonts:Device"`, `"fonts:Mono"`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_add_font_bytes(
-    uri_utf8: *const c_char,
-    uri_len: i64,
-    bytes: *const u8,
-    bytes_len: i64,
-) -> FerroStatus {
-    if bytes.is_null() || bytes_len <= 0 || bytes_len > (64 * 1024 * 1024) {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    let Some(uri_str) = (unsafe { slice_from_c_str(uri_utf8, uri_len) }) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let data = unsafe { std::slice::from_raw_parts(bytes, bytes_len as usize) }.to_vec();
-    let uri_owned = uri_str.to_string();
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-        // Lookup or create without holding FONT_COLLECTIONS RefCell across add_font_collection.
-        let existing = FONT_COLLECTIONS.with(|cell| cell.borrow().get(&uri_owned).cloned());
-        let col = if let Some(c) = existing {
-            c
-        } else {
-            let Ok(url) = UriRef::parse_absolute(&uri_owned) else {
-                return FERRO_INVALID_ARGUMENT;
-            };
-            let new_col = Rc::new(DynamicFontCollection { base: FontCollectionBase::new(), key: url });
-            FONT_COLLECTIONS.with(|cell| {
-                cell.borrow_mut().insert(uri_owned, new_col.clone());
-            });
-            FontManager::current().add_font_collection(new_col.clone());
-            new_col
-        };
-        let mut cursor = std::io::Cursor::new(data);
-        if FontCollectionBase::try_add_glyph_typeface_from_stream(&*col, &mut cursor).is_some() {
-            FERRO_OK
-        } else {
-            FERRO_INVALID_ARGUMENT
-        }
-    }))
-    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 /// Inserts `child` at `index` inside a native `Panel`'s `Children` collection. UI thread only.

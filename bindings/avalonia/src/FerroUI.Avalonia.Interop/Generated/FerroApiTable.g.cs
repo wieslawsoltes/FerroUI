@@ -73,7 +73,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<int> StopLoop;
     public delegate* unmanaged[Cdecl]<ulong, void*, long, int> RequestAnimationFrame;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> RenderScaling;
-    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int> AddFontBytes;
     public delegate* unmanaged[Cdecl]<ulong, int, ulong, int> PanelInsertChild;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int> PanelMoveChild;
     public delegate* unmanaged[Cdecl]<ulong, int> PanelClear;

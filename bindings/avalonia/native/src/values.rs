@@ -70,6 +70,25 @@ pub unsafe extern "C" fn ferro_avalonia_set_text(object: FerroHandle, property: 
     made.unwrap_or_else(|| unsafe { ferro_set_str16(object, property, text, units) })
 }
 
+/// What the opaque handle of a value stands for in a property with values of the type `of`.
+pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue> {
+    if of == TypeId::of::<BoxShadows>() {
+        boxed(opaque::clone_value::<BoxShadows>(value).ok()?)
+    } else if of == TypeId::of::<FontFamily>() {
+        boxed(opaque::clone_value::<FontFamily>(value).ok()?)
+    } else if of == TypeId::of::<Option<FontFamily>>() {
+        boxed(opaque::clone_value::<FontFamily>(value).ok())
+    } else if of == TypeId::of::<Option<Rc<dyn ITransform>>>() {
+        boxed(Some(opaque::get_rc_value::<TransformOperations>(value).ok()? as Rc<dyn ITransform>))
+    } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
+        boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
+    } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
+        boxed(Some(opaque::get_rc::<WindowIcon>(value).ok()?))
+    } else {
+        None
+    }
+}
+
 /// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families of a font, the operations of a
 /// transform, a cursor or an icon. UI thread only.
 #[no_mangle]
@@ -77,24 +96,7 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
     if !opaque::is_opaque(value) {
         return ferro_set_handle(object, property, value);
     }
-    let made = set_made(object, property, |of| {
-        if of == TypeId::of::<BoxShadows>() {
-            boxed(opaque::clone_value::<BoxShadows>(value).ok()?)
-        } else if of == TypeId::of::<FontFamily>() {
-            boxed(opaque::clone_value::<FontFamily>(value).ok()?)
-        } else if of == TypeId::of::<Option<FontFamily>>() {
-            boxed(opaque::clone_value::<FontFamily>(value).ok())
-        } else if of == TypeId::of::<Option<Rc<dyn ITransform>>>() {
-            boxed(Some(opaque::get_rc_value::<TransformOperations>(value).ok()? as Rc<dyn ITransform>))
-        } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
-            boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
-        } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
-            boxed(Some(opaque::get_rc::<WindowIcon>(value).ok()?))
-        } else {
-            None
-        }
-    });
-    made.unwrap_or(FERRO_TYPE_MISMATCH)
+    set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
 }
 
 /// A cursor with the picture of a bitmap, whose point `x, y` points. UI thread only.

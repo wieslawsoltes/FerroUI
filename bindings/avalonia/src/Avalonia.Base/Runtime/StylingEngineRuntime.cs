@@ -448,8 +448,8 @@ namespace Avalonia.Styling
     internal static unsafe class NativeStyles
     {
         /// <summary>Keeps the values of selectors, which FerroUI gives back when it drops them.</summary>
-        private sealed class Values : AvaloniaObject { }
-        private static readonly Values s_values = new();
+        private sealed class Holder : AvaloniaObject { }
+        internal static readonly AvaloniaObject Values = new Holder();
 
         static NativeStyles()
         {
@@ -469,7 +469,7 @@ namespace Avalonia.Styling
         {
             ArgumentNullException.ThrowIfNull(property);
             ulong* room = stackalloc ulong[4];
-            uint kind = property.WriteGiven(s_values, value, room);
+            uint kind = property.WriteGiven(Values, value, room);
             int number = property.IsDirect ? property.Id : 0;
             fixed (byte* text = FerroBound.Utf8(value?.ToString(), stackalloc byte[128], out long length))
                 return Selector.Of(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
@@ -494,9 +494,7 @@ namespace Avalonia.Styling
         {
             try
             {
-                if (Of(data) is not StyledElement target) return;
-                if (Of(what) is Setter setter) setter.ApplyTo(target, hasActivator: on != 0);
-                else if (Of(what) is Animation.Animation animation) animation.Run(target, on != 0);
+                if (Of(data) is StyledElement target && Of(what) is Setter setter) setter.ApplyTo(target, hasActivator: on != 0);
             }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
@@ -672,6 +670,7 @@ namespace Avalonia.Styling
             {
                 int count = 0;
                 foreach (var setter in _setters) if (setter is Setter known) known.WriteTo(this, first + count++);
+                if (_animations.Count > 0) NativeAnimations.Start();
                 foreach (var animation in _animations) { *(FerroObjectForm*)&first[count].Value = KeepValue(animation); first[count++].What = 4; }
                 NativeStyles.Check(FerroImports.StyleSetters(style, first, count));
             }

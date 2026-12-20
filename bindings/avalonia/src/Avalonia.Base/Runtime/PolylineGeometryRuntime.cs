@@ -45,19 +45,24 @@ namespace Avalonia.Animation
     /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
     internal static unsafe class OwnTransitions
     {
-        private sealed class Handle(IPageTransition transition)
+        private sealed class Handle(object own)
         {
-            private readonly GCHandle _weak = GCHandle.Alloc(transition, GCHandleType.Weak);
+            private readonly GCHandle _weak = GCHandle.Alloc(own, GCHandleType.Weak);
             public nint Number => GCHandle.ToIntPtr(_weak);
             ~Handle() => _weak.Free();
         }
 
-        private static readonly ConditionalWeakTable<IPageTransition, Handle> s_handles = new();
+        private static readonly ConditionalWeakTable<object, Handle> s_handles = new();
         private static readonly Dictionary<long, CancellationTokenSource> s_running = new();
 
         static OwnTransitions() => FerroImports.Transitions(&Start, &Cancel, &Update);
 
-        public static nint NumberOf(IPageTransition transition) => s_handles.GetValue(transition, static transition => new Handle(transition)).Number;
+        /// <summary>The weak handle of a transition or an easing of an application.</summary>
+        public static nint NumberOf(object own)
+        {
+            NativeAnimations.Start();
+            return s_handles.GetValue(own, static own => new Handle(own)).Number;
+        }
 
         private static object? At(void* handle) => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target;
 

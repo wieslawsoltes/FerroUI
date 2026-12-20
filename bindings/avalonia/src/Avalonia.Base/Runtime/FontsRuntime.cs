@@ -90,10 +90,43 @@ namespace Avalonia.Media.Fonts
         {
             if (_asked is { } known) return known;
             ulong filled, asked;
-            fixed (byte* key = FerroBound.Utf8(Key.OriginalString, stackalloc byte[256], out long length)) asked = FerroImports.FontCollection(key, length, &filled);
+            fixed (byte* key = FerroBound.Utf8(Key.OriginalString, stackalloc byte[256], out long length)) asked = FerroImports.FontCollection(key, length, &filled, (void*)Finder, &Find);
             if (asked == 0) throw new ArgumentException($"'{Key}' is no key of a collection of fonts.");
             (_asked, _filled) = (new(asked), new(filled));
             return _asked;
+        }
+
+        /// <summary>This object, where its class finds typefaces for characters itself.</summary>
+        private nint Finder => OwnAssemblies.Contains(((Match)TryMatchCharacterFromPlatform).Method.DeclaringType!) ? 0 : Animation.OwnTransitions.NumberOf(this);
+        private delegate bool Match(int codepoint, FontCollectionKey key, string? familyName, System.Globalization.CultureInfo? culture, out GlyphTypeface? glyphTypeface);
+
+        [System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+        private static ulong Find(void* collection, int codepoint, int* key, byte* family, long familyLength, byte* culture, long cultureLength)
+        {
+            try
+            {
+                static string? Text(byte* text, long length) => text == null ? null : System.Text.Encoding.UTF8.GetString(text, (int)length);
+                return System.Runtime.InteropServices.GCHandle.FromIntPtr((nint)collection).Target is FontCollectionBase own
+                    && own.TryMatchCharacterFromPlatform(codepoint, *(FontCollectionKey*)key, Text(family, familyLength), Text(culture, cultureLength) is { } name ? new(name) : null, out var found) ? found.FerroHandle : 0;
+            }
+            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+        }
+
+        protected virtual bool TryMatchCharacterFromPlatform(int codepoint, FontCollectionKey key, string? familyName, System.Globalization.CultureInfo? culture, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        {
+            glyphTypeface = null;
+            return false;
+        }
+
+        protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        {
+            var (keys, typefaces) = (glyphTypefaces.Keys.ToArray(), glyphTypefaces.Values.ToArray());
+            long found;
+            fixed (FontCollectionKey* first = keys)
+            fixed (ulong* handles = Array.ConvertAll(typefaces, static typeface => typeface?.FerroHandle ?? 0)) found = FerroImports.FontNearest((int*)first, handles, keys.Length, (int*)&key);
+            GC.KeepAlive(typefaces);
+            glyphTypeface = found < 0 ? null : typefaces[found];
+            return glyphTypeface != null;
         }
 
         internal ulong FerroHandle => Made().Handle;

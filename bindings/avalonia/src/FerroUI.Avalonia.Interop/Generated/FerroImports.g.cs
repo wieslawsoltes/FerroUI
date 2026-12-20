@@ -343,6 +343,56 @@ public unsafe struct SetterForm
     public ulong Fourth;
 }
 
+/// <summary>What .NET does for its animations.</summary>
+public unsafe struct AnimationCalls
+{
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, ulong> Prepare;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, double, void*, void*, void*, byte> Step;
+    public delegate* unmanaged[Cdecl]<void*, double, double> Ease;
+    public delegate* unmanaged[Cdecl]<long, byte*, long, void> Ended;
+}
+
+/// <summary>The time of an animation: spans are ticks of 100 nanoseconds.</summary>
+public unsafe struct AnimationTime
+{
+    public long Duration;
+    public long Delay;
+    public long Between;
+    public ulong Iterations;
+    public int IsEndless;
+    public int Direction;
+    public int Behavior;
+    public int Fill;
+    public double Speed;
+}
+
+/// <summary>A key frame: at a part of the duration, or with <c>is_time</c> at <c>ticks</c>; the points of
+/// its curve, where it has one; and how many of the setters, which are in a row for all frames, are its
+/// own.</summary>
+public unsafe struct AnimationFrame
+{
+    public double Cue;
+    public long Ticks;
+    public int IsTime;
+    public int HasSpline;
+    public double X1;
+    public double Y1;
+    public double X2;
+    public double Y2;
+    public long Count;
+}
+
+/// <summary>A setter of a key frame, with the animator of .NET for it, where it has one. As a
+/// <c>SetterForm</c> it has a value or a binding for a property both sides have, and for the property of
+/// FerroUI beside one of .NET, whose ID is <c>second</c>, what it stands for: with 5 for <c>what</c> the
+/// handle <c>value</c>, with 6 the text at <c>value</c> with <c>third</c> bytes.</summary>
+public unsafe struct FrameSetter
+{
+    public SetterForm Setter;
+    public FerroObjectForm Animator;
+    public long HasAnimator;
+}
+
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
 /// <c>ferro_buffer_release</c>. Rows are <c>stride</c> bytes apart; the first <c>width</c> pixels of a row
 /// are the image, what follows up to the stride is padding.</summary>
@@ -385,14 +435,21 @@ public static unsafe partial class FerroImports
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// UI thread only.</summary>
+    /// <c>own</c> is the weak handle of an object whose class finds typefaces for characters itself, with
+    /// <c>find</c>, else null. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
-    public static partial ulong FontCollection(byte* key, long length, ulong* filled);
+    public static partial ulong FontCollection(byte* key, long length, ulong* filled, void* own, delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> find);
 
     /// <summary>Adds the font of a file to a collection. The handle of its typeface, or <c>0</c> where the
     /// file has none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_add")]
     public static partial ulong FontAdd(ulong collection, byte* bytes, long length);
+
+    /// <summary>Finds the typeface that is nearest to a key among some, each with the key it is known by
+    /// (three numbers: its style, its weight and its stretch) and its handle, 0 for none: its place, -1 for
+    /// none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_nearest")]
+    public static partial long FontNearest(int* keys, ulong* typefaces, long count, int* wanted);
 
     /// <summary>Names a family among those of a collection. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_family_add")]
@@ -990,6 +1047,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_is_used")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool IsUsed(void* @object);
+
+    /// <summary>Sets what .NET does for its animations. Once, before the first animation. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_calls")]
+    public static partial void AnimationCalls(AnimationCalls* calls);
+
+    /// <summary>Gives an animation its time, its curve by its name, and its key frames, for an object it
+    /// starts on. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_set")]
+    public static partial int AnimationSet(ulong animation, ulong target, AnimationTime* time, byte* easing, long easingLength, AnimationFrame* frames, long frameCount, FrameSetter* setters, long setterCount, byte* texts, long textsLength);
+
+    /// <summary>Runs an animation on an object. .NET is told the end, which may come before this returns. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_run")]
+    public static partial int AnimationRun(ulong animation, ulong target, long number);
+
+    /// <summary>Ends a run before its time. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
+    public static partial void AnimationCancel(long number);
 
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with
