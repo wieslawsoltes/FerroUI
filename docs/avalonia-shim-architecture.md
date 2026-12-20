@@ -37,11 +37,12 @@ These rules are not guidelines. A change that breaks one of them is not merged, 
 5. **No work for the collector.** All state and all work that can be on the Rust side of the boundary is there. The .NET object of an element is the pointer and the handle of its element; values, children, styles, bindings between elements, animations and layout are FerroUI's, and .NET reads them through shared memory. What stays in .NET is what only .NET has: the objects of the application and the calls of its code.
 6. **Performance is part of the work.** The way with the fewest calls, copies and allocations is the one to take, with an algorithm whose cost grows with the work and not with the size of the tree. What is slower than the official packages is a defect with an entry in the report.
 7. **Generated code is unsafe where that is faster.** It may read the memory of FerroUI through pointers, use vector instructions, and call without telling the collector. The generator answers for what the compiler cannot check: the sizes and offsets are compared with those of the library when it is loaded, the fingerprint ties the library to the generated code, a handle keeps its object alive, and objects are touched on the UI thread only. Handwritten code has no such licence.
-8. **Where code comes from, in this order:** generated from FerroUI's model and ABI; then, for what exists in .NET only, upstream source linked unchanged, with its license notice; written by hand last, and small. The number of handwritten lines only goes down.
+8. **State flows; it is not called across.** The state of the interface is data in memory that both sides own together, in forms both read and write as they are: tables with the layout of C, slots, bitmaps of what changed, rings. The C ABI describes that data and what may be done with it; a function is for what data cannot say. Work goes over many elements at once, and what nobody asked for costs nothing. Both sides use all they have for it: .NET its unsafe code in generated files and spans where code is written by hand, `Vector128` to `Vector512`, `ref struct`, function pointers, calls without the transition of the collector, native and frozen memory; Rust its `#[repr(C)]` tables, slices, arenas and vector code. Every copy, every transition of the collector and every call for a single element needs a reason in the change that adds it; one without a reason is a defect. The choice is made by measuring both ways in one program.
+9. **Where code comes from, in this order:** generated from FerroUI's model and ABI; then, for what exists in .NET only, upstream source linked unchanged, with its license notice; written by hand last, and small. The number of handwritten lines only goes down.
 
 ### 2.2 Mandatory Techniques for Performance
 
-Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, scrolling, building elements, drawing) uses the first technique of its group that applies. "State" says whether the code has it already; a technique that is not there yet is added when its group is touched, not worked around.
+Rules 4 to 8 in detail. A change on a hot path (property access, layout, input, scrolling, building elements, drawing) uses the first technique of its group that applies. "State" says whether the code has it already; a technique that is not there yet is added when its group is touched, not worked around.
 
 **Reading without a call**
 
@@ -64,6 +65,15 @@ Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, 
 | One call for many changes: the command ring, frames, batches of releases | Building elements, animation, release | In use |
 
 Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 ns as a call, 1.4 ns as a call without the transition. A form with the result in a register is no faster for a number and slower for a struct (3.9 against 1.4 ns), so the ABI has one form only. Reading a property from its slot takes 0.9 ns, one that is not set 0.7 ns; a dictionary of boxed values in C# takes 5.6 ns, and the call `ferro_get_f64` 14 ns.
+
+**State that flows**
+
+| Technique | Use it for | State |
+|---|---|---|
+| A table for a window: elements are rows, values that are used together are columns, addressed by a number of 32 bits; both sides load and store | Layout, look, input and tree of elements | Being designed and measured |
+| Changes as sets: a bitmap of rows for each group of columns, with an epoch, taken in bulk before layout, styles and drawing | Invalidation, events nobody handles at once | Being designed and measured |
+| Spans over the memory of FerroUI (`ReadOnlySpan<T>` of a slice), with vector instructions over whole columns | Children, sizes, pixels, numbers of lists | Pixels, ranges and paths; the rest next |
+| Text as `ReadOnlySpan<byte>` or `ReadOnlySpan<char>` where it lies; a `string` only where the public API returns one | Text of controls, names, formats | Partly |
 
 **Being called as rarely as possible**
 
