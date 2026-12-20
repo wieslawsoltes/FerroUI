@@ -13,10 +13,10 @@
 
 use crate::backend::cached_solid_brush;
 use ferroui_base::media::immutable::ImmutablePen;
-use ferroui_base::media::{BoxShadows, DrawingContext, IBrush, IPen, ImmediateDrawingContext, PushedState};
+use ferroui_base::media::{DrawingContext, IBrush, IPen, ImmediateDrawingContext, PushedState};
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
-use ferroui_base::{Matrix, Point, Rect, RoundedRect};
-use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK};
+use ferroui_base::{Point, Rect};
+use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
 #[cfg(feature = "skia")]
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
@@ -73,7 +73,7 @@ pub(crate) fn with_context(token: i64, draw: impl FnOnce(&mut DrawingContext<'_>
     FERRO_OK
 }
 
-/// Pushes a state on the context of a token, until `ferro_avalonia_ctx_pop`.
+/// Pushes a state on the context of a token, until `pop_drawing`.
 pub(crate) fn with_context_push(token: i64, push: impl FnOnce(&mut DrawingContext<'_>) -> PushedState) -> FerroStatus {
     let Some(context) = context_of(token) else {
         return FERRO_INVALID_STATE;
@@ -83,7 +83,8 @@ pub(crate) fn with_context_push(token: i64, push: impl FnOnce(&mut DrawingContex
     with_frame(token, |frame| frame.pushed.push(state)).map_or(FERRO_INVALID_STATE, |()| FERRO_OK)
 }
 
-fn pop_top_ctx(token: i64) -> FerroStatus {
+/// Takes the last state off a drawing.
+pub(crate) fn pop_drawing(token: i64) -> FerroStatus {
     let Some((ptr, state)) = with_frame(token, |frame| frame.pushed.pop().map(|state| (frame.ptr, state))).flatten() else {
         return FERRO_INVALID_STATE;
     };
@@ -312,86 +313,6 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
         })
     }))
     .unwrap_or(FERRO_INVALID_STATE)
-}
-
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_ctx_draw_rect(
-    ctx_token: i64,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    rx: f64,
-    ry: f64,
-    fill_argb: u32,
-    stroke_argb: u32,
-    thickness: f64,
-) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        with_context(ctx_token, |ctx| {
-            let b = solid_brush(fill_argb);
-            let p = solid_pen(stroke_argb, thickness);
-            let rect = Rect::new(x, y, w, h);
-            let shadows = BoxShadows::default();
-            if rx > 0.0 || ry > 0.0 {
-                ctx.draw_rounded_rectangle(
-                    b.as_ref(),
-                    p.as_ref(),
-                    RoundedRect::from_radius_xy(rect, rx, ry),
-                    &shadows,
-                );
-            } else {
-                ctx.draw_rectangle(b.as_ref(), p.as_ref(), rect, 0.0, 0.0, &shadows);
-            }
-        })
-    }))
-    .unwrap_or(FERRO_INVALID_ARGUMENT)
-}
-
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_ctx_push_clip(
-    ctx_token: i64,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        with_context_push(ctx_token, |ctx| ctx.push_clip(Rect::new(x, y, w, h)))
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
-}
-
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_ctx_push_transform(
-    ctx_token: i64,
-    m11: f64,
-    m12: f64,
-    m21: f64,
-    m22: f64,
-    dx: f64,
-    dy: f64,
-) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        with_context_push(ctx_token, |ctx| {
-            ctx.push_transform(Matrix::new(m11, m12, m21, m22, dx, dy))
-        })
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
-}
-
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_ctx_push_opacity(ctx_token: i64, opacity: f64) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        with_context_push(ctx_token, |ctx| ctx.push_opacity(opacity))
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
-}
-
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_ctx_pop(ctx_token: i64) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pop_top_ctx(ctx_token)))
-        .unwrap_or(FERRO_INVALID_STATE)
 }
 
 /// Returns the unified `FerroSkiaApiTable` pointer from the same Skia C++ build

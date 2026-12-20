@@ -895,7 +895,8 @@ namespace Avalonia
     public partial class AvaloniaObject
     {
         /// <summary>Makes a value one the property takes, with the converters of both types.</summary>
-        internal static bool TryConvert(object? value, AvaloniaProperty property, out object? converted) => TryConvertForBinding(value, property, out converted);
+        internal static bool TryConvert(object? value, AvaloniaProperty property, out object? converted)
+            => property.IsValidValue(converted = value) || TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out converted) && property.IsValidValue(converted);
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, Holder);

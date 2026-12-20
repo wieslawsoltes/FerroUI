@@ -25,7 +25,6 @@ namespace Avalonia
 {
     public partial class StyledElement
     {
-        private static readonly AvaloniaList<ILogical> s_emptyLogical = new();
         private Classes? _classes;
         private AvaloniaList<ILogical>? _logicalChildren;
         /// <summary>What few elements have, none without any of it.</summary>
@@ -119,28 +118,6 @@ namespace Avalonia
         public bool IsInitialized => _isInitialized;
         public Type StyleKey => StyleKeyOverride;
         protected virtual Type StyleKeyOverride => GetType();
-
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, StyledProperty<bool>> s_classProperties = new(StringComparer.Ordinal);
-
-        internal static StyledProperty<bool> GetOrCreateClassProperty(string className)
-        {
-            return s_classProperties.GetOrAdd(className, static name =>
-            {
-                var prop = AvaloniaProperty.Register<StyledElement, bool>("Classes." + name);
-                prop.Changed.AddClassHandler<StyledElement>((se, e) =>
-                {
-                    if (e.NewValue is true)
-                    {
-                        se.ClassList.Add(name);
-                    }
-                    else
-                    {
-                        se.ClassList.Remove(name);
-                    }
-                });
-                return prop;
-            });
-        }
 
         public IResourceDictionary Resources
         {
@@ -461,8 +438,6 @@ namespace Avalonia
                 if (node.InheritanceChildAt(i) is StyledElement child)
                     CollectDataContextTargets(child, targets, isRoot: false);
         }
-
-        internal void RaiseDataContextChanged() => RaiseDataContext3Phase();
 
         /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
         internal void InheritFrom(StyledElement? parent)
@@ -889,7 +864,6 @@ namespace Avalonia
         private bool _isElementKnown;
         private FerroHooks _hooks;
         internal ulong NativePanelParentHandle;
-        internal Avalonia.Media.VisualOptions? Options { get => _extra?.Options; set => Extra.Options = value; }
         private bool _isInPopup;
 
         private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
@@ -1103,9 +1077,8 @@ namespace Avalonia
 
         void IFerroElement.ElementRender(long drawingContext)
         {
-            var context = FerroDrawingContext.Rent(drawingContext);
-            try { Render(context); }
-            finally { FerroDrawingContext.Return(context); }
+            using var context = new FerroDrawingContext(drawingContext);
+            Render(context);
         }
 
         void IFerroElement.ElementBoundsChanged(in FerroRect before, in FerroRect after)
@@ -1428,98 +1401,11 @@ namespace Avalonia
                 }
             }
         }
-
-        internal Matrix GetVisualTransformOnlyMatrix()
-        {
-            var rt = RenderTransform;
-            if (rt == null) return Matrix.Identity;
-            var value = rt.Value;
-            if (value.IsIdentity) return Matrix.Identity;
-            var origin = RenderTransformOrigin.ToPixels(Bounds.Size);
-            if (origin == default) return value;
-            return Matrix.CreateTranslation(-origin) * value * Matrix.CreateTranslation(origin);
-        }
-
-        internal Matrix GetVisualMatrixToParent()
-        {
-            var b = Bounds;
-            var m = GetVisualTransformOnlyMatrix();
-            if (b.X != 0 || b.Y != 0)
-                m = m * Matrix.CreateTranslation(b.X, b.Y);
-            return m;
-        }
     }
 }
 
 namespace Avalonia.Interactivity
 {
-    internal sealed class SimpleSubject<T> : IObservable<T>
-    {
-        private readonly List<IObserver<T>> _observers = new();
-        public bool HasObservers => _observers.Count > 0;
-        public IDisposable Subscribe(IObserver<T> observer)
-        {
-            if (observer is null) throw new ArgumentNullException(nameof(observer));
-            lock (_observers) _observers.Add(observer);
-            return new Sub(this, observer);
-        }
-        public void OnNext(T value)
-        {
-            IObserver<T>[] snapshot;
-            lock (_observers)
-            {
-                if (_observers.Count == 0) return;
-                snapshot = _observers.ToArray();
-            }
-            for (int i = 0; i < snapshot.Length; i++)
-                snapshot[i].OnNext(value);
-        }
-        private sealed class Sub(SimpleSubject<T> owner, IObserver<T> obs) : IDisposable
-        {
-            public void Dispose() { lock (owner._observers) owner._observers.Remove(obs); }
-        }
-    }
-
-    public partial class RoutedEventRegistry
-    {
-        private readonly Dictionary<Type, List<RoutedEvent>> _registered = new();
-        private readonly List<RoutedEvent> _all = new();
-
-        public static RoutedEventRegistry Instance { get; } = new();
-        public RoutedEventRegistry() { }
-
-        public void Register(Type type, RoutedEvent @event)
-        {
-            if (type is null || @event is null) return;
-            lock (_registered)
-            {
-                if (!_registered.TryGetValue(type, out var list))
-                {
-                    list = new List<RoutedEvent>();
-                    _registered[type] = list;
-                }
-                if (!list.Contains(@event)) list.Add(@event);
-                if (!_all.Contains(@event)) _all.Add(@event);
-            }
-        }
-
-        public IEnumerable<RoutedEvent> GetAllRegistered()
-        {
-            lock (_registered) return _all.ToArray();
-        }
-
-        public IReadOnlyList<RoutedEvent> GetRegistered(Type type)
-        {
-            lock (_registered)
-            {
-                if (_registered.TryGetValue(type, out var list))
-                    return list.ToArray();
-            }
-            return Array.Empty<RoutedEvent>();
-        }
-
-        public IReadOnlyList<RoutedEvent> GetRegistered<TOwner>() => GetRegistered(typeof(TOwner));
-    }
 
     public partial class RoutedEvent
     {
@@ -1529,8 +1415,8 @@ namespace Avalonia.Interactivity
         private readonly RoutingStrategies _routingStrategies;
         private readonly Type _eventArgsType;
         private readonly Type _ownerType;
-        private readonly SimpleSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
-        private readonly SimpleSubject<RoutedEventArgs> _routeFinished = new();
+        private readonly Avalonia.Reactive.LightweightSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
+        private readonly Avalonia.Reactive.LightweightSubject<RoutedEventArgs> _routeFinished = new();
         /// <summary>The handlers of classes: another array for each change, so that a raise reads it as it is.</summary>
         internal volatile ClassHandlerEntry[] _classHandlers = [];
         private bool _hasHandlers;
@@ -1651,16 +1537,6 @@ namespace Avalonia.Interactivity
         }
     }
 
-    public partial class RoutedEventArgs
-    {
-        public RoutedEventArgs() { }
-        public RoutedEventArgs(RoutedEvent? routedEvent) { RoutedEvent = routedEvent; }
-        public RoutedEventArgs(RoutedEvent? routedEvent, object? source) { RoutedEvent = routedEvent; Source = source; }
-        public bool Handled { get; set; }
-        public RoutingStrategies Route { get; set; }
-        public RoutedEvent? RoutedEvent { get; set; }
-        public object? Source { get; set; }
-    }
 
     public partial class EventRoute
     {
@@ -1825,48 +1701,25 @@ namespace Avalonia.Interactivity
 
     public static partial class InteractiveExtensions
     {
+        /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
         public static Interactive? GetInteractiveParent(this Interactive o)
         {
-            if (o is null) throw new ArgumentNullException(nameof(o));
-            for (Visual? cur = o.VisualParent; cur != null; cur = cur.VisualParent)
-                if (cur is Interactive i) return i;
-            for (StyledElement? cur = o.Parent; cur != null; cur = cur.Parent)
-                if (cur is Interactive i) return i;
+            ArgumentNullException.ThrowIfNull(o);
+            for (Visual? cur = o.VisualParent; cur != null; cur = cur.VisualParent) if (cur is Interactive above) return above;
+            for (StyledElement? cur = o.Parent; cur != null; cur = cur.Parent) if (cur is Interactive above) return above;
             return null;
         }
 
-        public static IDisposable AddDisposableHandler<TEventArgs>(
-            this Interactive o,
-            RoutedEvent<TEventArgs> routedEvent,
-            EventHandler<TEventArgs> handler,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
-            bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
+        public static IDisposable AddDisposableHandler<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent, EventHandler<TEventArgs> handler,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
         {
             o.AddHandler(routedEvent, handler, routes, handledEventsToo);
-            return new HandlerDisp(o, routedEvent, handler);
+            return Reactive.Disposable.Create(() => o.RemoveHandler(routedEvent, handler));
         }
 
-        public static IObservable<TEventArgs> GetObservable<TEventArgs>(
-            this Interactive o,
-            RoutedEvent<TEventArgs> routedEvent,
-            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
-            bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
-            => new EventObs<TEventArgs>(o, routedEvent, routes, handledEventsToo);
-
-        private sealed class HandlerDisp(Interactive target, RoutedEvent ev, Delegate handler) : IDisposable
-        {
-            public void Dispose() => target.RemoveHandler(ev, handler);
-        }
-
-        private sealed class EventObs<TEventArgs>(Interactive target, RoutedEvent<TEventArgs> ev, RoutingStrategies routes, bool handledToo)
-            : IObservable<TEventArgs> where TEventArgs : RoutedEventArgs
-        {
-            public IDisposable Subscribe(IObserver<TEventArgs> observer)
-            {
-                EventHandler<TEventArgs> h = (_, e) => observer.OnNext(e);
-                return target.AddDisposableHandler(ev, h, routes, handledToo);
-            }
-        }
+        public static IObservable<TEventArgs> GetObservable<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
+            => Reactive.Observable.Create<TEventArgs>(observer => o.AddDisposableHandler(routedEvent, (_, e) => observer.OnNext(e), routes, handledEventsToo));
     }
 }
 
@@ -2183,117 +2036,41 @@ namespace Avalonia.Media
         internal virtual void PopStateCore() { }
     }
 
-    /// <summary>
-    /// Concrete FerroUI DrawingContext that forwards Avalonia custom Render(DrawingContext) calls
-    /// straight into FerroUI's shared-memory ring / native Draw* C ABI.
-    /// </summary>
+    /// <summary>What a record of a drawing draws or pushes (`drawing.rs`).</summary>
+    internal enum FerroDraw : ushort { Rectangle, Ellipse, Line, Geometry, Image, Clip, RoundedClip, GeometryClip, Opacity, OpacityMask, Transform, Effect, RenderOptions, TextOptions, Pop }
+
+    /// <summary>A drawing of FerroUI: what is drawn waits in the ring, and goes when the drawing ends or something else is asked.</summary>
     public sealed unsafe class FerroDrawingContext : DrawingContext
     {
-        [ThreadStatic]
-        private static FerroDrawingContext? s_tlsInstance;
+        private readonly long _drawing;
+        private bool _isOwn;
 
-        private long _ctx;
+        /// <param name="isOwn">Whether the caller ends the drawing, as one into a bitmap or a group.</param>
+        internal FerroDrawingContext(long drawing, bool isOwn = false) => (_drawing, _isOwn) = (drawing, isOwn);
 
-        public FerroDrawingContext(long nativeCtx) { _ctx = nativeCtx; }
-
-        /// <summary>Reuses a thread-local DrawingContext wrapper to avoid per-Render allocations.</summary>
-        internal static FerroDrawingContext Rent(long nativeCtx)
-        {
-            var inst = s_tlsInstance;
-            if (inst != null)
-            {
-                s_tlsInstance = null;
-                inst._ctx = nativeCtx;
-                return inst;
-            }
-            return new FerroDrawingContext(nativeCtx);
-        }
-
-        internal static void Return(FerroDrawingContext ctx)
-        {
-            // Flush any ring-batched DrawRect ops before the native DrawingContext frame pops!
-            FerroSharedRing.TryGetExisting()?.Flush();
-            ctx._ctx = 0;
-            s_tlsInstance ??= ctx;
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        private static void FlushRingIfPending()
-        {
-            var ring = FerroSharedRing.TryGetExisting();
-            if (ring != null && ring.HasPending)
-                ring.Flush();
-        }
-
-        private readonly bool _isOwn;
-
-        /// <summary>A drawing that its caller ends, into a bitmap or a group.</summary>
-        internal FerroDrawingContext(long nativeCtx, bool isOwn) => (_ctx, _isOwn) = (nativeCtx, isOwn);
-
-        /// <summary>The rectangle and the radii of its corners from the top left clockwise.</summary>
-        private static void Write(double* place, in RoundedRect shape)
-        {
-            var rect = shape.Rect;
-            (place[0], place[1], place[2], place[3]) = (rect.X, rect.Y, rect.Width, rect.Height);
-            (place[4], place[5], place[6], place[7]) = (shape.RadiiTopLeft.X, shape.RadiiTopLeft.Y, shape.RadiiTopRight.X, shape.RadiiTopRight.Y);
-            (place[8], place[9], place[10], place[11]) = (shape.RadiiBottomRight.X, shape.RadiiBottomRight.Y, shape.RadiiBottomLeft.X, shape.RadiiBottomLeft.Y);
-        }
-
-        protected override void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect rrect, BoxShadows boxShadows = default)
+        /// <summary>Records a command. An object it draws with may change or go after this, so the record is drawn at once.</summary>
+        private void Record(FerroDraw what, ulong known, in FerroPaint fill, in FerroStroke stroke, params ReadOnlySpan<double> numbers)
         {
             if (!FerroNative.IsAvailable) return;
-            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
-            var ring = FerroSharedRing.TryGetExisting();
-            if (ring is { IsBatching: true } && fill.Object == 0 && stroke.Object == 0 && boxShadows.Count == 0 && !rrect.IsRounded)
-            {
-                ring.EnqueueDrawRect(_ctx, rrect.Rect.X, rrect.Rect.Y, rrect.Rect.Width, rrect.Rect.Height, fill.Argb, stroke.Paint.Argb, stroke.Thickness);
-                return;
-            }
-            FlushRingIfPending();
-            double* shape = stackalloc double[12];
-            Write(shape, rrect);
-            int count = boxShadows.Count;
-            var shadows = stackalloc FerroShadow[Math.Max(count, 1)];
-            for (int i = 0; i < count; i++)
-            {
-                var shadow = boxShadows[i];
-                shadows[i] = new FerroShadow { OffsetX = shadow.OffsetX, OffsetY = shadow.OffsetY, Blur = shadow.Blur, Spread = shadow.Spread, Argb = shadow.Color.ToUInt32(), IsInset = shadow.IsInset ? 1 : 0 };
-            }
-            FerroImports.DrawRectangle(_ctx, shape, &fill, &stroke, shadows, count);
+            var ring = FerroSharedRing.GetOrInit();
+            ring.EnqueueDraw((ushort)what, _drawing, known, fill, stroke, numbers);
+            if ((known | fill.Object | stroke.Object | stroke.Paint.Object) != 0) ring.Flush();
         }
 
-        protected override void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect)
+        private void Record(FerroDraw what, params ReadOnlySpan<double> numbers) => Record(what, 0, default, default, numbers);
+
+        protected override void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect shape, BoxShadows boxShadows = default)
         {
-            if (!FerroNative.IsAvailable) return;
-            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
-            FlushRingIfPending();
-            FerroImports.DrawEllipse(_ctx, rect.X, rect.Y, rect.Width, rect.Height, &fill, &stroke);
+            Record(FerroDraw.Rectangle, boxShadows.Count == 0 ? 0 : boxShadows.FerroHandle, NativeMedia.Paint(brush), NativeMedia.Stroke(pen), new ReadOnlySpan<double>(&shape, 12));
+            GC.KeepAlive(boxShadows._ferro);
         }
 
-        protected override void DrawLineCore(IPen pen, Point p1, Point p2)
-        {
-            if (!FerroNative.IsAvailable) return;
-            var stroke = NativeMedia.Stroke(pen);
-            FlushRingIfPending();
-            FerroImports.DrawLine(_ctx, p1.X, p1.Y, p2.X, p2.Y, &stroke);
-        }
-
+        protected override void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect) => Record(FerroDraw.Ellipse, 0, NativeMedia.Paint(brush), NativeMedia.Stroke(pen), rect.X, rect.Y, rect.Width, rect.Height);
+        protected override void DrawLineCore(IPen pen, Point p1, Point p2) => Record(FerroDraw.Line, 0, default, NativeMedia.Stroke(pen), p1.X, p1.Y, p2.X, p2.Y);
         protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Platform.IGeometryImpl geometry) { }
-        protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry)
-        {
-            if (!FerroNative.IsAvailable || geometry is null) return;
-            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
-            FlushRingIfPending();
-            FerroImports.DrawGeometry(_ctx, geometry.FerroHandle, &fill, &stroke);
-        }
-
+        protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry) { if (geometry != null) Record(FerroDraw.Geometry, geometry.FerroHandle, NativeMedia.Paint(brush), NativeMedia.Stroke(pen)); }
         internal override void DrawNativeImage(ulong image, Rect source, Rect destination)
-        {
-            if (!FerroNative.IsAvailable || image == 0) return;
-            FlushRingIfPending();
-            double* rects = stackalloc double[] { source.X, source.Y, source.Width, source.Height, destination.X, destination.Y, destination.Width, destination.Height };
-            FerroImports.DrawImage(_ctx, image, rects);
-        }
+            => Record(FerroDraw.Image, image, default, default, source.X, source.Y, source.Width, source.Height, destination.X, destination.Y, destination.Width, destination.Height);
 
         public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun)
         {
@@ -2305,8 +2082,8 @@ namespace Avalonia.Media
         internal override int DrawNativeText(ulong text, Point origin, FerroPaint* foreground)
         {
             if (!FerroNative.IsAvailable) return 0;
-            FlushRingIfPending();
-            int own = FerroImports.TextDraw(_ctx, text, origin.X, origin.Y, foreground);
+            FerroSharedRing.FlushIfPending();
+            int own = FerroImports.TextDraw(_drawing, text, origin.X, origin.Y, foreground);
             FerroNative.Check(Math.Min(own, 0));
             return own;
         }
@@ -2314,55 +2091,21 @@ namespace Avalonia.Media
         public override void Custom(Rendering.SceneGraph.ICustomDrawOperation custom)
         {
             if (custom is null || !FerroNative.IsAvailable) return;
-            FlushRingIfPending();
+            FerroSharedRing.FlushIfPending();
             var b = custom.Bounds;
-            FerroCustomDrawBridge.EnqueueCustomDraw(_ctx, b.X, b.Y, b.Width, b.Height, custom);
+            FerroCustomDrawBridge.EnqueueCustomDraw(_drawing, b.X, b.Y, b.Width, b.Height, custom);
         }
 
-        protected override void PushOpacityCore(double opacity) { FlushRingIfPending(); FerroNative.DrawPushOpacity(_ctx, opacity); }
-        protected override void PushClipCore(Rect clip) { FlushRingIfPending(); FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); }
-        protected override void PushTransformCore(Matrix matrix)
-        {
-            FlushRingIfPending();
-            FerroNative.DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
-        }
-
-        protected override void PushClipCore(RoundedRect clip)
-        {
-            FlushRingIfPending();
-            double* shape = stackalloc double[12];
-            Write(shape, clip);
-            FerroImports.PushRoundedClip(_ctx, shape);
-        }
-
-        protected override void PushGeometryClipCore(Geometry clip) { FlushRingIfPending(); FerroImports.PushGeometryClip(_ctx, clip.FerroHandle); }
-
-        protected override void PushOpacityMaskCore(IBrush mask, Rect bounds)
-        {
-            var paint = NativeMedia.Paint(mask);
-            FlushRingIfPending();
-            FerroImports.PushOpacityMask(_ctx, &paint, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-        }
-
-        protected override void PushEffectCore(IEffect effect, Rect bounds)
-        {
-            var handle = NativeMedia.HandleOf(effect);
-            FlushRingIfPending();
-            FerroImports.PushEffect(_ctx, handle, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-        }
-
+        protected override void PushOpacityCore(double opacity) => Record(FerroDraw.Opacity, opacity);
+        protected override void PushClipCore(Rect clip) => Record(FerroDraw.Clip, clip.X, clip.Y, clip.Width, clip.Height);
+        protected override void PushClipCore(RoundedRect clip) => Record(FerroDraw.RoundedClip, new ReadOnlySpan<double>(&clip, 12));
+        protected override void PushTransformCore(Matrix matrix) => Record(FerroDraw.Transform, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
+        protected override void PushGeometryClipCore(Geometry clip) => Record(FerroDraw.GeometryClip, clip.FerroHandle, default, default);
+        protected override void PushOpacityMaskCore(IBrush mask, Rect bounds) => Record(FerroDraw.OpacityMask, 0, NativeMedia.Paint(mask), default, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+        protected override void PushEffectCore(IEffect effect, Rect bounds) => Record(FerroDraw.Effect, NativeMedia.HandleOf(effect), default, default, bounds.X, bounds.Y, bounds.Width, bounds.Height);
         protected override void PushRenderOptionsCore(RenderOptions options)
-        {
-            FlushRingIfPending();
-            FerroImports.PushRenderOptions(_ctx, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
-                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
-        }
-
-        protected override void PushTextOptionsCore(TextOptions options)
-        {
-            FlushRingIfPending();
-            FerroImports.PushTextOptions(_ctx, (int)options.TextRenderingMode, (int)options.TextHintingMode, (int)options.BaselinePixelAlignment);
-        }
+            => Record(FerroDraw.RenderOptions, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode, options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
+        protected override void PushTextOptionsCore(TextOptions options) => Record(FerroDraw.TextOptions, (int)options.TextRenderingMode, (int)options.TextHintingMode, (int)options.BaselinePixelAlignment);
 
         protected override void PopOpacityCore() => PopStateCore();
         protected override void PopClipCore() => PopStateCore();
@@ -2372,14 +2115,13 @@ namespace Avalonia.Media
         protected override void PopRenderOptionsCore() => PopStateCore();
         protected override void PopTextOptionsCore() => PopStateCore();
         protected override void PopEffectCore() => PopStateCore();
-        internal override void PopStateCore() { FlushRingIfPending(); FerroNative.DrawPop(_ctx); }
+        internal override void PopStateCore() => Record(FerroDraw.Pop);
 
         protected override void DisposeCore()
         {
-            if (!_isOwn || _ctx == 0) return;
-            FlushRingIfPending();
-            FerroImports.DrawingEnd(_ctx);
-            _ctx = 0;
+            FerroSharedRing.FlushIfPending();
+            if (_isOwn) FerroImports.DrawingEnd(_drawing);
+            _isOwn = false;
         }
     }
 

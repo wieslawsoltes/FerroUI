@@ -12,20 +12,15 @@ namespace Avalonia.Animation
 {
     internal static class PageTransitions
     {
-        /// <summary>Gives a property of FerroUI the transition it has of the same kind. One an application makes itself runs here when FerroUI starts it.</summary>
-        internal static unsafe void Send(ulong handle, long property, IPageTransition transition)
-        {
-            var bytes = Of(transition);
-            fixed (byte* first = bytes) FerroUI.Avalonia.Interop.FerroImports.SetTransition(handle, property, first, bytes.Length);
-        }
-
-        /// <summary>A transition as the text FerroUI reads (<c>ferro_avalonia_set_transition</c>).</summary>
-        internal static byte[] Of(IPageTransition? transition)
+        /// <summary>The transition of FerroUI of the same kind as lines of text. One an application makes itself runs here when FerroUI starts it.</summary>
+        internal static string TextOf(IPageTransition transition)
         {
             var text = new System.Text.StringBuilder();
-            if (transition != null) Describe(transition, text);
-            return System.Text.Encoding.UTF8.GetBytes(text.ToString());
+            Describe(transition, text);
+            return text.ToString();
         }
+
+        internal static byte[] Of(IPageTransition? transition) => transition is null ? [] : System.Text.Encoding.UTF8.GetBytes(TextOf(transition));
 
         private static void Describe(IPageTransition transition, System.Text.StringBuilder text)
         {

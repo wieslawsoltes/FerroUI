@@ -4739,7 +4739,7 @@ namespace Avalonia.Controls.Primitives
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayPopupHost;
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Transform> TransformProperty = global::Avalonia.Controls.Primitives.PopupRoot.TransformProperty.AddOwner<global::Avalonia.Controls.Primitives.OverlayPopupHost>();
         protected internal OverlayPopupHost() { }
-        unsafe public global::Avalonia.Visual HostedVisualTreeRoot { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_overlay_popup_host_hosted_visual_tree_root(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Visual>(__result)!; } }
+        unsafe public global::Avalonia.Visual HostedVisualTreeRoot { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_overlay_popup_host_hosted_visual_tree_root(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>(__result)!; } }
         public global::Avalonia.Media.Transform Transform { get => GetValue(TransformProperty); set => SetValue(TransformProperty, value); }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
         unsafe public void Dispose() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_overlay_popup_host_dispose(__object0)); }

@@ -232,19 +232,11 @@ namespace Avalonia.Media.Imaging
         }
     }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class CroppedBitmap
     {
-        public event EventHandler? Invalidated;
         public virtual void Dispose() => (Source as IDisposable)?.Dispose();
 
         public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            Invalidated?.Invoke(this, EventArgs.Empty);
-        }
     }
 }
 

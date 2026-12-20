@@ -10,43 +10,6 @@ using Avalonia.Platform;
 using Avalonia.Rendering;
 using Avalonia.Threading;
 
-namespace Avalonia
-{
-    public partial class Visual
-    {
-        internal virtual PixelPoint PointToScreenCore(Point point)
-        {
-            var curPoint = point;
-            Visual cur = this;
-            while (cur.VisualParent != null)
-            {
-                curPoint = curPoint.Transform(cur.GetVisualMatrixToParent());
-                cur = cur.VisualParent;
-            }
-            if (!ReferenceEquals(cur, this))
-                return cur.PointToScreenCore(curPoint);
-            return new PixelPoint((int)Math.Round(curPoint.X), (int)Math.Round(curPoint.Y));
-        }
-
-        internal virtual Point PointToClientCore(PixelPoint point)
-        {
-            var toRoot = Matrix.Identity;
-            Visual cur = this;
-            while (cur.VisualParent != null)
-            {
-                toRoot = toRoot * cur.GetVisualMatrixToParent();
-                cur = cur.VisualParent;
-            }
-            if (!ReferenceEquals(cur, this))
-            {
-                var rootPt = cur.PointToClientCore(point);
-                return toRoot.TryInvert(out var inv) ? rootPt.Transform(inv) : rootPt;
-            }
-            return new Point(point.X, point.Y);
-        }
-    }
-}
-
 namespace Avalonia.Rendering.Composition
 {
     public abstract partial class CompositionObject
@@ -140,34 +103,6 @@ namespace Avalonia.VisualTree
 {
     public static partial class VisualExtensions
     {
-        public static int CalculateDistanceFromAncestor(this Visual visual, Visual? ancestor)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            if (ancestor is null) return -1;
-            int dist = 0;
-            Visual? cur = visual;
-            while (cur != null)
-            {
-                if (ReferenceEquals(cur, ancestor)) return dist;
-                cur = cur.VisualParent;
-                dist++;
-            }
-            return -1;
-        }
-
-        public static int CalculateDistanceFromRoot(this Visual visual)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            int dist = 0;
-            Visual? cur = visual.VisualParent;
-            while (cur != null)
-            {
-                dist++;
-                cur = cur.VisualParent;
-            }
-            return dist;
-        }
-
         public static T? FindAncestorOfType<T>(this Visual? visual, bool includeSelf = false) where T : class
         {
             if (visual is null) return null;
@@ -189,19 +124,6 @@ namespace Avalonia.VisualTree
             {
                 if (cur is T match && predicate(match)) return match;
                 cur = cur.VisualParent;
-            }
-            return null;
-        }
-
-        public static Visual? FindCommonVisualAncestor(this Visual? visual, Visual? target)
-        {
-            if (visual is null || target is null) return null;
-            var ancestors = new HashSet<Visual>();
-            for (Visual? cur = visual; cur != null; cur = cur.VisualParent)
-                ancestors.Add(cur);
-            for (Visual? cur = target; cur != null; cur = cur.VisualParent)
-            {
-                if (ancestors.Contains(cur)) return cur;
             }
             return null;
         }
@@ -271,36 +193,6 @@ namespace Avalonia.VisualTree
                 yield return d;
         }
 
-        public static TransformedBounds? GetTransformedBounds(this Visual visual)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            var chain = new List<Visual>(8);
-            for (Visual? cur = visual; cur != null; cur = cur.VisualParent)
-                chain.Add(cur);
-            chain.Reverse();
-
-            var root = chain[0];
-            var clip = new Rect(root.Bounds.Size);
-            var transform = Matrix.Identity;
-
-            for (int i = 0; i < chain.Count; i++)
-            {
-                var node = chain[i];
-                var localToParent = i == 0
-                    ? node.GetVisualTransformOnlyMatrix()
-                    : node.GetVisualMatrixToParent();
-                transform = localToParent * transform;
-
-                if (i < chain.Count - 1 && node.ClipToBounds)
-                {
-                    var nodeClip = new Rect(node.Bounds.Size).TransformToAABB(transform);
-                    clip = clip.Intersect(nodeClip);
-                }
-            }
-
-            return new TransformedBounds(new Rect(visual.Bounds.Size), clip, transform);
-        }
-
         public static IEnumerable<Visual> GetVisualAncestors(this Visual visual)
         {
             if (visual is null) throw new ArgumentNullException(nameof(visual));
@@ -311,9 +203,6 @@ namespace Avalonia.VisualTree
                 cur = cur.VisualParent;
             }
         }
-
-        public static Visual? GetVisualAt(this Visual visual, Point p)
-            => visual.GetVisualsAt(p).FirstOrDefault();
 
         public static GeometryHitTestResult GetVisualAt(this Visual visual, Geometry geometry)
             => visual.GetVisualsAt(geometry).FirstOrDefault();
@@ -358,42 +247,12 @@ namespace Avalonia.VisualTree
             return visual.VisualParent as T;
         }
 
-        public static IEnumerable<Visual> GetVisualsAt(this Visual visual, Point p)
-            => visual.GetVisualsAt(p, v => v.IsVisible);
-
         public static IEnumerable<GeometryHitTestResult> GetVisualsAt(this Visual visual, Geometry geometry)
             => visual.GetVisualsAt(geometry, v => v.IsVisible);
 
+        /// <summary>An element that is left out takes what is in it along.</summary>
         public static IEnumerable<Visual> GetVisualsAt(this Visual visual, Point p, Func<Visual, bool> filter)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            if (filter is null) throw new ArgumentNullException(nameof(filter));
-            var results = new List<Visual>();
-            HitTestRecursive(visual, p, filter, results);
-            return results;
-        }
-
-        private static void HitTestRecursive(Visual node, Point localPoint, Func<Visual, bool> filter, List<Visual> results)
-        {
-            if (!filter(node)) return;
-            var children = node.VisualChildren;
-            if (children.Count > 0)
-            {
-                var sorted = SortByZIndex(children).ToList();
-                for (int i = sorted.Count - 1; i >= 0; i--)
-                {
-                    var child = sorted[i];
-                    var childBounds = child.Bounds;
-                    var childPoint = new Point(localPoint.X - childBounds.X, localPoint.Y - childBounds.Y);
-                    HitTestRecursive(child, childPoint, filter, results);
-                }
-            }
-            var size = node.Bounds.Size;
-            if (localPoint.X >= 0 && localPoint.Y >= 0 && localPoint.X <= size.Width && localPoint.Y <= size.Height)
-            {
-                results.Add(node);
-            }
-        }
+            => visual.GetVisualsAt(p).Where(hit => hit.GetSelfAndVisualAncestors().TakeWhile(above => above != visual).Append(visual).All(filter));
 
         public static IEnumerable<GeometryHitTestResult> GetVisualsAt(this Visual visual, Geometry geometry, Func<Visual, bool> filter)
         {
@@ -432,52 +291,6 @@ namespace Avalonia.VisualTree
         {
             if (elements is null) throw new ArgumentNullException(nameof(elements));
             return elements.Select((v, i) => (v, i)).OrderBy(x => x.v.ZIndex).ThenBy(x => x.i).Select(x => x.v);
-        }
-    }
-}
-
-namespace Avalonia
-{
-    public static partial class VisualExtensions
-    {
-        public static Point PointToClient(this Visual visual, PixelPoint point)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            return visual.PointToClientCore(point);
-        }
-
-        public static PixelPoint PointToScreen(this Visual visual, Point point)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            return visual.PointToScreenCore(point);
-        }
-
-        public static Matrix? TransformToVisual(this Visual from, Visual to)
-        {
-            if (from is null || to is null) return null;
-            if (ReferenceEquals(from, to)) return Matrix.Identity;
-            var common = Avalonia.VisualTree.VisualExtensions.FindCommonVisualAncestor(from, to);
-            if (common is null) return null;
-
-            var fromToCommon = Matrix.Identity;
-            for (Visual? cur = from; cur != null && !ReferenceEquals(cur, common); cur = cur.VisualParent)
-                fromToCommon = fromToCommon * cur.GetVisualMatrixToParent();
-
-            var toToCommon = Matrix.Identity;
-            for (Visual? cur = to; cur != null && !ReferenceEquals(cur, common); cur = cur.VisualParent)
-                toToCommon = toToCommon * cur.GetVisualMatrixToParent();
-
-            if (!toToCommon.TryInvert(out var commonToTo))
-                return null;
-
-            return fromToCommon * commonToTo;
-        }
-
-        public static Point? TranslatePoint(this Visual visual, Point point, Visual relativeTo)
-        {
-            var m = visual.TransformToVisual(relativeTo);
-            if (m is null) return null;
-            return point.Transform(m.Value);
         }
     }
 }
