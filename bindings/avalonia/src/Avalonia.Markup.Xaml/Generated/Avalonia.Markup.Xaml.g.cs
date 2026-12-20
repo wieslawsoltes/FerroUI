@@ -6,42 +6,10 @@
 
 namespace Avalonia.Markup.Xaml
 {
-    public static unsafe partial class AvaloniaXamlLoader
-    {
-    }
-    public partial interface IProvideValueTarget
-    {
-         object TargetObject { get; }
-         object TargetProperty { get; }
-    }
-    public partial interface IRootObjectProvider
-    {
-         object IntermediateRootObject { get; }
-         object RootObject { get; }
-    }
-    public partial interface IUriContext
-    {
-         global::System.Uri BaseUri { get; set; }
-    }
-    public partial interface IXamlTypeResolver
-    {
-         global::System.Type Resolve(string qualifiedTypeName);
-    }
-    public partial class RuntimeXamlLoaderDocument
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Converters
 {
-    public partial class AvaloniaPropertyTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public AvaloniaPropertyTypeConverter() { }
-    }
-    public partial class PointsListTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public PointsListTypeConverter() { }
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Diagnostics
@@ -50,59 +18,20 @@ namespace Avalonia.Markup.Xaml.Diagnostics
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
-    public sealed partial class CompiledBindingExtension : global::Avalonia.Data.CompiledBinding
-    {
-    }
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
-    {
-        public DynamicResourceExtension() { }
-        public DynamicResourceExtension(object resourceKey) : base() { this.ResourceKey = resourceKey; }
-        [global::Avalonia.Metadata.ConstructorArgumentAttribute("resourceKey")]
-        public object ResourceKey { get; set; }
-    }
-    public sealed partial class OnFormFactorExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
-    {
-    }
-    public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : global::Avalonia.Metadata.IAddChild<TOn> where TOn : global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>
-    {
-        [global::Avalonia.Metadata.MarkupExtensionDefaultOptionAttribute()]
-        public TReturn Default { get; set; }
-        [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)1)]
-        public TReturn Desktop { get; set; }
-        [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)2)]
-        public TReturn Mobile { get; set; }
-        [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)3)]
-        public TReturn TV { get; set; }
-    }
-    public sealed partial class OnFormFactorExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
     }
     public partial class StaticResourceExtension
     {
-        public StaticResourceExtension() { }
-        public StaticResourceExtension(object resourceKey) { this.ResourceKey = resourceKey; }
-        public object ResourceKey { get; set; }
     }
 }
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {
-    public static unsafe partial class PropertyInfoAccessorFactory
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Styling
 {
-    public partial class MergeResourceInclude : global::Avalonia.Markup.Xaml.Styling.ResourceInclude
-    {
-    }
-    public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
-    {
-    }
-    public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Templates
@@ -111,20 +40,5 @@ namespace Avalonia.Markup.Xaml.Templates
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
-    public partial interface IAvaloniaXamlIlControlTemplateProvider
-    {
-    }
-    public partial interface IAvaloniaXamlIlEagerParentStackProvider : global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider
-    {
-         global::System.Collections.Generic.IReadOnlyList<object> DirectParentsStack { get; }
-         global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider ParentProvider { get; }
-    }
-    public partial interface IAvaloniaXamlIlParentStackProvider
-    {
-         global::System.Collections.Generic.IEnumerable<object> Parents { get; }
-    }
-    public static unsafe partial class XamlIlRuntimeHelpers
-    {
-    }
 }
 

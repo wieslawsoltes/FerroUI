@@ -92,7 +92,7 @@ namespace Avalonia.Data
     public partial class CompiledBindingPath
     {
         internal IReadOnlyList<ICompiledBindingPathElement> Elements
-            => Steps?.ConvertAll(step => step.Info is { } info ? new PropertyElement(info) : (ICompiledBindingPathElement)new OtherElement()) ?? new();
+            => Array.ConvertAll(Built.Steps, step => step.Info is { } info ? new PropertyElement(info) : (ICompiledBindingPathElement)new OtherElement());
     }
 }
 
