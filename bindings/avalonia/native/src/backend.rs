@@ -404,6 +404,7 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
     #[cfg(feature = "themes-fluent")]
     crate::managed_theme::set_theme(None);
     attach_theme(&app, theme);
+    crate::managed_styles::add_own_styles();
     FERRO_OK
 }
 

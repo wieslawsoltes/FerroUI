@@ -178,6 +178,13 @@ impl Style {
         }
     }
 
+    /// Attaches the style to `target` as a style of the tree if it matches, whatever collection
+    /// it is in.
+    #[doc(hidden)]
+    pub fn attach_to(&self, target: &StyledElement) {
+        self.try_attach(target, None, FrameType::Style);
+    }
+
     /// Attaches the style to `target` if it matches. A style with two
     /// setters for the same property is an error.
     pub(crate) fn try_attach_checked(

@@ -681,6 +681,7 @@ pub(crate) fn forget(object: &FerroObject) {
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
+    crate::managed_styles::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),
