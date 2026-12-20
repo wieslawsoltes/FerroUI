@@ -1,4 +1,5 @@
 import FerroLean.Bindings.Avalonia.BoundaryPage
+import FerroLean.Performance.WorkloadPage
 import FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 import FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
@@ -186,6 +187,7 @@ private def formatJson : String := Id.run do
 /-- What is written from the model of FerroUI.Avalonia, by its path in the repository. -/
 private def avaloniaFiles : List (String × String) := [
   ("docs/avalonia-boundary-map.md", FerroLean.Bindings.Avalonia.BoundaryPage.page),
+  ("docs/performance-map.md", FerroLean.Performance.WorkloadPage.page),
   ("formal/avalonia_budgets.json", FerroLean.Bindings.Avalonia.Operations.budgets)]
 
 def main (args : List String) : IO UInt32 := do
