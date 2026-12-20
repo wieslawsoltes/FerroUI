@@ -46,6 +46,7 @@ namespace Avalonia.Controls
         internal void Attach(ItemsControl itemsControl)
         {
             var old = _itemsControl;
+            if (ReferenceEquals(old, itemsControl)) return;
             _itemsControl = itemsControl;
             _generator = itemsControl.ItemContainerGenerator;
             _items = itemsControl.ItemsView;

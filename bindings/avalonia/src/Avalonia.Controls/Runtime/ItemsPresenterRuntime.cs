@@ -33,6 +33,7 @@ namespace Avalonia.Controls.Presenters
             {
                 if (VisualChildren.Count > 0) VisualChildren.Clear();
                 if (Panel is not { } panel) return;
+                if (panel is VirtualizingPanel virtualizing && TemplatedParent is ItemsControl owner) virtualizing.Attach(owner);
                 panel.TemplatedParent = TemplatedParent;
                 VisualChildren.Add(panel);
             }

@@ -730,6 +730,7 @@ namespace Avalonia.Controls
             _shownView.CollectionChanged += OnItemsViewChanged;
             if (_shownView.Count > 0) ParentItems(null, _shownView);
             ResetItems(handle);
+            (ItemsPanelRoot as VirtualizingPanel)?.RefreshItems(_shownView, new(NotifyCollectionChangedAction.Reset));
             RaisePropertyChanged(ItemCountProperty, -1, _shownView.Count);
         }
 
@@ -753,7 +754,8 @@ namespace Avalonia.Controls
             if (e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
             var change = FerroItemsChange.Of(e, ItemsView.Count);
             LeavingItems.Tell(e.OldItems, () => FerroElementBridge.ItemsChanged(h, change));
-            if (change.What == 3 && ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
+            if (ItemsPanelRoot is VirtualizingPanel virtualizing) virtualizing.RefreshItems(ItemsView, e);
+            else if (change.What == 3) ItemsPanelRoot?.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
         }
 
@@ -891,6 +893,7 @@ namespace Avalonia.Controls
             if (ItemsPanelRoot is { } panel)
             {
                 if (panel.VisualParent == null) ((Visual?)Presenter ?? this).AttachVisualChild(panel);
+                (panel as VirtualizingPanel)?.Attach(this);
                 panel.AdoptContainer(container, index);
             }
             ContainerForItemPreparedOverride(container, ItemAt(index), index);
