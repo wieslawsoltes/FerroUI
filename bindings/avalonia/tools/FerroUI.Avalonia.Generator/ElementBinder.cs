@@ -156,5 +156,5 @@ var rest = head[from..];
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?RegisterDirect<.*?>\(""\w+"", static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
-    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => default!; \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
+    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
 }
