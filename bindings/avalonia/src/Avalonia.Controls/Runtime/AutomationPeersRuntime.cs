@@ -21,7 +21,6 @@ namespace Avalonia.Controls
         protected virtual global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer()
             => new global::Avalonia.Automation.Peers.ControlAutomationPeer(this);
     }
-
 }
 
 namespace Avalonia.Automation

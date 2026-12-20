@@ -251,7 +251,10 @@ FerroStatus ferro_border_new(FerroHandle* out);
 | `Option<T>` out | `bool* present` after the out-parameter (a handle of `0` for a class). |
 | a small struct (below) | `FerroHandle`; in the `_by_value` form of the function the C struct. |
 | a set of flags (`bitflags!`) | `int32_t` with the bits, and a constant for each flag. Any bits are taken. |
-| `url::Url` | its text, as `&str`. |
+| `url::Url`, `Locale` | its text, as `&str`: the address, or the BCP 47 tag (`""` is the culture without a name). |
+| `ReadOnlyMemory<u16>` | the UTF-16 units, as `&[u16]`. |
+| a list of shared objects (`Rc<dyn Trait>`, `Arc<dyn Trait>`) out | `FerroHandle*`, as a list of opaque structs. |
+| a type of `media_collection_type!` | `FerroHandle`: made of handles with `from_items`, or read with `parse`. |
 | `impl IntoIterator<Item = T>` | the items, as `Vec<T>`. |
 | text out | `char* buffer, int64_t capacity, int64_t* length`: the two-call form of `ferro_get_str` (`FERRO_BUFFER_TOO_SMALL` with the length written). |
 | `Duration` | microseconds, `int64_t`. |

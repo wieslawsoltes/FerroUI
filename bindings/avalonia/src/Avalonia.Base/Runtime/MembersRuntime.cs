@@ -16,18 +16,15 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
-
     internal sealed class MappedObservable<TSource, TResult>(IObservable<TSource> source, Func<TSource, TResult> map) : IObservable<TResult>
     {
         public IDisposable Subscribe(IObserver<TResult> observer)
             => source.Subscribe(new AnonymousObserver<TSource>(value => observer.OnNext(map(value)), observer.OnError, observer.OnCompleted));
     }
-
 }
 
 namespace Avalonia.Media
 {
-
     public sealed partial class FontManager
     {
         private SystemFontList? _systemFonts;

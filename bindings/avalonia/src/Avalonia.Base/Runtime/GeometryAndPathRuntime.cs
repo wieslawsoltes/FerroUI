@@ -14,7 +14,6 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media
 {
-
     /// <summary>Gives a geometry context what FerroUI reads in the data of a path.</summary>
     public partial class PathMarkupParser
     {
@@ -53,10 +52,3 @@ namespace Avalonia.Media
     }
 }
 
-namespace Avalonia.Media.Immutable
-{
-}
-
-namespace Avalonia.Visuals.Platform
-{
-}

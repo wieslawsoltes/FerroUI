@@ -18,12 +18,6 @@ namespace Avalonia.Input
         public GestureRecognizers.GestureRecognizerCollection GestureRecognizers
             => _gestureRecognizers ??= new GestureRecognizers.GestureRecognizerCollection(this);
     }
-
-}
-
-namespace Avalonia.Input.GestureRecognizers
-{
-
 }
 
 namespace Avalonia.Media.TextFormatting.Unicode
@@ -120,10 +114,7 @@ namespace Avalonia.Input.GestureRecognizers
         public IEnumerator<GestureRecognizer> GetEnumerator() => _recognizers.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => _recognizers.GetEnumerator();
     }
-}
 
-namespace Avalonia.Input.GestureRecognizers
-{
     public abstract partial class GestureRecognizer
     {
         private IInputElement? _target;
@@ -154,10 +145,7 @@ namespace Avalonia.Input.GestureRecognizers
         internal void OnPointerReleasedInternal(PointerReleasedEventArgs e) => PointerReleased(e);
         internal void OnPointerCaptureLostInternal(IPointer pointer) => PointerCaptureLost(pointer);
     }
-}
 
-namespace Avalonia.Input.GestureRecognizers
-{
     public partial class SwipeGestureRecognizer
     {
         private bool _swiping;

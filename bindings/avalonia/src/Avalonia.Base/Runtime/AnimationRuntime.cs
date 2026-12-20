@@ -13,7 +13,6 @@ using Avalonia.Styling;
 
 namespace Avalonia.Animation
 {
-
     public sealed partial class KeyFrame
     {
         protected override ulong CreateNativeFerroHandle() => 0;

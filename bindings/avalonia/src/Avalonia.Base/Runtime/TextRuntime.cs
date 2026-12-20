@@ -13,7 +13,6 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media.TextFormatting
 {
-
     /// <summary>What .NET tells FerroUI of a text: its characters, their runs and their looks.</summary>
     internal sealed unsafe class TextDescription : IDisposable
     {
@@ -145,7 +144,6 @@ namespace Avalonia.Media.TextFormatting
                 return use(&text);
             }
         }
-
     }
 
     public abstract partial class TextFormatter
@@ -163,7 +161,6 @@ namespace Avalonia.Media.TextFormatting
         }
 
         public static TextFormatter Current { get; } = new Formatter();
-
     }
 
     /// <summary>A line of text, which FerroUI has, with the runs of .NET in it.</summary>
@@ -306,7 +303,6 @@ namespace Avalonia.Media.TextFormatting
 
 namespace Avalonia.Media
 {
-
     public sealed unsafe partial class FontManager
     {
         private readonly Dictionary<Typeface, GlyphTypeface?> _typefaces = new();
@@ -347,11 +343,6 @@ namespace Avalonia.Media
             return true;
         }
     }
-
-}
-
-namespace Avalonia.Media.Fonts.Tables.Cmap
-{
 }
 
 namespace Avalonia.Media.TextFormatting

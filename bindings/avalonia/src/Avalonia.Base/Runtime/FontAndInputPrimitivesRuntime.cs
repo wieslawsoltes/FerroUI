@@ -18,20 +18,6 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Media.Fonts
 {
-
-}
-
-namespace Avalonia.Media
-{
-
-}
-
-namespace Avalonia.Media.Transformation
-{
-}
-
-namespace Avalonia.Media.Fonts
-{
     public readonly partial struct FontCollectionKey
     {
         public int CompareTo(object? obj) => obj is FontCollectionKey other ? CompareTo(other) : 1;

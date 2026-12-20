@@ -14,14 +14,8 @@ using Avalonia.Platform;
 using Avalonia.Rendering;
 using FerroUI.Avalonia.Interop;
 
-namespace Avalonia
-{
-
-}
-
 namespace Avalonia.Media
 {
-
     public abstract partial class TextTrimming
     {
         internal int FerroMode { get; }
@@ -132,11 +126,6 @@ namespace Avalonia.Media.Fonts
             }
         }
     }
-}
-
-namespace Avalonia.Media.Immutable
-{
-
 }
 
 namespace Avalonia

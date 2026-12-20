@@ -244,7 +244,6 @@ namespace Avalonia.Media
     public sealed partial class RotateTransform
     {
         public RotateTransform() { }
-
     }
 
     public sealed partial class ScaleTransform
@@ -400,7 +399,6 @@ namespace Avalonia.Media
             (point, tangent) = found ? (new Point(values[0], values[1]), new Point(values[2], values[3])) : default;
             return found;
         }
-
     }
 
     public partial class StreamGeometry
@@ -744,7 +742,6 @@ namespace Avalonia.Media
             PolyLineSegment lines => new PolyLineSegment(new Points(lines.Points ?? (IEnumerable<Point>)Array.Empty<Point>())) { IsStroked = lines.IsStroked },
             _ => segment,
         };
-
     }
 }
 

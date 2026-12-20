@@ -1,25 +1,24 @@
 //! The text of .NET: FerroUI formats, measures, hit tests and draws it. .NET describes runs of characters
-//! with their styles, and holds the numbers of what is made of them.
+//! with their styles, and owns the handles of what is made of them.
 
 use crate::custom_draw::with_context;
 use ferroui_capi_base::opaque;
 use crate::managed_media::{brush_of, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
-    DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, GlyphInfo, ITextDrawingSink, ITextSource,
-    InterWordJustification, TextCharacters, TextEndOfLine, TextEndOfParagraph, TextFormatter, TextLayout, TextLine, TextParagraphProperties,
-    TextRun, TextRunProperties,
+    DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
+    InterWordJustification, TextCharacters, TextEndOfLine, TextEndOfParagraph, TextFormatter, TextLayout, TextLine,
+    TextParagraphProperties, TextRun, TextRunProperties,
 };
 use ferroui_base::media::{
-    BaselineAlignment, CharacterHit, FlowDirection, FontFamily, FontFeatureCollection, FontManager, FontStretch, FontStyle, FontWeight,
-    FormattedText, Geometry, GlyphInfoList, GlyphRun, GlyphTypeface, IBrush, TextAlignment, TextDecoration, TextDecorationCollection,
-    TextTrimming, TextWrapping, Typeface,
+    DrawingContext, BaselineAlignment, FlowDirection, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight,
+    FormattedText, GlyphRun, IBrush, TextAlignment, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
+    Typeface,
 };
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
-use ferroui_base::{Point, Rect, Ref, Size, Vector};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
+use ferroui_base::{Point, Rect, Size};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::Rc;
 
