@@ -302,6 +302,23 @@ namespace Avalonia
 
         internal void RemovePropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler) => _propertyChanged -= handler;
 
+        /// <summary>As the other, for a listener that may outlive who it is for: when the listeners have become twice as many, those that are left
+        /// (<paramref name="isLeft"/>) go, which keeps them as many as those of who lives, at a constant cost for each.</summary>
+        internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property, Func<Delegate, bool> isLeft)
+        {
+            if (++_mayOutlive > 4 && System.Numerics.BitOperations.IsPow2(_mayOutlive) && _propertyChanged is { } all)
+            {
+                _mayOutlive = 1;
+                foreach (var one in Delegate.EnumerateInvocationList(all))
+                    if (!isLeft(one)) _mayOutlive++;
+                    else _propertyChanged -= one;
+            }
+            AddPropertyListener(handler, property);
+        }
+
+        /// <summary>How many listeners that may outlive who they are for were added since the last of them were taken away.</summary>
+        private int _mayOutlive;
+
         event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
         {
             add { HearAll(); _inpcHandler += value; }
@@ -335,6 +352,9 @@ namespace Avalonia
 
         ref FerroHeld IFerroHolder.Held => ref _held;
         private nint Holder => GCHandle.ToIntPtr(_weak);
+        internal nint WeakHandle => Holder;
+        /// <summary>The handle in FerroUI, 0 before there is one: it does not change after.</summary>
+        internal ulong KnownFerroHandle => _ferroHandle;
         internal nint NativeAddress => Address;
 
         void IFerroElement.ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);
@@ -503,10 +523,40 @@ namespace Avalonia
                 return;
             }
             *(FerroObjectForm*)room = property.FormOf(this, value);
+            if (property.OwnKind != 0 && !current && WritesBoth(property, value, (FerroObjectForm*)room)) return;
             FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, room, current));
             GC.KeepAlive(value);
             FerroFreed.Take();
             if (property.IsElement) OnElementWritten();
+        }
+
+        /// <summary>Writes an object and what it is in FerroUI with one call, where nobody in .NET hears the change: false where not.</summary>
+        private unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm* form)
+        {
+            // Writes that wait in the ring come first.
+            if (_record == 0 || IsSyncSuspended || FerroSharedRing.ActiveBatchRing is not null || property.ReportedBy is not null || _propertyChanged != null || _inpcHandler != null || _ferroHandle == 0
+                || (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) != 0 || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
+            var own = new FerroCounterpart { Property = property.Own, Id = property.FerroPropertyId };
+            string? text = null;
+            switch ((object?)value)
+            {
+                case null: own.Kind = property.OwnKind == 1 ? 2 : 0; break;
+                case string given when property.OwnKind == 3: (own.Kind, text) = (3, given); break;
+                case IBrush brush when property.OwnKind == 1:
+                    if (brush is ISolidColorBrush and not AvaloniaObject) (own.Kind, own.Value) = (1, Media.NativeMedia.Paint(brush).Argb);
+                    else if (Media.NativeMedia.HandleOf(brush) is not 0 and var handle) (own.Kind, own.Value) = (2, handle);
+                    else return false;
+                    break;
+                default: return false;
+            }
+            fixed (char* chars = text)
+            {
+                if (text != null) (own.Value, own.Length) = ((ulong)chars, text.Length);
+                FerroNative.Check(FerroSlots.WriteBoth(Address, property.Slot.Address, form, &own, false));
+            }
+            GC.KeepAlive(value);
+            FerroFreed.Take();
+            return true;
         }
 
         /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
@@ -807,6 +857,8 @@ namespace Avalonia
             if (binding is null) throw new ArgumentNullException(nameof(binding));
             var expression = binding.CreateExpression(this, property);
             AttachBinding(property, expression);
+            (expression as DirectBindingExpression)?.OnAttached();
+            (expression as Data.Core.UntypedBindingExpressionBase)?.Thrown?.Throw();
             return expression;
         }
 

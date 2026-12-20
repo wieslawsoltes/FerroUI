@@ -125,7 +125,8 @@ namespace Avalonia.Data
             AvaloniaProperty targetProperty,
             BindingPriority? priorityOverride = null,
             Action<object?>? valueSink = null)
-            => new FerroBindingExpression(target, targetProperty, this, priorityOverride, valueSink);
+            => valueSink == null && this is CompiledBinding compiled && DirectBindingExpression.Of(target, targetProperty, compiled, priorityOverride) is { } direct ? direct
+                : new FerroBindingExpression(target, targetProperty, this, priorityOverride, valueSink);
     }
 
     internal sealed class ObservableBinding<T>(IObservable<T> source) : BindingBase
@@ -239,6 +240,10 @@ namespace Avalonia.Data
 
         internal CompiledBindingPath(List<BindingStep> steps, RelativeSource? root, string? elementName, Controls.INameScope? elementScope)
             => (_steps, Root, ElementName, ElementScope) = (steps, root, elementName, elementScope);
+
+        /// <summary>The property of an object of Avalonia that is all of the path.</summary>
+        internal AvaloniaProperty? Only
+            => Root == null && ElementName == null && _steps is [{ Kind: StepKind.Property, Method: null, Info: AvaloniaProperty property }] ? property : null;
 
         /// <summary>The steps of the path.</summary>
         internal BindingSteps Built { get => field ??= new BindingSteps(_steps!); private set; }

@@ -153,7 +153,7 @@ namespace Avalonia.Data
         private object? _made;
         /// <summary>The expression of a binding that finds its values itself, for the store.</summary>
         private readonly BindingExpressionBase? _inner;
-        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached, _hasMade;
+        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded, _isAttached, _hasMade, _isForced;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => _native.Weak;
@@ -227,8 +227,12 @@ namespace Avalonia.Data
             _isOfSetter = inStore;
             bool findsItself = binding is not (ReflectionBinding or CompiledBinding or TemplateBinding);
             if (inStore || findsItself) Make();
-            if (!findsItself) Find();
-            else _inner = binding.CreateExpression(target, property, _priority, Take);
+            try
+            {
+                if (!findsItself) Find();
+                else _inner = binding.CreateExpression(target, property, _priority, Take);
+            }
+            catch (Exception e) when (sink == null) { Thrown = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
         }
 
         private protected override object? Current => _link != 0 || _isInStore ? _target.GetValue(_targetProperty!) : _value;
@@ -257,9 +261,11 @@ namespace Avalonia.Data
         private void Finish()
         {
             FerroFreed.Take();
-            if (!_owesSource) return;
-            _owesSource = false;
-            UpdateSource();
+            if (_owesSource)
+            {
+                _owesSource = false;
+                UpdateSource();
+            }
         }
 
         [ThreadStatic] private static byte[]? s_text;
@@ -347,8 +353,13 @@ namespace Avalonia.Data
             ManagedItem item;
             BindingFailure failure = default;
             Give(value, &item, &failure);
-            FerroImports.BindingChanged((void*)_binding, step, &item, &failure);
-            Finish();
+            FerroElementBridge.Enter();
+            try
+            {
+                FerroImports.BindingChanged((void*)_binding, step, &item, &failure);
+                Finish();
+            }
+            finally { FerroElementBridge.Leave(); }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -482,11 +493,16 @@ namespace Avalonia.Data
         {
             if (Of(self) is not { } me) return;
             var value = given->Kind == 202 ? s_ofTarget : me.ValueOf(*given);
-            if (failure->Kind == 0) { me.Publish(value, null, BindingErrorType.None); return; }
-            var text = BindingItems.Text(failure->Text, failure->TextLength);
-            var error = failure->Exception != 0 ? me._held.Read(new FerroObjectForm(failure->Exception, failure->ExceptionSerial), me.Self) as Exception : null;
-            error ??= new BindingChainException(text, BindingItems.Text(failure->Expression, failure->ExpressionLength), BindingItems.Text(failure->Point, failure->PointLength));
-            me.Publish(value, error, failure->Kind == 2 ? BindingErrorType.DataValidationError : BindingErrorType.Error);
+            // What the target throws goes to who changed the source, past FerroUI.
+            try
+            {
+                if (failure->Kind == 0) { me.Publish(value, null, BindingErrorType.None); return; }
+                var text = BindingItems.Text(failure->Text, failure->TextLength);
+                var error = failure->Exception != 0 ? me._held.Read(new FerroObjectForm(failure->Exception, failure->ExceptionSerial), me.Self) as Exception : null;
+                error ??= new BindingChainException(text, BindingItems.Text(failure->Expression, failure->ExpressionLength), BindingItems.Text(failure->Point, failure->PointLength));
+                me.Publish(value, error, failure->Kind == 2 ? BindingErrorType.DataValidationError : BindingErrorType.Error);
+            }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
         }
 
         /// <summary>Stands for a value the store has given the target already.</summary>
@@ -495,6 +511,7 @@ namespace Avalonia.Data
         private void Publish(object? value, Exception? error, BindingErrorType type)
         {
             bool isInStore = ReferenceEquals(value, s_ofTarget);
+            var (before, hadError) = (_value, _errorType != BindingErrorType.None);
             (_error, _errorType) = (error, type);
             // Before there is a source nobody misses its values.
             if (type == BindingErrorType.Error && error is BindingChainException chain && (_root ?? (ReadsDataContext ? (Host ?? _target).GetValue(StyledElement.DataContextProperty) : null)) != null)
@@ -505,6 +522,8 @@ namespace Avalonia.Data
                 if (_validates) _target.Validate(_targetProperty!, type.ToBindingValueType(), error);
                 return;
             }
+            // To FerroUI the same object is another value each time it gets one.
+            if (error == null && !hadError && !_isForced && TypeUtilities.IdentityEquals(value, before, _sink != null ? typeof(object) : _targetProperty!.PropertyType)) return;
             var given = error == null ? value : ReferenceEquals(value, AvaloniaProperty.UnsetValue) ? new BindingNotification(error, type) : new BindingNotification(error, type, value);
             bool outer = _isPublishing;
             _isPublishing = true;
@@ -657,9 +676,14 @@ namespace Avalonia.Data
         {
             ManagedItem item;
             Keep(source, &item);
-            FerroImports.BindingSource((void*)_binding, &item);
-            Attach();
-            Finish();
+            FerroElementBridge.Enter();
+            try
+            {
+                FerroImports.BindingSource((void*)_binding, &item);
+                Attach();
+                Finish();
+            }
+            finally { FerroElementBridge.Leave(); }
         }
 
         /// <summary>Takes a value of <see cref="_inner"/>.</summary>
@@ -745,7 +769,19 @@ namespace Avalonia.Data
 
         // ---- the target
 
-        public override void UpdateTarget() { if (_binding != 0 && _isStarted && _link == 0) FerroImports.BindingUpdate((void*)_binding); }
+        public override void UpdateTarget()
+        {
+            if (_binding == 0 || !_isStarted || _link != 0) return;
+            _isForced = true;
+            FerroElementBridge.Enter();
+            try { FerroImports.BindingUpdate((void*)_binding); }
+            finally
+            {
+                _isForced = false;
+                FerroElementBridge.Leave();
+            }
+        }
+
         public override void UpdateSource() => UpdateSource(atOnce: true);
 
         /// <summary>Has FerroUI write the value of the target (<see cref="Write"/>), at once or after the delay.</summary>

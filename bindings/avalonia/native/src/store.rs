@@ -179,6 +179,32 @@ fn keep(source: Source) -> i64 {
 }
 
 ferroui_base::ferro_thread_local! {
+    /// The value .NET writes without being told, as nobody there hears it: the object, the ID of the property, and whether the value the object
+    /// has became another one.
+    static UNTOLD: Cell<(*const FerroObject, u32, bool)> = const { Cell::new((std::ptr::null(), 0, false)) };
+}
+
+/// Runs a write of a value whose change .NET is not told: whether the object has another value after it.
+pub(crate) fn untold(object: &FerroObject, property: &FerroProperty, write: impl FnOnce() -> FerroStatus) -> (FerroStatus, bool) {
+    let above = UNTOLD.with(|untold| untold.replace((object, property.id(), false)));
+    let status = write();
+    let (_, _, has_changed) = UNTOLD.with(|untold| untold.replace(above));
+    (status, has_changed)
+}
+
+/// Whether a change is that of such a write, which hears of it so.
+fn is_untold(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    UNTOLD.with(|untold| {
+        let (object, property, has_changed) = untold.get();
+        let is = std::ptr::eq(object, this) && property == change.property().id();
+        if is && change.is_effective_value_change() && !has_changed {
+            untold.set((object, property, true));
+        }
+        is
+    })
+}
+
+ferroui_base::ferro_thread_local! {
     /// The writes of .NET that are under way, and whether code of .NET threw below the last of them.
     static WRITES: Cell<(u32, bool)> = Cell::new((0, false));
 }
@@ -439,7 +465,7 @@ fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
 /// Tells .NET a change of a property it knows.
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let number = number_of(change.property());
-    if number == 0 {
+    if number == 0 || is_untold(this, change) {
         return;
     }
     let own = own_beside(change.property());

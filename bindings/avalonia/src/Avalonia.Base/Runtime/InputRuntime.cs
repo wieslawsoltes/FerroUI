@@ -843,7 +843,6 @@ namespace Avalonia
         /// <summary>The write of a property FerroUI may give another value: what it says meanwhile is asked for once the
         /// change itself is told, so that the last value told is the one the element has.</summary>
         private static (AvaloniaObject? Target, AvaloniaProperty? Property) s_writing;
-        private static (AvaloniaObject? Target, AvaloniaProperty? Property) s_written;
 
         private WriteOfValue Writing(AvaloniaProperty property)
         {
@@ -854,7 +853,7 @@ namespace Avalonia
 
         private readonly struct WriteOfValue((AvaloniaObject?, AvaloniaProperty?) before) : IDisposable
         {
-            public void Dispose() => (s_written, s_writing) = (s_writing, before);
+            public void Dispose() => s_writing = before;
         }
 
         internal bool IsWriting(AvaloniaProperty property) => ReferenceEquals(s_writing.Target, this) && ReferenceEquals(s_writing.Property, property);

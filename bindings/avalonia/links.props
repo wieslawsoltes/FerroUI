@@ -462,7 +462,6 @@
     <Linked Include="Avalonia.Controls/TableViewColumn.cs" />
     <Linked Include="Avalonia.Controls/TableViewColumnHeader.cs" />
     <Linked Include="Avalonia.Controls/TableViewRow.cs" />
-    <Linked Include="Avalonia.Controls/Presenters/TableViewCellsPresenter.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewColumnHeadersPresenter.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewLayoutHelper.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/LabelAutomationPeer.cs" />
