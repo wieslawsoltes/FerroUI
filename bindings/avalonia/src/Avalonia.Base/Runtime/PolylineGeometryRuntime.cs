@@ -36,14 +36,14 @@ namespace Avalonia.Animation
                     text.Append(FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName}\n"));
                     break;
                 default:
-                    text.Append("own ").Append(OwnTransitions.NumberOf(transition)).Append('\n');
+                    text.Append(transition is IProgressPageTransition ? "progress " : "own ").Append(OwnTransitions.NumberOf(transition)).Append('\n');
                     break;
             }
         }
     }
 
     /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
-    internal static class OwnTransitions
+    internal static unsafe class OwnTransitions
     {
         private sealed class Handle(IPageTransition transition)
         {
@@ -55,14 +55,14 @@ namespace Avalonia.Animation
         private static readonly ConditionalWeakTable<IPageTransition, Handle> s_handles = new();
         private static readonly Dictionary<long, CancellationTokenSource> s_running = new();
 
-        static unsafe OwnTransitions() => FerroImports.Transitions(&Start, &Cancel);
+        static OwnTransitions() => FerroImports.Transitions(&Start, &Cancel, &Update);
 
         public static nint NumberOf(IPageTransition transition) => s_handles.GetValue(transition, static transition => new Handle(transition)).Number;
 
-        private static unsafe object? At(void* handle) => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target;
+        private static object? At(void* handle) => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target;
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe int Start(void* transition, void* from, void* to, int forward, long question)
+        private static int Start(void* transition, void* from, void* to, int forward, long question)
         {
             try
             {
@@ -81,16 +81,30 @@ namespace Avalonia.Animation
             }
         }
 
-        private static async void End(Task task, long question)
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Update(void* transition, FerroPageProgress* e)
         {
-            try { await task; }
-            catch (OperationCanceledException) { }
-            finally
+            try
             {
-                s_running.Remove(question);
-                FerroImports.PageAnswer(question, true);
+                if (At(transition) is not IProgressPageTransition own) return;
+                if (e->Count < 0)
+                {
+                    if (At(e->From) is Visual visual) own.Reset(visual);
+                    return;
+                }
+                var items = new List<PageTransitionItem>(e->Count);
+                for (int i = 0; i < e->Count; i++) if (At(e->Items[i].Page) is Visual page) items.Add(new PageTransitionItem((int)e->Items[i].Index, page, e->Items[i].Offset));
+                own.Update(e->Progress, At(e->From) as Visual, At(e->To) as Visual, e->Forward != 0, e->PageLength, items);
             }
+            catch (Exception error) { FerroElementBridge.Failed(error); }
         }
+
+        private static void End(Task task, long question) => task.ContinueWith(static (task, question) =>
+        {
+            s_running.Remove((long)question!);
+            FerroImports.PageAnswer((long)question!, true);
+            if (task.Exception is { } e) FerroElementBridge.Failed(e.InnerException ?? e);
+        }, question, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void Cancel(long question)

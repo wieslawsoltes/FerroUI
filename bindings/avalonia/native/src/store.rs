@@ -12,8 +12,8 @@ use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::language_binding::concerns_classes;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
-use ferroui_capi::{call, FerroStatus, FERRO_OK};
-use std::cell::RefCell;
+use ferroui_capi::{FerroStatus, FERRO_OK};
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -119,6 +119,33 @@ ferroui_base::ferro_thread_local! {
 fn keep(source: Source) -> i64 {
     let entry = Entry { next: Rc::downgrade(&source.next), lease: Rc::downgrade(&source.lease), kept: source.is_kept.then_some(source) };
     SOURCES.with(|sources| sources.borrow_mut().add(entry))
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The writes of .NET that are under way, and whether code of .NET threw below the last of them.
+    static WRITES: Cell<(u32, bool)> = Cell::new((0, false));
+}
+
+/// What a write returns when a handler of .NET threw: .NET has the exception, and throws it to who wrote the value.
+pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
+
+/// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
+pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
+    let above = WRITES.with(Cell::get);
+    WRITES.with(|writes| writes.set((above.0 + 1, false)));
+    let status = ferroui_capi::call(write);
+    let (_, has_thrown) = WRITES.with(|writes| writes.replace(above));
+    if has_thrown { FERRO_AVALONIA_THROWN } else { status }
+}
+
+/// Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns that. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_thrown() -> bool {
+    WRITES.with(|writes| {
+        let (depth, _) = writes.get();
+        writes.set((depth, depth > 0));
+        depth > 0
+    })
 }
 
 pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
@@ -344,7 +371,7 @@ fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
     let Some(record) = record_of(this) else { return true };
     let (id, class) = (property.id(), record.class());
     class != 0
-        && record.watch.load(Ordering::Relaxed) & 1 << (id % 64) == 0
+        && record.heard.load(Ordering::Relaxed) & 1 << (id % 64) == 0
         && UNHEARD.with(|unheard| {
             let unheard = unheard.borrow();
             let classes = unheard.get(id as usize).and_then(|classes| classes.get(class as usize / 64));

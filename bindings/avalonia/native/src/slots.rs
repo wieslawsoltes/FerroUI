@@ -9,14 +9,14 @@
 
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{Source, Takes};
+use crate::store::{call, Source, Takes};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
 use ferroui_base::EnumMembers;
-use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -192,9 +192,11 @@ macro_rules! kinds {
         /// `object`, and the meta word of a slot for it, where .NET may make one, and whether FerroUI refuses some values.
         pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<(u8, Option<u16>, bool)> {
             use ferroui_base::language_binding::{effects_on, is_validated, slot_meta};
+            // The place of an object of .NET is counted by its holder: each change is a call.
+            if kind == 13 {
+                return None;
+            }
             match kind {
-                // The place of an object of .NET is counted by its holder: each change is a call.
-                13 => None,
                 $($number => {
                     let property = property.as_styled::<$type>()?;
                     Some((effects_on(object, property, crate::managed::is_managed)?, slot_meta(property), is_validated(property)))
@@ -254,6 +256,7 @@ macro_rules! kinds {
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
                     }
+                    // .NET is told before this matters (`store::changed_slot`).
                     property.as_property().mark_foreign();
                     property.as_property()
                 })*

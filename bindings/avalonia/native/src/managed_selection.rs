@@ -255,6 +255,29 @@ pub unsafe extern "C" fn ferro_avalonia_model_of(control: FerroHandle, data: *mu
     })
 }
 
+/// Begins or ends a group of changes of a control: what is to be selected is decided at the end, as for the initialization of a control
+/// of FerroUI. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_selecting_update(control: FerroHandle, begins: bool) -> FerroStatus {
+    let Some(control) = control_of(control) else {
+        return FERRO_BAD_HANDLE;
+    };
+    status_of(|| if begins { control.begin_init() } else { control.end_init() })
+}
+
+/// Selects the item at `index` as the one a control was told, or none for -1. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_select_item(control: FerroHandle, index: i32) -> FerroStatus {
+    let Some(control) = control_of(control) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let owner: Ref<FerroObject> = control.upcast();
+    let items = items_of(&*owner as *const FerroObject as usize).map(|items| items.snapshot());
+    let item = usize::try_from(index).ok().and_then(|index| items?.get(index).cloned());
+    let Some(control) = owner.cast::<SelectingItemsControl>() else { return FERRO_BAD_HANDLE };
+    status_of(|| control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue)))
+}
+
 /// Ends what an object of .NET hears of its model. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_model_forget(data: *mut c_void) {

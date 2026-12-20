@@ -38,30 +38,6 @@ def gridCreate : Workload := {
   missing := "the elements and cells of the grid that is made"
   benches := ["gate: TreeDataGrid create_and_layout_grid, detach_reattach, create_and_first_layout, column templates"] }
 
-def gridCreateNet : Workload := {
-  key := "grid-create-net", name := "A grid of rows and cells is made", net := true, size := 1, sizeName := "grid"
-  now := some ⟨"made and laid out", us 2820⟩, others := [⟨"the official packages", us 2242⟩, ⟨"in Rust", us 634⟩]
-  limit := .boundary, evidence := .supposed, remedies := [.writeSlots, .islands, .oneStyleEngine, .birthBlocks]
-  best := some ⟨"the official packages", us 2242⟩
-  missing := "for one grid: the elements made, the calls by name, the values of styles, and the bytes .NET allocates. With the weights of the map they say which of the four remedies comes first"
-  benches := ["bindings/avalonia: TreeDataGrid create_and_layout_grid with both kinds of source"] }
-
-def gridColumnsNet : Workload := {
-  key := "grid-columns-net", name := "The widths of columns are found", net := true, size := 1, sizeName := "pass"
-  now := some ⟨"columns of fixed width", us 1290⟩, others := [⟨"the official packages", us 1103⟩, ⟨"in Rust", us 390⟩]
-  limit := .layout, evidence := .supposed, remedies := [.measureHolds]
-  best := some ⟨"the official packages", us 1103⟩
-  missing := "calls of ElementMeasure and of MeasureOverride for a pass, and how many of them have the size of the one before"
-  benches := ["bindings/avalonia: TreeDataGrid legacy_natural_width_probe, resolved_width_constraint, width commits"] }
-
-def gridScrollNet : Workload := {
-  key := "grid-scroll-net", name := "A grid is scrolled", net := true, size := 1, sizeName := "step"
-  now := some ⟨"by a whole column", us 182⟩, others := [⟨"the official packages", us 168⟩, ⟨"a small step", us 2 + 8000⟩, ⟨"a small step, the official packages", us 19⟩]
-  limit := .layout, evidence := .supposed, remedies := [.writeSlots, .measureHolds]
-  best := some ⟨"by a whole column, the official packages", us 168⟩
-  missing := "cells that come into view for a step by a column, with their crossings"
-  benches := ["bindings/avalonia: TreeDataGrid scroll benchmarks"] }
-
 def gridWork : Workload := {
   key := "grid-work", name := "Rows are scrolled, sorted, inserted and moved", size := 1, sizeName := "step"
   others := [⟨"a small step", us 12⟩, ⟨"by a whole column", us 112⟩, ⟨"1,000 rows sorted", us 40⟩, ⟨"rows inserted and removed", us 33⟩]
@@ -126,7 +102,7 @@ def abi : Workload := {
   missing := "the suite was not run for the report of 20 December; its frames/ and signals/ groups give the weights of the other ways across"
   benches := ["gate: capi", "src/FerroUI.CApi/benches, src/FerroUI.CApi.Controls/benches, src/FerroUI.CApi.Base/benches"] }
 
-def rest : List Workload := [borderNet, styledNet, gridCreateNet, gridColumnsNet, gridScrollNet, gridCreate, gridWork, listScroll, trees, panels, properties,
+def rest : List Workload := [borderNet, styledNet, gridCreate, gridWork, listScroll, trees, panels, properties,
   text, drawing, pictures, abi]
 
 set_option maxRecDepth 20000 in

@@ -8,8 +8,11 @@ import FerroLean.Bindings.Avalonia.BoundaryRanking
 import FerroLean.Bindings.Avalonia.BoundaryRules
 import FerroLean.Bindings.Avalonia.BoundaryTexts
 import FerroLean.Bindings.Avalonia.ChangeNotes
+import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.CostModel
 import FerroLean.Bindings.Avalonia.DirectWrite
+import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes
 import FerroLean.Bindings.Avalonia.LoadsAndWeights

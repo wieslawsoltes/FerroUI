@@ -63,7 +63,7 @@ def today : List Life := [
     stages := [⟨"held by its .NET object", true⟩, ⟨"in the tree as well", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed" "ferro_avalonia_visual_insert"⟩,
       ⟨1, 0, .asked, "removed", .ui, native "managed" "ferro_avalonia_visual_remove"⟩,
-      ⟨0, 2, .collector, "the finalizer queues the handle", .any, base "AvaloniaObject" "NativeElement"⟩,
+      ⟨0, 2, .collector, "its memory is gone, and the finalizer of its owner queues the handle", .any, base "AvaloniaObject" "NativeElement"⟩,
       ⟨2, 3, .dispatcher, "64 are released with a call", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
   { kind := .netObject, title := ".NET object of an element", holders := "the application, the .NET lists of its parent", bytes := "336 in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
@@ -110,9 +110,9 @@ def today : List Life := [
     turns := [⟨0, 1, .asked, "the element leaves the tree, or the style goes", .ui, base "StylingAndVisual" "DetachAttachments"⟩,
       ⟨1, 2, .collector, "collected", .any, none⟩] },
   { kind := .text, title := "Formatted text", holders := "its .NET object", bytes := "not counted"
-    stages := [⟨"held", true⟩, ⟨"number in a queue", false⟩, gone]
-    turns := [⟨0, 1, .collector, "the finalizer queues the number", .any, base "Text" "NativeText"⟩,
-      ⟨1, 2, .nextOne, "released when another text is made", .ui, base "Text" "ReleaseForgotten"⟩] },
+    stages := [⟨"held", true⟩, ⟨"given back to its thread", false⟩, gone]
+    turns := [⟨0, 1, .collector, "the finalizer gives the handle back", .any, interop "FerroBound" "FerroOwned"⟩,
+      ⟨1, 2, .dispatcher, "released", .ui, some ⟨"src/FerroUI.CApi.Base/opaque.rs", "give_back"⟩⟩] },
   { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, base "Bitmap" "Dispose"⟩,

@@ -1,7 +1,10 @@
 import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.ChangeNotes
+import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.DirectWrite
+import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SlotReading
@@ -59,12 +62,13 @@ def placesOf : Area → Places
         "new_slot_is_asked_for", "borrowed_value_is_not_written"] }
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
-        interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync"]
+        interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync", base "AvaloniaObject" "Give",
+        native "values" "ferro_avalonia_set_number", native "values" "ferro_avalonia_set_text", native "values" "ferro_avalonia_set_handle"]
       tests := ["TestPropertySystem"]
       laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
         ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
-      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property"] }
+      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value"] }
   | .directProperties => {
       code := [base "AvaloniaObject" "SetAndRaise", base "AvaloniaObject" "SetDirectStoreValue"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
@@ -115,15 +119,17 @@ def placesOf : Area → Places
       code := [interop "FerroFrameAndDispatcher" "FerroDispatcher"]
       tests := ["TestSingleDispatcher"], contracts := ["static_table"] }
   | .layoutOverrides => {
-      code := [native "managed" "measure_slot", native "managed" "arrange_slot", base "StylingAndVisual" "HooksOf"]
+      code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
+        interop "FerroClasses" "SetHooks", base "StylingAndVisual" "HooksOf"]
       tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
-      contracts := ["call_back"] }
+      contracts := ["call_back", "told_for_the_next_object"] }
   | .layoutResults => {
       code := [native "managed" "ferro_avalonia_layout_info", interop "FerroElementBridge" "LayoutInfo"]
       tests := ["TestControlsAndLayout"], contracts := ["copied"] }
   | .drawing => {
-      code := [native "custom_draw" "run_managed_render", base "StylingAndVisual" "FerroDrawingContext"]
-      tests := ["TestForeignControl", "TestSpans"], contracts := ["context_lives_for_the_call"] }
+      code := [native "custom_draw" "run_managed_render", native "drawing" "FerroDrawRecord", native "drawing" "draw", base "StylingAndVisual" "FerroDrawingContext"]
+      tests := ["TestForeignControl", "TestSpans"], laws := [``CommandRing.records_run_in_the_order_they_were_written, ``CommandRing.after_a_flush_nothing_waits]
+      contracts := ["context_lives_for_the_call", "an_object_goes_at_once"] }
   | .media => {
       code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia"]
       tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps"], contracts := ["parts_by_handle"] }
@@ -141,12 +147,15 @@ def placesOf : Area → Places
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["by_sixty_four"] }
   | .peers => {
-      code := [native "records" "Record", native "records" "take_record", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
+      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "InitializeNativeHandle"]
       tests := ["TestBuiltPartsLive"]
-      laws := [``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record]
+      laws := [``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
+        ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
+        ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move,
+        ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
-      contracts := ["found_by_number", "record_goes_with_any_release", "weak_handle", "finalizer"] }
+      contracts := ["found_by_number", "release_asks_for_its_record", "weak_handle", "finalizer"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
       tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }
@@ -155,7 +164,9 @@ def placesOf : Area → Places
       tests := ["TestSharedSignals"], contracts := ["atomic_words"] }
   | .commandRing => {
       code := [native "ring" "ferro_avalonia_ring_flush", interop "FerroSharedMemory" "FerroSharedRing"]
-      tests := ["TestSharedRing", "TestRound4Regressions"], contracts := ["copied_before_it_runs"] }
+      tests := ["TestSharedRing", "TestRound4Regressions"]
+      laws := [``CommandRing.records_run_in_the_order_they_were_written, ``CommandRing.after_a_flush_nothing_waits, ``CommandRing.a_call_that_does_not_send_passes_the_records]
+      contracts := ["copied_before_it_runs"] }
   | .frames => {
       code := [interop "FerroFrameAndDispatcher" "FerroSharedFrameBuffer"]
       tests := ["TestSharedFrameBuffer", "TestFramesShowWhatIsDescribed"], contracts := ["one_commit"] }
@@ -169,10 +180,11 @@ def placesOf : Area → Places
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
       tests := ["TestQuietWrites"]
       laws := [``ChangeNotes.an_empty_list_owes_nothing, ``ChangeNotes.a_round_gives_all_and_once,
-        ``ChangeNotes.marking_before_there_is_room_loses_the_object, ``ChangeNotes.a_release_comes_after_a_take,
-        ``ChangeNotes.a_pass_without_a_last_look_ends_too_early, ``ChangeNotes.a_last_look_misses_nothing]
+        ``ChangeNotes.making_room_first_keeps_it, ``ChangeNotes.marking_before_there_is_room_loses_the_object,
+        ``ChangeNotes.a_release_comes_after_a_take, ``ChangeNotes.a_last_look_misses_nothing, ``ChangeNotes.a_pass_that_asks_both_ends_with_nothing,
+        ``ChangeNotes.a_pass_without_a_last_look_ends_too_early]
       costs := [``OperationLaws.frame_crossings]
-      contracts := ["marked_then_listed", "one_after_the_other", "taken_before_a_pass", "taken_before_a_release"] }
+      contracts := ["room_then_marked", "one_after_the_other", "taken_before_a_pass", "taken_after_a_round", "taken_before_a_release"] }
 
 /-- Every boundary that is in code names its code, a test and a source contract. -/
 theorem every_boundary_has_its_places :

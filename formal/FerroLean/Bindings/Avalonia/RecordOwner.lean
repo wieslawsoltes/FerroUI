@@ -28,11 +28,11 @@ def step (asks : Bool) (e : Element) : Step → Element
 
 def run (asks : Bool) (steps : List Step) : Element := steps.foldl (step asks) ⟨none, []⟩
 
-/-- Today: the second object lives, and FerroUI has forgotten it. No measure, no event, no change reaches it. -/
+/-- A release that does not ask: the second object lives, and FerroUI has forgotten it. No measure, no event, no change reaches it. -/
 theorem a_late_release_takes_the_record_of_the_next_object :
     run false [.attach 1, .attach 2, .release 1] = ⟨none, [2]⟩ := by decide
 
-/-- A release that asks: the object that came last keeps its record until it is released itself. -/
+/-- A release that asks, as `forget` does: the object that came last keeps its record until it is released itself. -/
 theorem the_last_object_keeps_its_record (before after : List Step) (h : Nat)
     (mine : ∀ a ∈ after, ∃ other, a = .release other ∧ other ≠ h) :
     (run true (before ++ .attach h :: after)).data = some h := by

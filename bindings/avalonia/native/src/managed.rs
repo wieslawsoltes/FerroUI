@@ -686,6 +686,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(object).is_some()) {
                 record.hooks.set(hooks);
                 record.is_known.set(true);
+                if hooks & HOOK_ITEMS != 0 {
+                    crate::managed_selection::listen(object);
+                }
                 connect(&object.to_ref());
             }
             // SAFETY: the caller's.

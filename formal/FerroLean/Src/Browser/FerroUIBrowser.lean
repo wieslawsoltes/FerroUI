@@ -1,4 +1,5 @@
 import FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize
+import FerroLean.Src.Browser.FerroUIBrowser.Haptics
 import FerroLean.Src.Browser.FerroUIBrowser.Interop
 import FerroLean.Src.Browser.FerroUIBrowser.InteropFiles
 import FerroLean.Src.Browser.FerroUIBrowser.OsSettings

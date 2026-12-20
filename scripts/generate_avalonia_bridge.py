@@ -204,6 +204,7 @@ def csharp(table: dict, calls: list) -> str:
     for call in calls:
         if not call.custom:
             out += call.receiver()
+    out += wrapped(table)
     out[-1] = "}"
     return "\n".join(out) + "\n"
 
@@ -259,11 +260,14 @@ def rust_events(table: dict) -> str:
     out += ["}", ""]
     out += [f"pub const {event['name'].upper()}: i32 = {i};" for i, event in enumerate(events)]
     out += ["", "const ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);",
+            "", "/// The handler .NET has for its own listeners says nothing about those of FerroUI.", "pub(crate) fn uncounted(event: RoutedEvent) {",
+            "    event.listeners().set(event.listeners().get().saturating_sub(1));", "}",
             "", "/// Has the event `kind` call .NET on every element of a route that asks for it.", "pub(crate) fn listen(kind: i32) {", "    match kind {"]
     for event in events:
         name = event["name"]
         out += [f"        {name.upper()} => {{", f"            let event = {event.get('owner', 'InputElement')}::{name}_event();",
                 f"            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, {name.upper()}), ROUTES, true).detach();",
+                "            uncounted(event.as_routed_event());",
                 f"            event.route_finished().subscribe(|args| route_finished(args, {name.upper()})).detach();", "        }"]
     out += ["        _ => {}", "    }", "}", ""]
     for event in members:
@@ -479,6 +483,33 @@ def csharp_table(table: dict) -> str:
         "}",
         "",
     ])
+
+
+def wrapped(table: dict) -> list:
+    """The calls of the table as members of `FerroElementBridge` (`wrappers`): one that may run code of .NET waits for what that throws."""
+    source = API_TABLE.read_text(encoding="utf-8")
+    functions = dict(re.findall(r"^    (\w+): (ferro_\w+),$", source, re.M))
+    item = r"((?:^ *///[^\n]*\n)+)(?:^ *#\[[^\n]*\n)*"
+    found = {}
+    for path in sorted((ROOT / "bindings/avalonia/native/src").glob("*.rs")):
+        for match in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_\w+)\(([^)]*)\)(?: -> ([^{\n]+))? \{', path.read_text(encoding="utf-8"), re.M):
+            found[match[2]] = match
+    out = []
+    for name, call, *how in table["wrappers"]:
+        text, _, rust, returned = found[functions[call]].groups()
+        arguments = [(camel(one), kind) for one, kind in re.findall(r"(\w+): (\w+)", rust)]
+        taken = ", ".join(f"{'int' if kind == 'u32' else imported(kind)} {name_of(one)}" for one, kind in arguments)
+        given = ", ".join(f"{name_of(one)} ? (byte)1 : (byte)0" if kind == "bool" else f"(uint){name_of(one)}" if kind == "u32" else name_of(one) for one, kind in arguments)
+        value = f"FerroNative.Api->{pascal(call)}({given})"
+        returned = (returned or "").strip()
+        kind, body = {"bool": ("bool", f"return {value} != 0;"), "*mut c_void": ("IFerroElement?", f"return Of({value});"), "": ("void", f"{value};")}.get(
+            returned, ("void", f"{value};" if "ignore" in how else f"FerroNative.Check({value});"))
+        out += documentation(text, "    ")
+        if "plain" in how:
+            out += [f"    public static {kind} {name}({taken}) {{ {body} }}", ""]
+            continue
+        out += [f"    public static {kind} {name}({taken})", "    {", "        Enter();", f"        try {{ {body} }}", "        finally { Leave(); }", "    }", ""]
+    return out
 
 
 def main() -> int:
