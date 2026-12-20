@@ -458,7 +458,8 @@ namespace Avalonia.Controls.Primitives
                 var (items, item, value) = TakeWanted();
                 if (value.Is && IndexOfValue(value.Value) is >= 0 and var found) FerroImports.SelectItem(FerroHandle, found);
                 else if (item.Is) FerroImports.SelectItem(FerroHandle, ItemsView.IndexOf(item.Value));
-                FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false));
+                LeavingItems.Tell(_leaving, () => FerroElementBridge.Call(() => FerroImports.SelectingUpdate(FerroHandle, false)));
+                _leaving = null;
                 if (items) Follow(() => SelectItems(_selectedItems!, replace: true));
                 // Without items what is wanted waits for them.
                 if (HasItems || !(item.Is || value.Is)) Follow(ShowSelectedItem);
@@ -485,6 +486,9 @@ namespace Avalonia.Controls.Primitives
         private readonly List<object?> _remembered = new();
         private int _last = -1;
 
+        /// <summary>Those that left during an update: FerroUI says at its end that they are no longer selected.</summary>
+        private IList? _leaving;
+
         private void Remember(ReadOnlySpan<int> indexes, object?[] selected, bool isLess)
         {
             bool isBehind = !isLess && (indexes.Length == 0 || indexes[0] > _last);
@@ -502,14 +506,14 @@ namespace Avalonia.Controls.Primitives
         {
             // Their indexes are others now.
             if (_remembered.Count > 0) _last = int.MaxValue;
-            if (!isAll || _remembered.Count == 0)
+            if (isAll && _remembered.Count > 0)
             {
-                base.TellChange(leaving, isAll, tell);
-                return;
+                var before = _remembered.ToArray();
+                FerroImports.ItemsKeep(Array.ConvertAll(before, ItemsView.IndexOf));
+                leaving = before;
             }
-            var before = _remembered.ToArray();
-            FerroImports.ItemsKeep(Array.ConvertAll(before, ItemsView.IndexOf));
-            base.TellChange(before, isAll, tell);
+            if (_updates > 0) _leaving = leaving;
+            base.TellChange(leaving, isAll, tell);
         }
 
         private void ShowSelectedItem()

@@ -344,7 +344,14 @@ namespace Avalonia
             => !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(value) : Object(property, (FerroObjectForm*)value);
 
         private unsafe T Object<T>(StyledProperty<T> property, FerroObjectForm* form)
-            => form == null || form->Number == 0 ? property.GetDefaultValue(this) : (property.IsElement ? ElementOf(*form) : _held.Read(in *form, Holder)) is T typed ? typed : default!;
+        {
+            if (form == null || form->Number == 0) return property.GetDefaultValue(this);
+            var held = property.IsElement ? ElementOf(*form) : _held.Read(in *form, Holder);
+            return held is Media.ValueInFerro ? Media.ValueInFerro.Read<T>(this, property) : held is T typed ? typed : default!;
+        }
+
+        /// <summary>Whether FerroUI has the value itself, which it animates.</summary>
+        internal unsafe bool IsInFerro(void* form) => form != null && ((FerroObjectForm*)form)->Number != 0 && _held.Read(in *(FerroObjectForm*)form, Holder) is Media.ValueInFerro;
 
         private static object? ElementOf(FerroObjectForm form) => form.Serial != 0 ? GCHandle.FromIntPtr((nint)form.Serial).Target : null;
 
@@ -544,7 +551,7 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
+        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isInFerro = false)
         {
             if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, _address, ((FerroRecord*)_record)->Class);
@@ -552,7 +559,7 @@ namespace Avalonia
             if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
                 && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
-            if (isEffective && property.NeedsSync) SyncPropertyToFerro(property, old, value);
+            if (isEffective && property.NeedsSync && !isInFerro) SyncPropertyToFerro(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
             else OnPropertyChangedCore(args);

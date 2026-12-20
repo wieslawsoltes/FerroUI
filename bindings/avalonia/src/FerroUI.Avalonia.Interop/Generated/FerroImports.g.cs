@@ -401,7 +401,9 @@ public unsafe struct AnimationFrame
 /// <summary>A setter of a key frame, with the animator of .NET for it, where it has one. As a
 /// <c>SetterForm</c> it has a value or a binding for a property both sides have, and for the property of
 /// FerroUI beside one of .NET, whose ID is <c>second</c>, what it stands for: with 5 for <c>what</c> the
-/// handle <c>value</c>, with 6 the text at <c>value</c> with <c>third</c> bytes.</summary>
+/// handle <c>value</c>, with 6 the text at <c>value</c> with <c>third</c> bytes. That of .NET, where it is
+/// in the store, has the object <c>animator</c> as long as the other is animated: .NET reads the value of
+/// FerroUI in its place.</summary>
 public unsafe struct FrameSetter
 {
     public SetterForm Setter;
@@ -1361,6 +1363,11 @@ public static unsafe partial class FerroImports
     /// <summary>Ends a run before its time. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
     public static partial void AnimationCancel(long number);
+
+    /// <summary>Writes the value a property of FerroUI has now as numbers: what an animation gives it, which
+    /// no handle of .NET stands for. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_describe")]
+    public static partial int Describe(ulong @object, long property, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with

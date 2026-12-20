@@ -129,7 +129,7 @@ namespace Avalonia.Animation
             {
                 form->Property = (void*)property.Slot.Address;
                 form->Kind = kind;
-                if (setter.Value is BindingBase) { form->What = 1; *(FerroObjectForm*)&form->Value = animation.KeepValue(setter.Value); }
+                if (setter.Value is BindingBase) { FerroBindingExpression.Start(); form->What = 1; *(FerroObjectForm*)&form->Value = animation.KeepValue(setter.Value); }
                 else property.WriteGiven(animation, setter.Value, &form->Value);
                 if (animator != null) (written.Animator, written.HasAnimator) = (animation.KeepValue(animator), 1);
                 return written;
@@ -138,6 +138,13 @@ namespace Avalonia.Animation
                 throw new InvalidOperationException($"No animator registered for the property {property}. Add an animator to the Animation.Animators collection that matches this property to animate it.");
             var value = setter.Value is BindingBase binding ? ValueOf(binding, target, property) : setter.Value;
             form->Second = (ulong)property.FerroPropertyId;
+            // The value of .NET is that of FerroUI while it animates it.
+            if (kind == FerroSlots.Object && property.NeedsSync)
+            {
+                form->Property = (void*)property.Slot.Address;
+                form->Kind = kind;
+                (written.Animator, written.HasAnimator) = (animation.KeepValue(Media.ValueInFerro.Instance), 1);
+            }
             if (value is null || Media.NativeMedia.HandleOf(value) is not 0) (form->What, form->Value) = (5, Media.NativeMedia.HandleOf(value));
             else
             {
