@@ -337,7 +337,7 @@ fn windowState(value) = AttrText { attrTextProperty: 1138, attrTextValue: window
 fn zIndex(value) = AttrInteger { attrIntegerProperty: 1151, attrIntegerValue: value }
 // topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
 // (TopLevel).
-fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1161, attrBoolValue: value }
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1163, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

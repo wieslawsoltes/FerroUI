@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -7130281976017107715;
+const api_fingerprint: i64 = -6091502400627826651;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -4835,6 +4835,11 @@ pub const props = struct {
     /// shoulder buttons of a gamepad move the selection in the top pane.
     /// `WhenSelectionFollowsFocus` by default.
     pub const shoulder_navigation_enabled = Property(NavigationViewShoulderNavigationEnabled, .enumeration, 1161, &.{"NavigationView"}, false, false);
+    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
+    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
+    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
+    /// the original.
+    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1163, &.{"TopLevel"}, true, false);
 };
 
 /// The events of the selection, by name.

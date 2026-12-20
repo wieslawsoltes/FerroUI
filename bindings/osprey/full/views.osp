@@ -3529,6 +3529,11 @@ fn isTitleBarAutoPaddingEnabled(value) = AttrBool { attrBoolProperty: 1160, attr
 // shoulderNavigationEnabled(value: NavigationViewShoulderNavigationEnabled) -> Attr<M>: sets
 // ShoulderNavigationEnabled (NavigationView).
 fn shoulderNavigationEnabled(value) = AttrText { attrTextProperty: 1161, attrTextValue: navigationViewShoulderNavigationEnabledName(value: value) }
+// textMenuUseSystemMenu(value: bool) -> Attr<M>: sets TextMenu.UseSystemMenu (TextMenu).
+fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
+// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
+// (TopLevel).
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1163, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

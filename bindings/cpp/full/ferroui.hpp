@@ -233,7 +233,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -7130281976017107715;
+inline constexpr std::int64_t api_fingerprint = -6091502400627826651;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
@@ -7043,6 +7043,12 @@ public:
     std::string client_size() const { return detail::get_string(this->handle(), 154); }
     /// FrameSize. Defines the `FrameSize` property.
     std::string frame_size() const { return detail::get_string(this->handle(), 336); }
+    /// TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+    /// property: whether the main view of the top-level gets bottom padding for the part of it the
+    /// input pane (the soft keyboard) covers, so that the focused element can be scrolled above it
+    /// (#1810). Not in the original.
+    static bool get_auto_input_pane_padding(const Object& target) { return detail::get_bool(target.handle(), 1163); }
+    static void set_auto_input_pane_padding(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 1163, value_)); }
     /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached property.
     static bool get_auto_safe_area_padding(const Object& target) { return detail::get_bool(target.handle(), 1031); }
     static void set_auto_safe_area_padding(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 1031, value_)); }

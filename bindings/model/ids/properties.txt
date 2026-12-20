@@ -1160,3 +1160,5 @@
 1159	ScrollViewer.ScrollPhysics
 1160	IsTitleBarAutoPaddingEnabled
 1161	ShoulderNavigationEnabled
+1162	TextMenu.UseSystemMenu
+1163	TopLevel.AutoInputPanePadding

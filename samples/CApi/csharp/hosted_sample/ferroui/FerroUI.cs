@@ -702,8 +702,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -7130281976017107715L;
-        internal const long SelectionFingerprint = 3581312442119831938L;
+        internal const long ApiFingerprint = -6091502400627826651L;
+        internal const long SelectionFingerprint = 3411948843258262335L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
