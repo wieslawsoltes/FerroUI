@@ -138,6 +138,7 @@ namespace Avalonia
             "Carousel" => ["IsSwiping"],
             "MaskedTextBox" => ["MaskCompleted", "MaskFull"],
             "NavigationPage" => ["CanGoBack", "EffectiveBarHeight", "IsBackButtonEffectivelyVisible", "IsNavigating"],
+            "Page" => ["IsInNavigationPage"],
             "NotificationCard" => ["IsClosing", "IsClosed"],
             "CalendarDayButton" => ["Content"],
             "CalendarButton" => ["Content"],

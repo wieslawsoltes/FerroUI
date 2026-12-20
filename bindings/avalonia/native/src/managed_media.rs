@@ -4,6 +4,7 @@
 use crate::backend::cached_solid_brush;
 use crate::custom_draw::{begin_drawing, end_drawing, solid_pen, with_context, with_context_push};
 use crate::managed_input::with_press;
+use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
 use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, PageSlide, SignedDuration, SlideAxis};
@@ -476,10 +477,13 @@ fn easing_of(name: &str) -> Option<Easing> {
     })
 }
 
-/// A transition between pages from one line of [`ferro_avalonia_set_transition`].
+/// A transition between pages from one line of [`ferro_avalonia_set_transition`]. `own` and a number is one an application wrote.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut values = line.split(' ');
     let kind = values.next()?;
+    if kind == "own" {
+        return Some(Rc::new(ManagedTransition(values.next()?.parse().ok()?)));
+    }
     let duration = SignedDuration::from_milliseconds(values.next()?.parse().ok()?);
     let is_vertical = values.next()? == "1";
     let mut curve = || values.next().and_then(easing_of);

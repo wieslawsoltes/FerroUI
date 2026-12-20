@@ -60,7 +60,16 @@ namespace Avalonia.Controls
                     NavigatedFrom?.Invoke(this, from);
                     break;
                 case 3:
-                    Navigation = this.FindLogicalAncestorOfType<NavigationPage>();
+                    Navigation = e.Kind == 0 ? null : this.FindLogicalAncestorOfType<NavigationPage>();
+                    break;
+                case 11:
+                    using (Adopting(CurrentPageProperty)) SetCurrentValue(CurrentPageProperty, other);
+                    break;
+                case 12 when other != null:
+                    AdoptLogicalChild(other);
+                    break;
+                case 13 when other != null:
+                    ReleaseLogicalChild(other);
                     break;
             }
             return 0;
@@ -109,7 +118,7 @@ namespace Avalonia.Controls
 
         private protected override unsafe int OnEvent(in FerroPageEvent e)
         {
-            if (e.What < 4) return base.OnEvent(in e);
+            if (e.What is < 4 or > 10) return base.OnEvent(in e);
             var page = Of(e.Page)!;
             switch (e.What)
             {
@@ -131,34 +140,41 @@ namespace Avalonia.Controls
         private unsafe Task<Page?> Go(Way way, Page? page = null, Page? before = null, bool animates = false, IPageTransition? transition = null, object? parameter = null)
         {
             FerroSharedRing.FlushIfPending();
-            // The page is here from now on, so that it lives as long as it is on a stack.
-            if (page is { Parent: null } && way is Way.Push or Way.PushModal or Way.Replace or Way.Insert) AdoptLogicalChild(page!);
+            if (page != null) _pages.Add(page);
             var result = new TaskCompletionSource<Page?>();
             var (text, form) = (animates ? PageTransitions.Of(transition) : [], Keep(parameter));
-            result.Task.ContinueWith(static (_, owner) => ((NavigationPage)owner!).ReleaseGone(), this, TaskContinuationOptions.ExecuteSynchronously);
-            var state = GCHandle.Alloc(result);
+            // A transition an application wrote is known to FerroUI by a weak handle only.
+            var state = GCHandle.Alloc((this, result, transition));
             fixed (byte* first = text)
                 FerroNative.Check(FerroImports.PageGo(FerroHandle, (int)way, page?.EnsureElement() ?? 0, before?.EnsureElement() ?? 0, animates, first, text.Length, form.Number, form.Serial, (void*)GCHandle.ToIntPtr(state), &OnDone));
             page?.WatchAttachment();
             return result.Task;
         }
 
-        /// <summary>The pages that are on no stack any more are no children.</summary>
-        private void ReleaseGone()
+        /// <summary>The pages of both stacks, and one that comes: FerroUI knows them, and here somebody has them.</summary>
+        private readonly HashSet<Page> _pages = [];
+
+        private void Keep()
         {
-            var (stack, over) = (NavigationStack, ModalStack);
-            foreach (var child in new List<ILogical>(LogicalChildren))
-                if (child is Page page && Array.IndexOf((Page[])stack, page) < 0 && Array.IndexOf((Page[])over, page) < 0) ReleaseLogicalChild(page);
+            _pages.Clear();
+            _pages.UnionWith(NavigationStack);
+            _pages.UnionWith(ModalStack);
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe void OnDone(void* state, void* popped, byte* error, long length)
+        private static unsafe void OnDone(void* state, void* popped, int failed, byte* error, long length)
         {
             var handle = GCHandle.FromIntPtr((nint)state);
-            var result = (TaskCompletionSource<Page?>)handle.Target!;
+            var (owner, result, _) = ((NavigationPage, TaskCompletionSource<Page?>, IPageTransition?))handle.Target!;
             handle.Free();
-            if (length == 0) result.TrySetResult(Of(popped));
-            else result.TrySetException(new InvalidOperationException(Encoding.UTF8.GetString(error, (int)length)));
+            var page = Of(popped);
+            owner.Keep();
+            if (failed == 0) result.TrySetResult(page);
+            else
+            {
+                var text = Encoding.UTF8.GetString(error, (int)length);
+                result.TrySetException(failed == 2 ? new ArgumentException(text) : new InvalidOperationException(text));
+            }
         }
 
         private static Page Given(Page page, [CallerArgumentExpression(nameof(page))] string? name = null) => page ?? throw new ArgumentNullException(name);

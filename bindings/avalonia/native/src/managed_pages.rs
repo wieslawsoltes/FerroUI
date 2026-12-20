@@ -4,10 +4,10 @@ use crate::managed::{peer_data, status_of};
 use crate::managed_media::transition_from;
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::animation::IPageTransition;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast};
+use ferroui_base::threading::{CancellationToken, Dispatcher, JoinHandle};
+use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast, Visual};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
-use ferroui_controls::{NavigationPage, NavigationType, Page};
+use ferroui_controls::{INavigation, NavigationPage, NavigationType, Page};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -17,7 +17,7 @@ use std::rc::Rc;
 use std::task::{Poll, Waker};
 
 /// What happens to a page of .NET. `what`: 0 it is shown, 1 it is about to be left (the answer tells whether it stays), 2 it was left, 3 its
-/// navigation is another; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// navigation is another (`kind` 1) or none, 11 `page` is its current one, 12 `page` is a child now, 13 not any more; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
 /// 10 popped from there. `page` and `before` are the .NET objects of other pages.
 #[repr(C)]
 pub struct FerroPageEvent {
@@ -39,6 +39,7 @@ struct Answer {
 
 ferroui_base::ferro_thread_local! {
     static QUESTIONS: RefCell<HashMap<i64, Rc<Answer>>> = RefCell::new(HashMap::new());
+    static TRANSITIONS: Cell<Option<(StartTransition, CancelTransition)>> = const { Cell::new(None) };
     static LAST: Cell<i64> = const { Cell::new(0) };
 }
 
@@ -57,6 +58,74 @@ fn event(what: i32, kind: NavigationType, page: Option<Ref<Page>>, parameter: Op
         question: 0,
         parameter_number: form.number,
         parameter_serial: form.serial,
+    }
+}
+
+/// Asks .NET: `ask` gets the number of the question and answers at once with 0 or 1, or with 2 for later.
+async fn asked(ask: impl FnOnce(i64) -> i32) -> bool {
+    let answer = Rc::new(Answer::default());
+    let question = LAST.with(|last| last.replace(last.get() + 1)) + 1;
+    QUESTIONS.with(|all| all.borrow_mut().insert(question, answer.clone()));
+    let now = ask(question);
+    let result = if now == 2 {
+        poll_fn(|context| match answer.stays.get() {
+            Some(stays) => Poll::Ready(stays),
+            None => {
+                answer.waker.replace(Some(context.waker().clone()));
+                Poll::Pending
+            }
+        })
+        .await
+    } else {
+        now == 1
+    };
+    QUESTIONS.with(|all| all.borrow_mut().remove(&question));
+    result
+}
+
+type StartTransition = unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, i32, i64) -> i32;
+type CancelTransition = unsafe extern "C" fn(i64);
+
+/// Sets what runs the transitions applications write: `start` gets the weak handle of one, the .NET objects of the elements that go and
+/// come, 1 for forwards, and the number .NET answers with ([`ferro_avalonia_page_answer`]) where it returns 2; `cancel` gets that number.
+/// UI thread only.
+///
+/// # Safety
+/// Both can be called as long as the process lives.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_transitions(
+    start: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, i32, i64) -> i32,
+    cancel: unsafe extern "C" fn(i64),
+) {
+    TRANSITIONS.with(|all| all.set(Some((start, cancel))));
+}
+
+/// A transition an application wrote, by its weak handle: who has it keeps it there.
+pub(crate) struct ManagedTransition(pub usize);
+
+impl IPageTransition for ManagedTransition {
+    fn start(&self, from: Option<&Ref<Visual>>, to: Option<&Ref<Visual>>, forward: bool, cancellation_token: CancellationToken) -> JoinHandle<()> {
+        let data = |element: Option<&Ref<Visual>>| {
+            element.map_or(std::ptr::null_mut(), |element| {
+                let object: &FerroObject = (**element).upcast();
+                peer_data(object).unwrap_or(std::ptr::null_mut())
+            })
+        };
+        let (transition, from, to) = (self.0 as *mut c_void, data(from), data(to));
+        Dispatcher::current_dispatcher().start_local(async move {
+            let Some((start, cancel)) = TRANSITIONS.with(Cell::get) else { return };
+            let mut guard = None;
+            asked(|question| {
+                // SAFETY: as `ferro_avalonia_transitions` says.
+                let now = unsafe { start(transition, from, to, i32::from(forward), question) };
+                if now == 2 {
+                    guard = Some(cancellation_token.register_local(move || unsafe { cancel(question) }));
+                }
+                now
+            })
+            .await;
+            drop(guard);
+        })
     }
 }
 
@@ -87,25 +156,12 @@ fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static
     page.navigating(move |args| {
         let args = args.clone();
         Box::pin(async move {
-            let answer = Rc::new(Answer::default());
-            let question = LAST.with(|last| last.replace(last.get() + 1)) + 1;
-            QUESTIONS.with(|all| all.borrow_mut().insert(question, answer.clone()));
             let mut what = event(1, args.navigation_type(), args.destination_page(), args.parameter());
-            what.question = question;
-            let now = tell(what);
-            let stays = if now == 2 {
-                poll_fn(|context| match answer.stays.get() {
-                    Some(stays) => Poll::Ready(stays),
-                    None => {
-                        answer.waker.replace(Some(context.waker().clone()));
-                        Poll::Pending
-                    }
-                })
-                .await
-            } else {
-                now == 1
-            };
-            QUESTIONS.with(|all| all.borrow_mut().remove(&question));
+            let stays = asked(|question| {
+                what.question = question;
+                tell(what)
+            })
+            .await;
             if stays {
                 args.set_cancel(true);
             }
@@ -114,10 +170,21 @@ fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static
     .detach();
     page.property_changed(move |change| {
         if change.property() == Page::navigation_property().as_property() {
-            tell(event(3, NavigationType::Push, None, None));
+            let mut what = event(3, NavigationType::Push, None, None);
+            what.kind = i32::from(change.get_new_value::<Option<Rc<dyn INavigation>>>().is_some());
+            tell(what);
+        } else if change.property() == Page::current_page_property().as_property() {
+            tell(event(11, NavigationType::Push, change.get_new_value::<Option<Ref<Page>>>(), None));
         }
     })
     .detach();
+    page.logical_children().add_collection_changed(Rc::new(move |change| {
+        for (what, children) in [(13, change.old_items), (12, change.new_items)] {
+            for child in children.iter().filter_map(|child| child.clone().cast::<Page>()) {
+                tell(event(what, NavigationType::Push, Some(child), None));
+            }
+        }
+    }));
     let Some(owner) = page.cast_ref::<NavigationPage>() else { return };
     owner.pushed(move |args| { tell(event(4, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();
     owner.popped(move |args| { tell(event(5, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();
@@ -147,7 +214,7 @@ pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
 /// Navigates. `what`: 0 pushes `page`, 1 pops, 2 pops to the root, 3 pops to `page`, 4 pushes `page` over all, 5 pops the top one from there,
 /// 6 pops all from there, 7 replaces the top by `page`, 8 inserts `page` before `before`, 9 removes `page`. With `animates` the transition is
 /// the one of `text` (the lines of `ferro_avalonia_set_transition`), none for an empty one; else it is that of the owner. `done` gets `state`,
-/// the .NET object of the page that was popped, and the text of an error. UI thread only.
+/// the .NET object of the page that was popped, what failed (0 nothing, 1 the navigation, 2 an argument), and the text of that. UI thread only.
 ///
 /// # Safety
 /// `text` has `length` bytes; `done` can be called with `state` once.
@@ -163,7 +230,7 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
     parameter_number: u64,
     parameter_serial: u64,
     state: *mut c_void,
-    done: unsafe extern "C" fn(*mut c_void, *mut c_void, *const u8, i64),
+    done: unsafe extern "C" fn(*mut c_void, *mut c_void, i32, *const u8, i64),
 ) -> FerroStatus {
     let Some(owner) = object_of(owner).and_then(|object| object.cast::<NavigationPage>()) else {
         return FERRO_BAD_HANDLE;
@@ -177,8 +244,9 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
         value
     });
     let end = move |popped: Option<Ref<Page>>, error: &str| {
+        let failed = if error.is_empty() { 0 } else if what == 3 { 2 } else { 1 };
         // SAFETY: the caller's.
-        unsafe { done(state, popped.as_ref().map_or(std::ptr::null_mut(), data_of), error.as_ptr(), error.len() as i64) }
+        unsafe { done(state, popped.as_ref().map_or(std::ptr::null_mut(), data_of), failed, error.as_ptr(), error.len() as i64) }
     };
     let own = || given.clone().unwrap_or_else(|| owner.page_transition());
     let over: fn(&NavigationPage) -> Option<Rc<dyn IPageTransition>> = NavigationPage::modal_transition;
@@ -193,12 +261,12 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
         (6, ..) => after(owner.pop_all_modals_async_with_transition(own_over()), |()| None, end),
         (7, Some(page), _) => after(owner.replace_async_with_parameter(page, own(), parameter), |()| None, end),
         (8, Some(page), Some(before)) => {
-            owner.insert_page(page, before);
-            end(None, "");
+            let owner = owner.clone();
+            after(Dispatcher::current_dispatcher().start_local(async move { owner.insert_page(page, before) }), |()| None, end);
         }
         (9, Some(page), _) => {
-            owner.remove_page(page);
-            end(None, "");
+            let owner = owner.clone();
+            after(Dispatcher::current_dispatcher().start_local(async move { owner.remove_page(page) }), |()| None, end);
         }
         _ => end(None, "There is no such page."),
     })
