@@ -129,9 +129,7 @@
     {"name": "drag_enter", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_over", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_leave", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
-    {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
-    {"name": "swipe_gesture", "args": "SwipeGestureEventArgs", "member": false},
-    {"name": "swipe_gesture_ended", "args": "SwipeGestureEndedEventArgs", "member": false}
+    {"name": "drop", "args": "DragEventArgs", "member": false, "owner": "DragDrop"}
   ],
   "input_event": [
     ["kind", "i32", "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."],
