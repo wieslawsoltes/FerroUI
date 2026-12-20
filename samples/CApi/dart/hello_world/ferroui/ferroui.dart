@@ -462,8 +462,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 4981396862085409226;
-const int _selectionFingerprint = -9002470888460613613;
+const int _apiFingerprint = 1250064495861740355;
+const int _selectionFingerprint = -6184018157278866722;
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
@@ -1288,6 +1288,18 @@ extension type TopLevel._(int handle) implements ContentControl {
   /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
   String get transparencyLevelHint => _getString(handle, 1041);
   set transparencyLevelHint(String value) => _setString(handle, 1041, value);
+  /// BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled`
+  /// event: a running back gesture is cancelled.
+  Subscription onBackGestureCancelled(void Function(TopLevel sender) handler) =>
+      _subscribe(handle, 105, (sender) => handler(TopLevel._(sender)));
+  /// BackGestureProgressed: the sender is valid for the call. Defines the
+  /// `BackGestureProgressed` event: a running back gesture moves.
+  Subscription onBackGestureProgressed(void Function(TopLevel sender) handler) =>
+      _subscribe(handle, 106, (sender) => handler(TopLevel._(sender)));
+  /// BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted`
+  /// event: a back gesture of the platform starts.
+  Subscription onBackGestureStarted(void Function(TopLevel sender) handler) =>
+      _subscribe(handle, 107, (sender) => handler(TopLevel._(sender)));
   /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
   Subscription onBackRequested(void Function(TopLevel sender) handler) =>
       _subscribe(handle, 3, (sender) => handler(TopLevel._(sender)));

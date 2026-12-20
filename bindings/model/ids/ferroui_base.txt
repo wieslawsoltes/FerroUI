@@ -11260,3 +11260,14 @@
 11259	enum ferroui_base::platform::PlatformContrast
 11260	assoc_const ferroui_base::platform::PlatformAccessibilityValues::DEFAULT
 11261	assoc_const ferroui_base::TypeInfo::LOOKUP_BY_NAME
+11262	enum ferroui_base::platform::BackGestureEdge
+11263	enum ferroui_base::platform::BackGestureTransition
+11264	struct ferroui_base::platform::BackGestureEventArgs
+11265	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled
+11266	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition
+11267	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back
+11268	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back
+11269	constructor ferroui_base::platform::BackGestureEventArgs::new
+11270	method ferroui_base::platform::BackGestureEventArgs::progress
+11271	method ferroui_base::platform::BackGestureEventArgs::position
+11272	method ferroui_base::platform::BackGestureEventArgs::edge

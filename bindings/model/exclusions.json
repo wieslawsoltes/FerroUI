@@ -698,6 +698,46 @@
       "path": "ferroui_ios::platform_settings::TextScaleCurve::new",
       "kind": "constructor",
       "reason": "iOS Dynamic Type curve constructor taking `iter<(f64, f64)>` (#1927); internal iOS scaling helper."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::system_navigation_manager_is_back_gesture_enabled",
+      "kind": "trait_method",
+      "reason": "Rust declarative `ferroui-view` builder helper taking `self` by value (#1824); C ABI hosts set `SystemNavigationManager.IsBackGestureEnabled` via `ferro_system_navigation_manager_set_is_back_gesture_enabled` or `ferro_set_bool`."
+    },
+    {
+      "path": "ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_started",
+      "kind": "trait_method",
+      "reason": "Platform backend callback hook taking a Rust `BackGestureHandler` closure (#1824); C ABI hosts subscribe to `BackGestureStarted` on `TopLevel` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_progressed",
+      "kind": "trait_method",
+      "reason": "Platform backend callback hook taking a Rust `BackGestureHandler` closure (#1824); C ABI hosts subscribe to `BackGestureProgressed` on `TopLevel` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_cancelled",
+      "kind": "trait_method",
+      "reason": "Platform backend callback hook taking a Rust `BackGestureHandler` closure (#1824); C ABI hosts subscribe to `BackGestureCancelled` on `TopLevel` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_controls::TopLevel::back_gesture_started",
+      "kind": "method",
+      "reason": "Typed Rust event-subscription helper taking a borrowed `&Interactive` closure (#1824); C ABI hosts subscribe to `BackGestureStarted` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_controls::TopLevel::back_gesture_progressed",
+      "kind": "method",
+      "reason": "Typed Rust event-subscription helper taking a borrowed `&Interactive` closure (#1824); C ABI hosts subscribe to `BackGestureProgressed` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_controls::TopLevel::back_gesture_cancelled",
+      "kind": "method",
+      "reason": "Typed Rust event-subscription helper taking a borrowed `&Interactive` closure (#1824); C ABI hosts subscribe to `BackGestureCancelled` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_android::IActivityNavigationService::back_gesture",
+      "kind": "trait_method",
+      "reason": "Android platform service callback taking a borrowed `&AndroidBackEvent` Rust closure (#1825); C ABI hosts observe back gestures through `TopLevel` routed events."
     }
   ]
 }

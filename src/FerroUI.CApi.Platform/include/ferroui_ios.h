@@ -364,6 +364,27 @@ FerroStatus ferro_ios_ios_changed(int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_failed(int64_t* out);
 
+// Over this velocity toward the far edge, in points per second, a released
+// swipe goes back whatever its progress; under its opposite it springs
+// back. A FerroUI choice: UIKit does not publish the threshold of its
+// interactive pop. Any thread.
+//
+// Calls `ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_complete_velocity(double* out);
+
+// Calls `ferroui_ios::ios_back_gesture::leading_edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_leading_edge(double start_x, double width, bool right_to_left, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::ios_back_gesture::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_progress(double translation_x, double width, int32_t edge, double* out);
+
+// Calls `ferroui_ios::ios_back_gesture::completes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_completes(double progress, double velocity_x, int32_t edge, bool* out);
+
 // Calls `ferroui_ios::native_control_host_impl::hidden_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_hidden_frame(FerroBaseSize size, FerroBaseRect* out);
@@ -767,6 +788,34 @@ FerroStatus ferro_momentum_scrolling_start_inertia(FerroHandle this, FerroBasePo
 // Calls `ferroui_ios::input_handler::MomentumScrolling::stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_momentum_scrolling_stop(FerroHandle this);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_new(FerroHandle* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_is_enabled(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_is_running(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_begin(FerroHandle this, FerroBasePoint position, int32_t edge, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_edge(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_update(FerroHandle this, double progress, FerroBasePoint position);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_end(FerroHandle this, bool complete);
 
 // Calls `ferroui_ios::insets_manager::InsetsManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

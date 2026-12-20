@@ -29,6 +29,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_android_result_first_user(std::ptr::null_mut()) } < 0, "ferro_android_result_first_user");
     assert!(unsafe { ferro_android_permission_granted(std::ptr::null_mut()) } < 0, "ferro_android_permission_granted");
     assert!(unsafe { ferro_android_permission_denied(std::ptr::null_mut()) } < 0, "ferro_android_permission_denied");
+    assert!(ferro_i_activity_navigation_service_set_takes_back(0, false) < 0, "ferro_i_activity_navigation_service_set_takes_back");
+    assert!(ferro_i_activity_navigation_service_set_follows_back_gesture(0, false) < 0, "ferro_i_activity_navigation_service_set_follows_back_gesture");
     assert!(unsafe { ferro_i_ferro_activity_content(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_activity_content");
     assert!(ferro_i_ferro_activity_set_content(0, 0) < 0, "ferro_i_ferro_activity_set_content");
     assert!(unsafe { ferro_i_ferro_activity_move_task_to_back(0, false, std::ptr::null_mut()) } < 0, "ferro_i_ferro_activity_move_task_to_back");
@@ -54,5 +56,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_android_back_requested_event_args_new(std::ptr::null_mut()) } < 0, "ferro_android_back_requested_event_args_new");
     assert!(unsafe { ferro_android_back_requested_event_args_handled(0, std::ptr::null_mut()) } < 0, "ferro_android_back_requested_event_args_handled");
     assert!(ferro_android_back_requested_event_args_set_handled(0, false) < 0, "ferro_android_back_requested_event_args_set_handled");
+    assert!(unsafe { ferro_android_back_event_edge_left(std::ptr::null_mut()) } < 0, "ferro_android_back_event_edge_left");
+    assert!(unsafe { ferro_android_back_event_edge_right(std::ptr::null_mut()) } < 0, "ferro_android_back_event_edge_right");
+    assert!(unsafe { ferro_android_back_event_edge_none(std::ptr::null_mut()) } < 0, "ferro_android_back_event_edge_none");
 }
 

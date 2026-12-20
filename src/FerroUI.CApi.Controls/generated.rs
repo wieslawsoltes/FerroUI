@@ -30981,6 +30981,28 @@ pub unsafe extern "C" fn ferro_acrylic_platform_compensation_levels_acrylic_blur
     })
 }
 
+/// Calls `ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_navigation_manager_get_is_back_gesture_enabled(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_system_navigation_manager_set_is_back_gesture_enabled(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled(&element, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Border::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_border_new(out: *mut FerroHandle) -> FerroStatus {
@@ -48277,6 +48299,20 @@ pub unsafe extern "C" fn ferro_app_builder_use_standard_runtime_platform_subsyst
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
             let result = ::ferroui_controls::AppBuilder::use_standard_runtime_platform_subsystem(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::AppBuilder::with_back_navigation` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_with_back_navigation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_controls::AppBuilder::with_back_navigation(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
             Ok(())
         })?;
@@ -76399,6 +76435,72 @@ pub unsafe extern "C" fn ferro_top_level_subscribe_back_requested(object: FerroH
                     }
                 };
         let token = ::ferroui_capi::ferro_subscribe_data(object, 3, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::back_gesture_started_event` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_subscribe_back_gesture_started(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 107, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::back_gesture_progressed_event` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_subscribe_back_gesture_progressed(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 106, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::back_gesture_cancelled_event` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_subscribe_back_gesture_cancelled(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 105, function, user_data, release);
         if token < 0 {
                     return Err(shim::reported(token));
                 }

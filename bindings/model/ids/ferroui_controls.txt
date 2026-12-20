@@ -6521,3 +6521,7 @@
 6520	method ferroui_controls::TextBlock::set_is_text_scale_factor_enabled
 6521	method ferroui_controls::RichTextBlock::is_text_scale_factor_enabled
 6522	method ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled
+6523	struct ferroui_controls::SystemNavigationManager
+6524	static_method ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled
+6525	static_method ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled
+6526	method ferroui_controls::AppBuilder::with_back_navigation
