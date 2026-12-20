@@ -85,7 +85,8 @@ ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 ferroui-base = { workspace = true, features = ["full-reflection", "language-binding"] }
 ferroui-controls = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
-ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "foreign"] }
+xamlx = { workspace = true }
 url = { workspace = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
