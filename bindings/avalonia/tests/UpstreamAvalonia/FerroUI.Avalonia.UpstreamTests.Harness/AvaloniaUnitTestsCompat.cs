@@ -191,6 +191,7 @@ namespace Avalonia.UnitTests
         {
             _services = services ?? new TestServices();
             s_currentUnitTestApp = this;
+            AvaloniaLocator.CurrentMutable.BindToSelf<Application>(this);
             if (FerroNative.IsAvailable)
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
 

@@ -18,7 +18,7 @@ use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, Ferro
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
@@ -264,6 +264,9 @@ macro_rules! kinds {
                     }
                     let property = FerroProperty::register_with::<ManagedProperties, $type>(name, options);
                     let _ = known.set(property.as_property());
+                    if flags & DATA_CONTEXT != 0 {
+                        DATA_CONTEXT_OF_NET.with(|known| known.set(Some(property.as_property())));
+                    }
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
                     }
@@ -422,6 +425,11 @@ pub struct SlotProperty {
     kind: u32,
     /// How many objects hold a value of it, where it is inherited: without one all have the default.
     holders: *const u32,
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The data context of .NET, which is beside the one of FerroUI.
+    pub(crate) static DATA_CONTEXT_OF_NET: Cell<Option<&'static FerroProperty>> = const { Cell::new(None) };
 }
 
 const INHERITS: u32 = 1;

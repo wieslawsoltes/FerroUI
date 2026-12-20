@@ -262,6 +262,11 @@ fn data_context_end_slot(this: &StyledElement) {
 }
 
 fn tell_data_context(this: &StyledElement, is_begin: bool) {
+    // The data context of FerroUI gets the same value, in an update of its own.
+    let property = crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get);
+    if !property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
+        return;
+    }
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.data_context)(peer.data, is_begin) };
