@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 2179395295635467954
+_API_FINGERPRINT = -7130281976017107715
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1433,15 +1433,6 @@ class DayOfWeek(_enum.IntEnum):
     SATURDAY = 6
 
 
-class DecodePixelType(_enum.IntEnum):
-    """How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
-    [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
-    `DecodePixelType`).
-    """
-    PHYSICAL = 0
-    LOGICAL = 1
-
-
 class Dock(_enum.IntEnum):
     """Defines the available docking modes for a control in a [`DockPanel`]."""
     LEFT = 0
@@ -1910,6 +1901,8 @@ class Key(_enum.IntEnum):
     MEDIA_SUBTITLE = 100025
     MEDIA_TV_GUIDE = 100026
     MEDIA_PREVIOUS_CHANNEL = 100027
+    GAMEPAD_LEFT_SHOULDER = 200000
+    GAMEPAD_RIGHT_SHOULDER = 200001
 
 
 class KeyboardAcceleratorPlacementMode(_enum.IntEnum):
@@ -2074,6 +2067,15 @@ class NavigationViewSelectionFollowsFocus(_enum.IntEnum):
     """
     DISABLED = 0
     ENABLED = 1
+
+
+class NavigationViewShoulderNavigationEnabled(_enum.IntEnum):
+    """When the shoulder buttons of a gamepad move the selection between the items of the top pane
+    (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+    """
+    WHEN_SELECTION_FOLLOWS_FOCUS = 0
+    ALWAYS = 1
+    NEVER = 2
 
 
 class NotificationPosition(_enum.IntEnum):
@@ -13108,9 +13110,13 @@ class NavigationView(ContentControl):
     `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
     order, the selected item stays in the pane, and an item selected in the menu moves into the
     pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-    hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-    section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-    bar, the shoulder navigation and the selectors of templates and styles.
+    hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+    `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+    animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+    panes clear of the title bar of a window extended into its decorations
+    (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+    top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+    10.4): the selectors of templates and styles.
     """
     __slots__ = ()
     TYPE_ID = 250
@@ -13277,6 +13283,18 @@ class NavigationView(ContentControl):
         _set_bool(self.handle, 488, value)
 
     @property
+    def is_title_bar_auto_padding_enabled(self) -> bool:
+        """IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property:
+        whether the panes keep clear of the title bar of a window extended into its decorations
+        (`TemplateSettings.TopPadding`). `true` by default.
+        """
+        return _get_bool(self.handle, 1160)
+
+    @is_title_bar_auto_padding_enabled.setter
+    def is_title_bar_auto_padding_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1160, value)
+
+    @property
     def menu_item_container_style(self) -> "FerroObject | None":
         """MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme
         of the containers.
@@ -13406,6 +13424,18 @@ class NavigationView(ContentControl):
     @property
     def settings_item_object(self) -> "FerroObject | None":
         return _get_object(self.handle, 856)
+
+    @property
+    def shoulder_navigation_enabled(self) -> "NavigationViewShoulderNavigationEnabled":
+        """ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+        shoulder buttons of a gamepad move the selection in the top pane.
+        `WhenSelectionFollowsFocus` by default.
+        """
+        return _enum_value(NavigationViewShoulderNavigationEnabled, _get_i64(self.handle, 1161))
+
+    @shoulder_navigation_enabled.setter
+    def shoulder_navigation_enabled(self, value: "NavigationViewShoulderNavigationEnabled") -> None:
+        _set_i64(self.handle, 1161, value)
 
     @property
     def template_settings(self) -> "FerroObject | None":
@@ -23324,77 +23354,3 @@ class XamlAmbientLight(XamlLight):
     @staticmethod
     def set_is_target(target: "FerroObject", value: bool) -> None:
         _set_bool(target.handle, 1146, value)
-
-
-class BitmapImage(FerroObject):
-    """An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
-    `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image:
-    an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
-    [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress).
-    Files are read on a worker thread, URLs are fetched by the
-    [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the
-    platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework
-    crates have no HTTP client), and the bitmap is published on the UI thread. A load is
-    cancelled when the URI or the decode size changes, and when the last subscription goes away
-    (the last `Image` showing the image unloads); a later subscription loads it again. Neither
-    the image nor the load keeps an `Image` alive. Unless
-    [`create_options`](Self::create_options) has
-    [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
-    shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
-    bitmap, and their loads that run at the same time share one download and one decode.
-    [`decode_pixel_width`](Self::decode_pixel_width) and
-    [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
-    one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
-    With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
-    render scaling of the `Image` that shows the bitmap. In XAML, `<Image
-    Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
-    image source converts it to one.
-    """
-    __slots__ = ()
-    TYPE_ID = 544
-    CREATABLE = True
-
-    @property
-    def create_options(self) -> str:
-        """CreateOptions. Defines the `CreateOptions` property."""
-        return _get_str(self.handle, 1160)
-
-    @create_options.setter
-    def create_options(self, value: str) -> None:
-        _set_str(self.handle, 1160, value)
-
-    @property
-    def decode_pixel_height(self) -> int:
-        """DecodePixelHeight. Defines the `DecodePixelHeight` property."""
-        return _get_i64(self.handle, 1161)
-
-    @decode_pixel_height.setter
-    def decode_pixel_height(self, value: int) -> None:
-        _set_i64(self.handle, 1161, value)
-
-    @property
-    def decode_pixel_type(self) -> "DecodePixelType":
-        """DecodePixelType. Defines the `DecodePixelType` property."""
-        return _enum_value(DecodePixelType, _get_i64(self.handle, 1162))
-
-    @decode_pixel_type.setter
-    def decode_pixel_type(self, value: "DecodePixelType") -> None:
-        _set_i64(self.handle, 1162, value)
-
-    @property
-    def decode_pixel_width(self) -> int:
-        """DecodePixelWidth. Defines the `DecodePixelWidth` property."""
-        return _get_i64(self.handle, 1163)
-
-    @decode_pixel_width.setter
-    def decode_pixel_width(self, value: int) -> None:
-        _set_i64(self.handle, 1163, value)
-
-    @property
-    def uri_source(self) -> str:
-        """UriSource. Defines the `UriSource` property."""
-        return _get_str(self.handle, 1164)
-
-    @uri_source.setter
-    def uri_source(self, value: str) -> None:
-        _set_str(self.handle, 1164, value)

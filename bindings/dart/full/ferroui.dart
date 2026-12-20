@@ -462,7 +462,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 2179395295635467954;
+const int _apiFingerprint = -7130281976017107715;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -1203,14 +1203,6 @@ extension type const DayOfWeek(int value) {
   static const DayOfWeek saturday = DayOfWeek(6);
 }
 
-/// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
-/// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
-/// `DecodePixelType`).
-extension type const DecodePixelType(int value) {
-  static const DecodePixelType physical = DecodePixelType(0);
-  static const DecodePixelType logical = DecodePixelType(1);
-}
-
 /// Defines the available docking modes for a control in a [`DockPanel`].
 extension type const Dock(int value) {
   static const Dock left = Dock(0);
@@ -1674,6 +1666,8 @@ extension type const Key(int value) {
   static const Key mediaSubtitle = Key(100025);
   static const Key mediaTvGuide = Key(100026);
   static const Key mediaPreviousChannel = Key(100027);
+  static const Key gamepadLeftShoulder = Key(200000);
+  static const Key gamepadRightShoulder = Key(200001);
 }
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1827,6 +1821,14 @@ extension type const NavigationViewPaneDisplayMode(int value) {
 extension type const NavigationViewSelectionFollowsFocus(int value) {
   static const NavigationViewSelectionFollowsFocus disabled = NavigationViewSelectionFollowsFocus(0);
   static const NavigationViewSelectionFollowsFocus enabled = NavigationViewSelectionFollowsFocus(1);
+}
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+extension type const NavigationViewShoulderNavigationEnabled(int value) {
+  static const NavigationViewShoulderNavigationEnabled whenSelectionFollowsFocus = NavigationViewShoulderNavigationEnabled(0);
+  static const NavigationViewShoulderNavigationEnabled always = NavigationViewShoulderNavigationEnabled(1);
+  static const NavigationViewShoulderNavigationEnabled never = NavigationViewShoulderNavigationEnabled(2);
 }
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -7627,9 +7629,13 @@ extension type NavigationPageAutomationPeer._(int handle) implements ControlAuto
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-/// hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-/// section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-/// bar, the shoulder navigation and the selectors of templates and styles.
+/// hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+/// `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+/// animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+/// panes clear of the title bar of a window extended into its decorations
+/// (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+/// top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+/// 10.4): the selectors of templates and styles.
 extension type NavigationView._(int handle) implements ContentControl {
   static const int typeId = 250;
   factory NavigationView() => NavigationView._(_create(typeId));
@@ -7690,6 +7696,11 @@ extension type NavigationView._(int handle) implements ContentControl {
   /// shown. `true` by default.
   bool get isSettingsVisible => _getBool(handle, 488);
   set isSettingsVisible(bool value) => _setBool(handle, 488, value);
+  /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+  /// the panes keep clear of the title bar of a window extended into its decorations
+  /// (`TemplateSettings.TopPadding`). `true` by default.
+  bool get isTitleBarAutoPaddingEnabled => _getBool(handle, 1160);
+  set isTitleBarAutoPaddingEnabled(bool value) => _setBool(handle, 1160, value);
   /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme
   /// of the containers.
   FerroObject get menuItemContainerStyle => FerroObject(_getObject(handle, 607));
@@ -7735,6 +7746,11 @@ extension type NavigationView._(int handle) implements ContentControl {
   /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
   String get settingsItem => _getString(handle, 856);
   FerroObject get settingsItemObject => FerroObject(_getObject(handle, 856));
+  /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+  /// shoulder buttons of a gamepad move the selection in the top pane.
+  /// `WhenSelectionFollowsFocus` by default.
+  NavigationViewShoulderNavigationEnabled get shoulderNavigationEnabled => NavigationViewShoulderNavigationEnabled(_getI64(handle, 1161));
+  set shoulderNavigationEnabled(NavigationViewShoulderNavigationEnabled value) => _setI64(handle, 1161, value.value);
   /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds
   /// to (read-only).
   FerroObject get templateSettings => FerroObject(_getObject(handle, 941));
@@ -12605,47 +12621,4 @@ extension type XamlAmbientLight._(int handle) implements XamlLight {
   /// element or brush it is set on.
   static bool getIsTarget(FerroObject target) => _getBool(target.handle, 1146);
   static void setIsTarget(FerroObject target, bool value) => _setBool(target.handle, 1146, value);
-}
-
-/// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
-/// `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image:
-/// an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
-/// [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress).
-/// Files are read on a worker thread, URLs are fetched by the
-/// [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the
-/// platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework
-/// crates have no HTTP client), and the bitmap is published on the UI thread. A load is
-/// cancelled when the URI or the decode size changes, and when the last subscription goes away
-/// (the last `Image` showing the image unloads); a later subscription loads it again. Neither
-/// the image nor the load keeps an `Image` alive. Unless
-/// [`create_options`](Self::create_options) has
-/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
-/// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
-/// bitmap, and their loads that run at the same time share one download and one decode.
-/// [`decode_pixel_width`](Self::decode_pixel_width) and
-/// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
-/// one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
-/// With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
-/// render scaling of the `Image` that shows the bitmap. In XAML, `<Image
-/// Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
-/// image source converts it to one.
-extension type BitmapImage._(int handle) implements FerroObject {
-  static const int typeId = 544;
-  factory BitmapImage() => BitmapImage._(_create(typeId));
-  BitmapImage.of(FerroObject object) : this._(object.handle);
-  /// CreateOptions. Defines the `CreateOptions` property.
-  String get createOptions => _getString(handle, 1160);
-  set createOptions(String value) => _setString(handle, 1160, value);
-  /// DecodePixelHeight. Defines the `DecodePixelHeight` property.
-  int get decodePixelHeight => _getI64(handle, 1161);
-  set decodePixelHeight(int value) => _setI64(handle, 1161, value);
-  /// DecodePixelType. Defines the `DecodePixelType` property.
-  DecodePixelType get decodePixelType => DecodePixelType(_getI64(handle, 1162));
-  set decodePixelType(DecodePixelType value) => _setI64(handle, 1162, value.value);
-  /// DecodePixelWidth. Defines the `DecodePixelWidth` property.
-  int get decodePixelWidth => _getI64(handle, 1163);
-  set decodePixelWidth(int value) => _setI64(handle, 1163, value);
-  /// UriSource. Defines the `UriSource` property.
-  String get uriSource => _getString(handle, 1164);
-  set uriSource(String value) => _setString(handle, 1164, value);
 }

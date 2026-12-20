@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 2179395295635467954;
+pub(crate) const API_FINGERPRINT: i64 = -7130281976017107715;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 544] = [
+pub(crate) static TYPE_NAMES: [&str; 543] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -552,11 +552,10 @@ pub(crate) static TYPE_NAMES: [&str; 544] = [
     "XamlCompositionBrushBase",
     "XamlLight",
     "XamlUICommand",
-    "BitmapImage",
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1164] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1161] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1716,11 +1715,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1164] = [
     "HapticFeedback.IsEnabled",
     "ScrollViewer.OverscrollEffect",
     "ScrollViewer.ScrollPhysics",
-    "CreateOptions",
-    "DecodePixelHeight",
-    "DecodePixelType",
-    "DecodePixelWidth",
-    "UriSource",
+    "IsTitleBarAutoPaddingEnabled",
+    "ShoulderNavigationEnabled",
 ];
 
 /// The number of routed events in the API model.

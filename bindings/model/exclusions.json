@@ -65,6 +65,10 @@
     {
       "crate": "ferrodock_serializer_json",
       "reason": "Docking JSON layout serializer crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_map",
+      "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
@@ -629,6 +633,16 @@
       "path": "ferroui_base::media::text_formatting::TextLine::draw_with_foreground",
       "kind": "trait_method",
       "reason": "`#[doc(hidden)]` internal color-only repaint hook avoiding HarfBuzz re-shaping on theme switches (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_view::prelude::NavigationViewProps::shoulder_navigation_enabled",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::shoulder_navigation_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
+    },
+    {
+      "path": "ferroui_view::prelude::NavigationViewProps::is_title_bar_auto_padding_enabled",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::is_title_bar_auto_padding_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
     },
     {
       "path": "ferroui_base::media::imaging::IImageFetcher::fetch",

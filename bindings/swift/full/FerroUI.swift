@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 2179395295635467954
+let ferroApiFingerprintOfBindings: Int64 = -7130281976017107715
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -1138,16 +1138,6 @@ public struct DayOfWeek: RawRepresentable, Hashable, Sendable {
     public static let saturday = DayOfWeek(rawValue: 6)
 }
 
-/// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
-/// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
-/// `DecodePixelType`).
-public struct DecodePixelType: RawRepresentable, Hashable, Sendable {
-    public let rawValue: Int64
-    public init(rawValue: Int64) { self.rawValue = rawValue }
-    public static let physical = DecodePixelType(rawValue: 0)
-    public static let logical = DecodePixelType(rawValue: 1)
-}
-
 /// Defines the available docking modes for a control in a [`DockPanel`].
 public struct Dock: RawRepresentable, Hashable, Sendable {
     public let rawValue: Int64
@@ -1669,6 +1659,8 @@ public struct Key: RawRepresentable, Hashable, Sendable {
     public static let mediaSubtitle = Key(rawValue: 100025)
     public static let mediaTvGuide = Key(rawValue: 100026)
     public static let mediaPreviousChannel = Key(rawValue: 100027)
+    public static let gamepadLeftShoulder = Key(rawValue: 200000)
+    public static let gamepadRightShoulder = Key(rawValue: 200001)
 }
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1854,6 +1846,16 @@ public struct NavigationViewSelectionFollowsFocus: RawRepresentable, Hashable, S
     public init(rawValue: Int64) { self.rawValue = rawValue }
     public static let disabled = NavigationViewSelectionFollowsFocus(rawValue: 0)
     public static let enabled = NavigationViewSelectionFollowsFocus(rawValue: 1)
+}
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+public struct NavigationViewShoulderNavigationEnabled: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let whenSelectionFollowsFocus = NavigationViewShoulderNavigationEnabled(rawValue: 0)
+    public static let always = NavigationViewShoulderNavigationEnabled(rawValue: 1)
+    public static let never = NavigationViewShoulderNavigationEnabled(rawValue: 2)
 }
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -10662,9 +10664,12 @@ public struct NavigationPageAutomationPeer: NavigationPageAutomationPeerProtocol
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder
-/// navigation and the selectors of templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 public protocol NavigationViewProtocol: ContentControlProtocol {}
 
 public struct NavigationView: NavigationViewProtocol, Hashable {
@@ -10760,6 +10765,13 @@ extension NavigationViewProtocol {
         get { ferroGetBoolValue(handle, 488) }
         nonmutating set { ferroSetBoolValue(handle, 488, newValue) }
     }
+    /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+    /// the panes keep clear of the title bar of a window extended into its decorations
+    /// (`TemplateSettings.TopPadding`). `true` by default.
+    public var isTitleBarAutoPaddingEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1160) }
+        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
+    }
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
     public var menuItemContainerStyle: FerroObject {
@@ -10828,6 +10840,13 @@ extension NavigationViewProtocol {
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
     public var settingsItem: String { ferroGetStringValue(handle, 856) }
     public var settingsItemObject: FerroObject { ferroGetObjectValue(handle, 856) }
+    /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+    /// shoulder buttons of a gamepad move the selection in the top pane.
+    /// `WhenSelectionFollowsFocus` by default.
+    public var shoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled {
+        get { NavigationViewShoulderNavigationEnabled(rawValue: ferroGetI64Value(handle, 1161)) }
+        nonmutating set { ferroSetI64Value(handle, 1161, newValue.rawValue) }
+    }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
     public var templateSettings: FerroObject { ferroGetObjectValue(handle, 941) }
@@ -18237,62 +18256,5 @@ extension XamlAmbientLightProtocol {
     public var color: String {
         get { ferroGetStringValue(handle, 170) }
         nonmutating set { ferroSetStringValue(handle, 170, newValue) }
-    }
-}
-
-/// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
-/// `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an
-/// `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
-/// [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files
-/// are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an
-/// application binds in the locator, else by the platform's
-/// ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no
-/// HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or
-/// the decode size changes, and when the last subscription goes away (the last `Image` showing the
-/// image unloads); a later subscription loads it again. Neither the image nor the load keeps an
-/// `Image` alive. Unless [`create_options`](Self::create_options) has
-/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
-/// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
-/// bitmap, and their loads that run at the same time share one download and one decode.
-/// [`decode_pixel_width`](Self::decode_pixel_width) and
-/// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one
-/// of them the aspect ratio is kept, with both the image is decoded to exactly that size. With
-/// [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render
-/// scaling of the `Image` that shows the bitmap. In XAML, `<Image Source="https://..."/>` makes a
-/// `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.
-public protocol BitmapImageProtocol: FerroObjectProtocol {}
-
-public struct BitmapImage: BitmapImageProtocol, Hashable {
-    public static let typeId: Int64 = 544
-    public let handle: UInt64
-    public init(handle: UInt64) { self.handle = handle }
-    public init() { self.handle = ferroCreateObject(BitmapImage.typeId) }
-}
-
-extension BitmapImageProtocol {
-    /// CreateOptions. Defines the `CreateOptions` property.
-    public var createOptions: String {
-        get { ferroGetStringValue(handle, 1160) }
-        nonmutating set { ferroSetStringValue(handle, 1160, newValue) }
-    }
-    /// DecodePixelHeight. Defines the `DecodePixelHeight` property.
-    public var decodePixelHeight: Int64 {
-        get { ferroGetI64Value(handle, 1161) }
-        nonmutating set { ferroSetI64Value(handle, 1161, newValue) }
-    }
-    /// DecodePixelType. Defines the `DecodePixelType` property.
-    public var decodePixelType: DecodePixelType {
-        get { DecodePixelType(rawValue: ferroGetI64Value(handle, 1162)) }
-        nonmutating set { ferroSetI64Value(handle, 1162, newValue.rawValue) }
-    }
-    /// DecodePixelWidth. Defines the `DecodePixelWidth` property.
-    public var decodePixelWidth: Int64 {
-        get { ferroGetI64Value(handle, 1163) }
-        nonmutating set { ferroSetI64Value(handle, 1163, newValue) }
-    }
-    /// UriSource. Defines the `UriSource` property.
-    public var uriSource: String {
-        get { ferroGetStringValue(handle, 1164) }
-        nonmutating set { ferroSetStringValue(handle, 1164, newValue) }
     }
 }

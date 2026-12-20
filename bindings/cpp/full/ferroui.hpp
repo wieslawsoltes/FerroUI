@@ -233,7 +233,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 2179395295635467954;
+inline constexpr std::int64_t api_fingerprint = -7130281976017107715;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
@@ -1019,14 +1019,6 @@ enum class DayOfWeek : std::int64_t {
     Saturday = 6,
 };
 
-/// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
-/// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
-/// `DecodePixelType`).
-enum class DecodePixelType : std::int64_t {
-    Physical = 0,
-    Logical = 1,
-};
-
 /// Defines the available docking modes for a control in a [`DockPanel`].
 enum class Dock : std::int64_t {
     Left = 0,
@@ -1490,6 +1482,8 @@ enum class Key : std::int64_t {
     MediaSubtitle = 100025,
     MediaTvGuide = 100026,
     MediaPreviousChannel = 100027,
+    GamepadLeftShoulder = 200000,
+    GamepadRightShoulder = 200001,
 };
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1643,6 +1637,14 @@ enum class NavigationViewPaneDisplayMode : std::int64_t {
 enum class NavigationViewSelectionFollowsFocus : std::int64_t {
     Disabled = 0,
     Enabled = 1,
+};
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+enum class NavigationViewShoulderNavigationEnabled : std::int64_t {
+    WhenSelectionFollowsFocus = 0,
+    Always = 1,
+    Never = 2,
 };
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -9906,9 +9908,12 @@ public:
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder
-/// navigation and the selectors of templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 template <class Self>
 class NavigationViewApi : public ContentControlApi<Self> {
 public:
@@ -9970,6 +9975,11 @@ public:
     /// shown. `true` by default.
     bool is_settings_visible() const { return detail::get_bool(this->handle(), 488); }
     Self& is_settings_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
+    /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+    /// the panes keep clear of the title bar of a window extended into its decorations
+    /// (`TemplateSettings.TopPadding`). `true` by default.
+    bool is_title_bar_auto_padding_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_title_bar_auto_padding_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
     Object menu_item_container_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 607, &result)); return Object(detail::Adopt{}, result); }
@@ -10017,6 +10027,11 @@ public:
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
     std::string settings_item() const { return detail::get_string(this->handle(), 856); }
     Object settings_item_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 856, &result)); return Object(detail::Adopt{}, result); }
+    /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+    /// shoulder buttons of a gamepad move the selection in the top pane.
+    /// `WhenSelectionFollowsFocus` by default.
+    NavigationViewShoulderNavigationEnabled shoulder_navigation_enabled() const { return static_cast<NavigationViewShoulderNavigationEnabled>(detail::get_i64(this->handle(), 1161)); }
+    Self& shoulder_navigation_enabled(NavigationViewShoulderNavigationEnabled value_) { detail::check(ferro_set_i64(this->handle(), 1161, static_cast<std::int64_t>(value_))); return this->self(); }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 941, &result)); return Object(detail::Adopt{}, result); }
@@ -16987,56 +17002,6 @@ public:
     using XamlAmbientLightApi<XamlAmbientLight>::XamlAmbientLightApi;
     static constexpr std::int64_t type_id = 540;
     static XamlAmbientLight create() { return XamlAmbientLight(detail::Adopt{}, detail::create(type_id)); }
-};
-
-/// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
-/// `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an
-/// `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
-/// [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files
-/// are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an
-/// application binds in the locator, else by the platform's
-/// ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no
-/// HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or
-/// the decode size changes, and when the last subscription goes away (the last `Image` showing the
-/// image unloads); a later subscription loads it again. Neither the image nor the load keeps an
-/// `Image` alive. Unless [`create_options`](Self::create_options) has
-/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
-/// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
-/// bitmap, and their loads that run at the same time share one download and one decode.
-/// [`decode_pixel_width`](Self::decode_pixel_width) and
-/// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one
-/// of them the aspect ratio is kept, with both the image is decoded to exactly that size. With
-/// [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render
-/// scaling of the `Image` that shows the bitmap. In XAML, `<Image Source="https://..."/>` makes a
-/// `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.
-template <class Self>
-class BitmapImageApi : public ObjectApi<Self> {
-public:
-    using ObjectApi<Self>::ObjectApi;
-    /// CreateOptions. Defines the `CreateOptions` property.
-    std::string create_options() const { return detail::get_string(this->handle(), 1160); }
-    Self& create_options(std::string_view value_) { detail::set_string(this->handle(), 1160, value_); return this->self(); }
-    Self& create_options(const char* value_) { return create_options(std::string_view(value_)); }
-    /// DecodePixelHeight. Defines the `DecodePixelHeight` property.
-    std::int64_t decode_pixel_height() const { return detail::get_i64(this->handle(), 1161); }
-    Self& decode_pixel_height(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1161, value_)); return this->self(); }
-    /// DecodePixelType. Defines the `DecodePixelType` property.
-    DecodePixelType decode_pixel_type() const { return static_cast<DecodePixelType>(detail::get_i64(this->handle(), 1162)); }
-    Self& decode_pixel_type(DecodePixelType value_) { detail::check(ferro_set_i64(this->handle(), 1162, static_cast<std::int64_t>(value_))); return this->self(); }
-    /// DecodePixelWidth. Defines the `DecodePixelWidth` property.
-    std::int64_t decode_pixel_width() const { return detail::get_i64(this->handle(), 1163); }
-    Self& decode_pixel_width(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 1163, value_)); return this->self(); }
-    /// UriSource. Defines the `UriSource` property.
-    std::string uri_source() const { return detail::get_string(this->handle(), 1164); }
-    Self& uri_source(std::string_view value_) { detail::set_string(this->handle(), 1164, value_); return this->self(); }
-    Self& uri_source(const char* value_) { return uri_source(std::string_view(value_)); }
-};
-
-class BitmapImage final : public BitmapImageApi<BitmapImage> {
-public:
-    using BitmapImageApi<BitmapImage>::BitmapImageApi;
-    static constexpr std::int64_t type_id = 544;
-    static BitmapImage create() { return BitmapImage(detail::Adopt{}, detail::create(type_id)); }
 };
 
 /// Registers the classes of the selection, with the units of the theme they need: what a
