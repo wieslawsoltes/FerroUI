@@ -28,7 +28,6 @@ namespace Avalonia
         }
 
         public static Application? Current => s_current;
-        public IApplicationLifetime? ApplicationLifetime { get; set; }
         public Styles Styles => _styles ??= new Styles(this);
         public Controls.Templates.DataTemplates DataTemplates => _dataTemplates ??= new Controls.Templates.DataTemplates();
         bool Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
@@ -44,8 +43,6 @@ namespace Avalonia
                 _resources?.AddOwner(this);
             }
         }
-
-        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
 
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded
         {
@@ -96,30 +93,10 @@ namespace Avalonia
         }
 
         public ThemeVariant ActualThemeVariant => RequestedThemeVariant is { } requested && requested != ThemeVariant.Default ? requested : ThemeVariant.Light;
-        public event EventHandler? ActualThemeVariantChanged;
-
-        public virtual void Initialize() { }
-        public virtual void OnFrameworkInitializationCompleted() { }
-        public virtual void RegisterServices() { }
 
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
 
-        public static readonly StyledProperty<object> DataContextProperty =
-            StyledElement.DataContextProperty.AddOwner<Application>();
-
-        public static readonly DirectProperty<Application, string> NameProperty =
-            AvaloniaProperty.RegisterDirect<Application, string>(
-                nameof(Name),
-                static o => o.Name,
-                static (o, v) => o.Name = v);
-
         private string? _name;
-
-        public object? DataContext
-        {
-            get => GetValue(DataContextProperty);
-            set => SetValue(DataContextProperty, value!);
-        }
 
         public string? Name
         {

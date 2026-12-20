@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Specialized;
 using System.Collections.Generic;
 using System.Globalization;
 using Avalonia.Controls.Primitives;
@@ -42,226 +43,82 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Shapes
 {
+    /// <summary>FerroUI has the geometry of its shapes, and draws them. One an application defines is drawn as a path of its geometry.</summary>
     public abstract partial class Shape
     {
-        private Geometry? _definingGeometry;
-        private Size _geometrySize;
+        protected override long FerroTypeId => FerroIds.Types.Path;
 
-        /// <summary>Whether the geometry fills the size the shape was given.</summary>
-        private bool HasGeometryOfSize => this is Rectangle or Ellipse;
-        public Geometry? DefiningGeometry
-        {
-            get
-            {
-                if (_definingGeometry == null || HasGeometryOfSize && _geometrySize != Bounds.Size)
-                {
-                    if (_definingGeometry != null) _definingGeometry.Changed -= OnGeometryChanged;
-                    _geometrySize = Bounds.Size;
-                    _definingGeometry = CreateDefiningGeometry();
-                    if (_definingGeometry != null)
-                        _definingGeometry.Changed += OnGeometryChanged;
-                }
-                return _definingGeometry;
-            }
-        }
-
-        public Geometry? RenderedGeometry
-        {
-            get
-            {
-                if (DefiningGeometry?.Clone() is not { } rendered) return null;
-                Span<double> m = stackalloc double[6];
-                if (FerroNative.IsAvailable && FerroElementBridge.ShapeTransform(FerroHandle, m)
-                    && new Matrix(m[0], m[1], m[2], m[3], m[4], m[5]) is var transform && transform != Matrix.Identity)
-                    rendered.Transform = new MatrixTransform(transform);
-                return rendered;
-            }
-        }
+        private bool IsOwnShape => OwnAssemblies.Contains(GetType()) || this is Path or Rectangle or Ellipse or Line or Polyline or Polygon;
 
         protected static void AffectsGeometry<TShape>(params AvaloniaProperty[] properties) where TShape : Shape
         {
-            for (int i = 0; i < properties.Length; i++)
-            {
-                properties[i].Changed.AddClassHandler<TShape>(static (shape, _) => shape.InvalidateGeometry());
-            }
-        }
-
-        /// <summary>A shape an application defines is drawn as a path of its geometry.</summary>
-        protected override long FerroTypeId => FerroIds.Types.Path;
-
-        private bool IsOwnShape => this is Path or Rectangle or Ellipse or Line or Polyline or Polygon || OwnAssemblies.Contains(GetType());
-
-        private void SyncDefiningGeometry()
-        {
-            var h = FerroHandle;
-            if (IsOwnShape || h == 0 || VisualRoot == null || !FerroNative.IsAvailable) return;
-            Path.DataProperty.SyncTo(this, DefiningGeometry);
+            foreach (var property in properties) property.Changed.AddClassHandler<TShape>(static (shape, _) => shape.InvalidateGeometry());
         }
 
         protected void InvalidateGeometry()
         {
-            if (_definingGeometry != null)
-            {
-                _definingGeometry.Changed -= OnGeometryChanged;
-                _definingGeometry = null;
-            }
-            SyncDefiningGeometry();
-            InvalidateMeasure();
-            InvalidateVisual();
+            if (IsOwnShape) InvalidateMeasure();
+            else if (FerroHandle != 0 && VisualRoot != null && FerroNative.IsAvailable) Path.DataProperty.SyncTo(this, CreateDefiningGeometry());
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
-            SyncDefiningGeometry();
+            if (!IsOwnShape) InvalidateGeometry();
         }
 
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        /// <summary>FerroUI has a copy of the points, which it gets again when one changes.</summary>
+        private protected void FollowPoints(AvaloniaPropertyChangedEventArgs change, AvaloniaProperty points)
         {
-            base.OnDetachedFromVisualTree(e);
+            if (change.Property != points) return;
+            if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= OnPointsChanged;
+            if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += OnPointsChanged;
         }
 
-        protected virtual void OnGeometryChanged(object? sender, EventArgs e)
-        {
-            InvalidateGeometry();
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-        }
-
-        public sealed override void Render(DrawingContext context)
-        {
-            base.Render(context);
-        }
+        private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) => (this is Polygon ? (AvaloniaProperty)Polygon.PointsProperty : Polyline.PointsProperty).SyncTo(this, sender);
     }
 
     public partial class Path
     {
-        static Path()
-        {
-            AffectsGeometry<Path>(DataProperty);
-        }
-
         protected override Geometry CreateDefiningGeometry() => Data;
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == DataProperty)
-            {
-                if (change.OldValue is Geometry oldG)
-                    oldG.Changed -= OnGeometryChanged;
-                if (change.NewValue is Geometry newG)
-                    newG.Changed += OnGeometryChanged;
-                InvalidateGeometry();
-            }
-        }
     }
 
     public partial class Rectangle
     {
-        static Rectangle()
-        {
-            AffectsGeometry<Rectangle>(RadiusXProperty, RadiusYProperty);
-        }
-
-        protected override Geometry CreateDefiningGeometry()
-            => new RectangleGeometry(new Rect(Bounds.Size));
+        protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
     }
 
     public partial class Ellipse
     {
-        protected override Geometry CreateDefiningGeometry()
-            => new EllipseGeometry(new Rect(Bounds.Size));
+        protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
     }
 
     public partial class Line
     {
-        static Line()
-        {
-            AffectsGeometry<Line>(StartPointProperty, EndPointProperty);
-        }
-
-        protected override Geometry CreateDefiningGeometry()
-            => new LineGeometry(StartPoint, EndPoint);
+        protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
     }
 
     public partial class Polyline
     {
-        static Polyline()
-        {
-            AffectsGeometry<Polyline>(PointsProperty, FillRuleProperty, FillProperty);
-        }
-
-        public Polyline()
-        {
-            SetValue(PointsProperty, new Points(), BindingPriority.Template);
-        }
-
-        private void OnPointsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-        {
-            PointsProperty.SyncTo(this, Points);
-            InvalidateGeometry();
-        }
+        public Polyline() => SetValue(PointsProperty, new Points(), BindingPriority.Template);
+        protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
-            {
-                if (change.OldValue is System.Collections.Specialized.INotifyCollectionChanged oldCol)
-                    oldCol.CollectionChanged -= OnPointsCollectionChanged;
-                if (change.NewValue is System.Collections.Specialized.INotifyCollectionChanged newCol)
-                    newCol.CollectionChanged += OnPointsCollectionChanged;
-                InvalidateGeometry();
-            }
-        }
-
-        protected override Geometry CreateDefiningGeometry()
-        {
-            var isFilled = Fill != null;
-            var pts = Points ?? new Points();
-            return new PolylineGeometry(pts, isFilled, FillRule) { Points = pts };
+            FollowPoints(change, PointsProperty);
         }
     }
 
     public partial class Polygon
     {
-        static Polygon()
-        {
-            AffectsGeometry<Polygon>(PointsProperty, FillRuleProperty);
-        }
-
-        public Polygon()
-        {
-            SetValue(PointsProperty, new Points(), BindingPriority.Template);
-        }
-
-        private void OnPointsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-        {
-            PointsProperty.SyncTo(this, Points);
-            InvalidateGeometry();
-        }
+        public Polygon() => SetValue(PointsProperty, new Points(), BindingPriority.Template);
+        protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
-            {
-                if (change.OldValue is System.Collections.Specialized.INotifyCollectionChanged oldCol)
-                    oldCol.CollectionChanged -= OnPointsCollectionChanged;
-                if (change.NewValue is System.Collections.Specialized.INotifyCollectionChanged newCol)
-                    newCol.CollectionChanged += OnPointsCollectionChanged;
-                InvalidateGeometry();
-            }
-        }
-
-        protected override Geometry CreateDefiningGeometry()
-        {
-            var pts = Points ?? new Points();
-            return new PolylineGeometry(pts, isFilled: true, FillRule) { Points = pts };
+            FollowPoints(change, PointsProperty);
         }
     }
 }
@@ -270,12 +127,6 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ToggleButton
     {
-        public static readonly StyledProperty<bool?> IsCheckedProperty =
-            AvaloniaProperty.Register<ToggleButton, bool?>(
-                nameof(IsChecked),
-                defaultValue: false,
-                defaultBindingMode: BindingMode.TwoWay);
-
         static ToggleButton() => IsCheckedChangedEvent.KeepManaged();
 
         protected virtual void OnIsCheckedChanged(global::Avalonia.Interactivity.RoutedEventArgs e)
@@ -324,15 +175,6 @@ namespace Avalonia.Controls
             control.SetValue(HasErrorsProperty, false);
             control.Classes.Set(":error", false);
         }
-
-        public static Func<object, object>? GetErrorConverter(Control control)
-            => control?.GetValue(ErrorConverterProperty);
-
-        public static void SetErrorConverter(Control control, Func<object, object>? converter)
-            => control?.SetValue(ErrorConverterProperty, converter!);
-
-        public static IEnumerable<object>? GetErrors(Control control)
-            => control?.GetValue(ErrorsProperty);
 
         public static bool GetHasErrors(Control control)
             => control != null && control.GetValue(HasErrorsProperty);

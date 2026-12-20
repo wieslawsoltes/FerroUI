@@ -27,96 +27,19 @@ namespace Avalonia.Controls
 
     public partial class ReversibleStackPanel
     {
-        public ReversibleStackPanel() { }
-
-        public bool ReverseOrder
-        {
-            get => GetValue(ReverseOrderProperty);
-            set => SetValue(ReverseOrderProperty, value);
-        }
     }
 
     public partial class NativeMenuItem
     {
         private bool _canExecute = true;
 
-        public NativeMenuItem() { }
-
-        public NativeMenuItem(string header)
-        {
-            Header = header;
-        }
-
-        public ICommand? Command
-        {
-            get => GetValue(CommandProperty);
-            set => SetValue(CommandProperty, value!);
-        }
-
-        public object? CommandParameter
-        {
-            get => GetValue(CommandParameterProperty);
-            set => SetValue(CommandParameterProperty, value!);
-        }
-
-        public Input.KeyGesture? Gesture
-        {
-            get => GetValue(GestureProperty);
-            set => SetValue(GestureProperty, value!);
-        }
-
         public bool HasClickHandlers => Click != null;
-
-        public string? Header
-        {
-            get => GetValue(HeaderProperty);
-            set => SetValue(HeaderProperty, value!);
-        }
-
-        public Media.Imaging.Bitmap? Icon
-        {
-            get => GetValue(IconProperty);
-            set => SetValue(IconProperty, value!);
-        }
-
-        public bool IsChecked
-        {
-            get => GetValue(IsCheckedProperty);
-            set => SetValue(IsCheckedProperty, value);
-        }
 
         public bool IsEnabled
         {
             get => GetValue(IsEnabledProperty) && _canExecute;
             set => SetValue(IsEnabledProperty, value);
         }
-
-        public bool IsVisible
-        {
-            get => GetValue(IsVisibleProperty);
-            set => SetValue(IsVisibleProperty, value);
-        }
-
-        [global::Avalonia.Metadata.Content]
-        public NativeMenu? Menu
-        {
-            get => GetValue(MenuProperty);
-            set => SetValue(MenuProperty, value!);
-        }
-
-        public MenuItemToggleType ToggleType
-        {
-            get => GetValue(ToggleTypeProperty);
-            set => SetValue(ToggleTypeProperty, value);
-        }
-
-        public string? ToolTip
-        {
-            get => GetValue(ToolTipProperty);
-            set => SetValue(ToolTipProperty, value!);
-        }
-
-        public event EventHandler? Click;
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -172,8 +95,6 @@ namespace Avalonia.Controls
     public partial class InputPaneAwareDecorator
     {
         private InputPaneAwareBehavior _behavior;
-
-        public InputPaneAwareDecorator() { }
 
         public InputPaneAwareBehavior Behavior
         {
@@ -322,6 +243,7 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls.Primitives.PopupPositioning
 {
+<<<<<<< HEAD
     /// <summary>Places a popup of .NET where FerroUI places its own.</summary>
     public unsafe partial class ManagedPopupPositioner
     {
@@ -338,6 +260,14 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
                     (int)parameters.ConstraintAdjustment, parameters.Offset, _popup.ParentClientAreaScreenGeometry, _popup.Scaling, first, screens.Length, &place));
             _popup.MoveAndResize(place.Position, place.Size);
         }
+=======
+    /// <summary>What <see cref="ManagedPopupPositioner"/> needs of the file it has in Avalonia with the classes of a window.</summary>
+    internal static class PopupPositioningEdgeHelper
+    {
+        public static PopupAnchor FlipX(this PopupAnchor edge) => (edge & PopupAnchor.HorizontalMask) != 0 ? edge ^ PopupAnchor.HorizontalMask : edge;
+        public static PopupAnchor FlipY(this PopupAnchor edge) => (edge & PopupAnchor.VerticalMask) != 0 ? edge ^ PopupAnchor.VerticalMask : edge;
+        public static PopupGravity FlipX(this PopupGravity gravity) => (PopupGravity)((PopupAnchor)gravity).FlipX();
+        public static PopupGravity FlipY(this PopupGravity gravity) => (PopupGravity)((PopupAnchor)gravity).FlipY();
+>>>>>>> avalonia-generated-links
     }
 }
-
