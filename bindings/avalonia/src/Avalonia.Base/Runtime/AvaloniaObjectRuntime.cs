@@ -498,7 +498,7 @@ namespace Avalonia
                 && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerro(property, old, value);
-            var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority) { IsEffectiveValueChange = isEffective };
+            var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
             else OnPropertyChangedCore(args);
         }

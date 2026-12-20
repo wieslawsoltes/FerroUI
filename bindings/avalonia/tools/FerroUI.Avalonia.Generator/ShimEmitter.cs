@@ -578,7 +578,7 @@ internal sealed partial class ShimEmitter
         {
             var value1 = FormatType(f.FieldType.GetGenericArguments()[0]);
             var metadata = fact!.Default is null && fact.Mode is null && !fact.Validates ? ""
-                : $"new global::Avalonia.StyledPropertyMetadata<{value1}>({string.Join(", ", new[] { fact.Default is { } d ? $"new global::Avalonia.Data.Optional<{value1}>({d})" : null, fact.Mode is { } m ? $"defaultBindingMode: global::Avalonia.Data.BindingMode.{m}" : null, fact.Validates ? "enableDataValidation: (bool?)true" : null }.OfType<string>())})";
+                : $"new global::Avalonia.StyledPropertyMetadata<{value1}>({string.Join(", ", new[] { fact.Default is { } d ? $"new global::Avalonia.Data.Optional<{value1}>({d})" : null, fact.Mode is { } m ? $"defaultBindingMode: global::Avalonia.Data.BindingMode.{m}" : null, fact.Validates ? "enableDataValidation: true" : null }.OfType<string>())})";
             return $"global::{fact.From}.AddOwner<{FormatType(owner)}>({metadata})";
         }
         if (fact?.Inherits == true) known += ", inherits: true";

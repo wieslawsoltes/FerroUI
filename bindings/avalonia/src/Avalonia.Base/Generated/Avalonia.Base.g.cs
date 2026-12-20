@@ -9,9 +9,6 @@ using GC = global::System.GC;
 
 namespace Avalonia
 {
-    public sealed partial class AttachedProperty<TValue> : global::Avalonia.StyledProperty<TValue>
-    {
-    }
     public partial class AvaloniaObject : global::System.ComponentModel.INotifyPropertyChanged
     {
         protected virtual long FerroTypeId => 0L;
@@ -22,28 +19,6 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty : global::System.IEquatable<global::Avalonia.AvaloniaProperty>, global::Avalonia.Data.Core.IPropertyInfo
     {
         public void Unregister(global::System.Type type) { }
-    }
-    public abstract partial class AvaloniaPropertyChangedEventArgs : global::System.EventArgs
-    {
-        protected abstract object GetNewValue();
-        protected abstract object GetOldValue();
-        protected abstract global::Avalonia.AvaloniaProperty GetProperty();
-    }
-    public partial class AvaloniaPropertyChangedEventArgs<T> : global::Avalonia.AvaloniaPropertyChangedEventArgs
-    {
-    }
-    public abstract partial class AvaloniaPropertyMetadata
-    {
-        public bool IsReadOnly { get; }
-        public void Freeze() { }
-        public abstract global::Avalonia.AvaloniaPropertyMetadata GenerateTypeSafeMetadata();
-    }
-    public partial class AvaloniaPropertyRegistry
-    {
-        public AvaloniaPropertyRegistry() { }
-        public global::Avalonia.DirectPropertyBase<T> FindRegisteredDirect<T>(global::Avalonia.AvaloniaObject o, global::Avalonia.DirectPropertyBase<T> property) { return default!; }
-        public global::Avalonia.DirectPropertyBase<T> GetRegisteredDirect<T>(global::Avalonia.AvaloniaObject o, global::Avalonia.DirectPropertyBase<T> property) { return default!; }
-        public bool UnregisterByModule(global::System.Collections.Generic.IEnumerable<global::System.Type> types) { return default!; }
     }
     public abstract partial class AvaloniaProperty<TValue> : global::Avalonia.AvaloniaProperty
     {
@@ -71,9 +46,6 @@ namespace Avalonia
         public static bool operator !=(global::Avalonia.CornerRadius left, global::Avalonia.CornerRadius right) => !left.Equals(right);
     }
     public abstract partial class DirectPropertyBase<TValue> : global::Avalonia.AvaloniaProperty<TValue>
-    {
-    }
-    public partial class DirectPropertyMetadata<TValue> : global::Avalonia.AvaloniaPropertyMetadata, global::Avalonia.IDirectPropertyMetadata
     {
     }
     public partial class DirectProperty<TOwner, TValue> : global::Avalonia.DirectPropertyBase<TValue> where TOwner : global::Avalonia.AvaloniaObject
@@ -522,10 +494,6 @@ namespace Avalonia
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, global::Avalonia.StyledElement> ParentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, global::Avalonia.StyledElement>("Parent", static o => o.Parent, null);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject> TemplatedParentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject>("TemplatedParent", static o => o.TemplatedParent, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme> ThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.StyledElement, global::Avalonia.Styling.ControlTheme>("Theme");
-    }
-    public partial class StyledPropertyMetadata<TValue> : global::Avalonia.AvaloniaPropertyMetadata, global::Avalonia.IStyledPropertyMetadata
-    {
-        public override global::Avalonia.AvaloniaPropertyMetadata GenerateTypeSafeMetadata() { return default!; }
     }
     public partial class StyledProperty<TValue> : global::Avalonia.AvaloniaProperty<TValue>
     {

@@ -7,9 +7,14 @@
     <Linked Include="Avalonia.Base/Animation/Easings/EasingTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/IterationCountTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/KeySplineTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/AttachedProperty.cs" />
     <Linked Include="Avalonia.Base/AvaloniaInternalException.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedEventArgs`1.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyRegistry.cs" />
     <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionary.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionaryExtensions.cs" />
@@ -71,6 +76,7 @@
     <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
+    <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
     <Linked Include="Avalonia.Base/GeneratedAttachedPropertyAttribute.cs" />
     <Linked Include="Avalonia.Base/GeneratedDirectPropertyAttribute.cs" />
@@ -222,6 +228,7 @@
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
     <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
+    <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
     <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
