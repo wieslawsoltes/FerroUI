@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 683] = [
+static TABLE: [Bound; 686] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_collapse as *const ()),
@@ -504,6 +504,7 @@ static TABLE: [Bound; 683] = [
     Bound(ferroui_capi_base::ferro_rounded_rect_is_rounded as *const ()),
     Bound(ferroui_capi_base::ferro_rounded_rect_is_uniform as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_bar_on_scroll as *const ()),
+    Bound(ferroui_capi_controls::ferro_scroll_content_presenter_bring_descendant_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontal_scroll_percent as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontal_view_size as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontally_scrollable as *const ()),
@@ -512,6 +513,8 @@ static TABLE: [Bound; 683] = [
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_vertical_scroll_percent as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_vertical_view_size as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_vertically_scrollable as *const ()),
+    Bound(ferroui_capi_controls::ferro_scroll_viewer_can_horizontally_scroll as *const ()),
+    Bound(ferroui_capi_controls::ferro_scroll_viewer_can_vertically_scroll as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_register_anchor_candidate as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_scroll_to_end as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_scroll_to_home as *const ()),
@@ -697,7 +700,7 @@ static TABLE: [Bound; 683] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 12844250729636933509 {
+    if fingerprint == 5164776299935541241 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

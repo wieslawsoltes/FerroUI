@@ -1314,7 +1314,9 @@ namespace Avalonia.Controls
         public global::Avalonia.Layout.HorizontalAlignment HorizontalContentAlignment { get => GetValue(HorizontalContentAlignmentProperty); set => SetValue(HorizontalContentAlignmentProperty, value); }
         public object TopCommandBar { get => GetValue(TopCommandBarProperty); set => SetValue(TopCommandBarProperty, value); }
         public global::Avalonia.Layout.VerticalAlignment VerticalContentAlignment { get => GetValue(VerticalContentAlignmentProperty); set => SetValue(VerticalContentAlignmentProperty, value); }
+        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ContentPageAutomationPeer(this);
+        protected override void UpdateContentSafeAreaPadding() { base.UpdateContentSafeAreaPadding(); }
     }
     public partial class ContextMenu : global::Avalonia.Controls.MenuBase
     {
@@ -1398,6 +1400,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Controls.Control Owner { get => GetValue(OwnerProperty); set => SetValue(OwnerProperty, value); }
         public static global::System.Func<object, object> GetErrorConverter(global::Avalonia.Controls.Control control) => control.GetValue(ErrorConverterProperty);
         public static global::System.Collections.Generic.IEnumerable<object> GetErrors(global::Avalonia.Controls.Control control) => control.GetValue(ErrorsProperty);
+        public static bool GetHasErrors(global::Avalonia.Controls.Control control) => control.GetValue(HasErrorsProperty);
         public static void SetErrorConverter(global::Avalonia.Controls.Control control, global::System.Func<object, object> converter) => control.SetValue(ErrorConverterProperty, converter);
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_ButtonContentGrid", typeof(global::Avalonia.Controls.Grid))]
@@ -2576,6 +2579,7 @@ namespace Avalonia.Controls
         protected virtual void OnNavigatedFrom(global::Avalonia.Controls.NavigatedFromEventArgs args) { }
         protected virtual void OnNavigatedTo(global::Avalonia.Controls.NavigatedToEventArgs args) { }
         protected virtual void OnNavigatingFrom(global::Avalonia.Controls.NavigatingFromEventArgs args) { }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void UpdateActivePage() { }
         protected virtual void UpdateContentSafeAreaPadding() { }
     }
@@ -2585,6 +2589,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Page> PageProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.PageNavigationHost, global::Avalonia.Controls.Page>("Page");
         public PageNavigationHost() { }
         public global::Avalonia.Controls.Page Page { get => GetValue(PageProperty); set => SetValue(PageProperty, value); }
+        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
     }
     public partial class Panel : global::Avalonia.Controls.Control, global::Avalonia.LogicalTree.IChildIndexProvider
     {
@@ -2915,7 +2920,7 @@ namespace Avalonia.Controls
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollViewer;
         public static readonly global::Avalonia.AttachedProperty<bool> AllowAutoHideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, bool>("AllowAutoHide", defaultValue: true);
         public static readonly global::Avalonia.AttachedProperty<bool> BringIntoViewOnFocusChangeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, bool>("BringIntoViewOnFocusChange", defaultValue: true);
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size> ExtentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size>("Extent", static o => o.Extent, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size> ExtentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size>("Extent", static _ => default!, null);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Primitives.ScrollBarVisibility> HorizontalScrollBarVisibilityProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Primitives.ScrollBarVisibility>("HorizontalScrollBarVisibility");
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Primitives.SnapPointsAlignment> HorizontalSnapPointsAlignmentProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Primitives.SnapPointsAlignment>("HorizontalSnapPointsAlignment");
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Primitives.SnapPointsType> HorizontalSnapPointsTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Primitives.SnapPointsType>("HorizontalSnapPointsType");
@@ -2931,11 +2936,14 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Primitives.ScrollBarVisibility> VerticalScrollBarVisibilityProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Primitives.ScrollBarVisibility>("VerticalScrollBarVisibility", defaultValue: global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Primitives.SnapPointsAlignment> VerticalSnapPointsAlignmentProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Primitives.SnapPointsAlignment>("VerticalSnapPointsAlignment");
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Primitives.SnapPointsType> VerticalSnapPointsTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.ScrollViewer, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Primitives.SnapPointsType>("VerticalSnapPointsType");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size> ViewportProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size>("Viewport", static o => o.Viewport, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size> ViewportProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.ScrollViewer, global::Avalonia.Size>("Viewport", static _ => default!, null);
         public ScrollViewer() { }
         public bool AllowAutoHide { get => GetValue(AllowAutoHideProperty); set => SetValue(AllowAutoHideProperty, value); }
         public bool BringIntoViewOnFocusChange { get => GetValue(BringIntoViewOnFocusChangeProperty); set => SetValue(BringIntoViewOnFocusChangeProperty, value); }
+        unsafe protected bool CanHorizontallyScroll { get { global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_scroll_viewer_can_horizontally_scroll(__object0, &__result)); return __result != 0; } }
+        unsafe protected bool CanVerticallyScroll { get { global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_scroll_viewer_can_vertically_scroll(__object0, &__result)); return __result != 0; } }
         public global::Avalonia.Controls.Control CurrentAnchor { get => default!; }
+        public global::Avalonia.Size Extent { get => GetValue(ExtentProperty); }
         public global::Avalonia.Controls.Primitives.ScrollBarVisibility HorizontalScrollBarVisibility { get => GetValue(HorizontalScrollBarVisibilityProperty); set => SetValue(HorizontalScrollBarVisibilityProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsAlignment HorizontalSnapPointsAlignment { get => GetValue(HorizontalSnapPointsAlignmentProperty); set => SetValue(HorizontalSnapPointsAlignmentProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsType HorizontalSnapPointsType { get => GetValue(HorizontalSnapPointsTypeProperty); set => SetValue(HorizontalSnapPointsTypeProperty, value); }
@@ -2950,6 +2958,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Controls.Primitives.ScrollBarVisibility VerticalScrollBarVisibility { get => GetValue(VerticalScrollBarVisibilityProperty); set => SetValue(VerticalScrollBarVisibilityProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsAlignment VerticalSnapPointsAlignment { get => GetValue(VerticalSnapPointsAlignmentProperty); set => SetValue(VerticalSnapPointsAlignmentProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsType VerticalSnapPointsType { get => GetValue(VerticalSnapPointsTypeProperty); set => SetValue(VerticalSnapPointsTypeProperty, value); }
+        public global::Avalonia.Size Viewport { get => GetValue(ViewportProperty); }
         public event global::System.EventHandler<global::Avalonia.Controls.ScrollChangedEventArgs> ScrollChanged { add => AddHandler(ScrollChangedEvent, value); remove => RemoveHandler(ScrollChangedEvent, value); }
         public static bool GetAllowAutoHide(global::Avalonia.Controls.Control control) => control.GetValue(AllowAutoHideProperty);
         public static bool GetBringIntoViewOnFocusChange(global::Avalonia.Controls.Control control) => control.GetValue(BringIntoViewOnFocusChangeProperty);
@@ -2966,6 +2975,7 @@ namespace Avalonia.Controls
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ScrollViewerAutomationPeer(this);
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnScrollChanged(global::Avalonia.Controls.ScrollChangedEventArgs e) { }
         unsafe public void RegisterAnchorCandidate(global::Avalonia.Controls.Control element) { global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __object0 = FerroHandle; ulong __object2 = element.FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_scroll_viewer_register_anchor_candidate(__object0, __object2)); global::System.GC.KeepAlive(element); }
         protected override bool RegisterContentPresenter(global::Avalonia.Controls.Presenters.ContentPresenter presenter) { return base.RegisterContentPresenter(presenter); }
@@ -4918,26 +4928,32 @@ namespace Avalonia.Controls.Presenters
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollContentPresenter;
         public static readonly global::Avalonia.StyledProperty<bool> CanHorizontallyScrollProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ScrollContentPresenter, bool>("CanHorizontallyScroll");
         public static readonly global::Avalonia.StyledProperty<bool> CanVerticallyScrollProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ScrollContentPresenter, bool>("CanVerticallyScroll");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size> ExtentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size>("Extent", static o => o.Extent, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size> ExtentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size>("Extent", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.SnapPointsAlignment> HorizontalSnapPointsAlignmentProperty = global::Avalonia.Controls.ScrollViewer.HorizontalSnapPointsAlignmentProperty.AddOwner<global::Avalonia.Controls.Presenters.ScrollContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.SnapPointsType> HorizontalSnapPointsTypeProperty = global::Avalonia.Controls.ScrollViewer.HorizontalSnapPointsTypeProperty.AddOwner<global::Avalonia.Controls.Presenters.ScrollContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<bool> IsScrollChainingEnabledProperty = global::Avalonia.Controls.ScrollViewer.IsScrollChainingEnabledProperty.AddOwner<global::Avalonia.Controls.Presenters.ScrollContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Vector> OffsetProperty = global::Avalonia.Controls.ScrollViewer.OffsetProperty.AddOwner<global::Avalonia.Controls.Presenters.ScrollContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.SnapPointsAlignment> VerticalSnapPointsAlignmentProperty = global::Avalonia.Controls.ScrollViewer.VerticalSnapPointsAlignmentProperty.AddOwner<global::Avalonia.Controls.Presenters.ScrollContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Primitives.SnapPointsType> VerticalSnapPointsTypeProperty = global::Avalonia.Controls.ScrollViewer.VerticalSnapPointsTypeProperty.AddOwner<global::Avalonia.Controls.Presenters.ScrollContentPresenter>();
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size> ViewportProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size>("Viewport", static o => o.Viewport, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size> ViewportProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Presenters.ScrollContentPresenter, global::Avalonia.Size>("Viewport", static _ => default!, null);
         public ScrollContentPresenter() { }
         public bool CanHorizontallyScroll { get => GetValue(CanHorizontallyScrollProperty); set => SetValue(CanHorizontallyScrollProperty, value); }
         public bool CanVerticallyScroll { get => GetValue(CanVerticallyScrollProperty); set => SetValue(CanVerticallyScrollProperty, value); }
+        public global::Avalonia.Size Extent { get => GetValue(ExtentProperty); }
         public global::Avalonia.Controls.Primitives.SnapPointsAlignment HorizontalSnapPointsAlignment { get => GetValue(HorizontalSnapPointsAlignmentProperty); set => SetValue(HorizontalSnapPointsAlignmentProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsType HorizontalSnapPointsType { get => GetValue(HorizontalSnapPointsTypeProperty); set => SetValue(HorizontalSnapPointsTypeProperty, value); }
         public bool IsScrollChainingEnabled { get => GetValue(IsScrollChainingEnabledProperty); set => SetValue(IsScrollChainingEnabledProperty, value); }
+        public global::Avalonia.Vector Offset { get => GetValue(OffsetProperty); set => SetValue(OffsetProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsAlignment VerticalSnapPointsAlignment { get => GetValue(VerticalSnapPointsAlignmentProperty); set => SetValue(VerticalSnapPointsAlignmentProperty, value); }
         public global::Avalonia.Controls.Primitives.SnapPointsType VerticalSnapPointsType { get => GetValue(VerticalSnapPointsTypeProperty); set => SetValue(VerticalSnapPointsTypeProperty, value); }
+        public global::Avalonia.Size Viewport { get => GetValue(ViewportProperty); }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
+        unsafe public bool BringDescendantIntoView(global::Avalonia.Visual target, global::Avalonia.Rect targetRect) { global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __object0 = FerroHandle; ulong __object2 = target.FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_scroll_content_presenter_bring_descendant_into_view(__object0, __object2, targetRect, &__result)); global::System.GC.KeepAlive(target); return __result != 0; }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
+        protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected override void OnPointerWheelChanged(global::Avalonia.Input.PointerWheelEventArgs e) { base.OnPointerWheelChanged(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         global::Avalonia.Controls.Control global::Avalonia.Controls.IScrollAnchorProvider.CurrentAnchor { get => default!; }
         void global::Avalonia.Controls.IScrollAnchorProvider.RegisterAnchorCandidate(global::Avalonia.Controls.Control element) { }
         void global::Avalonia.Controls.IScrollAnchorProvider.UnregisterAnchorCandidate(global::Avalonia.Controls.Control element) { }

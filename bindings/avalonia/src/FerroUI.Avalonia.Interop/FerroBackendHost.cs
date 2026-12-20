@@ -133,9 +133,6 @@ public static unsafe class FerroBackendHost
         FerroNative.Start();
     }
 
-    public static void RunDesktopLoop(ulong windowHandle) => FerroNative.RunLoop(windowHandle);
-    public static void StopDesktopLoop() => FerroNative.StopLoop();
-
     public static void SetTheme(FerroThemeKind theme)
     {
         ConfiguredTheme = theme;
@@ -150,24 +147,6 @@ public static unsafe class FerroBackendHost
     {
         if (!FerroNative.IsAvailable) return;
         FerroNative.WithUtf8(dark ? "Dark" : "Light", scopeHandle, &SetThemeVariantCore);
-    }
-
-    public static void ShowWindow(ulong windowHandle)
-    {
-        if (windowHandle != 0 && FerroNative.IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroNative.Check(FerroNative.Api->WindowShow(windowHandle));
-        }
-    }
-
-    public static void LayoutWindow(ulong windowHandle, double width, double height)
-    {
-        if (windowHandle != 0 && FerroNative.IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroNative.Check(FerroNative.Api->WindowLayout(windowHandle, width, height));
-        }
     }
 
     public static (double X, double Y, double Width, double Height) GetElementBounds(ulong handle)
@@ -199,18 +178,6 @@ public static unsafe class FerroBackendHost
         fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
         {
             return FerroNative.Api->WindowRenderCapture(windowHandle, ptr) == 0;
-        }
-    }
-
-    public static bool TryCaptureFramebufferFast(ulong windowHandle, out FerroAvaloniaFramebufferNative framebuffer)
-    {
-        framebuffer = default;
-        if (windowHandle == 0 || !FerroNative.IsAvailable) return false;
-        FerroSharedRing.FlushIfPending();
-        FerroHandleRegistry.DrainPendingReleases();
-        fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
-        {
-            return FerroNative.Api->WindowRenderFast(windowHandle, ptr) == 0;
         }
     }
 

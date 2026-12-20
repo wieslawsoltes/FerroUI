@@ -286,14 +286,6 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Measures and arranges a window at a size and runs what that posted.</summary>
-    public static void LayoutWindow(ulong handle, double width, double height)
-    {
-        Enter();
-        try { FerroNative.Api->WindowLayout(handle, width, height); }
-        finally { Leave(); }
-    }
-
     public static void ApplyTemplate(ulong handle)
     {
         Enter();
@@ -422,29 +414,6 @@ public static unsafe partial class FerroElementBridge
     {
         Enter();
         try { FerroNative.Check(FerroNative.Api->ItemsChanged(handle, change, index, count, target)); }
-        finally { Leave(); }
-    }
-
-    public static IFerroElement? ContainerFromIndex(ulong handle, int index)
-    {
-        var container = FerroNative.Api->ItemsContainer(handle, index, 0, null);
-        if (container == 0) return null;
-        var element = OfHandle(container);
-        FerroNative.Api->Release(container);
-        return element;
-    }
-
-    public static int IndexFromContainer(ulong handle, ulong container)
-    {
-        int index = -1;
-        if (container != 0) FerroNative.Api->ItemsContainer(handle, 0, container, &index);
-        return index;
-    }
-
-    public static void ScrollIntoView(ulong handle, int index)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->ItemsScrollIntoView(handle, index)); }
         finally { Leave(); }
     }
 

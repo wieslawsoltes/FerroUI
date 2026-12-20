@@ -95,6 +95,13 @@ namespace Avalonia.Controls
             else ring.EnqueueClear(handle, id);
         }
 
+        /// <summary>A header that is an element is a logical child.</summary>
+        private protected void FollowHeader(AvaloniaPropertyChangedEventArgs change)
+        {
+            if (change.OldValue is Control before) ReleaseLogicalChild(before);
+            if (change.NewValue is Control { Parent: null } now) AdoptLogicalChild(now);
+        }
+
         internal void SetPseudoClass(string name, bool active)
         {
             var h = FerroHandle;
@@ -638,79 +645,22 @@ namespace Avalonia.Controls
         internal void PerformClick() => OnClick();
     }
 
+    /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
     public partial class ScrollViewer
     {
-        private bool _nativeScrollHooked;
-        private bool _readingScroll;
-        private Size _extent;
-        private Size _viewport;
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            if (handle != 0 && FerroNative.IsAvailable && !_nativeScrollHooked)
-            {
-                _nativeScrollHooked = true;
-                FerroNative.ScrollOnChanged(handle, OnNativeScrollChanged);
-            }
-        }
-
-        /// <summary>FerroUI scrolls, and limits the offset to the extent: this reads what it has.</summary>
-        private void ReadScroll()
-        {
-            Span<double> values = stackalloc double[6];
-            if (_readingScroll || !FerroElementBridge.ScrollInfo(FerroHandle, values)) return;
-            _readingScroll = true;
-            try
-            {
-                var (oldExtent, oldViewport) = (_extent, _viewport);
-                _extent = new Size(values[2], values[3]);
-                _viewport = new Size(values[4], values[5]);
-                if (oldExtent != _extent) RaisePropertyChanged(ExtentProperty, oldExtent, _extent);
-                if (oldViewport != _viewport) RaisePropertyChanged(ViewportProperty, oldViewport, _viewport);
-                var offset = new Vector(values[0], values[1]);
-                if (Offset != offset) SetCurrentValue(OffsetProperty, offset);
-            }
-            finally
-            {
-                _readingScroll = false;
-            }
+            if (handle != 0 && FerroNative.IsAvailable) FerroNative.ScrollOnChanged(handle, OnNativeScrollChanged);
         }
 
         private void OnNativeScrollChanged(double dx, double dy, double dex, double dey, double dvx, double dvy)
         {
-            ReadScroll();
             var args = new ScrollChangedEventArgs(ScrollChangedEvent, new Vector(dex, dey), new Vector(dx, dy), new Vector(dvx, dvy));
             OnScrollChanged(args);
             RaiseEvent(args);
         }
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == OffsetProperty) ReadScroll();
-        }
-
-        public Size Extent
-        {
-            get
-            {
-                Span<double> values = stackalloc double[6];
-                return FerroElementBridge.ScrollInfo(FerroHandle, values) ? new Size(values[2], values[3]) : _extent;
-            }
-        }
-
-        public Size Viewport
-        {
-            get
-            {
-                Span<double> values = stackalloc double[6];
-                return FerroElementBridge.ScrollInfo(FerroHandle, values) ? new Size(values[4], values[5]) : _viewport;
-            }
-        }
-
-        protected bool CanHorizontallyScroll => HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
-        protected bool CanVerticallyScroll => VerticalScrollBarVisibility != ScrollBarVisibility.Disabled;
         bool IScrollable.CanHorizontallyScroll => CanHorizontallyScroll;
         bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
     }
@@ -1266,8 +1216,6 @@ namespace Avalonia.Controls
         {
             IsShown = false;
             s_open.Remove(this);
-            foreach (var p in _openedPopups.ToArray())
-                p.Close();
             RaiseEvent(new RoutedEventArgs(WindowClosedEvent));
             DetachAsVisualRoot();
             RaiseClosed();
