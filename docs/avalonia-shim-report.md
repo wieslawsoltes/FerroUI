@@ -533,7 +533,7 @@ Where an upstream test and this rule disagree, the rule wins and the test is lis
 | Platform services | Clipboard, pickers, drag and drop, launcher and notifications did nothing | Implemented with the services of FerroUI |
 | Culture | FerroUI wrote numbers and dates by its own data | It has the conventions of the .NET culture, those of the user included |
 
-Handwritten C# went from 44,566 to 43,959 lines: 12,506 lines were removed and 11,900 written, the latter mostly for behaviour that was missing.
+Handwritten C# went from 44,566 to 43,975 lines: 12,528 lines were removed and 11,937 written, the latter mostly for behaviour that was missing.
 
 ### 14.2 What Is Generated
 
@@ -551,7 +551,7 @@ Handwritten C# went from 44,566 to 43,959 lines: 12,506 lines were removed and 1
 | Controls | 1,225 / 1,282 | 1,165 / 1,282 | 117 |
 | **Total** | **2,605 / 2,668** | **2,521 / 2,668 (94.5%)** | **147** |
 
-The own tests (`FerroUI.Avalonia.Tests`) went from 22 to 36. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
+The own tests (`FerroUI.Avalonia.Tests`) went from 22 to 37. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
 
 Two comparisons with the official packages cover what unit tests do not. A gallery of 54 controls and 57 scenes of a large drawing application, built unchanged against both, are rendered and compared. 53 of the 54 controls have no difference, and the last has 0.10% of its pixels (a rotated text). In 56 of the 57 scenes at most 0.4% of the pixels differ, and in the last, 1.2%, the official rendering shows a ruler that is out of date.
 
@@ -597,3 +597,37 @@ These exist for binary compatibility and do nothing yet, or return nothing:
 - `NativeMenu.Items` and the menu bar of the system
 - Transitions between pages that an application implements itself (`IPageTransition`); `PageSlide`, `CrossFade` and combinations of them run in FerroUI
 - Container queries, the managed file chooser, and drawing with OpenGL
+
+### 14.6 Performance
+
+Measured on 20 December 2026 on an Apple M3 Pro at 60 Hz with .NET 11, native library `dist-unwind`, applications compiled ahead of time. "Before" is this branch before round 8. The official packages ran in turns with FerroUI.Avalonia.
+
+**TreeDataGrid**, its own benchmarks, compiled once and run on each set of libraries. Median of one operation in microseconds, `NeutralSource=false`:
+
+| Benchmark | Before | Now | Official 12.2.1 |
+|---|---:|---:|---:|
+| Vertical small scrolls | 81.6 | 2.8 | 19.2 |
+| Vertical row scrolls | 160.4 | 16.7 | 34.2 |
+| Vertical jitter scrolls | 767.4 | 105.8 | 98.6 |
+| Horizontal small scrolls | 69.4 | 4.6 | 19.2 |
+| Horizontal column scrolls | 668.8 | 182.4 | 168.1 |
+| Forced layouts without a change | 54.6 | 1.6 | 4.7 |
+| Move rows | 199.5 | 16.0 | 21.2 |
+| Insert and remove rows | 508.8 | 56.2 | 49.3 |
+| Detach and attach again | laid out no rows | 483.6 | 907.3 |
+| Create and lay out a grid | 4,137.4 | 2,820.1 | 2,241.6 |
+
+Of the 22 scrolling benchmarks 16 are faster than with the official packages, up to 7.7 times. Slower are: creating a grid (26 to 27%), the two benchmarks that measure the widths of columns (16 to 37%), inserting and removing rows (13 to 14%) and scrolling by whole columns (8 to 11%).
+
+**Whole application**, the comparison's program for these libraries (`benchmarks/comparison`), unchanged. Median of three launches, second start, 20 seconds:
+
+| Screen | Frames per second: before / now / official | First frame: before / now / official | Memory: before / now / official |
+|---|---|---|---|
+| Gauntlet, tier 16 | 58.2 / 58.3 / 9.7 | 0.56 / 0.51 / 0.83 s | 596 / 591 / 663 MB |
+| Still wall, tier 20 | 48.9 / 50.2 / 12.8 | 3.71 / 3.28 / 8.65 s | 2,084 / 2,160 / 2,838 MB |
+| Patchwork, tier 17 | 53.5 / 54.1 / 5.3 | 1.29 / 1.09 / 2.38 s | 1,126 / 1,155 / 1,115 MB |
+| Patchwork, tier 20 | 33.3 / 32.5 / 2.8 | 2.12 / 1.72 / 4.36 s | 1,454 / 1,750 / 1,862 MB |
+
+The patchwork needs more memory than before (20% at tier 20) and 7 to 8% more processor time per frame. The reason is not established. Its lists ask for new rows without recycling them, so elements that are no longer shown and wait for the garbage collector are the first thing to look at. The application is 1.0 MB larger (77.6 MB with its libraries, stripped).
+
+**Lesson.** A draft of this round took 9.7 instead of 3.7 seconds to show the still wall: a search in a list for each child is quadratic in the number of children, and no test had anywhere near the 58,696 tiles of that screen. Own test 37 adds, shows, changes and removes 4,000 and 16,000 children and fails when the time grows out of proportion.
