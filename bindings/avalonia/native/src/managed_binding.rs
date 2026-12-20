@@ -904,7 +904,7 @@ fn expression_of(binding: &ManagedObject, target: &FerroObject, property: Option
     let mut made = BindingInstance { binding: std::ptr::null(), keeper: Form::default() };
     let number = property.map_or(0, number_of);
     // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-    let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&binding.form(), data, number, &mut made) });
+    let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&binding.form(), data, number, &mut made) } != 0);
     if !is_made {
         return None;
     }

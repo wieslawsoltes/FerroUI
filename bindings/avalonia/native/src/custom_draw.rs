@@ -11,9 +11,8 @@
 //!   acquires the live lease, saves/restores the Skia canvas stack via RAII guards, and
 //!   passes FerroUI's live `*mut skia_safe::Canvas` directly into C#'s trampoline.
 
-use crate::backend::cached_solid_brush;
 use ferroui_base::media::immutable::ImmutablePen;
-use ferroui_base::media::{DrawingContext, IBrush, IPen, ImmediateDrawingContext, PushedState};
+use ferroui_base::media::{DrawingContext, IPen, ImmediateDrawingContext, PushedState};
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::{Point, Rect};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
