@@ -69,7 +69,8 @@ fn watch(object: &FerroObject, properties: u64) {
 }
 
 /// Whether .NET may write a property of the objects of the class of `object` itself: -1 where a change has to be heard at once, else
-/// its effects in the lowest byte, and from bit 16 the meta word of a new slot, with bit 32 set where .NET may make one. UI thread only.
+/// its effects in the lowest byte, and from bit 16 the meta word of a new slot, with bit 32 set where .NET may make one. Bit 34: FerroUI refuses
+/// some values. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object and a property of FerroUI.
@@ -79,8 +80,8 @@ pub unsafe extern "C" fn ferro_avalonia_quiet(object: *const FerroObject, proper
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut answer = -1;
     call(|| {
-        if let Some((effects, meta)) = quiet(object, property, kind) {
-            answer = i64::from(effects) | meta.map_or(0, |meta| i64::from(meta) << 16 | 1 << 32);
+        if let Some((effects, meta, is_validated)) = quiet(object, property, kind) {
+            answer = i64::from(effects) | meta.map_or(0, |meta| i64::from(meta) << 16 | 1 << 32) | i64::from(is_validated) << 34;
         }
     });
     answer

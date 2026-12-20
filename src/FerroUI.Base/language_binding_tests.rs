@@ -1,9 +1,7 @@
 use super::*;
-use crate::animation::{Animatable, DoubleTransition, Transitions};
-use crate::layout::HorizontalAlignment;
+use crate::animation::{Animatable, Transitions};
 use crate::property_store::StoreLayout;
 use crate::Ref;
-use std::rc::Rc;
 
 fn element() -> Ref<Layoutable> {
     Layoutable::new()
@@ -14,6 +12,7 @@ fn sizes_have_an_effect_on_the_layout_alone() {
     let element = element();
     assert_eq!(effects_on(&element, Layoutable::width_property()), Some(MEASURE));
     assert_eq!(effects_on(&element, Layoutable::min_height_property()), Some(MEASURE));
+    assert!(is_validated(Layoutable::width_property()) && !is_validated(Visual::is_visible_property()));
     // What a class reacts to itself, and what descendants inherit, is heard.
     assert_eq!(effects_on(&element, Visual::is_visible_property()), None);
     assert_eq!(effects_on(&element, Layoutable::use_layout_rounding_property()), None);
@@ -51,8 +50,8 @@ fn an_object_with_transitions_hears_everything() {
     let element = element();
     assert_eq!(watched_by(&element), 0);
     element.enable_transitions();
-    let animated: &Animatable = element.upcast();
-    animated.set_transitions(Some(Transitions::from(vec![Rc::new(DoubleTransition::new()) as Rc<_>])));
+    let animated: &Animatable = (*element).upcast();
+    animated.set_transitions(Some(Transitions::new()));
     assert_eq!(watched_by(&element), ALL);
 }
 
@@ -61,7 +60,7 @@ fn the_meta_word_of_a_slot_is_the_one_the_store_writes() {
     let element = element();
     element.set_width(12.0);
     let layout: StoreLayout = FerroObject::store_layout();
-    let object: &FerroObject = element.upcast();
+    let object: &FerroObject = (*element).upcast();
     // SAFETY: the offsets are those of the store of the object.
     let (ids, meta, state) = unsafe {
         let at = std::ptr::from_ref(object).cast::<u8>();
@@ -71,5 +70,4 @@ fn the_meta_word_of_a_slot_is_the_one_the_store_writes() {
     assert_eq!(Some(meta[slot]), slot_meta(Layoutable::width_property()));
     assert_eq!(state & 15, 1);
     assert_eq!(slot_meta(Layoutable::margin_property()), None);
-    let _ = HorizontalAlignment::Left;
 }

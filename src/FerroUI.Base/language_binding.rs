@@ -80,12 +80,12 @@ pub fn watched_by(object: &FerroObject) -> u64 {
 }
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of
-/// them), when that is all that happens: no coercion, validation or inheritance, and no handler of the class or of the property that
+/// them), when that is all that happens: no coercion or inheritance, and no handler of the class or of the property that
 /// does anything else. `None` where somebody has to hear the change, or may. What the object itself hears is not part of the answer
-/// ([`watched_by`]).
+/// ([`watched_by`]), and neither is whether FerroUI refuses some values ([`is_validated`]).
 pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>) -> Option<u8> {
     let plain: &'static FerroProperty = property.as_property();
-    if plain.is_direct() || plain.inherits() || plain.notifying().is_some() || property.has_any_coercion() || property.is_validated() {
+    if plain.is_direct() || plain.inherits() || plain.notifying().is_some() || property.has_any_coercion() {
         return None;
     }
     let class = object.get_type();
@@ -100,6 +100,11 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
         layer = current.base_type();
     }
     Some(effects)
+}
+
+/// Whether a property refuses some values: a binding writes only what it has checked in the same way.
+pub fn is_validated<T: StyledValue>(property: &'static StyledProperty<T>) -> bool {
+    property.is_validated()
 }
 
 /// The meta word of a slot that holds a value of `property`, whose values fit into a word.

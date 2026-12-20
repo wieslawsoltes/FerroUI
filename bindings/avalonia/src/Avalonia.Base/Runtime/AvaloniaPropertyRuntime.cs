@@ -293,7 +293,7 @@ namespace Avalonia
         private protected long[] _answers = [];
         private protected uint _version;
         private bool _isHeard;
-        private const long Known = 1L << 33;
+        private const long Known = 1L << 33, Validated = 1L << 34;
 
         /// <summary>Somebody who asks for the changes of the property on all objects listens to them, as far as this property knows.</summary>
         private protected void Heard() => (_isHeard, _answers) = (true, []);
@@ -310,11 +310,14 @@ namespace Avalonia
         {
             ref readonly var slot = ref Slot;
             long answer = _isHeard || NeedsSync || IsHeardBy(target.GetType()) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
-            if (answer >= 0) answer |= Known;
+            // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
+            if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? -1 : answer | Known;
             if (_version != FerroChanges.Version) (_version, _answers) = (FerroChanges.Version, []);
             if (_answers.Length <= type) Array.Resize(ref _answers, type + 16);
             return _answers[type] = answer;
         }
+
+        private protected virtual bool IsValidated => false;
 
         /// <summary>Whether a class reacts to a change itself: one of an application does when it overrides the member for that.</summary>
         private bool IsHeardBy(Type type)
@@ -611,6 +614,7 @@ namespace Avalonia
         }
 
         public Func<TValue, bool>? ValidateValue => _validate;
+        private protected override bool IsValidated => _validate is not null;
 
         private protected override bool IsSlotKind(uint kind) => kind switch
         {
