@@ -22682,6 +22682,28 @@ pub extern "C" fn ferro_content_presenter_set_letter_spacing(object: FerroHandle
     })
 }
 
+/// Calls `ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_content_presenter_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::presenters::ContentPresenter>(object)?;
+        let result = ::ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_content_presenter_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::presenters::ContentPresenter>(object)?;
+        ::ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::presenters::ContentPresenter::max_lines` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_content_presenter_max_lines(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -25635,6 +25657,28 @@ pub extern "C" fn ferro_templated_control_set_letter_spacing(object: FerroHandle
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
         ::ferroui_controls::primitives::TemplatedControl::set_letter_spacing(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_templated_control_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
+        let result = ::ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_templated_control_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
+        ::ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled(&receiver, value);
         Ok(())
     })
 }
@@ -30933,6 +30977,28 @@ pub unsafe extern "C" fn ferro_acrylic_platform_compensation_levels_acrylic_blur
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_navigation_manager_get_is_back_gesture_enabled(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_system_navigation_manager_set_is_back_gesture_enabled(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled(&element, value);
         Ok(())
     })
 }
@@ -40584,6 +40650,28 @@ pub extern "C" fn ferro_font_icon_source_set_mirrored_when_right_to_left(object:
     })
 }
 
+/// Calls `ferroui_controls::FontIconSource::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_icon_source_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::FontIconSource>(object)?;
+        let result = ::ferroui_controls::FontIconSource::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_font_icon_source_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::FontIconSource>(object)?;
+        ::ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::SymbolIconSource::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_symbol_icon_source_new(out: *mut FerroHandle) -> FerroStatus {
@@ -45974,6 +46062,65 @@ pub unsafe extern "C" fn ferro_pager_control_template_settings(object: FerroHand
     })
 }
 
+/// Calls `ferroui_controls::PlatformPicker::get_use_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_get_use_system_picker(element: FerroHandle, out: *mut bool, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::get_use_system_picker(&element);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::set_use_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_picker_set_use_system_picker(element: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::PlatformPicker::set_use_system_picker(&element, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::platform_pickers` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_platform_pickers(element: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::platform_pickers(&element);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::get_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_get_system_picker(element: FerroHandle, kind: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::get_system_picker(&element, ::ferroui_capi_base::enums::platform_picker_kind_from(kind)?);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::anchor` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_anchor(visual: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let result = ::ferroui_controls::PlatformPicker::anchor(&visual);
+        out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::navigation::FrameNavigationOptions::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_frame_navigation_options_new(out: *mut FerroHandle) -> FerroStatus {
@@ -48218,6 +48365,34 @@ pub unsafe extern "C" fn ferro_app_builder_use_standard_runtime_platform_subsyst
     })
 }
 
+/// Calls `ferroui_controls::AppBuilder::with_back_navigation` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_with_back_navigation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_controls::AppBuilder::with_back_navigation(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::AppBuilder::with_controls_text_scaling` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_with_controls_text_scaling(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_controls::AppBuilder::with_controls_text_scaling(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Application::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_application_new(out: *mut FerroHandle) -> FerroStatus {
@@ -48792,6 +48967,109 @@ pub extern "C" fn ferro_application_run_with_token(object: FerroHandle, token: F
             ::ferroui_controls::Application::run_with_token(&receiver, token);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataTransferManager::for_top_level` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_for_top_level(top_level: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
+        let result = ::ferroui_controls::DataTransferManager::for_top_level(&top_level);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls::DataTransferManager>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataTransferManager::is_supported` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_is_supported(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataTransferManager, _>(this, |receiver| {
+            let result = ::ferroui_controls::DataTransferManager::is_supported(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataTransferManager::selection_rect_of` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_selection_rect_of(element: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let element = shim::object::<::ferroui_base::Visual>(element)?;
+        let result = ::ferroui_controls::DataTransferManager::selection_rect_of(&element);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::data` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_request_data(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            let result = ::ferroui_controls::DataRequest::data(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::input::DataPackage>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::set_data` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_request_set_data(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = ::ferroui_capi_base::opaque::get_rc::<::ferroui_base::input::DataPackage>(value)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            ::ferroui_controls::DataRequest::set_data(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::fail_with_display_text` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_request_fail_with_display_text(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            ::ferroui_controls::DataRequest::fail_with_display_text(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::get_deferral` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_request_get_deferral(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            let result = ::ferroui_controls::DataRequest::get_deferral(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::DataRequestDeferral>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequestDeferral::complete` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_request_deferral_complete(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_controls::DataRequestDeferral>(this)?;
+        ::ferroui_controls::DataRequestDeferral::complete(receiver);
         Ok(())
     })
 }
@@ -51533,6 +51811,28 @@ pub extern "C" fn ferro_text_element_set_letter_spacing(object: FerroHandle, val
     })
 }
 
+/// Calls `ferroui_controls::documents::TextElement::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let result = ::ferroui_controls::documents::TextElement::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_element_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        ::ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::TextElement::get_font_family` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_element_get_font_family(control: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -54142,6 +54442,28 @@ pub extern "C" fn ferro_text_block_set_letter_spacing(object: FerroHandle, value
     })
 }
 
+/// Calls `ferroui_controls::TextBlock::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_block_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        let result = ::ferroui_controls::TextBlock::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextBlock::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_block_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        ::ferroui_controls::TextBlock::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TextBlock::max_lines` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_block_max_lines(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -55378,6 +55700,28 @@ pub extern "C" fn ferro_rich_text_block_set_letter_spacing(object: FerroHandle, 
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
         ::ferroui_controls::RichTextBlock::set_letter_spacing(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_rich_text_block_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        ::ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled(&receiver, value);
         Ok(())
     })
 }
@@ -76253,6 +76597,72 @@ pub unsafe extern "C" fn ferro_top_level_subscribe_back_requested(object: FerroH
                     }
                 };
         let token = ::ferroui_capi::ferro_subscribe_data(object, 3, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::back_gesture_started_event` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_subscribe_back_gesture_started(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 107, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::back_gesture_progressed_event` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_subscribe_back_gesture_progressed(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 106, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::back_gesture_cancelled_event` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_subscribe_back_gesture_cancelled(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 105, function, user_data, release);
         if token < 0 {
                     return Err(shim::reported(token));
                 }

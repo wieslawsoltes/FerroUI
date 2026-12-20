@@ -643,6 +643,326 @@
       "path": "ferroui_view::prelude::NavigationViewProps::is_title_bar_auto_padding_enabled",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::is_title_bar_auto_padding_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
+    },
+    {
+      "path": "ferroui_view::prelude::ContentPresenterProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::FontIconSourceProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::RichTextBlockProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::TemplatedControlProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::TextBlockProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::TextElementProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::text_element_is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_native::register_accessibility_settings",
+      "kind": "function",
+      "reason": "macOS-only `#[cfg(target_os = \"macos\")]` platform accessibility settings registration helper (#1931); wired via desktop app builder."
+    },
+    {
+      "path": "ferroui_win32::register_accessibility_settings",
+      "kind": "function",
+      "reason": "Windows-only `#[cfg(windows)]` platform accessibility settings registration helper (#1930); wired via desktop app builder."
+    },
+    {
+      "path": "ferroui_ios::platform_settings::ISystemSettings::text_style_sizes",
+      "kind": "trait_method",
+      "reason": "iOS Dynamic Type text-style table returning a non-plain sequence of style/size pairs (#1927); internal iOS scaling table."
+    },
+    {
+      "path": "ferroui_ios::platform_settings::TextScaleCurve::new",
+      "kind": "constructor",
+      "reason": "iOS Dynamic Type curve constructor taking `iter<(f64, f64)>` (#1927); internal iOS scaling helper."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::system_navigation_manager_is_back_gesture_enabled",
+      "kind": "trait_method",
+      "reason": "Rust declarative `ferroui-view` builder helper taking `self` by value (#1824); C ABI hosts set `SystemNavigationManager.IsBackGestureEnabled` via `ferro_system_navigation_manager_set_is_back_gesture_enabled` or `ferro_set_bool`."
+    },
+    {
+      "path": "ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_started",
+      "kind": "trait_method",
+      "reason": "Platform backend callback hook taking a Rust `BackGestureHandler` closure (#1824); C ABI hosts subscribe to `BackGestureStarted` on `TopLevel` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_progressed",
+      "kind": "trait_method",
+      "reason": "Platform backend callback hook taking a Rust `BackGestureHandler` closure (#1824); C ABI hosts subscribe to `BackGestureProgressed` on `TopLevel` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_cancelled",
+      "kind": "trait_method",
+      "reason": "Platform backend callback hook taking a Rust `BackGestureHandler` closure (#1824); C ABI hosts subscribe to `BackGestureCancelled` on `TopLevel` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_controls::TopLevel::back_gesture_started",
+      "kind": "method",
+      "reason": "Typed Rust event-subscription helper taking a borrowed `&Interactive` closure (#1824); C ABI hosts subscribe to `BackGestureStarted` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_controls::TopLevel::back_gesture_progressed",
+      "kind": "method",
+      "reason": "Typed Rust event-subscription helper taking a borrowed `&Interactive` closure (#1824); C ABI hosts subscribe to `BackGestureProgressed` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_controls::TopLevel::back_gesture_cancelled",
+      "kind": "method",
+      "reason": "Typed Rust event-subscription helper taking a borrowed `&Interactive` closure (#1824); C ABI hosts subscribe to `BackGestureCancelled` via `ferro_subscribe`."
+    },
+    {
+      "path": "ferroui_android::IActivityNavigationService::back_gesture",
+      "kind": "trait_method",
+      "reason": "Android platform service callback taking a borrowed `&AndroidBackEvent` Rust closure (#1825); C ABI hosts observe back gestures through `TopLevel` routed events."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_feedback::IosPlatformFeedback::prepare",
+      "kind": "method",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` UIFeedbackGenerator pre-warm hook (#1837); not part of the cross-platform C header."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_feedback::ImpactStyle::ALL",
+      "kind": "assoc_const",
+      "reason": "Rust fixed-array enumeration table `[ImpactStyle; 5]` for iterating iOS impact generator styles (#1837); individual `ImpactStyle` enum constants are exposed in the C header."
+    },
+    {
+      "path": "ferroui_base::platform::IShareImpl::show_share_ui",
+      "kind": "trait_method",
+      "reason": "Platform share trait method returning a Rust `LocalBoxFuture` (#1914); internal platform bridge not exported directly in the C header."
+    },
+    {
+      "path": "ferroui_base::input::DataPackagePropertySet::content_source_web_link",
+      "kind": "method",
+      "reason": "Returns external `url::Url` for share package metadata (#1914); string link accessors are exposed where plain UTF-8 applies."
+    },
+    {
+      "path": "ferroui_base::input::DataPackagePropertySet::set_content_source_web_link",
+      "kind": "method",
+      "reason": "Takes external `url::Url` for share package metadata (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::properties",
+      "kind": "method",
+      "reason": "Returns borrowed `&DataPackagePropertySet` tied to the Rust `DataPackage` lifetime (#1914); non-Clone borrow cannot escape across C ABI."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::requested_operation",
+      "kind": "method",
+      "reason": "Returns `DataPackageOperation` bitflags alias (#1914) without a direct syn-expanded C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_requested_operation",
+      "kind": "method",
+      "reason": "Takes `DataPackageOperation` bitflags alias (#1914) without a direct syn-expanded C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_web_link",
+      "kind": "method",
+      "reason": "Takes external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::web_link",
+      "kind": "method",
+      "reason": "Returns external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_application_link",
+      "kind": "method",
+      "reason": "Takes external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::application_link",
+      "kind": "method",
+      "reason": "Returns external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::encoded_bitmap",
+      "kind": "method",
+      "reason": "Returns `Option<Result<Vec<u8>, Error>>` for lazy bitmap encoding (#1914); nested Result/Error shape is not lowered by the C ABI generator."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_storage_items",
+      "kind": "method",
+      "reason": "Takes an iterator of `Rc<dyn IStorageItem>` (#1914); generic trait-object iterator has no direct flat C representation."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::storage_items",
+      "kind": "method",
+      "reason": "Returns a vector of `Rc<dyn IStorageItem>` (#1914); sequence of trait objects has no flat C buffer representation."
+    },
+    {
+      "path": "ferroui_controls::DataTransferManager::data_requested",
+      "kind": "method",
+      "reason": "Takes `&Rc<Self>` receiver for event subscription on `DataTransferManager` (#1914); smart-pointer receiver cannot be borrowed directly from the C handle table."
+    },
+    {
+      "path": "ferroui_controls::DataTransferManager::show_share_ui",
+      "kind": "method",
+      "reason": "Returns Rust `LocalBoxFuture` for async share sheet invocation (#1914); Rust-future async bridge not exported directly in the C header."
+    },
+    {
+      "path": "ferroui_controls::DataRequestedEventArgs::request",
+      "kind": "method",
+      "reason": "Returns borrowed `&DataRequest` tied to the event args lifetime (#1914); non-Clone borrow cannot escape across C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::ShareItem",
+      "kind": "enum",
+      "reason": "iOS-specific tagged-union payload enum behind `#[cfg(feature = \"share\")]` (#1969); internal platform marshaling type not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::share_items",
+      "kind": "function",
+      "reason": "iOS-specific helper returning `Vec<ShareItem>` behind `#[cfg(feature = \"share\")]` (#1969); internal platform marshaling helper not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::share_result",
+      "kind": "function",
+      "reason": "iOS-specific result-mapping helper behind `#[cfg(feature = \"share\")]` (#1969); internal platform bridge not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::IosShare",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(all(feature = \"share\", target_os = \"ios\"))]` opaque UIActivityViewController bridge (#1969); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::IosShare::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(all(feature = \"share\", target_os = \"ios\"))]` constructor taking `Weak<FerroView>` (#1969); internal platform bridge not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_android::interop::java::new_byte_array",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` JNI byte-array helper returning `JavaLocal` (#1971); internal JNI interop helper not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::platform_picker_use_system_picker",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1918); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue",
+      "kind": "enum",
+      "reason": "iOS-specific tagged-union picker result enum behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::date_to_seconds",
+      "kind": "function",
+      "reason": "iOS-specific picker date marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::seconds_to_date",
+      "kind": "function",
+      "reason": "iOS-specific picker date marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::time_to_seconds",
+      "kind": "function",
+      "reason": "iOS-specific picker time marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::seconds_to_time",
+      "kind": "function",
+      "reason": "iOS-specific picker time marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::minute_interval",
+      "kind": "function",
+      "reason": "iOS-specific picker minute-interval helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::calendar_identifier",
+      "kind": "function",
+      "reason": "iOS-specific calendar-identifier mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::locale_identifier",
+      "kind": "function",
+      "reason": "iOS-specific locale-identifier mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::first_weekday",
+      "kind": "function",
+      "reason": "iOS-specific weekday mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::color_to_components",
+      "kind": "function",
+      "reason": "iOS-specific color marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::components_to_color",
+      "kind": "function",
+      "reason": "iOS-specific color marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::initial_row",
+      "kind": "function",
+      "reason": "iOS-specific UIPickerView row-selection helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::settle_row",
+      "kind": "function",
+      "reason": "iOS-specific UIPickerView row-settle helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::IosPlatformPicker",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(all(feature = \"system-pickers\", target_os = \"ios\"))]` opaque UIKit picker bridge (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_date",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_time",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_color",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_font",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_item",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::IosPlatformPicker::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(all(feature = \"system-pickers\", target_os = \"ios\"))]` constructor taking `Weak<FerroView>` (#1945); internal platform bridge."
     }
   ]
 }
