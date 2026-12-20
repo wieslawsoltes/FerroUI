@@ -384,13 +384,13 @@ namespace Avalonia.Data
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int Shape(void* self, ManagedItem* given, void* room, BindingFailure* failure)
+        private static int Shape(void* self, int isOfSource, ManagedItem* given, void* room, BindingFailure* failure)
         {
             if (Of(self) is not { } me) return 1;
             var value = me.ValueOf(*given);
             try
             {
-                var made = value is Delegate method && me._targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand) ? new MethodToCommandConverter(method) : me.ForTarget(value);
+                var made = value is Delegate method && me._targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand) ? new MethodToCommandConverter(method) : (isOfSource != 0 ? me.ForTarget(value) : me.Taken(value));
                 while (made is BindingNotification told) made = told.HasValue ? told.Value : AvaloniaProperty.UnsetValue;
                 if (ReferenceEquals(made, AvaloniaProperty.UnsetValue)) return 0;
                 if (ReferenceEquals(made, BindingOperations.DoNothing)) return 1;
@@ -426,8 +426,11 @@ namespace Avalonia.Data
         {
             value = Formed(value);
             if (value is BindingNotification || ReferenceEquals(value, AvaloniaProperty.UnsetValue) || ReferenceEquals(value, BindingOperations.DoNothing)) return value;
-            return AvaloniaObject.TryConvert(value, _targetProperty!, out value) ? value : throw new InvalidCastException();
+            return Taken(value);
         }
+
+        /// <summary>A value as one the property takes.</summary>
+        private object? Taken(object? value) => AvaloniaObject.TryConvert(value, _targetProperty!, out value) ? value : throw new InvalidCastException();
 
         /// <summary>What the converter makes of a value, with the value for null and the format.</summary>
         private object? Formed(object? value)
