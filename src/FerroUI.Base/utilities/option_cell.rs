@@ -55,6 +55,16 @@ impl<T> OptionCell<T> {
         result
     }
 
+    /// The value where it is, without taking it out.
+    ///
+    /// # Safety
+    /// Nothing writes the cell while the reference is used.
+    #[inline(always)]
+    pub(crate) unsafe fn peek(&self) -> Option<&T> {
+        // SAFETY: the cell is not `Sync`, and the caller keeps writes away.
+        unsafe { (*self.value.as_ptr()).as_ref() }
+    }
+
     /// Whether the cell holds a value, without cloning it.
     #[inline]
     pub fn is_some(&self) -> bool {

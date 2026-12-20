@@ -1,0 +1,1392 @@
+//! The styles of one element in the engine that shares states (`styling::engine`): its state, the few things it keeps
+//! for itself, and how it goes from one state to another.
+//!
+//! A property of the element has its value in one of four places, asked in this order: a slot of the store (a local
+//! value), an effective value, the state, and what is inherited or the default. The state is only asked for properties
+//! whose setters are plain values. Every other property of a style has an effective value, evaluated over the frames of
+//! the element and the rules of its state together, as if each rule were a frame.
+//!
+//! While an element goes to another state the values change one after the other, and a handler sees the new value of
+//! those before and the old value of those after (`Going`).
+
+use super::*;
+use crate::controls::{Classes, IClassesChangedListener};
+use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
+use crate::styling::activators::{IStyleActivator, IStyleActivatorSink};
+use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, Place, StateRef, StyleSet, StyleState, Winner};
+use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
+use crate::StyledElement;
+use std::rc::Rc;
+
+/// The element is going from one state to another: `Going` has what is told already.
+const FLAG_STYLE_GOING: u64 = 1 << 29;
+/// The set of the element changes at the end of the styling pass (`NEXT`).
+const FLAG_STYLE_NEXT: u64 = 1 << 30;
+
+/// What an element keeps beside its state, when its styles need it.
+pub(super) struct StyleExtra {
+    /// The set that `entries` belong to.
+    set: Rc<StyleSet>,
+    /// The entries the element made for itself, at their places in the set.
+    entries: Vec<Option<OwnEntry>>,
+    /// Listens to the classes of the templated parent.
+    parent: Option<Rc<ParentClasses>>,
+    /// The activators of the open rules of the set, in their order, and what they tell.
+    activators: Vec<(Activated, Rc<RuleTurned>)>,
+}
+
+/// Is told by an activator of an element that its rule turned.
+struct RuleTurned {
+    element: WeakRef<FerroObject>,
+    rule: Weak<engine::Rule>,
+}
+
+impl IStyleActivatorSink for RuleTurned {
+    fn on_next(&self, _value: bool) {
+        if let Some(element) = self.element.upgrade() {
+            element.values().style_changed(&element, Some(self.rule.as_ptr()));
+        }
+    }
+}
+
+/// An entry of one element for a setter. A source of values has a frame to tell its values to, and the frame loses the
+/// entry when the source ends.
+#[derive(Clone)]
+struct OwnEntry {
+    entry: Rc<dyn IValueEntry>,
+    frame: Option<Rc<dyn ValueFrame>>,
+}
+
+impl OwnEntry {
+    fn get(&self) -> Option<Rc<dyn IValueEntry>> {
+        let has_ended = self.frame.as_ref().is_some_and(|frame| frame.base().entry_count() == 0);
+        (!has_ended).then(|| self.entry.clone())
+    }
+}
+
+/// The frame of one entry. It is not among the frames of the element: its rule stands for it.
+struct EntryFrame(ValueFrameBase);
+
+impl ValueFrame for EntryFrame {
+    fn base(&self) -> &ValueFrameBase {
+        &self.0
+    }
+
+    fn get_is_active(&self) -> (bool, bool) {
+        (true, false)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// Has a change of the classes of a templated parent restyle a part of its template.
+pub(super) struct ParentClasses {
+    element: WeakRef<FerroObject>,
+    classes: Classes,
+    token: Cell<u64>,
+}
+
+impl IClassesChangedListener for ParentClasses {
+    fn changed(&self) {
+        if let Some(element) = self.element.upgrade() {
+            element.values().style_classes_changed(&element);
+        }
+    }
+}
+
+impl StyleExtra {
+    fn stop_listening(&mut self) {
+        if let Some(parent) = self.parent.take() {
+            parent.classes.remove_listener(parent.token.get());
+        }
+    }
+}
+
+impl Drop for StyleExtra {
+    fn drop(&mut self) {
+        self.stop_listening();
+        self.activators.iter().for_each(|((_, activator), _)| activator.dispose());
+    }
+}
+
+/// An element that goes to another state: the changes, and how many of them are told.
+struct Going {
+    owner: *const ValueStore,
+    edge: RefCell<Rc<Edge>>,
+    /// The state before, and whether the classes changed and not the set.
+    from: Option<StateRef>,
+    turned: bool,
+    told: Cell<usize>,
+    /// The place of the change that is told.
+    at: Cell<Place>,
+    /// What has met the rules so far, once a handler changed the state on the way.
+    met: RefCell<Option<Rc<Met>>>,
+    /// The frames and the set when it began: with others every look begins anew.
+    frames: Cell<(u32, *const StyleSet)>,
+}
+
+impl Going {
+    fn new(owner: &ValueStore, edge: Rc<Edge>, from: Option<StateRef>, turned: bool) -> Self {
+        Self { owner, edge: RefCell::new(edge), from, turned, told: Cell::new(0), at: Cell::new(Place::Here), met: RefCell::default(), frames: Cell::new(owner.change_of_frames()) }
+    }
+
+    fn edge(&self) -> Rc<Edge> {
+        self.edge.borrow().clone()
+    }
+
+    /// From now on the values are told by looks: none of the state is read before it is an effective value.
+    fn by_looks(&self, state: Option<&StateRef>, met: Option<Rc<Met>>) {
+        *self.edge.borrow_mut() = Rc::new(state.map_or_else(Edge::nothing, |state| Edge::untold(state)));
+        self.told.set(0);
+        *self.met.borrow_mut() = met;
+    }
+}
+
+/// What an element that is on its way knows of its rules, as frames with an activator for each would: a handler that
+/// changes a class has only those rules react that were met, and a rule reacts to what it was when it last did.
+struct Met {
+    set: Rc<StyleSet>,
+    /// The rules that were met: all of them, but for those that are new and that the look at all did not come to yet.
+    met: RefCell<On>,
+    /// Whether a rule was on when it was told of the last change.
+    told: RefCell<On>,
+    /// Whether a rule was on when a look met it last.
+    seen: RefCell<On>,
+}
+
+impl Met {
+    fn all(state: &StyleState) -> Self {
+        let met = state.on.iter().map(|_| u64::MAX).collect();
+        Self { set: state.set_rc(), met: RefCell::new(met), told: RefCell::new(state.on.clone()), seen: RefCell::new(state.on.clone()) }
+    }
+
+    /// What is known of the rules that are in another set too, after a handler changed the set.
+    fn carried(&self, to: &StyleState) -> Self {
+        let met = Self::all(to);
+        for rule in 0..met.set.rules.len() {
+            match self.set.rules.iter().position(|known| Rc::ptr_eq(known, &met.set.rules[rule])) {
+                Some(known) => {
+                    for (from, to) in [(&self.met, &met.met), (&self.told, &met.told), (&self.seen, &met.seen)] {
+                        set_on(&mut to.borrow_mut(), rule, is_on(&from.borrow(), known));
+                    }
+                }
+                None => met.is_new(rule),
+            }
+        }
+        met
+    }
+
+    /// The rule is new, and no look came to it yet: the one that does finds it turned. A frame that elements share is
+    /// new only once.
+    fn is_new(&self, rule: usize) {
+        set_on(&mut self.met.borrow_mut(), rule, false);
+        let was_met = self.set.rules[rule].shared.as_ref().is_some_and(|shared| shared.is_met());
+        set_on(&mut self.seen.borrow_mut(), rule, was_met);
+    }
+
+    /// A look meets a rule: whether it turned since the last one did.
+    fn meet(&self, rule: usize, now: bool) -> bool {
+        if !is_on(&self.met.borrow(), rule) {
+            set_on(&mut self.met.borrow_mut(), rule, true);
+            set_on(&mut self.told.borrow_mut(), rule, now);
+        }
+        let turned = is_on(&self.seen.borrow(), rule) != now;
+        self.set.rules[rule].shared.iter().for_each(|shared| shared.set_met());
+        set_on(&mut self.seen.borrow_mut(), rule, now);
+        turned
+    }
+}
+
+/// The set an element gets at the end of its styling pass, and the kinds of rules that were taken off in the pass, a bit
+/// for each: one that comes back is applied anew. The activators are those of its open rules that are new.
+type Next = (*const ValueStore, Option<Rc<StyleSet>>, u8, Vec<Activated>);
+
+crate::ferro_thread_local! {
+    static GOING: RefCell<Vec<*const Going>> = const { RefCell::new(Vec::new()) };
+    /// The sets that elements get at the end of their styling pass.
+    static NEXT: RefCell<Vec<Next>> = const { RefCell::new(Vec::new()) };
+}
+
+/// What can give a property a value, weakest first.
+#[derive(Clone)]
+pub(super) enum Giver {
+    Frame(Rc<dyn ValueFrame>),
+    Rule(u32, u32),
+}
+
+impl ValueStore {
+    /// The state as it is, which a caller keeps no longer than it runs no code of others.
+    #[inline(always)]
+    fn style_now(&self) -> Option<&StyleState> {
+        // SAFETY: nothing replaces the state while the reference is used (the rule above).
+        unsafe { self.rare.peek_state() }
+    }
+
+    #[inline(always)]
+    pub(super) fn has_style(&self) -> bool {
+        self.style_now().is_some()
+    }
+
+    #[inline(always)]
+    pub(super) fn style_presence(&self) -> u64 {
+        let now = self.style_now().map_or(0, |state| state.presence);
+        if self.flag(FLAG_STYLE_GOING) { now | self.untold_presence() } else { now }
+    }
+
+    /// The bits of the properties that still have the value of the state the element comes from.
+    #[cold]
+    #[inline(never)]
+    fn untold_presence(&self) -> u64 {
+        let Some(going) = self.going() else { return 0 };
+        let edge = going.edge();
+        let untold = edge.changes.get(going.told.get()..).unwrap_or_default();
+        untold.iter().filter(|change| change.old.is_some()).fold(0, |bits, change| bits | bloom_bit(change.property.id()))
+    }
+
+    /// Calls `read` with the value a style gives the property without an effective value. `read` runs no code that
+    /// changes the styles of the element.
+    #[inline(always)]
+    pub(super) fn with_style_winner<R>(&self, id: u32, read: impl FnOnce(&Winner) -> R) -> Option<R> {
+        if self.flag(FLAG_STYLE_GOING) {
+            return self.with_told_winner(id, read);
+        }
+        self.style_now()?.winner(id).map(read)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn with_told_winner<R>(&self, id: u32, read: impl FnOnce(&Winner) -> R) -> Option<R> {
+        let going = self.going()?;
+        let edge = going.edge();
+        let untold = edge.changes.get(going.told.get()..).unwrap_or_default();
+        match untold.iter().find(|change| change.property.id() == id) {
+            Some(change) => change.old.as_ref().map(read),
+            None => self.rare.state()?.winner(id).map(read),
+        }
+    }
+
+    /// The change of state that is told now, the innermost.
+    fn going(&self) -> Option<&Going> {
+        let going = GOING.with(|all| {
+            // SAFETY: what is in the list is on the stack of `go` or `go_by_looks`, which takes it out when it ends.
+            all.borrow().iter().rev().copied().find(|going| std::ptr::eq(unsafe { (**going).owner }, self))
+        });
+        // SAFETY: as above, and who asks is called from there.
+        going.map(|going| unsafe { &*going })
+    }
+
+    #[inline]
+    pub(super) fn has_style_winner(&self, id: u32) -> bool {
+        self.with_style_winner(id, |_| ()).is_some()
+    }
+
+    /// The value of a property as the store keeps values, from the state.
+    #[inline(never)]
+    pub(super) fn style_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
+        let entry = self.with_style_winner(id, |winner| winner.entry.clone())?;
+        let mut out: Option<S> = None;
+        entry.try_get_value(&mut out);
+        out
+    }
+
+    /// Makes the value that a style gives a property an effective value with the same value, priority and entry.
+    pub(super) fn promote_style_winner(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
+        let winner = self.with_style_winner(property.id(), Winner::clone)?;
+        Some(self.keep_winner(owner, &winner))
+    }
+
+    fn keep_winner(&self, owner: &FerroObject, winner: &Winner) -> EffectiveValueRef {
+        let effective = winner.property.styled_codec().create_effective_value(owner);
+        effective.adopt(&winner.value, &winner.entry, winner.priority);
+        self.insert_rare_effective_value(owner, winner.property, effective.clone(), true);
+        effective
+    }
+
+    // --- the set of the element --------------------------------------------------------------------------------------
+
+    /// The set the element has, or will have at the end of its styling pass.
+    pub(crate) fn style_set(&self) -> Option<Rc<StyleSet>> {
+        if self.flag(FLAG_STYLE_NEXT) {
+            let next = NEXT.with(|next| {
+                let next = next.borrow();
+                next.iter().rev().find(|next| std::ptr::eq(next.0, self)).map(|next| next.1.clone())
+            });
+            if let Some(next) = next {
+                return next;
+            }
+        }
+        self.style_now().map(StyleState::set_rc)
+    }
+
+    /// Gives the element another set, at the end of the styling pass that runs.
+    pub(crate) fn set_style_set(&self, set: Option<Rc<StyleSet>>, activated: Vec<Activated>) {
+        self.set_next(set, 0, activated);
+    }
+
+    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>) {
+        debug_assert!(self.styling_count() > 0, "a set changes in a styling pass");
+        NEXT.with(|next| {
+            let mut next = next.borrow_mut();
+            match next.iter_mut().rev().find(|next| std::ptr::eq(next.0, self)) {
+                Some(known) => {
+                    (known.1, known.2) = (set, known.2 | removed);
+                    known.3.extend(activated);
+                }
+                None => next.push((self, set, removed, activated)),
+            }
+        });
+        self.set_flag(FLAG_STYLE_NEXT, true);
+    }
+
+    fn take_next(&self) -> Option<Next> {
+        if !self.flag(FLAG_STYLE_NEXT) {
+            return None;
+        }
+        self.set_flag(FLAG_STYLE_NEXT, false);
+        NEXT.with(|next| {
+            let mut next = next.borrow_mut();
+            next.iter().rposition(|next| std::ptr::eq(next.0, self)).map(|index| next.remove(index))
+        })
+    }
+
+    /// Takes the rules of a kind off.
+    pub(super) fn remove_style_rules(&self, type_: FrameType) {
+        // Without one there is nothing to look at again either.
+        if let Some(set) = self.style_set().filter(|set| set.has_kind(type_)) {
+            let rest = engine::without(&set, type_);
+            if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, &set)) {
+                self.set_next(rest, 1 << type_ as u8, Vec::new());
+            }
+        }
+    }
+
+    /// Takes the rules of some styles off.
+    pub(crate) fn remove_styles(&self, styles: &[Ref<StyleBase>]) {
+        if let Some(set) = self.style_set() {
+            let rest = engine::without_styles(&set, styles);
+            if !rest.as_ref().is_some_and(|rest| Rc::ptr_eq(rest, &set)) {
+                self.set_style_set(rest, Vec::new());
+            }
+        }
+    }
+
+    /// Whether a style of the element has a frame of its own.
+    fn has_style_frames(&self) -> bool {
+        self.has_frames()
+            && self.rare.get().is_some_and(|rare| {
+                rare.frames.borrow().iter().any(|frame| !frame.as_any().is::<ImmediateValueFrame>())
+            })
+    }
+
+    /// Whether the end of a styling pass is a matter of the styles of the element.
+    #[inline]
+    pub(super) fn ends_with_style(&self) -> bool {
+        self.flag(FLAG_STYLE_NEXT) || self.has_style()
+    }
+
+    /// The end of a styling pass. `is_pending`: something other than the set changed, and every value is looked at.
+    pub(super) fn end_style_pass(&self, owner: &FerroObject, is_pending: bool) {
+        let next = self.take_next().map(|next| (next.1, next.2, next.3));
+        let Some((next, removed, activated)) = next.or_else(|| is_pending.then(|| (self.style_now().map(StyleState::set_rc), 0, Vec::new()))) else { return };
+        self.go_to_set(owner, next, removed, activated, is_pending);
+    }
+
+    /// The frames and the rules of the element.
+    #[cfg(test)]
+    pub(crate) fn applied_styles(&self) -> usize {
+        self.frames().len() + self.style_now().map_or(0, |state| state.set().rules.len())
+    }
+
+    fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, is_pending: bool) {
+        let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
+        let has_styles = |set: &StyleSet| set.has_kind(FrameType::Style);
+        if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
+            // Frames of the same rank that are there already come before the styles.
+            self.frames().iter().for_each(|frame| frame.base().set_after_styles(false));
+        }
+        // Rules that stay are told of a change before those that came later, as activators are in the order they listen in.
+        let set = set.map(|set| match self.style_now().map(StyleState::set) {
+            Some(before) => engine::in_batches(&set, before, removed),
+            None => set,
+        });
+        self.rename_extra(set.as_ref());
+        let parent = self.parent_classes();
+        let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules()));
+        if (is_pending || is_renewed) && !self.flag(FLAG_STYLE_GOING) {
+            return self.go_by_looks(owner, self.rare.state(), state, false);
+        }
+        self.go(owner, state, false);
+    }
+
+    /// What the activators of the element say, a bit for each open rule of its set.
+    fn open_rules(&self) -> SmallVec<[u64; 1]> {
+        let mut bits = SmallVec::new();
+        let Some(rare) = self.rare.get() else { return bits };
+        let activators: SmallVec<[Rc<dyn IStyleActivator>; 4]> = {
+            let extra = rare.style_extra.borrow();
+            extra.as_ref().map_or_else(SmallVec::new, |extra| extra.activators.iter().map(|((_, activator), _)| activator.clone()).collect())
+        };
+        bits.resize(activators.len().div_ceil(64), 0);
+        for (index, activator) in activators.iter().enumerate() {
+            bits[index / 64] |= u64::from(activator.look()) << (index % 64);
+        }
+        bits
+    }
+
+    fn parent_classes(&self) -> Option<Classes> {
+        let extra = self.rare.get()?.style_extra.borrow();
+        extra.as_ref().and_then(|extra| extra.parent.as_ref()).map(|parent| parent.classes.clone())
+    }
+
+    /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
+    /// the others end, and the classes the rules ask for are listened to. `removed`: the kinds of rules whose entries end
+    /// though the set has the rules. Whether some did.
+    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, mut activated: Vec<Activated>) -> bool {
+        let element = owner.downcast_ref::<StyledElement>();
+        if let Some(element) = element {
+            let asked = set.map_or(0, |set| set.asked());
+            match element.classes_if_created() {
+                Some(classes) => classes.set_styled(element, asked),
+                None if asked != 0 => element.classes().set_styled(element, asked),
+                None => {}
+            }
+        }
+        let known = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
+        let asks_parent = set.is_some_and(|set| set.asks_parent());
+        let needs = set.filter(|set| asks_parent || !set.own_entries.is_empty() || !set.open.is_empty());
+        if !known && needs.is_none() {
+            return false;
+        }
+        let mut extra = self.rare().style_extra.take();
+        let fits = removed == 0 && activated.is_empty() && matches!((&extra, needs), (Some(extra), Some(needs)) if Rc::ptr_eq(&extra.set, needs) && extra.parent.is_some() == asks_parent);
+        if fits {
+            *self.rare().style_extra.borrow_mut() = extra;
+            return false;
+        }
+        let mut is_renewed = false;
+        let mut ended = Vec::new();
+        let next = needs.map(|set| {
+            let mut entries = vec![None; set.own_entries.len()];
+            let mut activators = Vec::new();
+            let mut parent = None;
+            if let Some(extra) = &mut extra {
+                for (at, (rule, entry)) in extra.set.own_entries.iter().enumerate() {
+                    let Some(own) = extra.entries[at].take() else { continue };
+                    let known = &extra.set.rules[*rule as usize];
+                    let place = set.rules.iter().position(|other| Rc::ptr_eq(other, known));
+                    match place.and_then(|place| set.own_entry(place as u32, *entry)) {
+                        Some(_) if removed >> known.type_ as u8 & 1 != 0 => {
+                            is_renewed = true;
+                            ended.push(own);
+                        }
+                        Some(place) => entries[place] = Some(own),
+                        None => ended.push(own),
+                    }
+                }
+                parent = extra.parent.take();
+            }
+            if asks_parent && parent.is_none() {
+                parent = element.and_then(|element| element.templated_parent()).and_then(|parent| parent.cast::<StyledElement>()).map(|parent| {
+                    let classes = parent.classes();
+                    let listener = Rc::new(ParentClasses { element: owner.to_weak(), classes: classes.clone(), token: Cell::new(0) });
+                    listener.token.set(classes.add_changed_listener(listener.clone()));
+                    listener
+                });
+            }
+            if !set.open.is_empty() {
+                let mut known = extra.as_mut().map_or_else(Vec::new, |extra| std::mem::take(&mut extra.activators));
+                known.extend(std::mem::take(&mut activated).into_iter().map(|activated| {
+                    let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(&activated.0) };
+                    (activated, Rc::new(sink))
+                }));
+                // The strongest first, as a look meets them, and the newest where a rule was applied again.
+                for rule in set.open.iter().rev().map(|rule| &set.rules[*rule as usize]) {
+                    let Some(at) = known.iter().rposition(|((of, _), _)| Rc::ptr_eq(of, rule)) else { continue };
+                    let own = known.remove(at);
+                    if !own.0 .1.is_subscribed() {
+                        let sink: Weak<dyn IStyleActivatorSink> = Rc::downgrade(&own.1) as Weak<dyn IStyleActivatorSink>;
+                        own.0 .1.subscribe(sink);
+                    }
+                    activators.push(own);
+                }
+                activators.reverse();
+                debug_assert_eq!(activators.len(), set.open.len(), "an activator for each open rule");
+                known.iter().for_each(|((_, activator), _)| activator.dispose());
+            }
+            StyleExtra { set: set.clone(), entries, parent, activators }
+        });
+        let next = match next {
+            Some(mut next) if !asks_parent => {
+                next.stop_listening();
+                Some(next)
+            }
+            next => next,
+        };
+        *self.rare().style_extra.borrow_mut() = next;
+        if let Some(mut extra) = extra {
+            ended.extend(extra.entries.iter_mut().filter_map(Option::take));
+        }
+        ended.iter().for_each(|own: &OwnEntry| own.entry.unsubscribe());
+        is_renewed
+    }
+
+    /// What the element keeps is for the set it has: one with the same rules.
+    fn rename_extra(&self, set: Option<&Rc<StyleSet>>) {
+        if let (Some(rare), Some(set)) = (self.rare.get(), set) {
+            if let Some(extra) = rare.style_extra.borrow_mut().as_mut() {
+                debug_assert!(extra.set.same_rules(&set.rules));
+                extra.set = set.clone();
+            }
+        }
+    }
+
+    /// The entry of a rule for this element, made when it is asked for.
+    fn rule_entry(&self, owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn IValueEntry>> {
+        let set = state.set();
+        let of = &set.rules[rule as usize];
+        let entry = &of.entries[place as usize];
+        let setter = match &entry.kind {
+            EntryKind::Shared { entry, .. } => return Some(entry.clone()),
+            EntryKind::Own(setter) => setter,
+        };
+        let place = set.own_entry(rule, place)?;
+        let rare = self.rare.get()?;
+        if let Some(known) = rare.style_extra.borrow().as_ref()?.entries.get(place)? {
+            return known.get();
+        }
+        let mut frame = None;
+        let made: Rc<dyn IValueEntry> = match setter.value()? {
+            SetterValue::Binding(source) => {
+                let of_entry: Rc<dyn ValueFrame> = Rc::new(EntryFrame(ValueFrameBase::new(of.priority, of.type_)));
+                of_entry.base().set_owner(Some(owner.to_weak()));
+                let made = BoxedBindingEntry::new(owner, Rc::downgrade(&of_entry), entry.property, source);
+                of_entry.base().add(made.clone());
+                frame = Some(of_entry);
+                made
+            }
+            SetterValue::BindingBase(binding) => SetterBindingEntry::new(owner, entry.property, binding, of.priority),
+            SetterValue::Template(template) => Rc::new(PropertySetterTemplateInstance::new(
+                entry.property,
+                template,
+                owner.downcast_ref::<StyledElement>()?,
+            )),
+            _ => return None,
+        };
+        rare.style_extra.borrow_mut().as_mut()?.entries[place] = Some(OwnEntry { entry: made.clone(), frame });
+        Some(made)
+    }
+
+    /// The entry of a rule that the element made for itself, if it did.
+    fn made_rule_entry(&self, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn IValueEntry>> {
+        let place = state.set().own_entry(rule, place)?;
+        let extra = self.rare.get()?.style_extra.borrow();
+        extra.as_ref()?.entries.get(place)?.as_ref()?.get()
+    }
+
+    /// The entries the element made for itself.
+    pub(super) fn own_style_entries(&self) -> Vec<Rc<dyn IValueEntry>> {
+        let Some(rare) = self.rare.get() else { return Vec::new() };
+        let extra = rare.style_extra.borrow();
+        extra.as_ref().map_or(Vec::new(), |extra| extra.entries.iter().flatten().map(|own| own.entry.clone()).collect())
+    }
+
+    // --- from state to state -----------------------------------------------------------------------------------------
+
+    /// The classes of the element or of its templated parent changed.
+    pub(crate) fn style_classes_changed(&self, owner: &FerroObject) {
+        self.style_changed(owner, None);
+    }
+
+    /// What turns the rules of the element changed. `only`: the rule whose activator said so. On the way to another
+    /// state no other one reacts to that.
+    fn style_changed(&self, owner: &FerroObject, only: Option<*const engine::Rule>) {
+        let Some(state) = self.rare.state() else { return };
+        if self.styling_count() > 0 {
+            self.set_flag(FLAG_REEVALUATION_PENDING, true);
+            return;
+        }
+        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules());
+        if self.flag(FLAG_STYLE_GOING) {
+            self.go_on_the_way(owner, Some(next), true, only);
+        } else if next != state {
+            self.go(owner, Some(next), true);
+        }
+    }
+
+    /// Gives the element another state and tells what changes by it. `turned`: the classes changed, the set is the same.
+    fn go(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool) {
+        if self.flag(FLAG_STYLE_GOING) {
+            return self.go_on_the_way(owner, to, turned, None);
+        }
+        let from = self.rare.state();
+        // A look has an effect on values that were set over the value of a style, and each look has one. So it has
+        // where a setter was given another value since the state was made.
+        let is_stale = |state: &Option<StateRef>| state.as_ref().is_some_and(|state| state.set().is_stale());
+        if self.has_style_frames() || self.has_current_values() || is_stale(&from) || is_stale(&to) {
+            #[cfg(any(test, feature = "testing"))]
+            testing_note([self.has_style_frames(), self.has_current_values(), is_stale(&from) || is_stale(&to)]);
+            return self.go_by_looks(owner, from, to, turned);
+        }
+        #[cfg(any(test, feature = "testing"))]
+        testing_note([false; 3]);
+        if from == to {
+            return;
+        }
+        let edge = match (turned, &from, &to) {
+            // Values the element holds on to decide how far a look goes.
+            (true, Some(from), Some(to)) if to.set().uncertain.iter().any(|id| self.held(*id).is_some()) => {
+                Rc::new(Edge::turned(from, to, &|id| self.held(id)))
+            }
+            _ => Edge::between(from.as_deref(), to.as_deref(), turned),
+        };
+        if self.has_frames() && self.frames_have_one_of(&edge) {
+            return self.go_by_looks(owner, from, to, turned);
+        }
+        crate::perf_count!(FullValueReevaluations);
+        self.rare.set_state(to);
+        self.bump_frame_generation();
+        self.advance_value_generation();
+        self.rebuild_bloom_mask();
+
+        if edge.changes.is_empty() {
+            return;
+        }
+        let going = Going::new(self, edge.clone(), from, turned);
+        let _end = self.begin_going(&going);
+        let state = self.rare.state();
+        let set = state.as_ref().filter(|_| !turned).map(|state| state.set()).filter(|set| !set.is_met.replace(true));
+        let _met = set.map(|set| SharedAreMet(set));
+        self.rebuild_bloom_mask();
+        // Changes that wait for their place: the setter that would give the value has none (a binding without one).
+        let mut waiting: SmallVec<[(Place, usize); 4]> = SmallVec::new();
+        for (index, change) in edge.changes.iter().enumerate() {
+            while let Some(next) = waiting.iter().position(|(place, _)| *place < change.place) {
+                let (place, next) = waiting.remove(next);
+                going.at.set(place);
+                self.tell(owner, &edge.changes[next]);
+                if self.was_diverted(owner, &going, edge.changes[next].property, place) {
+                    return;
+                }
+            }
+            going.told.set(index + 1);
+            going.at.set(change.place);
+            match self.place_without_value(owner, change) {
+                Some(place) => {
+                    if self.get_rare_effective_value(change.property).is_none() {
+                        change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
+                    }
+                    let at = waiting.partition_point(|(known, _)| *known < place);
+                    waiting.insert(at, (place, index));
+                }
+                None => {
+                    self.tell(owner, change);
+                    let place = if index < edge.all_from { Place::Here } else { change.place };
+                    if self.was_diverted(owner, &going, change.property, place) {
+                        return;
+                    }
+                }
+            }
+        }
+        for (place, index) in waiting {
+            going.at.set(place);
+            self.tell(owner, &edge.changes[index]);
+            if self.was_diverted(owner, &going, edge.changes[index].property, place) {
+                return;
+            }
+        }
+    }
+
+    /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.
+    fn frames_have_one_of(&self, edge: &Edge) -> bool {
+        self.rare.get().is_some_and(|rare| {
+            let frames = rare.frames.borrow();
+            edge.changes.iter().any(|change| frames.iter().any(|frame| frame.base().contains(change.property)))
+        })
+    }
+
+    /// Whether a handler changed the state of the element while the change at `place` was told. What is left of a look
+    /// at all properties goes on from there, with the state as it is now.
+    fn was_diverted(&self, owner: &FerroObject, going: &Going, property: &'static FerroProperty, place: Place) -> bool {
+        let Some(met) = going.met.borrow().clone() else { return false };
+        if self.change_of_frames() != going.frames.get() {
+            // Frames or styles came or went: the look begins anew.
+            if place == Place::Here {
+                let current = self.get_or_promote_effective_value(owner, property);
+                self.reevaluate_effective_value(owner, property, current, None, false);
+            } else {
+                self.reevaluate_effective_values(owner, None);
+            }
+        } else if place != Place::Here {
+            self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+            let _guard = EvaluatingGuard(self);
+            self.look_at_the_rest(owner, None, Some(place), &met);
+        }
+        if going.turned {
+            // The rules that turned and did not react yet.
+            self.react(owner, &met, None);
+        }
+        true
+    }
+
+    /// The changes that are left are told by looks from here on: the values become effective values, and what the look
+    /// did not come to yet waits for it. What the element knows of its rules.
+    fn divert(&self, owner: &FerroObject, going: &Going) -> Option<Rc<Met>> {
+        let Some(state) = self.rare.state() else {
+            // Nothing is left but values that end.
+            self.keep_style_winners(owner);
+            let edge = going.edge();
+            for change in edge.changes.get(going.told.get()..).unwrap_or_default() {
+                self.get_rare_effective_value(change.property).iter().for_each(|value| value.begin_reevaluation(false, false));
+            }
+            return going.from.as_ref().map(|from| Rc::new(Met::all(from)));
+        };
+        let state = &state;
+        let met = Met::all(state);
+        self.keep_style_winners(owner);
+        let (told, edge) = (going.told.get(), going.edge());
+        if told > edge.all_from || edge.all_from == 0 {
+            let place = going.at.get();
+            self.wait_for_look(owner, state, place);
+            if !going.turned {
+                for rule in 0..state.set().rules.len() {
+                    let is_new = !from_rules(&going.from, &state.set().rules[rule]);
+                    if is_new && Place::of(state, rule as u32, u32::MAX) > place.end_of_rule() {
+                        met.is_new(rule);
+                    }
+                }
+            }
+        }
+        if let (true, Some(before)) = (going.turned, &going.from) {
+            // The rules that turned and were not told of it yet.
+            let by = told.checked_sub(1).and_then(|last| edge.changes.get(last)).map_or(0, |change| change.by as usize);
+            let later = state.set().in_told_order().skip_while(|rule| *rule != by).skip(1);
+            for rule in later.filter(|rule| is_on(&before.on, *rule) != is_on(&state.on, *rule)) {
+                set_on(&mut met.told.borrow_mut(), rule, is_on(&before.on, rule));
+                if told <= edge.all_from {
+                    set_on(&mut met.seen.borrow_mut(), rule, is_on(&before.on, rule));
+                }
+            }
+        }
+        Some(Rc::new(met))
+    }
+
+    /// A handler sets or clears a value while changes are told: the looks that go on may come to it again, or not to it
+    /// any more.
+    #[inline(always)]
+    pub(super) fn value_changes(&self, owner: &FerroObject) {
+        if self.flag(FLAG_STYLE_GOING) {
+            self.value_changes_on_the_way(owner);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn value_changes_on_the_way(&self, owner: &FerroObject) {
+        let Some(going) = self.going() else { return };
+        if going.met.borrow().is_none() {
+            let met = self.divert(owner, &going);
+            going.by_looks(self.rare.state().as_ref(), met);
+            self.rebuild_bloom_mask();
+        }
+    }
+
+    /// A handler gives the element another state while the changes to the last one are told.
+    fn go_on_the_way(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool, only: Option<*const engine::Rule>) {
+        let Some(going) = self.going() else { return };
+        let from = self.rare.state();
+        let met = going.met.borrow().clone();
+        let met = met.or_else(|| self.divert(owner, &going));
+        self.rare.set_state(to.clone());
+        self.bump_frame_generation();
+        self.advance_value_generation();
+        let same = to.as_ref().is_some_and(|to| met.as_ref().is_some_and(|met| std::ptr::eq(&*met.set, to.set())));
+        let met = match (same && turned, met, &to) {
+            (true, Some(met), _) => met,
+            (_, Some(met), Some(to)) => Rc::new(met.carried(to)),
+            (_, None, Some(to)) => Rc::new(Met::all(to)),
+            (_, _, None) => {
+                going.by_looks(None, from.as_ref().map(|from| Rc::new(Met::all(from))));
+                self.rebuild_bloom_mask();
+                return self.reevaluate_effective_values(owner, None);
+            }
+        };
+        going.by_looks(to.as_ref(), Some(met.clone()));
+        self.rebuild_bloom_mask();
+        if same && turned {
+            self.react(owner, &met, only);
+        } else {
+            self.look_at_every(owner, None, &met);
+        }
+    }
+
+    /// The values that a look at all did not come to yet, beyond `place`, are evaluated anew when it does.
+    fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place) {
+        let Some(rare) = self.rare.get() else { return };
+        let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().clone();
+        for (id, value) in values.iter() {
+            let at = state.on_for(*id).map(|(rule, entry)| (rule, entry, Place::of(state, rule, entry))).find(|(rule, entry, at)| {
+                // One that the look came to and that has no value did not give it.
+                *at > place || self.rule_entry(owner, state, *rule, *entry).is_some_and(|entry| entry.has_value())
+            });
+            if at.map_or(Place::Lost(u32::MAX - id), |(_, _, at)| at) > place {
+                value.begin_reevaluation(false, false);
+            }
+        }
+    }
+
+    /// The rules that were met and turned since they were told last react, the strongest first: with a look at their
+    /// only property, or, with several, at all. `only` one rule, where one is told.
+    fn react(&self, owner: &FerroObject, met: &Rc<Met>, only: Option<*const engine::Rule>) {
+        for rule in met.set.in_told_order() {
+            if only.is_some_and(|only| !std::ptr::eq(only, Rc::as_ptr(&met.set.rules[rule]))) {
+                continue;
+            }
+            let Some(state) = self.rare.state().filter(|state| std::ptr::eq(state.set(), &*met.set)) else { return };
+            let now = is_on(&state.on, rule);
+            // It reacts to what it was told last, and to what a look saw since.
+            let knows = is_on(&met.told.borrow(), rule) == now && is_on(&met.seen.borrow(), rule) == now;
+            if !is_on(&met.met.borrow(), rule) || knows {
+                continue;
+            }
+            set_on(&mut met.told.borrow_mut(), rule, now);
+            match &*met.set.rules[rule].entries {
+                [] => {}
+                [entry] => {
+                    if self.find_inline_index(entry.property.id()).is_none() {
+                        let current = self.get_rare_effective_value(entry.property);
+                        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+                        let _guard = EvaluatingGuard(self);
+                        self.look_at_one(owner, entry.property, current, None, false, Some(met));
+                    }
+                }
+                _ => self.look_at_every(owner, None, met),
+            }
+        }
+    }
+
+    /// Where a change is told when the setter that would give the value has none now: with the next setter of the
+    /// property that has one, or with the properties that lose theirs. `None` where it has one.
+    fn place_without_value(&self, owner: &FerroObject, change: &engine::Change) -> Option<Place> {
+        let id = change.property.id();
+        // Under a value that stays the setter is not asked, and a binding does not begin.
+        if !change.is_kept || !matches!(change.place, Place::Of(..)) || self.held(id).is_some() {
+            return None;
+        }
+        let state = self.rare.state()?;
+        for (index, (rule, place)) in state.on_for(id).enumerate() {
+            if self.rule_entry(owner, &state, rule, place).is_some_and(|entry| entry.has_value()) {
+                return (index > 0).then(|| Place::of(&state, rule, place));
+            }
+        }
+        Some(Place::Lost(u32::MAX - id))
+    }
+
+    /// `going` is told until the result is dropped.
+    fn begin_going<'a>(&'a self, going: &'a Going) -> GoingEnds<'a> {
+        GOING.with(|all| all.borrow_mut().push(going));
+        let was_going = self.flag(FLAG_STYLE_GOING);
+        self.set_flag(FLAG_STYLE_GOING, true);
+        GoingEnds { store: self, going, was_going }
+    }
+
+    /// The priority of a value that stays when the property is looked at again: a local value, or one that was set over
+    /// that of a style.
+    fn held(&self, id: u32) -> Option<BindingPriority> {
+        if self.find_inline_index(id).is_some() {
+            return Some(BindingPriority::LocalValue);
+        }
+        let rare = self.rare.get()?;
+        let values = rare.effective_values.borrow();
+        let value = &values[Self::find(&values, id)?].1;
+        let stays = value.priority() == BindingPriority::LocalValue || value.is_overriden_current_value();
+        stays.then(|| value.priority())
+    }
+
+    fn tell(&self, owner: &FerroObject, change: &engine::Change) {
+        let id = change.property.id();
+        if self.inline_len() > 0 && self.find_inline_index(id).is_some() {
+            return;
+        }
+        let known = self.get_rare_effective_value(change.property);
+        if change.is_kept || known.is_some() {
+            let known = known.or_else(|| change.old.as_ref().map(|old| self.keep_winner(owner, old)));
+            if !self.tell_kept(owner, change, known.as_ref()) {
+                self.reevaluate_effective_value(owner, change.property, known, None, false);
+            }
+        } else if change.is_other {
+            self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+            let _guard = EvaluatingGuard(self);
+            owner.raise_property_changed_values(
+                change.property,
+                Some(change.old_value().as_any()),
+                change.new_value().as_any(),
+                change.priority(),
+                true,
+            );
+        }
+    }
+
+    /// Tells a change of a property with an effective value that is a part of a look at all: the setter at its place gives
+    /// the value, and weaker ones are not asked before their turn. Whether it was told.
+    fn tell_kept(&self, owner: &FerroObject, change: &engine::Change, known: Option<&EffectiveValueRef>) -> bool {
+        let (Place::Of(..), Some(state)) = (change.place, self.rare.state()) else { return false };
+        if self.has_frames() {
+            return false;
+        }
+        let id = change.property.id();
+        let Some((rule, place)) = state.on_for(id).next() else { return false };
+        let priority = state.set().rules[rule as usize].priority;
+        let Some(entry) = self.rule_entry(owner, &state, rule, place).filter(|_| Place::of(&state, rule, place) == change.place) else {
+            return false;
+        };
+        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+        let _guard = EvaluatingGuard(self);
+        if let Some(known) = known {
+            known.begin_reevaluation(false, false);
+        }
+        if !Self::has_higher_priority(&entry, priority, known.map(|known| &**known), None) || !entry.has_value() {
+            return false;
+        }
+        match known {
+            Some(known) => known.set_and_raise(owner, &entry, priority),
+            None => self.add_effective_value_and_raise(owner, change.property, &entry, priority),
+        }
+        // A handler that had the rest told by looks has the values ended by them.
+        let is_diverted = self.going().is_some_and(|going| going.met.borrow().is_some());
+        if let Some(value) = self.get_rare_effective_value(change.property).filter(|_| !is_diverted) {
+            self.end_evaluation_of(owner, change.property, &value);
+        }
+        true
+    }
+
+    /// Whether a look would give the property the value of `entry`: a rule of the state that is on and the strongest of
+    /// those with a value has it, and no frame of a style is there.
+    pub(super) fn is_given_by_a_look(&self, property: &'static FerroProperty, entry: &Rc<dyn IValueEntry>) -> bool {
+        let Some(state) = self.rare.state().filter(|_| !self.has_style_frames() && !self.flag(FLAG_STYLE_GOING)) else { return false };
+        for (rule, place) in state.on_for(property.id()) {
+            // One that is not made yet is not asked: making it begins a binding.
+            let giver = match &state.set().rules[rule as usize].entries[place as usize].kind {
+                EntryKind::Shared { entry, .. } => Some(entry.clone()),
+                EntryKind::Own(_) => self.made_rule_entry(&state, rule, place),
+            };
+            match giver {
+                Some(giver) if giver.has_value() => return std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry)),
+                Some(_) => {}
+                None => return false,
+            }
+        }
+        false
+    }
+
+    /// Whether a look at a property can change its value though its givers are the same: after `set_current_value`, and
+    /// where a value is coerced only when that is asked for.
+    fn has_current_values(&self) -> bool {
+        self.has_rare_values()
+            && self.rare.get().is_some_and(|rare| {
+                let values = rare.effective_values.borrow();
+                values.iter().any(|(_, value)| value.changes_by_a_look())
+            })
+    }
+
+    /// Goes to another state as an element with a frame for each style does: with an effective value for each property,
+    /// and a look for each rule that turns. This is the way of an element that has styles with frames too, or values
+    /// that a look has an effect on.
+    fn go_by_looks(&self, owner: &FerroObject, from: Option<StateRef>, to: Option<StateRef>, turned: bool) {
+        self.keep_style_winners(owner);
+        self.rare.set_state(to.clone());
+        self.bump_frame_generation();
+        self.advance_value_generation();
+        let Some(to) = to else {
+            self.rebuild_bloom_mask();
+            return self.reevaluate_effective_values(owner, None);
+        };
+        // The values of the state are not told yet: until then they are not read from it.
+        let going = Going::new(self, Rc::new(Edge::untold(&to)), None, false);
+        let _end = self.begin_going(&going);
+        self.rebuild_bloom_mask();
+        let met = Met::all(&to);
+        match from.clone().filter(|_| turned) {
+            Some(from) => {
+                *met.told.borrow_mut() = from.on.clone();
+                *met.seen.borrow_mut() = from.on.clone();
+                let met = Rc::new(met);
+                *going.met.borrow_mut() = Some(met.clone());
+                self.react(owner, &met, None);
+            }
+            None => {
+                // Rules that are new are met by the look.
+                for rule in 0..to.set().rules.len() {
+                    if !from_rules(&from, &to.set().rules[rule]) {
+                        met.is_new(rule);
+                    }
+                }
+                let met = Rc::new(met);
+                *going.met.borrow_mut() = Some(met.clone());
+                self.look_at_every(owner, None, &met);
+            }
+        }
+    }
+
+    /// Makes every value of the state an effective value.
+    pub(super) fn keep_style_winners(&self, owner: &FerroObject) {
+        let state = self.rare.state();
+        let mut winners: Vec<Winner> = state.as_ref().map_or(Vec::new(), |state| state.winners().to_vec());
+        if self.flag(FLAG_STYLE_GOING) {
+            if let Some(going) = self.going() {
+                let edge = going.edge();
+                let untold = edge.changes.get(going.told.get()..).unwrap_or_default();
+                winners.retain(|winner| !untold.iter().any(|change| change.property.id() == winner.property.id()));
+                winners.extend(untold.iter().filter_map(|change| change.old.clone()));
+            }
+        }
+        for winner in winners {
+            let id = winner.property.id();
+            if self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) {
+                self.keep_winner(owner, &winner);
+            }
+        }
+    }
+
+    // --- evaluation over frames and rules ---------------------------------------------------------------------------
+
+    /// What can give the property a value, or (`None`) any value, weakest first.
+    fn givers(&self, property: Option<&FerroProperty>, with_off: bool) -> SmallVec<[(FramePriority, Giver); 8]> {
+        let frames = self.rare.get().map_or(Vec::new(), |rare| rare.frames.borrow().clone());
+        let mut frames = frames.into_iter().peekable();
+        let mut all = SmallVec::new();
+        if let Some(state) = self.rare.state() {
+            let set = state.set();
+            let mut rule = |index: u32, place: u32| {
+                let rank = set.rules[index as usize].rank;
+                while let Some(frame) = frames.next_if(|frame| {
+                    let of = frame.base().frame_priority();
+                    of > rank || of == rank && !frame.base().is_after_styles()
+                }) {
+                    all.push((frame.base().frame_priority(), Giver::Frame(frame)));
+                }
+                if with_off || is_on(&state.on, index as usize) {
+                    all.push((rank, Giver::Rule(index, place)));
+                }
+            };
+            match property {
+                Some(property) => set.of_property(property.id()).iter().for_each(|(_, index, place)| rule(*index, *place)),
+                None => (0..set.rules.len() as u32).for_each(|index| rule(index, 0)),
+            }
+        }
+        all.extend(frames.map(|frame| (frame.base().frame_priority(), Giver::Frame(frame))));
+        all
+    }
+
+    pub(super) fn all_givers(&self) -> SmallVec<[(FramePriority, Giver); 8]> {
+        self.givers(None, true)
+    }
+
+    /// A rule of the state as the developer tools read a frame.
+    pub(super) fn rule_diagnostic(&self, rule: u32) -> Option<crate::diagnostics::StyleRuleDiagnostic> {
+        let state = self.rare.state()?;
+        let of = &state.set().rules[rule as usize];
+        Some(crate::diagnostics::StyleRuleDiagnostic::new(of.style.upgrade()?, of.priority, is_on(&state.on, rule as usize)))
+    }
+
+    /// The expression that gives the property its value, from a frame or a rule, where no local binding does.
+    pub(super) fn style_expression(&self, owner: &FerroObject, property: &'static FerroProperty, has_local: bool) -> Option<Option<Rc<dyn BindingExpressionBase>>> {
+        let state = self.rare.state()?;
+        for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
+            if rank.to_binding_priority() > BindingPriority::LocalValue && has_local {
+                return None;
+            }
+            match giver {
+                Giver::Frame(frame) => {
+                    if let (Some(entry), _) = frame.try_get_entry_if_active(property) {
+                        return Some(entry.as_binding_expression());
+                    }
+                }
+                Giver::Rule(rule, place) => {
+                    return Some(self.rule_entry(owner, &state, rule, place).and_then(|entry| entry.as_binding_expression()));
+                }
+            }
+        }
+        None
+    }
+
+    /// `reevaluate_effective_value` for an element with a state.
+    pub(super) fn reevaluate_one_with_style(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        current: Option<EffectiveValueRef>,
+        changed_value_entry: Option<&Rc<dyn IValueEntry>>,
+        ignore_local_value: bool,
+    ) {
+        let met = self.going().and_then(|going| going.met.borrow().clone()).filter(|_| self.flag(FLAG_STYLE_GOING));
+        self.look_at_one(owner, property, current, changed_value_entry, ignore_local_value, met.as_ref());
+    }
+
+    /// `met`: what the element knows of its rules, when it is on its way. Meeting one with several setters that turned
+    /// since the last look has every property looked at.
+    fn look_at_one(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        mut current: Option<EffectiveValueRef>,
+        changed_value_entry: Option<&Rc<dyn IValueEntry>>,
+        ignore_local_value: bool,
+        met: Option<&Rc<Met>>,
+    ) {
+        'restart: loop {
+            let generation = self.change_of_frames();
+            crate::perf_count!(SingleValueReevaluations);
+            if let Some(current) = &current {
+                current.begin_reevaluation(ignore_local_value, changed_value_entry.is_some());
+            }
+            if !self.has_style() {
+                return self.reevaluate_effective_value(owner, property, current, changed_value_entry, ignore_local_value);
+            }
+            for (rank, giver) in self.givers(Some(property), met.is_some()).into_iter().rev() {
+                let priority = rank.to_binding_priority();
+                if let Some(current) = &current {
+                    if current.priority() < priority && current.base_priority() < priority {
+                        break;
+                    }
+                }
+                let entry = match giver {
+                    Giver::Frame(frame) => {
+                        let (entry, active_changed) = frame.try_get_entry_if_active(property);
+                        if active_changed && frame.base().entry_count() > 1 {
+                            self.reevaluate_effective_values(owner, changed_value_entry);
+                            return;
+                        }
+                        entry
+                    }
+                    Giver::Rule(rule, place) => {
+                        // As it is now: a handler of a value before may have turned it.
+                        let Some(state) = self.rare.state() else { continue 'restart };
+                        let is_now = is_on(&state.on, rule as usize);
+                        if let Some(met) = met.filter(|met| std::ptr::eq(&*met.set, state.set())) {
+                            if met.meet(rule as usize, is_now) && met.set.rules[rule as usize].entries.len() > 1 {
+                                return self.look_at_every(owner, changed_value_entry, met);
+                            }
+                        }
+                        if is_now { self.rule_entry(owner, &state, rule, place) } else { None }
+                    }
+                };
+                if let Some(entry) = entry {
+                    if Self::has_higher_priority(&entry, priority, current.as_deref(), changed_value_entry) && entry.has_value() {
+                        match &current {
+                            Some(current) => current.set_and_raise(owner, &entry, priority),
+                            None => {
+                                let created = self.create_and_add_effective_value(owner, property);
+                                created.set_and_raise(owner, &entry, priority);
+                                current = Some(created);
+                            }
+                        }
+                    }
+                }
+                if generation != self.change_of_frames() {
+                    current = self.get_rare_effective_value(property);
+                    continue 'restart;
+                }
+            }
+            if let Some(current) = &current {
+                self.end_evaluation_of(owner, property, current);
+            }
+            return;
+        }
+    }
+
+    fn end_evaluation_of(&self, owner: &FerroObject, property: &'static FerroProperty, value: &EffectiveValueRef) {
+        // Deviation (DEVIATIONS.md, Styling): a handler may have ended this value and begun another one, which stays.
+        if !self.is_held(property, value) {
+            return;
+        }
+        value.finish_reevaluation(owner);
+        if value.can_remove() {
+            if value.base_priority() == BindingPriority::Unset {
+                self.advance_value_generation();
+                if let Some(rare) = self.rare.get() {
+                    self.remove_rare_effective_value(owner, property, rare);
+                }
+                value.dispose_and_raise_unset(owner);
+            } else {
+                value.remove_animation(owner);
+            }
+        }
+        value.unsubscribe_if_necessary();
+    }
+
+    /// `reevaluate_effective_values` for an element with a state: every value becomes an effective value first.
+    pub(super) fn reevaluate_all_with_style(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
+        self.keep_style_winners(owner);
+        let Some(state) = self.rare.state() else { return };
+        let on_the_way = self.going().filter(|_| self.flag(FLAG_STYLE_GOING));
+        let met = on_the_way.as_ref().and_then(|going| going.met.borrow().clone());
+        let met = met.filter(|met| std::ptr::eq(&*met.set, state.set())).unwrap_or_else(|| Rc::new(Met::all(&state)));
+        if let Some(going) = on_the_way {
+            going.by_looks(Some(&state), Some(met.clone()));
+        }
+        self.look_at_every(owner, changed_value_entry, &met);
+    }
+
+    /// Looks at every property.
+    fn look_at_every(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>, met: &Rc<Met>) {
+        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+        let _guard = EvaluatingGuard(self);
+        let Some(rare) = self.rare.get() else { return self.look_at_the_rest(owner, changed_value_entry, None, met) };
+        for (_, value) in rare.effective_values.borrow().iter() {
+            value.begin_reevaluation(false, changed_value_entry.is_some());
+        }
+        self.look_at_the_rest(owner, changed_value_entry, None, met);
+    }
+
+    /// The rest of a look at every property, behind `after`, for an element whose values are effective values. Whether
+    /// a rule is on is asked when the look comes to it.
+    fn look_at_the_rest(
+        &self,
+        owner: &FerroObject,
+        changed_value_entry: Option<&Rc<dyn IValueEntry>>,
+        after: Option<Place>,
+        met: &Rc<Met>,
+    ) {
+        crate::perf_count!(FullValueReevaluations);
+        let generation = self.change_of_frames();
+        for (rank, giver) in self.givers(None, true).into_iter().rev() {
+            let priority = rank.to_binding_priority();
+            let Some(state) = self.rare.state() else { break };
+            if generation != self.change_of_frames() || !std::ptr::eq(state.set(), &*met.set) {
+                // Frames came or went, and the look at all that this caused is done.
+                return self.reevaluate_all_with_style(owner, changed_value_entry);
+            }
+            let count = match &giver {
+                Giver::Frame(frame) if !frame.is_active() => continue,
+                Giver::Frame(_) if after.is_some_and(|after| matches!(after, Place::Lost(_))) => continue,
+                Giver::Frame(frame) => frame.base().entry_count(),
+                Giver::Rule(rule, _) => {
+                    if after.is_some_and(|after| Place::of(&state, *rule, u32::MAX) < after) {
+                        continue;
+                    }
+                    let is_now = is_on(&state.on, *rule as usize);
+                    met.meet(*rule as usize, is_now);
+                    if !is_now {
+                        continue;
+                    }
+                    state.set().rules[*rule as usize].entries.len()
+                }
+            };
+            for place in 0..count {
+                let property = match &giver {
+                    Giver::Frame(frame) if place >= frame.base().entry_count() => break,
+                    Giver::Frame(frame) => frame.base().get_entry(place).property(),
+                    Giver::Rule(rule, _) if after.is_some_and(|after| Place::of(&state, *rule, place as u32) <= after) => continue,
+                    Giver::Rule(rule, _) => state.set().rules[*rule as usize].entries[place].property,
+                };
+                let effective = if self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() {
+                    if priority > BindingPriority::LocalValue {
+                        continue;
+                    }
+                    self.promote_inline_slot(owner, property)
+                } else {
+                    self.get_rare_effective_value(property)
+                };
+                let entry = match &giver {
+                    Giver::Frame(frame) => Some(frame.base().get_entry(place)),
+                    Giver::Rule(rule, _) => self.rule_entry(owner, &state, *rule, place as u32),
+                };
+                let Some(entry) = entry else { continue };
+                if !Self::has_higher_priority(&entry, priority, effective.as_deref(), changed_value_entry) || !entry.has_value() {
+                    continue;
+                }
+                match effective {
+                    Some(effective) => effective.set_and_raise(owner, &entry, priority),
+                    None => self.add_effective_value_and_raise(owner, property, &entry, priority),
+                }
+                if generation != self.change_of_frames() {
+                    return self.reevaluate_all_with_style(owner, changed_value_entry);
+                }
+                // Deviation (DEVIATIONS.md, Styling): a handler of this value may have turned the style off, which then
+                // gives no more values.
+                let is_off = match &giver {
+                    Giver::Frame(frame) => !frame.is_active(),
+                    Giver::Rule(rule, _) => !self.style_now().is_some_and(|state| is_on(&state.on, *rule as usize)),
+                };
+                if is_off {
+                    break;
+                }
+            }
+        }
+        let values: Vec<EffectiveValueRef> =
+            self.rare.get().map_or(Vec::new(), |rare| rare.effective_values.borrow().iter().map(|(_, value)| value.clone()).collect());
+        for value in values.iter().rev() {
+            self.end_evaluation_of(owner, value.property(), value);
+        }
+    }
+
+    /// Moves when a frame comes or goes, and when the set of the element changes: not when a rule turns.
+    fn change_of_frames(&self) -> (u32, *const StyleSet) {
+        (self.rare.get().map_or(0, |rare| rare.frames_changed.get()), self.style_now().map_or(std::ptr::null(), |state| state.set() as *const StyleSet))
+    }
+}
+
+#[cfg(any(test, feature = "testing"))]
+crate::ferro_thread_local! {
+    static GOING_BY: Cell<[u32; 4]> = const { Cell::new([0; 4]) };
+}
+
+#[cfg(any(test, feature = "testing"))]
+fn testing_note(reasons: [bool; 3]) {
+    GOING_BY.with(|by| {
+        let mut all = by.get();
+        all[0] += 1;
+        reasons.iter().enumerate().for_each(|(at, is)| all[at + 1] += u32::from(*is));
+        by.set(all);
+    });
+}
+
+/// How often an element went to another state, and how often by looks because it had frames of styles, values that a
+/// look changes, or setters with other values; the counts begin anew.
+#[cfg(any(test, feature = "testing"))]
+pub(crate) fn take_going_counts() -> [u32; 4] {
+    GOING_BY.with(|by| by.replace([0; 4]))
+}
+
+/// The frames of styles of an element and the rules of its set.
+#[cfg(any(test, feature = "testing"))]
+pub(crate) fn frames_and_rules(store: &ValueStore) -> (usize, usize) {
+    let frames = store.rare.get().map_or(0, |rare| rare.frames.borrow().iter().filter(|frame| !frame.as_any().is::<ImmediateValueFrame>()).count());
+    (frames, store.style_now().map_or(0, |state| state.set().rules.len()))
+}
+
+/// Marks the frames that elements share as met, after the first look at all with a set.
+struct SharedAreMet<'a>(&'a StyleSet);
+
+impl Drop for SharedAreMet<'_> {
+    fn drop(&mut self) {
+        self.0.rules.iter().filter_map(|rule| rule.shared.as_ref()).for_each(|shared| shared.set_met());
+    }
+}
+
+/// Whether the element had a rule before.
+fn from_rules(from: &Option<StateRef>, rule: &Rc<engine::Rule>) -> bool {
+    from.as_ref().is_some_and(|from| from.set().rules.iter().any(|known| Rc::ptr_eq(known, rule)))
+}
+
+/// Ends the change of state when its changes are told, also when a handler panics.
+struct GoingEnds<'a> {
+    store: &'a ValueStore,
+    going: &'a Going,
+    was_going: bool,
+}
+
+impl Drop for GoingEnds<'_> {
+    fn drop(&mut self) {
+        GOING.with(|all| {
+            let mut all = all.borrow_mut();
+            if let Some(index) = all.iter().rposition(|known| std::ptr::eq(*known, self.going)) {
+                all.remove(index);
+            }
+        });
+        self.store.set_flag(FLAG_STYLE_GOING, self.was_going);
+        self.store.rebuild_bloom_mask();
+    }
+}

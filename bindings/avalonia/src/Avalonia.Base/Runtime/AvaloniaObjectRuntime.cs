@@ -536,7 +536,7 @@ namespace Avalonia
             // Writes that wait in the ring come first.
             if (_record == 0 || IsSyncSuspended || FerroSharedRing.ActiveBatchRing is not null || property.ReportedBy is not null || _propertyChanged != null || _inpcHandler != null || _ferroHandle == 0
                 || (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) != 0 || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
-            var own = new FerroCounterpart { Property = property.Own, Id = property.FerroPropertyId };
+            var own = new Counterpart { Property = (void*)property.Own, Id = property.FerroPropertyId };
             string? text = null;
             switch ((object?)value)
             {

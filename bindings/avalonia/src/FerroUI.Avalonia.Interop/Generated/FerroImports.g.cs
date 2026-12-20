@@ -445,6 +445,16 @@ public unsafe struct FrameSetter
     public long HasAnimator;
 }
 
+/// <summary>What the property of FerroUI beside one of .NET gets for an object of .NET.</summary>
+public unsafe struct Counterpart
+{
+    public void* Property;
+    public long Id;
+    public int Kind;
+    public int Length;
+    public ulong Value;
+}
+
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
 /// <c>ferro_buffer_release</c>. Rows are <c>stride</c> bytes apart; the first <c>width</c> pixels of a row
 /// are the image, what follows up to the stride is padding.</summary>
@@ -1754,6 +1764,17 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_thrown")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Thrown();
+
+    /// <summary>Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the
+    /// property of FerroUI beside it, when the object has the value now: .NET is not told, for nobody there
+    /// hears it. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write_both")]
+    public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, [MarshalAs(UnmanagedType.U1)] bool current);
+
+    /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
+    /// for brushes, 3 for texts, 0 for neither.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
+    public static partial int CounterpartKind(void* property);
 
     /// <summary>The popup of a flyout: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_popup")]

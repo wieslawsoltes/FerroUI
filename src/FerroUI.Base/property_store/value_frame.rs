@@ -60,6 +60,8 @@ pub(crate) struct ValueFrameBase {
     entries: RefCell<Entries>,
     owner: OptionCell<WeakRef<FerroObject>>,
     is_shared: Cell<bool>,
+    /// The frame came after the styles of its object, which wins among frames of one rank.
+    is_after_styles: Cell<bool>,
     priority: BindingPriority,
     frame_priority: FramePriority,
 }
@@ -70,6 +72,7 @@ impl ValueFrameBase {
             entries: RefCell::new(Entries::Own(Vec::new())),
             owner: OptionCell::new(),
             is_shared: Cell::new(false),
+            is_after_styles: Cell::new(false),
             priority,
             frame_priority: FramePriority::new(priority, type_),
         }
@@ -91,6 +94,16 @@ impl ValueFrameBase {
     #[inline]
     pub fn is_shared(&self) -> bool {
         self.is_shared.get()
+    }
+
+    #[inline]
+    pub fn is_after_styles(&self) -> bool {
+        self.is_after_styles.get()
+    }
+
+    #[inline]
+    pub fn set_after_styles(&self, value: bool) {
+        self.is_after_styles.set(value);
     }
 
     /// Marks the frame as shared between several stores: it no longer has a

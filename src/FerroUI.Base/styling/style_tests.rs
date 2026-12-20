@@ -5,6 +5,7 @@
 //! of binding descriptions.
 
 use super::test_support::*;
+use super::testing::use_new_engine;
 use super::*;
 use crate::controls::{IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs};
 use crate::data::BindingPriority;
@@ -1552,7 +1553,7 @@ fn can_attach_then_reattach_to_same_logical_tree() {
     set_child(&root, &target);
 
     assert_eq!(target.foo(), "implicit");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 #[test]
@@ -1591,7 +1592,7 @@ fn implicit_theme_replaced_in_the_resources_is_applied_when_reattached_to_the_sa
     set_child(&root, &target);
 
     assert_eq!(target.foo(), "second");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 /// An element that found no implicit theme looks for one again when it
@@ -1629,7 +1630,7 @@ fn implicit_theme_removed_from_the_resources_is_detached_when_reattached() {
 
     assert_eq!(target.foo(), "foodefault");
     assert!(target.get_effective_theme().is_none());
-    assert_eq!(target.values().frames().len(), 0);
+    assert_eq!(target.values().applied_styles(), 0);
 }
 
 /// The implicit theme is the one of the nearest host on the way up from
@@ -1658,7 +1659,7 @@ fn implicit_theme_is_reevaluated_when_moved_between_hosts_of_the_same_logical_tr
     remove_child(&second, &target);
     set_child(&second, &target);
     assert_eq!(target.foo(), "second");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 #[test]
@@ -1785,6 +1786,7 @@ fn begin_init_defers_styling_until_end_init() {
 
 #[test]
 fn style_instances_use_the_frame_type_of_their_source() {
+    use_new_engine(false);
     let target = Class1::new();
     target.set_theme(theme("theme"));
     let root = TestRoot::new();
@@ -1874,6 +1876,7 @@ fn entries_of(target: &Class1) -> Vec<Rc<dyn crate::property_store::IValueEntry>
 
 #[test]
 fn instances_with_an_activator_share_plain_setters_but_not_whether_they_are_active() {
+    use_new_engine(false);
     let root = TestRoot::new();
     root.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "Foo"));
     let (one, two) = (Class1::new(), Class1::new());
@@ -1906,6 +1909,61 @@ fn a_style_with_a_binding_shares_the_plain_setters_beside_it() {
     let shared = |target: &Class1| entries_of(target).into_iter().find(|entry| entry.property() == Class1::double_property().as_property()).unwrap();
     assert!(Rc::ptr_eq(&shared(&one), &shared(&two)));
     assert_eq!(subscriptions.get(), 2);
+}
+
+/// A setter that is given another value: the next element gets it, and one that has the style when it looks again.
+#[test]
+fn a_setter_with_another_value_gives_it_to_the_next_element() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        let (always, by_class) = (foo_setter("one"), Setter::new(Class1::double_property(), 1.0));
+        let root = TestRoot::new();
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [always.clone()]));
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>().class("on"), [by_class.clone()]));
+        let (first, second) = (Class1::new(), Class1::new());
+        first.classes().add("on");
+        second.classes().add("on");
+        set_child(&root, &first);
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 1.0));
+
+        always.set_value(Some(SetterValue::Value(boxed("two".to_string()))));
+        by_class.set_value(Some(SetterValue::Value(boxed(2.0))));
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 1.0), "nothing looked again");
+        set_child(&root, &second);
+        assert_eq!((second.foo().as_str(), second.double()), ("two", 2.0));
+
+        first.classes().remove("on");
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 0.0));
+        first.classes().add("on");
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 2.0));
+    }
+}
+
+/// A style whose setters come from a source is given others while an element has the first.
+#[test]
+fn a_style_with_other_setters_gives_them_to_the_next_element() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for selector in [Selectors::of_type::<Class1>(), Selectors::of_type::<Class1>().class("on")] {
+            let style = Style::with_setters(selector, Vec::new());
+            let gives = |value: &'static str| {
+                style.clear_setters();
+                style.set_setters_source(Rc::new(move |style| style.add_setter(foo_setter(value))));
+            };
+            gives("one");
+            let root = TestRoot::new();
+            root.styles().add(style.clone());
+            let (first, second) = (Class1::new(), Class1::new());
+            first.classes().add("on");
+            second.classes().add("on");
+            set_child(&root, &first);
+            assert_eq!(first.foo().as_str(), "one");
+            gives("two");
+            assert_eq!(first.foo().as_str(), "one");
+            set_child(&root, &second);
+            assert_eq!(second.foo().as_str(), "two");
+        }
+    }
 }
 
 #[test]

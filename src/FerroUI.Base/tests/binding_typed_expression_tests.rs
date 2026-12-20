@@ -206,7 +206,10 @@ impl TextBlock {
     /// diagnostics report. A value that is not set on the object itself is
     /// inherited (or the default).
     fn priority_of(&self, property: &'static FerroProperty) -> BindingPriority {
-        self.values().get_effective_value(property).map_or(BindingPriority::Inherited, |v| v.priority())
+        match self.values().get_priority(property) {
+            BindingPriority::Unset => BindingPriority::Inherited,
+            priority => priority,
+        }
     }
 }
 

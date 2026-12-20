@@ -271,6 +271,7 @@
     "src/FerroUI.CApi/services.rs": ["ferro_launch_uri", "ferro_launch_file"],
     "src/FerroUI.CApi/transfer.rs": ["ferro_data_new", "ferro_data_add_text", "ferro_data_add_bytes", "ferro_data_add_file", "ferro_data_format_count", "ferro_data_format", "ferro_data_format_kind", "ferro_data_bytes", "ferro_data_file_count", "ferro_data_file", "ferro_data_release", "ferro_clipboard_get_text", "ferro_clipboard_get_bytes", "ferro_clipboard_get_files", "ferro_clipboard_get_formats", "ferro_clipboard_set", "ferro_clipboard_clear"],
     "bindings/avalonia/native/src/store.rs": ["ferro_avalonia_thrown", "ferro_avalonia_store_pair"],
+    "bindings/avalonia/native/src/slots.rs": ["Counterpart", "ferro_avalonia_slot_write_both", "ferro_avalonia_counterpart_kind"],
     "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_popup_owner", "ferro_avalonia_popup_host", "ferro_avalonia_layer"],
     "src/FerroUI.CApi/area_types.rs": ["FerroBuffer"],
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]

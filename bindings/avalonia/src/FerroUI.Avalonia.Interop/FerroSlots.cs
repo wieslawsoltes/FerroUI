@@ -19,18 +19,6 @@ public unsafe struct FerroSlotProperty
     public uint* Holders;
 }
 
-/// <summary>What the property of FerroUI beside one of .NET gets for an object of .NET (<c>Counterpart</c> in <c>slots.rs</c>).</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct FerroCounterpart
-{
-    public nint Property;
-    public long Id;
-    /// <summary>1: a color as a brush; 2: what a handle stands for; 3: a text; 0: none.</summary>
-    public int Kind, Length;
-    /// <summary>The color, the handle, or the address of the text.</summary>
-    public ulong Value;
-}
-
 /// <summary>The values of properties where FerroUI keeps them: an object has eight slots, each with the number of its property. Reading
 /// one takes no call and no copy.</summary>
 public static unsafe partial class FerroSlots
@@ -54,10 +42,9 @@ public static unsafe partial class FerroSlots
     /// <summary>The value of a property whatever gives it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")] public static partial int Read(nint target, nint property, uint kind, void* value);
     /// <summary>Writes an object of .NET and what it is in FerroUI, for nobody in .NET hears the change (<c>slots.rs</c>).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write_both")]
-    public static partial int WriteBoth(nint target, nint property, FerroObjectForm* value, FerroCounterpart* own, [MarshalAs(UnmanagedType.U1)] bool current);
+    public static int WriteBoth(nint target, nint property, FerroObjectForm* value, Counterpart* own, bool current) => FerroImports.SlotWriteBoth((void*)target, (void*)property, value, own, current);
     /// <summary>1 for a property of FerroUI with brushes, 3 for one with texts, 0 for another one.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")] public static partial int CounterpartKind(nint property);
+    public static int CounterpartKind(nint property) => FerroImports.CounterpartKind((void*)property);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_clear")] public static partial int Clear(nint target, nint property);
 
     /// <summary>Names a property by its number in .NET, which is told its changes from then on.</summary>

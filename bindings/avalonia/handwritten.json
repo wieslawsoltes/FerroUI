@@ -1,14 +1,14 @@
 {
   "total": {
-    "lines": 22021,
+    "lines": 22084,
     "imports": 34,
-    "unsafe": 147
+    "unsafe": 148
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 10873,
+      "lines": 11129,
       "imports": 0,
-      "unsafe": 89
+      "unsafe": 90
     },
     "Avalonia.Browser": {
       "lines": 10,
@@ -16,7 +16,7 @@
       "unsafe": 0
     },
     "Avalonia.Controls": {
-      "lines": 5404,
+      "lines": 5207,
       "imports": 0,
       "unsafe": 24
     },
@@ -106,7 +106,7 @@
       "unsafe": 1
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 3767,
+      "lines": 3771,
       "imports": 34,
       "unsafe": 27
     },
@@ -155,6 +155,19 @@
         "unsafe": 147
       },
       "because": "resources in FerroUI and the animated value read through the store add 6 unsafe blocks (reads of shared forms); the total stays at the 147 of the pull request"
+    },
+    {
+      "was": {
+        "lines": 22021,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "is": {
+        "lines": 22084,
+        "imports": 34,
+        "unsafe": 148
+      },
+      "because": "a binding between two direct properties of .NET (fields only .NET has) without an expression of FerroUI, 6x fewer instructions; a brush written to both sides in one call"
     }
   ]
 }

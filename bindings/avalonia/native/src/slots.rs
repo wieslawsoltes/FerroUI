@@ -680,15 +680,15 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
 /// What the property of FerroUI beside one of .NET gets for an object of .NET.
 #[repr(C)]
 pub struct Counterpart {
-    property: *const FerroProperty,
+    pub property: *const FerroProperty,
     /// The number of the property for a call by handle.
-    id: i64,
+    pub id: i64,
     /// 1: a color as a brush; 2: what a handle stands for; 3: a text; 0: none.
-    kind: i32,
+    pub kind: i32,
     /// The units of a text in UTF-16.
-    length: i32,
+    pub length: i32,
     /// The color, the handle, or the address of the text.
-    value: u64,
+    pub value: u64,
 }
 
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has

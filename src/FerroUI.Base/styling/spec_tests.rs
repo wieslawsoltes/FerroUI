@@ -466,19 +466,31 @@ fn replay(lines: &[&str], tells: bool) -> Result<(), String> {
     Ok(())
 }
 
+const STYLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_vectors.txt");
+const HANDLERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_handler_vectors.txt");
+
 #[test]
-#[ignore = "setters that elements share tell their changes in another order until the style engine is in"]
 fn styles_are_what_the_specification_says() {
-    replay_all(concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_vectors.txt"));
+    replay_all(STYLES, true);
 }
 
 #[test]
-#[ignore = "a style that a handler turned off goes on giving until the style engine is in"]
-fn handlers_that_change_the_element_are_what_the_specification_says() {
-    replay_all(concat!(env!("CARGO_MANIFEST_DIR"), "/../../formal/style_handler_vectors.txt"));
+fn styles_with_frames_of_their_own_are_what_the_specification_says() {
+    replay_all(STYLES, false);
 }
 
-fn replay_all(known: &str) {
+#[test]
+fn handlers_that_change_the_element_are_what_the_specification_says() {
+    replay_all(HANDLERS, true);
+}
+
+#[test]
+fn handlers_at_elements_with_frames_of_their_own_are_what_the_specification_says() {
+    replay_all(HANDLERS, false);
+}
+
+fn replay_all(known: &str, shares: bool) {
+    testing::use_new_engine(shares);
     let file = std::env::var("FERROUI_STYLE_VECTORS").unwrap_or_else(|_| known.to_string());
     let only = std::env::var("FERROUI_STYLE_CASE").ok();
     let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{file}: {error}"));

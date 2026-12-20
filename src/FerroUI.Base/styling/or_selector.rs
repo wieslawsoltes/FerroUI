@@ -20,6 +20,10 @@ impl OrSelector {
         Self { selectors, selector_string: OnceCell::new(), target_type: OnceCell::new() }
     }
 
+    pub(super) fn selectors(&self) -> &[Selector] {
+        &self.selectors
+    }
+
     fn evaluate_target_type(&self) -> Option<&'static TypeInfo> {
         let mut result: Option<&'static TypeInfo> = None;
 

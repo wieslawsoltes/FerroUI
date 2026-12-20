@@ -29,7 +29,7 @@ pub use rsx_source_info::{RsxSourceInfo, RsxSourceLocation};
 pub use value_store_diagnostic::ValueStoreDiagnostic;
 
 pub(crate) use local_value_frame_diagnostic::LocalValueFrameDiagnostic;
-pub(crate) use style_value_frame_diagnostic::StyleValueFrameDiagnostic;
+pub(crate) use style_value_frame_diagnostic::{StyleRuleDiagnostic, StyleValueFrameDiagnostic};
 pub(crate) use value_frame_diagnostic::ValueFrameDiagnostic;
 
 #[cfg(test)]

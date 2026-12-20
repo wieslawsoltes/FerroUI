@@ -8,6 +8,8 @@ use std::rc::Weak;
 pub(crate) struct StyleActivatorBase {
     sink: OptionCell<Weak<dyn IStyleActivatorSink>>,
     value: Cell<Option<bool>>,
+    /// What the last look at the values of the element saw.
+    seen: Cell<Option<bool>>,
 }
 
 impl StyleActivatorBase {
@@ -30,6 +32,9 @@ pub(crate) trait StyleActivator: 'static {
     /// This method should read directly from its inputs and not rely on any
     /// subscriptions to fire in order to be up-to-date.
     fn evaluate_is_active(&self) -> bool;
+
+    /// Has the activators this one is made of know what a look sees ([`IStyleActivator::look`]).
+    fn look_at_sources(&self) {}
 
     /// Called in response to a subscription to allow the activator to
     /// subscribe to its inputs.
@@ -56,8 +61,10 @@ pub(crate) trait StyleActivator: 'static {
     fn reevaluate_is_active(&self) -> bool {
         let value = self.evaluate_and_record();
         let base = self.base();
-        if Some(value) != base.value.get() {
+        // Deviation (DEVIATIONS.md, Styling): also when a look saw another value since.
+        if Some(value) != base.value.get() || base.seen.get().is_some_and(|seen| seen != value) {
             base.value.set(Some(value));
+            base.seen.set(base.seen.get().map(|_| value));
             let sink = base.sink.get();
             if let Some(sink) = sink.and_then(|s| s.upgrade()) {
                 sink.on_next(value);
@@ -75,6 +82,13 @@ impl<T: StyleActivator> IStyleActivator for T {
 
     fn get_is_active(&self) -> bool {
         self.evaluate_and_record()
+    }
+
+    fn look(&self) -> bool {
+        self.look_at_sources();
+        let value = self.evaluate_and_record();
+        self.base().seen.set(Some(value));
+        value
     }
 
     fn subscribe(&self, sink: Weak<dyn IStyleActivatorSink>) {

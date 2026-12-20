@@ -41,13 +41,7 @@ impl IValueFrameDiagnostic for StyleValueFrameDiagnostic {
     }
 
     fn type_(&self) -> IValueFrameDiagnosticFrameType {
-        if self.source.is::<Style>() {
-            IValueFrameDiagnosticFrameType::Style
-        } else if self.source.is::<ControlTheme>() {
-            IValueFrameDiagnosticFrameType::Theme
-        } else {
-            IValueFrameDiagnosticFrameType::Unknown
-        }
+        type_of(&self.source)
     }
 
     fn is_active(&self) -> bool {
@@ -59,15 +53,66 @@ impl IValueFrameDiagnostic for StyleValueFrameDiagnostic {
     }
 
     fn values(&self) -> Vec<ValueEntryDiagnostic> {
-        let mut result = Vec::new();
-        for setter in self.source.setters().snapshot().iter() {
-            let regular_setter = setter.as_any().and_then(|setter| setter.downcast_ref::<Setter>());
-            if let Some(regular_setter) = regular_setter {
-                if let Some(property) = regular_setter.property() {
-                    result.push(ValueEntryDiagnostic::new(property, Self::setter_value(regular_setter)));
-                }
+        setter_values(&self.source)
+    }
+}
+
+/// The setters of a style with the values they were set to.
+fn setter_values(source: &StyleBase) -> Vec<ValueEntryDiagnostic> {
+    let mut result = Vec::new();
+    for setter in source.setters().snapshot().iter() {
+        let regular_setter = setter.as_any().and_then(|setter| setter.downcast_ref::<Setter>());
+        if let Some(regular_setter) = regular_setter {
+            if let Some(property) = regular_setter.property() {
+                let value = StyleValueFrameDiagnostic::setter_value(regular_setter);
+                result.push(ValueEntryDiagnostic::new(property, value));
             }
         }
-        result
+    }
+    result
+}
+
+fn type_of(source: &StyleBase) -> IValueFrameDiagnosticFrameType {
+    if source.is::<Style>() {
+        IValueFrameDiagnosticFrameType::Style
+    } else if source.is::<ControlTheme>() {
+        IValueFrameDiagnosticFrameType::Theme
+    } else {
+        IValueFrameDiagnosticFrameType::Unknown
+    }
+}
+
+/// A style or control theme that is applied to an object without a frame of its own, as a rule of the state it shares.
+pub(crate) struct StyleRuleDiagnostic {
+    source: Ref<StyleBase>,
+    priority: BindingPriority,
+    is_active: bool,
+}
+
+impl StyleRuleDiagnostic {
+    pub fn new(source: Ref<StyleBase>, priority: BindingPriority, is_active: bool) -> Self {
+        Self { source, priority, is_active }
+    }
+}
+
+impl IValueFrameDiagnostic for StyleRuleDiagnostic {
+    fn source(&self) -> Option<BoxedValue> {
+        Some(Rc::new(self.source.clone()))
+    }
+
+    fn type_(&self) -> IValueFrameDiagnosticFrameType {
+        type_of(&self.source)
+    }
+
+    fn is_active(&self) -> bool {
+        self.is_active
+    }
+
+    fn priority(&self) -> BindingPriority {
+        self.priority
+    }
+
+    fn values(&self) -> Vec<ValueEntryDiagnostic> {
+        setter_values(&self.source)
     }
 }

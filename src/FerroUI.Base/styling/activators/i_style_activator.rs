@@ -21,6 +21,12 @@ pub trait IStyleActivator {
     /// subscriptions to fire in order to be up-to-date.
     fn get_is_active(&self) -> bool;
 
+    /// The current activation state for a look at the values of the element: the activator tells its sink when the state
+    /// is not that any more, also where it is what it told last.
+    fn look(&self) -> bool {
+        self.get_is_active()
+    }
+
     /// Subscribes to the activator. Panics if it is already subscribed.
     fn subscribe(&self, sink: Weak<dyn IStyleActivatorSink>);
 

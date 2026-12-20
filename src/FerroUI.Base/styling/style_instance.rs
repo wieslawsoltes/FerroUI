@@ -157,6 +157,15 @@ impl StyleInstance {
         }
     }
 
+    /// Whether a look at the values of some element came to the instance: it is on from then.
+    pub(crate) fn is_met(&self) -> bool {
+        self.is_active.get()
+    }
+
+    pub(crate) fn set_met(&self) {
+        self.is_active.set(true);
+    }
+
     pub(crate) fn make_shared(&self) {
         self.base.make_shared();
     }
@@ -227,7 +236,8 @@ impl ValueFrame for StyleInstance {
                     activator.subscribe(sink);
                     self.trigger_animations(activator.get_is_active());
                 }
-                activator.get_is_active()
+                // Deviation (DEVIATIONS.md, Styling): the activator tells when that is not what is seen here any more.
+                activator.look()
             }
             None => true,
         };

@@ -4133,6 +4133,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-style-benchmarks"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+]
+
+[[package]]
 name = "ferroui-svg"
 version = "0.7.0-preview.1"
 dependencies = [

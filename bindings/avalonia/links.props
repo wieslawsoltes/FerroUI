@@ -462,12 +462,9 @@
     <Linked Include="Avalonia.Controls/TableViewColumn.cs" />
     <Linked Include="Avalonia.Controls/TableViewColumnHeader.cs" />
     <Linked Include="Avalonia.Controls/TableViewRow.cs" />
-    <Linked Include="Avalonia.Controls/Presenters/TableViewColumnHeadersPresenter.cs" />
-    <Linked Include="Avalonia.Controls/Presenters/TableViewLayoutHelper.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/LabelAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewItemAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TableViewRowAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate`2.cs" />

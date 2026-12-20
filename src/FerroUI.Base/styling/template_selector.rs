@@ -17,6 +17,10 @@ impl TemplateSelector {
             None => panic!("Template selector must be preceeded by a selector."),
         }
     }
+
+    pub(super) fn parent(&self) -> &Selector {
+        &self.parent
+    }
 }
 
 impl SelectorNode for TemplateSelector {

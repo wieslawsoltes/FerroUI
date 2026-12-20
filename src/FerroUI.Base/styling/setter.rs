@@ -56,7 +56,7 @@ crate::ferro_thread_local! {
 
 /// The version of the setters styles have looked at.
 #[inline]
-pub(super) fn setters_version() -> u32 {
+pub(in crate::styling) fn setters_version() -> u32 {
     VERSION.with(Cell::get)
 }
 
@@ -258,6 +258,10 @@ impl ISetterInstance for Setter {}
 
 impl SetterBase for Setter {
     fn as_any(&self) -> Option<&dyn Any> {
+        Some(self)
+    }
+
+    fn as_shared_setter(self: Rc<Self>) -> Option<Rc<Setter>> {
         Some(self)
     }
 

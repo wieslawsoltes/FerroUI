@@ -10,6 +10,7 @@ exclude = ["external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiCompar
 members = [
     "src/Windows/FerroUI.Direct2D",
     "tests/FerroUI.ResourceBenchmarks",
+    "tests/FerroUI.StyleBenchmarks",
     "src/FerroUI.Media.Camera.Windows",
     "src/FerroUI.Media.Video.Windows",
     "src/FerroUI.Media.Windows",

@@ -1,5 +1,8 @@
 use crate::collections::{CollectionChangedHandler, FerroList};
-use crate::utilities::HandlerList;
+use crate::styling::engine::{self, Mask};
+use crate::utilities::{HandlerList, OptionCell};
+use crate::{StyledElement, WeakRef};
+use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
 /// Exposes an interface for setting pseudoclasses on a [`Classes`] collection.
@@ -27,6 +30,14 @@ pub struct Classes(Rc<ClassesData>);
 struct ClassesData {
     items: FerroList<String>,
     listeners: HandlerList<dyn IClassesChangedListener>,
+    /// The classes that selectors name, as bits, with the epoch of the bits (0 for none made) and whether a class is
+    /// there twice.
+    mask: Cell<(Mask, u32, bool)>,
+    /// The numbers of the classes whose number is too high for a bit.
+    high: RefCell<Vec<u32>>,
+    /// The element whose styles ask for its classes, and the classes they ask for.
+    styled: OptionCell<WeakRef<StyledElement>>,
+    asked: Cell<Mask>,
 }
 
 /// Internal interface for listening to changes in [`Classes`] in a more
@@ -68,7 +79,7 @@ impl Classes {
     pub fn from_names<S: Into<String>>(items: impl IntoIterator<Item = S>) -> Self {
         Self(Rc::new(ClassesData {
             items: FerroList::from_items(items.into_iter().map(Into::into)),
-            listeners: HandlerList::new(),
+            ..ClassesData::default()
         }))
     }
 
@@ -132,7 +143,7 @@ impl Classes {
         Self::panic_if_pseudoclass(name, "added");
         if !self.contains(name) {
             self.0.items.add(name.to_string());
-            self.notify_changed();
+            self.notify_of(name, true);
         }
     }
 
@@ -191,7 +202,7 @@ impl Classes {
     pub fn remove(&self, name: &str) -> bool {
         Self::panic_if_pseudoclass(name, "removed");
         if self.0.items.remove(&name.to_string()) {
-            self.notify_changed();
+            self.notify_of(name, false);
             true
         } else {
             false
@@ -271,7 +282,81 @@ impl Classes {
         self.0.listeners.len()
     }
 
+    /// The classes that selectors name, as bits, and whether only the list tells: a class is in it twice.
+    pub(crate) fn mask(&self) -> (Mask, bool) {
+        let (mask, epoch, is_exact) = self.0.mask.get();
+        if epoch == engine::names_epoch() {
+            return (mask, is_exact);
+        }
+        let items = self.snapshot();
+        let mut high = self.0.high.borrow_mut();
+        high.clear();
+        let mut mask = 0;
+        for class in items.iter().filter_map(|name| engine::class_number(name)) {
+            match engine::bit(class) {
+                0 => high.push(class),
+                bit => mask |= bit,
+            }
+        }
+        let is_exact = items.iter().enumerate().any(|(index, name)| items[..index].contains(name));
+        self.0.mask.set((mask, engine::names_epoch(), is_exact));
+        (mask, is_exact)
+    }
+
+    /// The classes that selectors name and that are not in the mask, as they were when it was asked for.
+    pub(crate) fn high(&self) -> Ref<'_, Vec<u32>> {
+        self.0.high.borrow()
+    }
+
+    /// Has the changes of `asked` (all classes, when it is all bits) restyle the element.
+    pub(crate) fn set_styled(&self, element: &StyledElement, asked: Mask) {
+        self.0.asked.set(asked);
+        if asked != 0 && !self.0.styled.is_some() {
+            self.0.styled.set(Some(element.to_ref().downgrade()));
+        }
+    }
+
+    /// A class came that was not there, or went. One that no selector names, or that no style of the element asks for,
+    /// is nothing to the styles.
+    fn notify_of(&self, name: &str, is_there: bool) {
+        let (mask, epoch, is_twice) = self.0.mask.get();
+        let asked = self.0.asked.get();
+        if asked == 0 || epoch != engine::names_epoch() || is_twice {
+            return self.notify_changed();
+        }
+        if let Some(class) = engine::class_number(name) {
+            let bit = engine::bit(class);
+            if bit == 0 {
+                return self.notify_changed();
+            }
+            self.0.mask.set((if is_there { mask | bit } else { mask & !bit }, epoch, false));
+            if bit & asked != 0 {
+                self.notify_styles();
+            }
+        }
+        self.notify_listeners();
+    }
+
+    fn notify_styles(&self) {
+        if let Some(element) = self.0.styled.upgrade() {
+            element.values().style_classes_changed(&element);
+        }
+    }
+
     fn notify_changed(&self) {
+        let (before, epoch, was_exact) = self.0.mask.replace((0, 0, false));
+        let asked = self.0.asked.get();
+        if asked != 0 {
+            let (now, is_exact) = self.mask();
+            if was_exact || is_exact || asked == Mask::MAX || epoch != engine::names_epoch() || (before ^ now) & asked != 0 {
+                self.notify_styles();
+            }
+        }
+        self.notify_listeners();
+    }
+
+    #[inline]
+    fn notify_listeners(&self) {
         if self.0.listeners.is_empty() {
             return;
         }
@@ -291,7 +376,7 @@ impl IPseudoClasses for Classes {
     fn add_pseudo(&self, name: &str) {
         if !Classes::contains(self, name) {
             self.0.items.add(name.to_string());
-            self.notify_changed();
+            self.notify_of(name, true);
         }
     }
 
@@ -301,7 +386,7 @@ impl IPseudoClasses for Classes {
         let index = self.0.items.snapshot().iter().position(|c| c == name);
         if let Some(index) = index {
             self.0.items.remove_at(index);
-            self.notify_changed();
+            self.notify_of(name, false);
             true
         } else {
             false

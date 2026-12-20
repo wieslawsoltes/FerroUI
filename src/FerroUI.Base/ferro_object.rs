@@ -998,7 +998,7 @@ impl FerroObject {
     /// The binding expression that is currently active on the property, if
     /// any.
     pub(crate) fn get_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
-        self.values.get_expression(property)
+        self.values.get_expression(self, property)
     }
 
     pub(crate) fn get_local_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {

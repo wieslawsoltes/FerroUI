@@ -381,9 +381,15 @@ pub(crate) trait StyledCodec {
     fn unpack_binding_value(&'static self, value: &dyn Any) -> Option<BindingValue<BoxedValue>>;
     /// The typed property, for downcasting.
     fn typed(&'static self) -> &'static dyn Any;
+    /// Whether values of the property are coerced, for some class.
+    fn has_coercion(&'static self) -> bool;
 }
 
 impl<T: StyledValue> StyledCodec for StyledProperty<T> {
+    fn has_coercion(&'static self) -> bool {
+        self.has_any_coercion()
+    }
+
     fn set_value(
         &'static self,
         o: &FerroObject,
