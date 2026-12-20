@@ -307,7 +307,15 @@ pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, 
     // SAFETY: the caller's.
     let (style, element) = unsafe { (&*style, &*element) };
     let (Some(style), Some(element)) = (style.downcast_ref::<Style>(), element.downcast_ref::<StyledElement>()) else { return FERRO_BAD_HANDLE };
-    call(|| style.attach_to(element))
+    call(|| {
+        if style.selector().is_some() {
+            style.attach_to(element);
+        } else {
+            // One without a selector is for the element that has it.
+            element.styles().add(&style.to_ref());
+            element.apply_styling();
+        }
+    })
 }
 
 // ---- resources of .NET ------------------------------------------------------------------------------------------------

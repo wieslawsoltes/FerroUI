@@ -9,6 +9,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::managed::managed_of;
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, priority_of};
+use ferroui_base::language_binding::default_value;
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::expression_nodes::{ExpressionNode, ISettableNode, NodeSource, NodeState, SourceNode};
 use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
@@ -19,11 +20,10 @@ use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Su
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::media::Color;
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::any::Any;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::time::Duration;
@@ -500,9 +500,15 @@ struct Shape {
 }
 
 impl Shape {
+    /// A value FerroUI refuses for the property is its default, as one .NET refuses is.
+    fn allowed(&self, value: BoxedValue) -> BoxedValue {
+        let given: &dyn AnyValue = &*value;
+        if self.property.is_valid_value(given.as_any()) { value } else { default_value(self.property, self.property.owner_type()) }
+    }
+
     fn of(&self, from: Option<&BoxedValue>) -> Result<MarkupValue, BindingError> {
         if let Some(value) = from.filter(|value| self.is_plain && (***value).type_id() == self.property.property_type() && !value.is::<ManagedObject>()) {
-            return Ok(Some(value.clone()));
+            return Ok(Some(self.allowed(value.clone())));
         }
         let Some(owner) = self.owner.get() else { return Ok(Some(BindingOperations::do_nothing())) };
         let (mut room, mut failure) = ([0u64; 4], BindingFailure::none());
@@ -511,7 +517,7 @@ impl Shape {
         let state = unsafe { (calls().shape)(owner, &item(&from.cloned()), at, &mut failure) };
         let made = match state {
             // SAFETY: .NET wrote a value of the kind of the property.
-            2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.unwrap_or_else(FerroProperty::unset_value)),
+            2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.map_or_else(FerroProperty::unset_value, |value| self.allowed(value))),
             1 => Some(BindingOperations::do_nothing()),
             _ => Some(FerroProperty::unset_value()),
         };

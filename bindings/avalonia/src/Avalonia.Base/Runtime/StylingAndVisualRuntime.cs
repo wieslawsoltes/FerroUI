@@ -252,6 +252,7 @@ namespace Avalonia
             _logicalRoot = e.Root;
 
             // FerroUI gave the element its styles when it came into the tree.
+            using var handlers = new HandlerScope();
             if (_initCount == 0) InitializeIfNeeded();
 
             OnOwnAttachedToLogicalTree();
@@ -290,6 +291,7 @@ namespace Avalonia
             if (this is not ILogicalRoot)
                 _logicalRoot = null;
 
+            using var handlers = new HandlerScope();
             OnDetachedFromLogicalTree(e);
             _extra?.DetachedFromLogicalTree?.Invoke(this, e);
 
@@ -316,6 +318,14 @@ namespace Avalonia
         {
             public AdoptionScope() => s_adopting++;
             public void Dispose() => s_adopting--;
+        }
+
+        /// <summary>What handlers change while .NET takes a tree over is a change of theirs, and FerroUI hears of it.</summary>
+        private readonly ref struct HandlerScope
+        {
+            private readonly int _before;
+            public HandlerScope() { _before = s_adopting; s_adopting = 0; }
+            public void Dispose() => s_adopting = _before;
         }
 
         internal void AdoptLogicalChild(StyledElement child)
