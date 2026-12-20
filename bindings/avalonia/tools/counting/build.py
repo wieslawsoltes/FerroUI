@@ -44,8 +44,8 @@ def imports():
 
 def api_table():
     """The functions of the table `ferro_avalonia_api_table` gives, in their order."""
-    text = read("src/FerroUI.Avalonia.Interop/FerroNative.cs")
-    body = text[text.index("struct FerroAvaloniaApiTableNative"):]
+    text = read("src/FerroUI.Avalonia.Interop/Generated/FerroApiTable.g.cs")
+    body = text[text.index("struct FerroAvaloniaApiTable"):]
     body = body[: body.index("\n}")]
     return re.findall(r"(?:public|internal) delegate\* unmanaged.*?> (\w+);", body)
 

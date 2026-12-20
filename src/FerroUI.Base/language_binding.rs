@@ -79,8 +79,15 @@ pub fn watched_by(object: &FerroObject) -> u64 {
     object.listened_properties()
 }
 
+/// Whether a class of FerroUI may do something with a change of `property` on an object: with one the binding registered
+/// ([`FerroProperty::mark_foreign`]) only the transitions do. A binding that hears the changes of a class itself asks this before it has
+/// the class hear them.
+pub fn concerns_classes(object: &FerroObject, property: &FerroProperty) -> bool {
+    !property.is_foreign() || starts_transitions(object)
+}
+
 /// Whether a change of the object may start a transition.
-pub(crate) fn starts_transitions(object: &FerroObject) -> bool {
+fn starts_transitions(object: &FerroObject) -> bool {
     object.downcast_ref::<crate::animation::Animatable>().is_some_and(crate::animation::Animatable::starts_transitions)
 }
 
