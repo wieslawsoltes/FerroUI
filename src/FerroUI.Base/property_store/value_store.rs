@@ -33,7 +33,7 @@ mod side_cell;
 #[path = "style_part.rs"]
 mod style_part;
 #[cfg(any(test, feature = "testing"))]
-pub(crate) use style_part::{frames_and_rules, take_going_counts};
+pub(crate) use style_part::{frames_and_rules, take_going_counts, ValueGiver};
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 

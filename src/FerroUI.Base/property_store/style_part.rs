@@ -216,6 +216,16 @@ pub(super) enum Giver {
     Rule(u32, u32),
 }
 
+/// What gives a property a value, for the trace of a value: a frame, or a rule of the shared state of the element.
+pub(crate) struct ValueGiver {
+    pub priority: BindingPriority,
+    pub entry: Rc<dyn IValueEntry>,
+    /// The style it comes from, where a style gives it.
+    pub source: Option<Ref<StyleBase>>,
+    /// Whether the style holds for the element now.
+    pub is_active: bool,
+}
+
 impl ValueStore {
     /// The state as it is, which a caller keeps no longer than it runs no code of others.
     #[inline(always)]
@@ -1081,6 +1091,31 @@ impl ValueStore {
 
     pub(super) fn all_givers(&self) -> SmallVec<[(FramePriority, Giver); 8]> {
         self.givers(None, true)
+    }
+
+    /// What gives `property` a value, the strongest first, as the trace of a value reads it: the frames that have an
+    /// entry for it and the rules of the state, on or off. It begins no binding and asks no activator.
+    pub(crate) fn value_givers(&self, owner: &FerroObject, property: &'static FerroProperty) -> Vec<ValueGiver> {
+        let state = self.rare.state();
+        let mut all = Vec::new();
+        for (_, giver) in self.givers(Some(property), true).into_iter().rev() {
+            match giver {
+                Giver::Frame(frame) => {
+                    let Some(entry) = frame.base().find_entry(property) else { continue };
+                    let style = frame.as_any().downcast_ref::<crate::styling::StyleInstance>();
+                    let is_active = style.is_none_or(|style| !crate::styling::IStyleInstance::has_activator(style) || crate::styling::IStyleInstance::is_active(style));
+                    let source = style.and_then(crate::styling::IStyleInstance::source);
+                    all.push(ValueGiver { priority: frame.base().priority(), entry, source, is_active });
+                }
+                Giver::Rule(rule, place) => {
+                    let Some(state) = state.as_ref() else { continue };
+                    let Some(entry) = self.rule_entry(owner, state, rule, place) else { continue };
+                    let of = &state.set().rules[rule as usize];
+                    all.push(ValueGiver { priority: of.priority, entry, source: of.style.upgrade(), is_active: is_on(&state.on, rule as usize) });
+                }
+            }
+        }
+        all
     }
 
     /// A rule of the state as the developer tools read a frame.

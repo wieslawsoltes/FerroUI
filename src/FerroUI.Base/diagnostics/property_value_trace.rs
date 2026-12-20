@@ -2,7 +2,7 @@
 use super::{FerroObjectDiagnosticExtensions, FerroPropertyValue};
 use crate::data::BindingPriority;
 use crate::property_store::{IValueEntry, entry_ptr_eq};
-use crate::styling::{ControlTheme, IStyleInstance, Setter, SetterValue, StyleInstance};
+use crate::styling::{ControlTheme, Setter, SetterValue};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref};
 use std::rc::Rc;
 
@@ -126,18 +126,14 @@ impl PropertyValueTrace {
             contributors.push(entry);
         }
 
-        // Reverse store order visits entries of equal priority in precedence order.
         let mut found_selected = false;
         let mut found_base = false;
-        for frame in store.frames().into_iter().rev() {
-            let Some(entry) = frame.base().find_entry(property) else {
-                continue;
-            };
-            let frame_priority = frame.base().priority();
-            let style = frame.as_any().downcast_ref::<StyleInstance>();
-            let active = style
-                .is_none_or(|style| !style.has_activator() || IStyleInstance::is_active(style));
-            let style_source = style.and_then(IStyleInstance::source);
+        // Frames and the rules of the shared state of the element, the strongest first.
+        for giver in store.value_givers(object, property) {
+            let entry = giver.entry;
+            let frame_priority = giver.priority;
+            let active = giver.is_active;
+            let style_source = giver.source;
             let kind = if frame_priority == Priority::Animation {
                 Kind::Animation
             } else if let Some(source) = &style_source {
