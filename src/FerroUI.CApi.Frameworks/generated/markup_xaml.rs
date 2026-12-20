@@ -753,21 +753,6 @@ pub unsafe extern "C" fn ferro_markup_xaml_construction_result(result_: FerroHan
     })
 }
 
-/// Calls `ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlParentStackProvider::parents` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_ferro_xaml_il_parent_stack_provider_parents(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlParentStackProvider, _>(this, |receiver| {
-            let result = ::ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlParentStackProvider::parents(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlEagerParentStackProvider::parent_provider` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_ferro_xaml_il_eager_parent_stack_provider_parent_provider(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -942,21 +927,6 @@ pub unsafe extern "C" fn ferro_markup_xaml_bind_template_bindings(target_: Ferro
         if let Err(error) = ::ferroui_markup_xaml::xaml_il::runtime::compiled::bind_template_bindings(&target_, &rows) {
             return Err(shim::failed_display(&error));
         }
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_markup_xaml::xamlx_runtime::IXamlParentStackProviderV1::parents` (generated; see `include/ferroui_markup_xaml.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_xaml_parent_stack_provider_v1_parents(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_markup_xaml::xamlx_runtime::IXamlParentStackProviderV1, _>(this, |receiver| {
-            let result = ::ferroui_markup_xaml::xamlx_runtime::IXamlParentStackProviderV1::parents(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
-            Ok(())
-        })?;
         Ok(())
     })
 }

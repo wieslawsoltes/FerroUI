@@ -548,7 +548,6 @@ fn generated_functions_7() {
     assert!(unsafe { ferro_visual_line_builder_generate(0, 0, 0, std::ptr::null(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_generate");
     assert!(unsafe { ferro_visual_line_builder_first_document_line(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_first_document_line");
     assert!(unsafe { ferro_visual_line_builder_last_document_line(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_last_document_line");
-    assert!(unsafe { ferro_visual_line_builder_elements(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_elements");
     assert!(unsafe { ferro_visual_line_builder_visual_length(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_visual_length");
     assert!(unsafe { ferro_visual_line_builder_document_length(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_document_length");
     assert!(unsafe { ferro_visual_line_builder_get_visual_column(0, 0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_get_visual_column");
@@ -557,14 +556,13 @@ fn generated_functions_7() {
     assert!(unsafe { ferro_visual_line_builder_run_transformers(0, std::ptr::null(), 0) } < 0, "ferro_visual_line_builder_run_transformers");
     assert!(unsafe { ferro_visual_line_builder_source_lines(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_source_lines");
     assert!(unsafe { ferro_visual_line_builder_source_lines_view(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_source_lines_view");
+    assert!(unsafe { ferro_visual_line_builder_finish(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_finish");
 }
 
 #[test]
 fn generated_functions_8() {
-    assert!(unsafe { ferro_visual_line_builder_finish(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_builder_finish");
     assert!(unsafe { ferro_visual_line_first_document_line(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_first_document_line");
     assert!(unsafe { ferro_visual_line_last_document_line(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_last_document_line");
-    assert!(unsafe { ferro_visual_line_elements(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_visual_line_elements");
     assert!(unsafe { ferro_visual_line_visual_length(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_visual_length");
     assert!(unsafe { ferro_visual_line_visual_length_with_end_of_line_marker(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_visual_length_with_end_of_line_marker");
     assert!(unsafe { ferro_visual_line_document_length(0, std::ptr::null_mut()) } < 0, "ferro_visual_line_document_length");

@@ -7416,7 +7416,7 @@ pub unsafe extern "C" fn ferro_keyboard_resources_composers(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardResources, _>(this, |receiver| {
             let result = ::ferroboard_core::layouts::KeyboardResources::composers(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroboard_core::text::IComposer>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroboard_core::text::IComposer>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

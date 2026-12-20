@@ -1131,7 +1131,7 @@ pub unsafe extern "C" fn ferro_composite_translation_provider_providers(this: Fe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::CompositeTranslationProvider, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::CompositeTranslationProvider::providers(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_protranslate_core::TranslationProvider>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_protranslate_core::TranslationProvider>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

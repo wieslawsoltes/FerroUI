@@ -2331,7 +2331,7 @@ pub unsafe extern "C" fn ferro_render_target_browser_surface_get_render_surfaces
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::RenderTargetBrowserSurface, _>(this, |receiver| {
             let result = ::ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

@@ -778,10 +778,6 @@ FerroStatus ferro_column_list_base_count(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_list_base_is_empty(FerroHandle this, bool* out);
 
-// Calls `ferroui_controls_treedatagrid::models::ColumnListBase::to_vec`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_column_list_base_to_vec(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
-
 // Calls `ferroui_controls_treedatagrid::models::ColumnListBase::remove_collection_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_list_base_remove_collection_changed(FerroHandle this, uint64_t token, bool* out);
@@ -995,10 +991,6 @@ FerroStatus ferro_cell_model_pool_maximum_cells(int64_t* out);
 // Calls `ferroui_controls_treedatagrid::presentation::CellModelPool::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cell_model_pool_new(FerroHandle* out);
-
-// Calls `ferroui_controls_treedatagrid::presentation::CellModelPool::clear`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_cell_model_pool_clear(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_controls_treedatagrid::presentation::CellModelPool::count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

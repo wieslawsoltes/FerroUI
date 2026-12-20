@@ -816,7 +816,7 @@ pub unsafe extern "C" fn ferro_editor_input_handler_child_handlers(this: FerroHa
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::EditorInputHandler, _>(this, |receiver| {
             let result = ::ferroui_edit::EditorInputHandler::child_handlers(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::EditorInputHandler>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::EditorInputHandler>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -2077,7 +2077,7 @@ pub unsafe extern "C" fn ferro_completion_list_current_list(object: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_edit::CompletionList>(object)?;
         let result = ::ferroui_edit::CompletionList::current_list(&receiver);
-        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::ICompletionData>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::ICompletionData>(item.clone())))?;
         Ok(())
     })
 }
@@ -5209,7 +5209,7 @@ pub unsafe extern "C" fn ferro_text_area_stacked_input_handlers(object: FerroHan
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_edit::TextArea>(object)?;
         let result = ::ferroui_edit::TextArea::stacked_input_handlers(&receiver);
-        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::EditorInputHandler>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::EditorInputHandler>(item.clone())))?;
         Ok(())
     })
 }
@@ -6872,20 +6872,6 @@ pub unsafe extern "C" fn ferro_visual_line_builder_last_document_line(this: Ferr
     })
 }
 
-/// Calls `ferroui_edit::VisualLineBuilder::elements` (generated; see `include/ferroui_edit.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_visual_line_builder_elements(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineBuilder, _>(this, |receiver| {
-            let result = ::ferroui_edit::VisualLineBuilder::elements(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::VisualLineElement>(std::rc::Rc::clone(item))))?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_edit::VisualLineBuilder::visual_length` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_line_builder_visual_length(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -7045,20 +7031,6 @@ pub unsafe extern "C" fn ferro_visual_line_last_document_line(this: FerroHandle,
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLine, _>(this, |receiver| {
             let result = ::ferroui_edit::VisualLine::last_document_line(receiver);
             out.set(crate::edit_core::FerroEditCoreDocumentLine::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_edit::VisualLine::elements` (generated; see `include/ferroui_edit.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_visual_line_elements(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLine, _>(this, |receiver| {
-            let result = ::ferroui_edit::VisualLine::elements(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::VisualLineElement>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())

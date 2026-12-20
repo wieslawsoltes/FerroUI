@@ -5979,7 +5979,7 @@ pub unsafe extern "C" fn ferro_offscreen_top_level_impl_overrides_surfaces(this:
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides, _>(this, |receiver| {
             let result = ::ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides::surfaces(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -7326,7 +7326,7 @@ pub unsafe extern "C" fn ferro_i_top_level_impl_surfaces(this: FerroHandle, buff
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::ITopLevelImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::ITopLevelImpl::surfaces(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -14401,7 +14401,7 @@ pub unsafe extern "C" fn ferro_file_activated_event_args_files(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::application_lifetimes::FileActivatedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::application_lifetimes::FileActivatedEventArgs::files(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -29960,7 +29960,7 @@ pub unsafe extern "C" fn ferro_remote_server_top_level_impl_surfaces(this: Ferro
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::remote::server::RemoteServerTopLevelImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::remote::server::RemoteServerTopLevelImpl::surfaces(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -69594,7 +69594,7 @@ pub unsafe extern "C" fn ferro_command_bar_element_collection_to_vec(this: Ferro
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::CommandBarElementCollection, _>(this, |receiver| {
             let result = ::ferroui_controls::CommandBarElementCollection::to_vec(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::ICommandBarElement>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::ICommandBarElement>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

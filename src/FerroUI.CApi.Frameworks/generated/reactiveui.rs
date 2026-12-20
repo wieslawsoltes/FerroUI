@@ -523,7 +523,7 @@ pub unsafe extern "C" fn ferro_reactiveui_observers_for_property(buffer: *mut Fe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_reactiveui::observers_for_property();
-        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ICreatesObservableForProperty>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ICreatesObservableForProperty>(item.clone())))?;
         Ok(())
     })
 }
@@ -1318,7 +1318,7 @@ pub unsafe extern "C" fn ferro_binding_fallback_converter_registry_get_all_conve
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingFallbackConverterRegistry, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingFallbackConverter>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingFallbackConverter>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -1372,7 +1372,7 @@ pub unsafe extern "C" fn ferro_binding_type_converter_registry_get_all_converter
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingTypeConverterRegistry, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingTypeConverter>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingTypeConverter>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -1536,7 +1536,7 @@ pub unsafe extern "C" fn ferro_set_method_binding_converter_registry_get_all_con
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SetMethodBindingConverterRegistry, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ISetMethodBindingConverter>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ISetMethodBindingConverter>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

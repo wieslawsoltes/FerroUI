@@ -2124,10 +2124,6 @@ FerroStatus ferro_visual_line_builder_first_document_line(FerroHandle this, Ferr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_builder_last_document_line(FerroHandle this, FerroEditCoreDocumentLine* out);
 
-// Calls `ferroui_edit::VisualLineBuilder::elements`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_visual_line_builder_elements(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
-
 // Calls `ferroui_edit::VisualLineBuilder::visual_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_builder_visual_length(FerroHandle this, int64_t* out);
@@ -2171,10 +2167,6 @@ FerroStatus ferro_visual_line_first_document_line(FerroHandle this, FerroEditCor
 // Calls `ferroui_edit::VisualLine::last_document_line`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_last_document_line(FerroHandle this, FerroEditCoreDocumentLine* out);
-
-// Calls `ferroui_edit::VisualLine::elements`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_visual_line_elements(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_edit::VisualLine::visual_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

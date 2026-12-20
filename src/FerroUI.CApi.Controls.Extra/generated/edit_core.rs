@@ -11251,7 +11251,7 @@ pub unsafe extern "C" fn ferro_snippet_session_active_elements(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::snippets::SnippetSession, _>(this, |receiver| {
             let result = ::ferroui_edit_core::snippets::SnippetSession::active_elements(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit_core::snippets::IActiveElement>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit_core::snippets::IActiveElement>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

@@ -3355,7 +3355,7 @@ impl<'a> Generator<'a> {
             Enum(String),
             Class,
             Opaque { is_clone: bool, path: String },
-            Interface(String),
+            Interface(String, &'static str),
         }
         let moved = ty.trim_start().starts_with("Vec<");
         let kind = match item {
@@ -3390,7 +3390,11 @@ impl<'a> Generator<'a> {
             } => SeqItem::Class,
             Shape::Interface(path) => {
                 self.interface_reachable(path, area)?;
-                SeqItem::Interface(format!("dyn ::{path}"))
+                let pointer = ["Rc", "Arc"].into_iter().find(|pointer| ty.contains(&format!("{pointer}<dyn")));
+                match pointer {
+                    Some(pointer) if !ty.contains('+') => SeqItem::Interface(format!("dyn ::{path}"), pointer),
+                    _ => return Err(format!("a sequence of objects written as `{ty}` is not in this wave")),
+                }
             }
             other => {
                 return Err(format!(
@@ -3402,7 +3406,7 @@ impl<'a> Generator<'a> {
         let (item_rust, item_c) = match &kind {
             SeqItem::Plain(r, c) | SeqItem::Mirror(r, c) => (r.clone(), c.clone()),
             SeqItem::Enum(_) => ("i32".to_string(), "int32_t".to_string()),
-            SeqItem::Class | SeqItem::Opaque { .. } | SeqItem::Interface(_) => {
+            SeqItem::Class | SeqItem::Opaque { .. } | SeqItem::Interface(..) => {
                 ("FerroHandle".to_string(), "FerroHandle".to_string())
             }
         };
@@ -3457,9 +3461,9 @@ impl<'a> Generator<'a> {
             SeqItem::Class => format!(
                 "let handles: Vec<FerroHandle> = result.iter().map(shim::handle).collect::<shim::Outcome<Vec<_>>>()?; {buffer}.copy(&handles)?;"
             ),
-            // A shared object: `Rc<dyn Trait>`, and no other pointer.
-            SeqItem::Interface(dyn_ty) => format!(
-                "{buffer}.set(result.iter().map(|item| {opaque}::insert_rc_dyn::<{dyn_ty}>(std::rc::Rc::clone(item))))?;"
+            SeqItem::Interface(dyn_ty, pointer) => format!(
+                "{buffer}.set(result.iter().map(|item| {opaque}::insert_{}_dyn::<{dyn_ty}>(item.clone())))?;",
+                pointer.to_lowercase()
             ),
             SeqItem::Opaque { is_clone, path } => {
                 if moved {

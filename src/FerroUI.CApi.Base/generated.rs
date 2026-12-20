@@ -13146,22 +13146,6 @@ pub unsafe extern "C" fn ferro_i_notify_data_error_info_has_errors(this: FerroHa
     })
 }
 
-/// Calls `ferroui_base::data::model::INotifyDataErrorInfo::get_errors` (generated; see `include/ferroui_base.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_notify_data_error_info_get_errors(this: FerroHandle, has_property_name: bool, property_name: *const c_char, property_name_length: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        shim::ui()?;
-        let property_name = if has_property_name { Some(unsafe { shim::text(property_name, property_name_length) }?) } else { None };
-        crate::opaque::with_dyn::<dyn ::ferroui_base::data::model::INotifyDataErrorInfo, _>(this, |receiver| {
-            let result = ::ferroui_base::data::model::INotifyDataErrorInfo::get_errors(receiver, property_name);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_base::diagnostics::FerroObjectDiagnosticExtensions::get_diagnostic` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ferro_object_diagnostic_extensions_get_diagnostic(this: FerroHandle, property: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -13438,7 +13422,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_impl_provide_items(t
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -14337,7 +14321,7 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_items(this: FerroHandle, bu
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::IAsyncDataTransfer::items(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -14373,7 +14357,7 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_try_items(this: FerroHandle
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -14611,7 +14595,7 @@ pub unsafe extern "C" fn ferro_i_data_transfer_items(this: FerroHandle, buffer: 
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::IDataTransfer::items(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IDataTransferItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IDataTransferItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -16803,7 +16787,7 @@ pub unsafe extern "C" fn ferro_i_gradient_brush_gradient_stops(this: FerroHandle
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::IGradientBrush, _>(this, |receiver| {
             let result = ::ferroui_base::media::IGradientBrush::gradient_stops(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -42387,24 +42371,6 @@ pub unsafe extern "C" fn ferro_animation_children(object: FerroHandle, out: *mut
     })
 }
 
-/// Calls `ferroui_base::animation::Animation::sample_track_for_preview` (generated; see `include/ferroui_base.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_animation_sample_track_for_preview(object: FerroHandle, control: FerroHandle, property: FerroHandle, positions: *const f64, positions_count: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        let receiver = shim::object::<::ferroui_base::animation::Animation>(object)?;
-        let control = shim::object::<::ferroui_base::animation::Animatable>(control)?;
-        let property = crate::opaque::get_static::<::ferroui_base::FerroProperty>(property)?;
-        let positions = unsafe { shim::slice(positions, positions_count) }?;
-        let result = match ::ferroui_base::animation::Animation::sample_track_for_preview(&receiver, &control, property, positions) {
-            Ok(result) => result,
-            Err(error) => return Err(shim::failed_display(&error)),
-        };
-        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_base::animation::Animation::run_async` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_animation_run_async(object: FerroHandle, control: FerroHandle, cancellation_token: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -42782,7 +42748,7 @@ pub unsafe extern "C" fn ferro_composite_page_transition_page_transitions(this: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::animation::CompositePageTransition, _>(this, |receiver| {
             let result = ::ferroui_base::animation::CompositePageTransition::page_transitions(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::animation::IPageTransition>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::animation::IPageTransition>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -46735,7 +46701,7 @@ pub unsafe extern "C" fn ferro_binding_plugins_property_accessors(buffer: *mut F
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_base::data::core::plugins::BindingPlugins::property_accessors();
-        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IPropertyAccessorPlugin>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IPropertyAccessorPlugin>(item.clone())))?;
         Ok(())
     })
 }
@@ -46746,7 +46712,7 @@ pub unsafe extern "C" fn ferro_binding_plugins_data_validators(buffer: *mut Ferr
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_base::data::core::plugins::BindingPlugins::data_validators();
-        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IDataValidationPlugin>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IDataValidationPlugin>(item.clone())))?;
         Ok(())
     })
 }
@@ -46757,7 +46723,7 @@ pub unsafe extern "C" fn ferro_binding_plugins_stream_handlers(buffer: *mut Ferr
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_base::data::core::plugins::BindingPlugins::stream_handlers();
-        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IStreamPlugin>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IStreamPlugin>(item.clone())))?;
         Ok(())
     })
 }
@@ -47167,7 +47133,7 @@ pub unsafe extern "C" fn ferro_binding_expression_nodes(this: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::data::core::BindingExpression, _>(this, |receiver| {
             let result = ::ferroui_base::data::core::BindingExpression::nodes(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::expression_nodes::ExpressionNode>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::expression_nodes::ExpressionNode>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -47886,7 +47852,7 @@ pub unsafe extern "C" fn ferro_model_type_properties(this: FerroHandle, buffer: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::data::model::ModelType, _>(this, |receiver| {
             let result = ::ferroui_base::data::model::ModelType::properties(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::IPropertyInfo>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::IPropertyInfo>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -49876,7 +49842,7 @@ pub unsafe extern "C" fn ferro_value_store_diagnostic_applied_frames(this: Ferro
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::diagnostics::ValueStoreDiagnostic, _>(this, |receiver| {
             let result = ::ferroui_base::diagnostics::ValueStoreDiagnostic::applied_frames(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::diagnostics::IValueFrameDiagnostic>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::diagnostics::IValueFrameDiagnostic>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -50801,7 +50767,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_items(this: FerroHan
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::platform::PlatformAsyncDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::platform::PlatformAsyncDataTransfer::items(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -50818,7 +50784,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_try_items(this: Ferr
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -53930,7 +53896,7 @@ pub unsafe extern "C" fn ferro_input_element_pointer_captures(object: FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_base::input::InputElement>(object)?;
         let result = ::ferroui_base::input::InputElement::pointer_captures(&receiver);
-        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IPointer>(std::rc::Rc::clone(item))))?;
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IPointer>(item.clone())))?;
         Ok(())
     })
 }
@@ -66153,7 +66119,7 @@ pub unsafe extern "C" fn ferro_immutable_gradient_brush_gradient_stops(this: Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::immutable::ImmutableGradientBrush, _>(this, |receiver| {
             let result = ::ferroui_base::media::immutable::ImmutableGradientBrush::gradient_stops(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -82125,7 +82091,7 @@ pub unsafe extern "C" fn ferro_text_layout_text_lines(this: FerroHandle, buffer:
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::TextLayout, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLayout::text_lines(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -97518,7 +97484,7 @@ pub unsafe extern "C" fn ferro_implicit_animation_collection_values(this: FerroH
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::animations::ImplicitAnimationCollection, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::animations::ImplicitAnimationCollection::values(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::animations::ICompositionAnimationBase>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::animations::ICompositionAnimationBase>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -99051,7 +99017,7 @@ pub unsafe extern "C" fn ferro_server_composition_gradient_brush_gradient_stops(
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush::gradient_stops(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -121393,7 +121359,7 @@ pub unsafe extern "C" fn ferro_server_composition_shape_collection_shapes(this: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionShapeCollection, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositionShapeCollection::shapes(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -123607,7 +123573,7 @@ pub unsafe extern "C" fn ferro_server_shape_visual_shapes(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerShapeVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerShapeVisual::shapes(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -124069,7 +124035,7 @@ pub unsafe extern "C" fn ferro_server_composition_simple_gradient_brush_gradient
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush::gradient_stops(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -124534,7 +124500,7 @@ pub unsafe extern "C" fn ferro_server_list_list(this: FerroHandle, buffer: *mut 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerList, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerList::list(receiver);
-            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

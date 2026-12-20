@@ -236,10 +236,6 @@ FerroStatus ferro_markup_xaml_compiled_path_geometry(const uint8_t* bytes, int64
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_construction_result(FerroHandle result_, FerroHandle* out);
 
-// Calls `ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlParentStackProvider::parents`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_ferro_xaml_il_parent_stack_provider_parents(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
-
 // Calls `ferroui_markup_xaml::xaml_il::runtime::IFerroXamlIlEagerParentStackProvider::parent_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_ferro_xaml_il_eager_parent_stack_provider_parent_provider(FerroHandle this, FerroHandle* out);
@@ -287,10 +283,6 @@ FerroStatus ferro_markup_xaml_add_packed_string_resources(FerroHandle dictionary
 // Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::bind_template_bindings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_bind_template_bindings(FerroHandle target_, const FerroHandle* rows, int64_t rows_count);
-
-// Calls `ferroui_markup_xaml::xamlx_runtime::IXamlParentStackProviderV1::parents`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_xaml_parent_stack_provider_v1_parents(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_markup_xaml::IRuntimeXamlLoader::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

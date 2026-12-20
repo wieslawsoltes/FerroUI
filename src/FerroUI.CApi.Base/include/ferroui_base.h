@@ -4791,10 +4791,6 @@ FerroStatus ferro_i_bindable_list_set_item(FerroHandle this, int64_t index, Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_notify_data_error_info_has_errors(FerroHandle this, bool* out);
 
-// Calls `ferroui_base::data::model::INotifyDataErrorInfo::get_errors`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_notify_data_error_info_get_errors(FerroHandle this, bool has_property_name, const char* property_name, int64_t property_name_length, FerroHandle* buffer, int64_t capacity, int64_t* count);
-
 // Calls `ferroui_base::diagnostics::FerroObjectDiagnosticExtensions::get_diagnostic`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ferro_object_diagnostic_extensions_get_diagnostic(FerroHandle this, FerroHandle property, FerroHandle* out);
@@ -13442,10 +13438,6 @@ FerroStatus ferro_animation_set_speed_ratio(FerroHandle object, double value);
 // Calls `ferroui_base::animation::Animation::children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_children(FerroHandle object, FerroHandle* out);
-
-// Calls `ferroui_base::animation::Animation::sample_track_for_preview`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_animation_sample_track_for_preview(FerroHandle object, FerroHandle control, FerroHandle property, const double* positions, int64_t positions_count, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_base::animation::Animation::run_async`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

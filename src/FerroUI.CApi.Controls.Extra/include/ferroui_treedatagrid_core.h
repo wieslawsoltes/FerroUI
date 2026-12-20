@@ -268,10 +268,6 @@ FerroStatus ferro_i_rows_row_index_to_model_index(FerroHandle this, int32_t row_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_rows_remove_collection_changed(FerroHandle this, uint64_t token);
 
-// Calls `ferroui_treedatagrid_core::models::IRows::to_vec`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_rows_to_vec(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
-
 // Calls `ferroui_treedatagrid_core::selection::ITreeDataGridSelection::row_selection_model`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_tree_data_grid_selection_row_selection_model(FerroHandle this, FerroHandle* out);

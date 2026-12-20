@@ -578,7 +578,7 @@ pub unsafe extern "C" fn ferro_composite_disposable_to_vec(this: FerroHandle, bu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_reactive::disposables::CompositeDisposable, _>(this, |receiver| {
             let result = ::ferroui_reactive::disposables::CompositeDisposable::to_vec(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(item.clone())))?;
             Ok(())
         })?;
         Ok(())

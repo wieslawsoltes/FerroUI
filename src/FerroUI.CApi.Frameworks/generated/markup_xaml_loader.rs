@@ -731,7 +731,7 @@ pub unsafe extern "C" fn ferro_ast_group_transformation_context_documents(this: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::documents(receiver);
-            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_markup_xaml_loader::compiler_extensions::IXamlDocumentResource>(std::rc::Rc::clone(item))))?;
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_markup_xaml_loader::compiler_extensions::IXamlDocumentResource>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
