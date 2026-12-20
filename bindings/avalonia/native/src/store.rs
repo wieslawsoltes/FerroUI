@@ -6,6 +6,7 @@
 //! change of an object it made through the table of the class ([`changed_slot`]), with the value before and after.
 
 use crate::managed::{managed_of, original};
+use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::reactive::IDisposable;
@@ -106,6 +107,8 @@ impl Sources {
 
 ferroui_base::ferro_thread_local! {
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
+    /// The classes of .NET that do not hear the changes of a property, by its ID: a bit for each.
+    static UNHEARD: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
     /// The numbers of the properties in .NET, by their IDs; 0 for one .NET does not know.
     static NUMBERS: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
 }
@@ -115,7 +118,7 @@ fn keep(source: Source) -> i64 {
     SOURCES.with(|sources| sources.borrow_mut().add(entry))
 }
 
-fn priority_of(number: i32) -> Option<BindingPriority> {
+pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
     use BindingPriority::{Animation, Inherited, LocalValue, Style, StyleTrigger, Template, Unset};
     [Animation, LocalValue, StyleTrigger, Template, Style, Inherited, Unset].into_iter().find(|priority| *priority as i32 == number)
 }
@@ -227,7 +230,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
     status == FERRO_OK && has
 }
 
-/// The priority of the value of a property (`BindingPriority`), and whether an animation gives it (256) and whether the
+/// The priority of the value of a property (`BindingPriority` and 1, 255 for none), and whether an animation gives it (256) and whether the
 /// property is set (512) and has a current value over the one of the priority (1024). UI thread only.
 ///
 /// # Safety
@@ -238,7 +241,8 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut state = 0;
     call(|| {
-        state = (object.value_priority(property) as i32 & 255) | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10;
+        let priority = object.value_priority(property);
+        state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 } | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10;
     });
     state
 }
@@ -272,10 +276,60 @@ pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEven
     tell(this, change);
 }
 
+/// Nobody in .NET hears the changes of a property on the objects of a class, by the number .NET gives it. The object of one may hear them
+/// still: its record says so. UI thread only.
+///
+/// # Safety
+/// `property` is the address of a property.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_unheard(property: *const FerroProperty, class: u32) {
+    // SAFETY: the caller's.
+    let id = unsafe { (*property).id() } as usize;
+    UNHEARD.with(|unheard| {
+        let mut unheard = unheard.borrow_mut();
+        if unheard.len() <= id {
+            unheard.resize(id + 64, Vec::new());
+        }
+        let (classes, word) = (&mut unheard[id], class as usize / 64);
+        if classes.len() <= word {
+            classes.resize(word + 1, 0);
+        }
+        classes[word] |= 1 << (class % 64);
+    });
+}
+
+/// Somebody in .NET may hear the changes of a property from now on. UI thread only.
+///
+/// # Safety
+/// `property` is the address of a property.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_heard(property: *const FerroProperty) {
+    // SAFETY: the caller's.
+    let id = unsafe { (*property).id() } as usize;
+    UNHEARD.with(|unheard| {
+        if let Some(classes) = unheard.borrow_mut().get_mut(id) {
+            classes.clear();
+        }
+    });
+}
+
+/// Whether neither the class of .NET of an object nor anybody who listens to the object hears a change of a property.
+fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
+    let Some(record) = record_of(this) else { return true };
+    let (id, class) = (property.id(), record.class());
+    class != 0
+        && record.watch.get() & 1 << (id % 64) == 0
+        && UNHEARD.with(|unheard| {
+            let unheard = unheard.borrow();
+            let classes = unheard.get(id as usize).and_then(|classes| classes.get(class as usize / 64));
+            classes.is_some_and(|word| word & 1 << (class % 64) != 0)
+        })
+}
+
 /// Tells .NET a change of a property it knows.
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let number = number_of(change.property());
-    if number == 0 {
+    if number == 0 || is_unheard(this, change.property()) {
         return;
     }
     let Some((data, calls)) = managed_of(this) else { return };
@@ -291,4 +345,9 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1;
     // SAFETY: .NET gave the function and the data; the room lives through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
+}
+
+/// The sources of values that are not ended.
+pub(crate) fn alive() -> usize {
+    SOURCES.with(|sources| sources.borrow().all.iter().filter_map(|(_, entry)| entry.as_ref()).filter(|entry| !entry.is_gone()).count())
 }

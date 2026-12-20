@@ -161,7 +161,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         } else {
             property.has_change_handler(PropertyChangeHandler::StyledElement).into()
         }
-    });
+    })
+    .for_every_property();
 
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

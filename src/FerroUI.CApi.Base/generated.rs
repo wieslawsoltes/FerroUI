@@ -48011,6 +48011,21 @@ pub unsafe extern "C" fn ferro_binding_chain_error_set_expression_error_point(th
     })
 }
 
+/// Calls `ferroui_base::data::BindingChainError::reason` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_chain_error_reason(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::data::BindingChainError, _>(this, |receiver| {
+            let result = ::ferroui_base::data::BindingChainError::reason(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::data::BindingChainError::message` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_binding_chain_error_message(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

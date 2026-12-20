@@ -41,11 +41,22 @@ namespace Avalonia.Markup.Xaml
                 foreach (var name in _waiting)
                     if (control.Name.AsSpan().StartsWith(name.AsSpan(Place.Length, name.Length - Place.Length - ".xaml".Length), StringComparison.Ordinal))
                         return Document(name)?.TryGetResource(key, theme, out value) ?? (value = null) != null;
-            // What the documents share is theirs alone: the controls in it have the themes of FerroUI.
+            return Find(key, theme, isInside: false, out value);
+        }
+
+        private bool Find(object key, ThemeVariant? theme, bool isInside, out object? value)
+        {
             foreach (var name in _waiting)
-                if ((name.StartsWith(Shared, StringComparison.Ordinal) ? _loading != null : _loaded.ContainsKey(name)) && Document(name)?.TryGetResource(key, theme, out value) == true) return true;
+                if ((name.StartsWith(Shared, StringComparison.Ordinal) ? isInside : _loaded.ContainsKey(name)) && Document(name)?.TryGetResource(key, theme, out value) == true) return true;
             value = null;
             return false;
+        }
+
+        /// <summary>What a document finds around it. What the documents share is theirs alone: controls have the themes of FerroUI.</summary>
+        private sealed class Inside(OwnThemes themes) : ResourceProvider
+        {
+            public override bool HasResources => true;
+            public override bool TryGetResource(object key, ThemeVariant? theme, out object? value) => themes.Find(key, theme, isInside: true, out value);
         }
 
         private IResourceProvider? Document(string name)
@@ -53,7 +64,7 @@ namespace Avalonia.Markup.Xaml
             // A document that is being loaded has no theme for itself yet.
             if (_loaded.TryGetValue(name, out var known) || _loading == name) return known;
             (var outer, _loading) = (_loading, name);
-            try { known = (IResourceProvider)OwnMarkup.Load(assembly, name, around: this); }
+            try { known = (IResourceProvider)OwnMarkup.Load(assembly, name, around: new Inside(this)); }
             finally { _loading = outer; }
             foreach (var owner in Owners) known.AddOwner(owner);
             return _loaded[name] = known;

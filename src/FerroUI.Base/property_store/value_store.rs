@@ -168,6 +168,9 @@ pub(crate) struct ValueStore {
     /// Changes with every change of an effective value of the store: the kept copies of property
     /// values (`HotValue`) are valid while it stays the same.
     value_generation: Cell<u32>,
+    /// The number a language binding gave the object (`FerroObject::record_number`), 0 for none: in four bytes
+    /// the alignment of the store leaves free.
+    record_number: Cell<u32>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     local_write_versions: RefCell<Vec<(u32, u64, u64)>>,
 }
@@ -198,6 +201,9 @@ pub struct StoreLayout {
     pub slots: u32,
     pub arena_bit: u32,
     pub rare: u32,
+    /// The word with the number of slots in use in its lowest four bits, and its bit for values above the local ones.
+    pub state: u32,
+    pub higher_bit: u32,
 }
 
 impl StoreLayout {
@@ -211,6 +217,8 @@ impl StoreLayout {
             slots: super::compact_store::INLINE_SLOTS as u32,
             arena_bit: super::compact_store::META_IN_ARENA as u32,
             rare: (store + std::mem::offset_of!(ValueStore, rare)) as u32,
+            state: (store + std::mem::offset_of!(ValueStore, packed)) as u32,
+            higher_bit: FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES.trailing_zeros(),
         }
     }
 }
@@ -226,6 +234,7 @@ impl ValueStore {
             rare: OnceCell::new(),
             packed: Cell::new(0),
             value_generation: Cell::new(1),
+            record_number: Cell::new(0),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             local_write_versions: RefCell::new(Vec::new()),
         }
@@ -2135,6 +2144,16 @@ impl ValueStore {
 
     /// The generation of the effective values of the store.
     #[inline]
+    pub(crate) fn record_number(&self) -> u32 {
+        self.record_number.get()
+    }
+
+    #[inline]
+    pub(crate) fn set_record_number(&self, number: u32) {
+        self.record_number.set(number);
+    }
+
+    #[inline(always)]
     pub(crate) fn value_generation(&self) -> u32 {
         self.value_generation.get()
     }

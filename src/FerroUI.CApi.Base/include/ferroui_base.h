@@ -15248,6 +15248,10 @@ FerroStatus ferro_binding_chain_error_expression_error_point(FerroHandle this, c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_chain_error_set_expression_error_point(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
 
+// Calls `ferroui_base::data::BindingChainError::reason`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binding_chain_error_reason(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_base::data::BindingChainError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_chain_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);

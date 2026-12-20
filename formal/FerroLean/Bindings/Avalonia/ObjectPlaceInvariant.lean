@@ -55,8 +55,8 @@ theorem same_forms_are_sound (h : Sound s) (copies freed : List Token)
   apart := apart
 
 /-- A step after which handles stand for fewer holders. -/
-theorem fewer_targets_are_sound (h : Sound s) (used : Nat → Bool) (target : Nat → Option Nat)
-    (fewer : ∀ x l, target x = some l → s.target x = some l) : Sound { s with used := used, target := target } where
+theorem fewer_targets_are_sound (h : Sound s) (used ours : Nat → Bool) (target : Nat → Option Nat)
+    (fewer : ∀ x l, target x = some l → s.target x = some l) : Sound { s with used := used, ours := ours, target := target } where
   serials := h.serials
   keptSerials := h.keptSerials
   keptLives := h.keptLives

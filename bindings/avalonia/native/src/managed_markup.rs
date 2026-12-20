@@ -428,8 +428,12 @@ fn fail(error: &XamlError) -> FerroStatus {
             return;
         }
         let is_thrown = error.is_derived_type(THROWN);
+        // The exception of .NET adds the place itself.
+        let (line, position) = (error.line_number().unwrap_or_default(), error.line_position().unwrap_or_default());
+        let message = error.message();
+        let message = message.strip_suffix(&format!(" Line {line}, position {position}.")).unwrap_or(&message);
         problems.push(Problem {
-            text: if is_thrown { String::new() } else { net_name(&error.message()) },
+            text: if is_thrown { String::new() } else { net_name(message) },
             id: error.derived_type_name().unwrap_or(error.type_name()).to_string(),
             document: error.document().unwrap_or_default().to_string(),
             severity: 2,
@@ -499,7 +503,7 @@ pub unsafe extern "C" fn ferro_avalonia_markup_group(documents: *const MarkupDoc
 fn diagnose(handler: *mut c_void, diagnostic: &RuntimeXamlDiagnostic) -> RuntimeXamlDiagnosticSeverity {
     let problem = Problem {
         text: net_name(&diagnostic.title),
-        id: net_name(&diagnostic.id),
+        id: diagnostic.id.replacen("FRN", "AVLN", 1),
         document: diagnostic.document.clone().unwrap_or_default(),
         severity: match diagnostic.severity {
             RuntimeXamlDiagnosticSeverity::Info => 0,

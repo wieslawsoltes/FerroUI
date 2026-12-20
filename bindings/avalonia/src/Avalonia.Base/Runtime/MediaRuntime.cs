@@ -224,6 +224,7 @@ namespace Avalonia.Media
 
     // ---- transforms: FerroUI has the same objects, so their changes are its own
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public abstract partial class Transform
     {
         public event EventHandler? Changed;
@@ -337,6 +338,7 @@ namespace Avalonia.Media
     public partial class GlyphRunDrawing { public override Rect GetBounds() => NativeBounds(); }
     public partial class DrawingGroup { public override Rect GetBounds() => NativeBounds(); }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class DrawingImage
     {
         public event EventHandler? Invalidated;
@@ -352,6 +354,7 @@ namespace Avalonia.Media
 
     // ---- geometries
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public abstract unsafe partial class Geometry
     {
         public event EventHandler? Changed;
@@ -632,6 +635,7 @@ namespace Avalonia.Media
         public override Geometry Clone() => new PolylineGeometry((IEnumerable<Point>)Points, IsFilled, FillRule) { Transform = Transform };
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public sealed partial class PathFigure
     {
         private PathSegments? _segments;
@@ -666,6 +670,7 @@ namespace Avalonia.Media
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public abstract partial class PathSegment
     {
         internal PathFigure? Figure { get; set; }

@@ -579,5 +579,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_places(places: *mut f64, count: i32
     });
 }
 
-// ---- typefaces and glyphs -----------------------------------------------------------------------
-
+/// The texts that are formatted, with the other values .NET owns by an opaque handle.
+pub(crate) fn alive() -> usize {
+    opaque::live_values()
+}

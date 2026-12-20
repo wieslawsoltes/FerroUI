@@ -286,7 +286,68 @@ namespace Avalonia
         public bool IsAttached => _isAttached;
         public bool IsDirect => _isDirect;
         public bool IsReadOnly => _isReadOnly;
-        public IObservable<AvaloniaPropertyChangedEventArgs> Changed => _changed;
+        public IObservable<AvaloniaPropertyChangedEventArgs> Changed { get { Heard(); return _changed; } }
+
+        /// <summary>For each class of objects, by its number, whether .NET writes the value itself (<see cref="FerroChanges.Quiet"/>); 0 where that
+        /// was not asked, and the version the answers are of.</summary>
+        private protected long[] _answers = [];
+        private protected uint _version;
+        private bool _isHeard;
+        private const long Known = 1L << 33, Validated = 1L << 34;
+
+        /// <summary>Somebody who asks for the changes of the property on all objects listens to them, as far as this property knows.</summary>
+        private protected void Heard()
+        {
+            if (_isHeard) return;
+            (_isHeard, _answers) = (true, []);
+            if (_isUnheard) FerroChanges.Heard(_slot.Address);
+        }
+
+        /// <summary>FerroUI was told that some classes do not hear the property.</summary>
+        private bool _isUnheard;
+
+        /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
+        internal void ComesUnheard(AvaloniaObject target, int type)
+        {
+            if (_isHeard || NeedsSync || IsHeardBy(target.GetType())) return;
+            _isUnheard = true;
+            FerroChanges.Unheard(_slot.Address, (uint)type);
+        }
+
+        /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal long AnswerFor(AvaloniaObject target, nint address, int type)
+        {
+            var answers = _answers;
+            return (uint)type < (uint)answers.Length && _version == FerroChanges.Version && answers[type] is not 0 and var answer ? answer : Ask(target, address, type);
+        }
+
+        private long Ask(AvaloniaObject target, nint address, int type)
+        {
+            ref readonly var slot = ref Slot;
+            long answer = _isHeard || NeedsSync || IsHeardBy(target.GetType()) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
+            // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
+            if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? -1 : answer | Known;
+            if (_version != FerroChanges.Version) (_version, _answers) = (FerroChanges.Version, []);
+            if (_answers.Length <= type) Array.Resize(ref _answers, type + 16);
+            return _answers[type] = answer;
+        }
+
+        private protected virtual bool IsValidated => false;
+
+        /// <summary>Whether a class reacts to a change itself: one of an application does when it overrides the member for that.</summary>
+        private bool IsHeardBy(Type type)
+        {
+            const System.Reflection.BindingFlags Declared = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+            for (var t = type; t != null && t != typeof(AvaloniaObject); t = t.BaseType)
+                if (OwnAssemblies.Contains(t))
+                {
+                    foreach (var own in t.GetCustomAttributes(typeof(FerroHearsAttribute), false))
+                        if (((FerroHearsAttribute)own).Hears(_name)) return true;
+                }
+                else if (t.GetMethod("OnPropertyChanged", Declared) != null || t.GetMethod("OnPropertyChangedCore", Declared) != null) return true;
+            return false;
+        }
 
         public IndexerDescriptor Bind() => new() { Property = this };
         public bool Equals(AvaloniaProperty? other) => ReferenceEquals(this, other);
@@ -441,7 +502,7 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty<TValue>
     {
         internal readonly FerroSubject<AvaloniaPropertyChangedEventArgs<TValue>> _typedChanged = new();
-        public new IObservable<AvaloniaPropertyChangedEventArgs<TValue>> Changed => _typedChanged;
+        public new IObservable<AvaloniaPropertyChangedEventArgs<TValue>> Changed { get { Heard(); return _typedChanged; } }
         internal override bool HasChangedObservers => _typedChanged.HasObservers || base.HasChangedObservers;
 
         internal override AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
@@ -569,6 +630,7 @@ namespace Avalonia
         }
 
         public Func<TValue, bool>? ValidateValue => _validate;
+        private protected override bool IsValidated => _validate is not null;
 
         private protected override bool IsSlotKind(uint kind) => kind switch
         {
@@ -596,12 +658,20 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             *room = 0;
             // FerroUI knows no default that is an object: .NET has it.
-            return FerroSlots.Register(_name, FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
+            // Who looks for a property by its name in FerroUI finds the one FerroUI has.
+            return FerroSlots.Register(_name, FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
         }
 
         private protected override void SendCoercion(Type type)
         {
             if (GetMetadata(type).CoerceValue is not null) FerroSlots.Coerces(_slot.Address, FerroClasses.Of(type), _slot.Kind, Id);
+        }
+
+        /// <summary>The bytes of a value in a slot, for one that is no object.</summary>
+        internal static int SlotSize
+        {
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+            get => typeof(TValue).IsEnum ? sizeof(long) : System.Runtime.CompilerServices.Unsafe.SizeOf<TValue>();
         }
 
         /// <summary>The address of a value in the form FerroUI keeps it: an enumeration is a number in 64 bits.</summary>

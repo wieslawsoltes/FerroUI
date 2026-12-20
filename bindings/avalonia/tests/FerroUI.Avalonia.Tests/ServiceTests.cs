@@ -376,6 +376,47 @@ internal static partial class Program
         alone.Close();
     }
 
+    private static void TestTextsAreReleased()
+    {
+        // The texts FerroUI has, as `ferro_avalonia_alive` counts them: the last of its numbers.
+        static unsafe long Texts()
+        {
+            long* numbers = stackalloc long[32];
+            return numbers[FerroUI.Avalonia.Interop.FerroImports.Alive(numbers, 32) - 1];
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Make(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var text = new FormattedText("text " + i, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 12, Brushes.Black);
+                var layout = new Avalonia.Media.TextFormatting.TextLayout("lines of text", Typeface.Default, 12, Brushes.Black, maxWidth: 40, textWrapping: TextWrapping.Wrap);
+                Assert(text.Width > 0 && layout.TextLines.Count > 1 && layout.TextLines[0].Width > 0, "The texts are measured");
+            }
+        }
+
+        static void Collect()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+
+        Make(1);
+        Collect();
+        long before = Texts();
+        Make(50);
+        long made = Texts();
+        Collect();
+        long after = Texts();
+        Assert(made >= before + 100, $"The texts are counted: {before}, {made}");
+        Assert(after <= before, $"The texts nobody has are released: {before}, {made}, {after}");
+    }
+
     private static void TestBuiltPartsLive()
     {
         // FerroUI asks a template for the frame of the focus and alone has it in its tree.

@@ -232,6 +232,7 @@ namespace Avalonia.Media.Imaging
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class CroppedBitmap
     {
         public event EventHandler? Invalidated;

@@ -75,9 +75,20 @@ pub const COMPILED_RESOURCES_TYPE_NAME: &str = "CompiledFerroXaml.!FerroResource
 pub struct XamlRuntimeIncludeFallback {
     can_load: std::cell::RefCell<Option<Rc<dyn Fn(&str) -> bool>>>,
     public_compiled: std::cell::RefCell<Option<Rc<dyn Fn(&str) -> bool>>>,
+    scheme: std::cell::Cell<Option<&'static str>>,
 }
 
 impl XamlRuntimeIncludeFallback {
+    /// Sets the scheme of the URIs of assets, where a host has another one than the framework.
+    pub fn set_scheme(&self, scheme: &'static str) {
+        self.scheme.set(Some(scheme));
+    }
+
+    /// The scheme of the URIs of assets.
+    pub(super) fn scheme(context: &AstGroupTransformationContext) -> &'static str {
+        context.configuration().get_extra::<Self>().ok().and_then(|fallback| fallback.scheme.get()).unwrap_or("ferres")
+    }
+
     /// Exact public compiled-document lookup, separate from source-asset fallback.
     /// A missing public build method must not turn an embedded private source asset
     /// into permission to bypass its compiled visibility.
@@ -302,7 +313,7 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
         };
         let source_uri_node: Rc<dyn IXamlAstNode> = source_uri_node.unwrap_or_else(|| node.clone());
 
-        let asset_path = asset_path_uri.replace("ferres://", "");
+        let asset_path = asset_path_uri.replace(&format!("{}://", XamlRuntimeIncludeFallback::scheme(context)), "");
         let assembly_name_separator = asset_path.find('/').ok_or_else(|| {
             XamlError::internal(
                 "ArgumentOutOfRangeException",
@@ -549,7 +560,8 @@ impl FerroXamlIncludeTransformer {
                     XamlDiagnosticSeverity::Warning
                 },
                 &format!(
-                    "\"{node_type_name}.Source\" supports only \"ferres://\" absolute or relative uri. This {node_type_name} will be resolved in runtime instead."
+                    "\"{node_type_name}.Source\" supports only \"{}://\" absolute or relative uri. This {node_type_name} will be resolved in runtime instead.",
+                    XamlRuntimeIncludeFallback::scheme(context)
                 ),
                 line_info(node),
                 XamlDiagnosticSeverity::None,
@@ -617,7 +629,7 @@ impl FerroXamlIncludeTransformer {
         let uri_path = Uri::new(&original_asset_path, uri_kind).map_err(uri_format_exception)?;
         let reference = UriRef::try_from(&uri_path).map_err(uri_format_exception)?;
         let resolved = match reference.as_url() {
-            Some(url) if !url.scheme().eq_ignore_ascii_case("ferres") => {
+            Some(url) if !url.scheme().eq_ignore_ascii_case(XamlRuntimeIncludeFallback::scheme(context)) => {
                 let source_uri_node: Option<Rc<dyn IXamlAstNode>> = Some(source_uri_node);
                 on_invalid_source(&source_uri_node)?;
                 return Ok((None, source_uri_node));

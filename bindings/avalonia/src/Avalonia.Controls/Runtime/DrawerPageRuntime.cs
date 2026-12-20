@@ -29,6 +29,7 @@ namespace Avalonia.Controls
         protected internal DrawerClosingEventArgs() { }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("Padding", "SafeAreaPadding")]
     public abstract partial class Page
     {
         static Page()
@@ -95,6 +96,7 @@ namespace Avalonia.Controls
     }
 
     /// <summary>FerroUI shows the two bars, and keeps them and the content within the safe area.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("AutomaticallyApplySafeAreaPadding")]
     public partial class ContentPage
     {
         protected override Type StyleKeyOverride => typeof(ContentPage);

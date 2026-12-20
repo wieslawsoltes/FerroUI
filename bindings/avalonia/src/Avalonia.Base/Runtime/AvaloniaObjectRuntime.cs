@@ -21,11 +21,23 @@ namespace Avalonia
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
 
-        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
+        static AvaloniaObject()
+        {
+            FerroClasses.IsOwn = OwnAssemblies.Contains;
+            FerroClasses.CanWait = static type =>
+            {
+                if (!typeof(Visual).IsAssignableFrom(type)) return false;
+                for (var t = type; t != typeof(Visual); t = t.BaseType!)
+                    if (t.Name is "TopLevel" or "Popup" && OwnAssemblies.Contains(t)) return false;
+                return true;
+            };
+        }
 
         private ulong _ferroHandle;
         /// <summary>The address of the object in FerroUI, where its values are.</summary>
         private nint _address;
+        /// <summary>What both sides know of the object (<see cref="FerroRecord"/>), 0 for one FerroUI made.</summary>
+        private nint _record;
         private bool _handleInitialized;
         /// <summary>The weak handle FerroUI knows this object by.</summary>
         private GCHandle _weak;
@@ -105,7 +117,9 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return 0;
             FerroNative.EnsureUiInitialized();
-            return FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak), out _address);
+            var made = FerroClasses.Make(GetType(), GCHandle.ToIntPtr(_weak));
+            (_address, _record) = (made.Object, made.Record);
+            return made.Handle;
         }
 
         [ThreadStatic] private static ulong s_existing;
@@ -217,30 +231,41 @@ namespace Avalonia
             add
             {
                 if (_propertyChanged == null) OnBoundsRequested();
+                HearAll();
                 _propertyChanged += value;
             }
             remove => _propertyChanged -= value;
+        }
+
+        private void HearAll() => Hear(ulong.MaxValue);
+
+        /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
+        private unsafe void Hear(ulong properties)
+        {
+            if (_record != 0) ((FerroRecord*)_record)->Watch |= properties;
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, bool bounds)
         {
             if (bounds) OnBoundsRequested();
+            HearAll();
             _propertyChanged += handler;
         }
 
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property)
         {
-            _ = property.Slot;
             if (property.ReportedBy is not null) OnReportRequested();
-            AddPropertyListener(handler, bounds: property.Name == "Bounds");
+            if (property.Name == "Bounds") OnBoundsRequested();
+            Hear(1UL << (int)(property.Slot.Id & 63));
+            _propertyChanged += handler;
         }
 
         internal void RemovePropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler) => _propertyChanged -= handler;
 
         event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
         {
-            add => _inpcHandler += value;
+            add { HearAll(); _inpcHandler += value; }
             remove => _inpcHandler -= value;
         }
 
@@ -329,10 +354,10 @@ namespace Avalonia
 
         internal object? GetBaseValueBoxed(AvaloniaProperty property) => property.RouteGetBaseValue(this);
 
-        /// <summary>The priority of a value, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
+        /// <summary>The priority of a value and 1, or 255 for none, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
         private int StateOf(AvaloniaProperty property) => FerroSlots.State(Address, property.Slot.Address);
         internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
-            => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Animation : (BindingPriority)priority;
+            => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Unset : (BindingPriority)(priority - 1);
 
         public bool IsSet(AvaloniaProperty property)
         {
@@ -351,6 +376,14 @@ namespace Avalonia
         internal Diagnostics.AvaloniaPropertyValue GetDiagnosticCore(AvaloniaProperty property)
             => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, !property.IsDirect && (StateOf(property) & 1024) != 0);
 
+        /// <summary>Whether a value says that there is none, or that nothing is to be done. One of a value type never does, and is not boxed to see.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool IsMark<T>(T value, out bool isUnset)
+        {
+            isUnset = !typeof(T).IsValueType && ReferenceEquals(value, AvaloniaProperty.UnsetValue);
+            return isUnset || !typeof(T).IsValueType && ReferenceEquals(value, BindingOperations.DoNothing);
+        }
+
         private static void ValidatePriority(BindingPriority priority)
         {
             if (priority < BindingPriority.Animation || priority >= BindingPriority.Inherited) throw new ArgumentException($"Invalid priority ${priority}");
@@ -368,10 +401,9 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             ValidatePriority(priority);
-            if (ReferenceEquals(value, BindingOperations.DoNothing)) return null;
-            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+            if (IsMark(value, out bool isUnset))
             {
-                if (priority == BindingPriority.LocalValue) ClearValue(property);
+                if (isUnset && priority == BindingPriority.LocalValue) ClearValue(property);
                 return null;
             }
             if (property.ValidateValue?.Invoke(value) == false) throw new ArgumentException($"{value} is not a valid value for '{property.Name}.");
@@ -399,9 +431,8 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
-            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
-            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue)) ClearValue(property);
-            else Write(property, value, current: true);
+            if (!IsMark(value, out bool isUnset)) Write(property, value, current: true);
+            else if (isUnset) ClearValue(property);
         }
 
         /// <summary>Gives FerroUI a value of this object. It tells the change before this returns (<see cref="ValueChanged{T}"/>).</summary>
@@ -411,6 +442,12 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             if (!StyledProperty<T>.HasObjects)
             {
+                if (!current && _record != 0)
+                {
+                    var record = (FerroRecord*)_record;
+                    if ((record->Watch & 1UL << (int)(slot.Id & 63)) == 0 && property.AnswerFor(this, _address, record->Class) is >= 0 and var answer
+                        && FerroChanges.Write(_address, _record, slot.Id, answer, StyledProperty<T>.ToSlot(value, slot.Kind, room), StyledProperty<T>.SlotSize)) return;
+                }
                 FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
                 return;
             }
@@ -461,8 +498,10 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
+        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
+            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
+                property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerroTyped(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority) { IsEffectiveValueChange = isEffective };
@@ -509,8 +548,7 @@ namespace Avalonia
 
             public void OnNext(T value)
             {
-                if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
-                if (ReferenceEquals(value, AvaloniaProperty.UnsetValue)) { Next(0, default!); return; }
+                if (IsMark(value, out bool isUnset)) { if (isUnset) Next(0, default!); return; }
                 Next(2, value);
                 Validated(BindingValueType.Value, null);
             }

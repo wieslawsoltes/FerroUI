@@ -18,6 +18,7 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Controls.Primitives
 {
+    [global::FerroUI.Avalonia.Interop.FerroHears("Value")]
     public abstract partial class RangeBase
     {
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

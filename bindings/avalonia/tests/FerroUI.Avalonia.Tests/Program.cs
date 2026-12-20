@@ -82,6 +82,9 @@ internal static partial class Program
         Run("36. What .NET Builds for FerroUI Lives While It Is Shown", TestBuiltPartsLive);
         Run("37. Many Children Take Their Share of the Time, No More", TestManyChildren);
         Run("38. Elements That Left the Tree Do Not Wait for Long", TestElementsThatLeft);
+        Run("39. Bindings From One Element to Another", TestBindingsBetweenElements);
+        Run("40. Values Written Without a Call: Effects, Listeners & Refusals", TestQuietWrites);
+        Run("41. Texts Nobody Has Are Released Without Another One", TestTextsAreReleased);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -105,6 +108,49 @@ internal static partial class Program
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    private static void TestBindingsBetweenElements()
+    {
+        var (source, target) = (new Border { Width = 10 }, new Border());
+        var binding = target.Bind(Layoutable.WidthProperty, new Binding(nameof(Border.Width)) { Source = source });
+        Assert(target.Width == 10, $"The first value: {target.Width}");
+        source.Width = 20;
+        Assert(target.Width == 20, $"The next value: {target.Width}");
+        binding.Dispose();
+        source.Width = 30;
+        Assert(target.Width != 30, "A binding that ended gives nothing");
+
+        target = new Border();
+        target.Bind(Layoutable.MarginProperty, new Binding(nameof(Border.Margin)) { Source = source, Mode = BindingMode.TwoWay });
+        target.SetCurrentValue(Layoutable.MarginProperty, new Thickness(1, 2, 3, 4));
+        Assert(source.Margin == new Thickness(1, 2, 3, 4), $"The way back: {source.Margin}");
+        source.Margin = new Thickness(5);
+        Assert(target.Margin == new Thickness(5), $"And there again: {target.Margin}");
+
+        // The source is found by the data, and can become another kind of object.
+        target = new Border { DataContext = source };
+        target.Bind(Layoutable.WidthProperty, new Binding("Width"));
+        Assert(target.Width == 30, $"The data is an element: {target.Width}");
+        target.DataContext = new { Width = 7.0 };
+        Assert(target.Width == 7, $"The data is an object of .NET: {target.Width}");
+        target.DataContext = source;
+        source.Width = 40;
+        Assert(target.Width == 40, $"The data is an element again: {target.Width}");
+
+        // Nothing is made for an update but what any change of the two values makes.
+        long Cost(bool isBound)
+        {
+            var (from, to) = (new Border { Width = 1 }, new Border { Width = 1 });
+            if (isBound) to.Bind(Layoutable.WidthProperty, new Binding("Width") { Source = from });
+            void Turn(int count) { for (int i = 1; i <= count; i++) { from.Width = i + 1; if (!isBound) to.Width = i + 1; } }
+            Turn(50);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Turn(1000);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        long plain = Cost(isBound: false), bound = Cost(isBound: true);
+        Assert(bound <= plain, $"1000 updates make {bound} bytes, and two values set by hand {plain}");
     }
 
     private static void Assert(bool condition, string message)

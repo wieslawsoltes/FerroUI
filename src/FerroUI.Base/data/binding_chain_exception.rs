@@ -51,6 +51,11 @@ impl BindingChainError {
         self.expression_error_point = value;
     }
 
+    /// What went wrong, without the expression and the error point.
+    pub fn reason(&self) -> Option<&str> {
+        self.message.as_deref()
+    }
+
     /// The full message, including the expression and error point.
     pub fn message(&self) -> String {
         self.to_string()
