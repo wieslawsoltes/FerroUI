@@ -923,6 +923,7 @@ namespace Avalonia.Controls
             if (ItemsView.IndexOf(container) < 0) ReleaseLogicalChild(container);
         }
 
+        public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
         public Control? ContainerFromItem(object item) => ContainerFromIndex(ItemsView.IndexOf(item));
 
         public object? ItemFromContainer(Control container) => ItemAt(IndexFromContainer(container));

@@ -449,6 +449,28 @@ internal static partial class Program
         Assert(bad.Length == 0, $"{Factor} times the children take more than {Factor * 3} times as long: {string.Join("; ", bad)}");
     }
 
+    /// <summary>A change of the selection looks at the items it is about, not at all of them: with a hundred times the items it takes about
+    /// as long. A look at each item takes a hundred times as long; the limit is in between.</summary>
+    private static void TestSelectingOfMany()
+    {
+        static double Measure(int count)
+        {
+            var list = new ListBox { ItemsSource = Enumerable.Range(0, count).Select(static i => $"item {i}").ToList() };
+            double least = double.MaxValue;
+            for (int round = 0; round < 40; round++)
+            {
+                long from = System.Diagnostics.Stopwatch.GetTimestamp();
+                for (int i = 0; i < 20; i++) list.SelectedIndex = (round * 20 + i) * 7 % count;
+                least = Math.Min(least, System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMicroseconds / 20);
+            }
+            Assert(Equals(list.SelectedItem, $"item {list.SelectedIndex}"), $"The item of index {list.SelectedIndex}, got {list.SelectedItem}");
+            return least;
+        }
+        Measure(1000);
+        var (few, many) = (Measure(1000), Measure(100_000));
+        Assert(many < few * 5, $"Selecting one of 100 000 items takes {many:0.0} microseconds, one of 1000 {few:0.0}");
+    }
+
     /// <summary>Rows come and go without being used again, as in a list that does not recycle them. The collector has to hear how
     /// much each takes in FerroUI, or those that are gone wait for it by the tens of thousands.</summary>
     private static void TestElementsThatLeft()

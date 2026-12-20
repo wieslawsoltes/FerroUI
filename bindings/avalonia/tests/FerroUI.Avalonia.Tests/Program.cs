@@ -84,6 +84,7 @@ internal static partial class Program
         Run("38. Elements That Left the Tree Do Not Wait for Long", TestElementsThatLeft);
         Run("39. Bindings From One Element to Another", TestBindingsBetweenElements);
         Run("40. Values Written Without a Call: Effects, Listeners & Refusals", TestQuietWrites);
+        Run("41. Selecting One of Many Items Costs No More Than One of Few", TestSelectingOfMany);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

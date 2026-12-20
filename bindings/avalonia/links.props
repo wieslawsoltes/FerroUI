@@ -66,6 +66,7 @@
     <Linked Include="Avalonia.Base/Data/Optional.cs" />
     <Linked Include="Avalonia.Base/Data/RelativeSource.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/AvaloniaPropertyValue.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
@@ -287,6 +288,11 @@
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Mixins/PressedMixin.cs" />
     <Linked Include="Avalonia.Controls/Mixins/SelectableMixin.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenu.Export.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenu.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenuItem.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenuItemBase.cs" />
+    <Linked Include="Avalonia.Controls/NativeMenuItemSeparator.cs" />
     <Linked Include="Avalonia.Controls/Notifications/Notification.cs" />
     <Linked Include="Avalonia.Controls/NumericUpDown/NumericUpDownValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Page/INavigation.cs" />
