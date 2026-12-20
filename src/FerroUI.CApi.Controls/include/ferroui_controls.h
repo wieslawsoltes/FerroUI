@@ -89,6 +89,10 @@
 #define FERRO_CONTROLS_CONTENT_DIALOG_RESULT_PRIMARY 1
 #define FERRO_CONTROLS_CONTENT_DIALOG_RESULT_SECONDARY 2
 
+/* The members of `ferroui_controls::DensityStyle`. */
+#define FERRO_CONTROLS_DENSITY_STYLE_NORMAL 0
+#define FERRO_CONTROLS_DENSITY_STYLE_COMPACT 1
+
 /* The members of `ferroui_controls::Dock`. */
 #define FERRO_CONTROLS_DOCK_LEFT 0
 #define FERRO_CONTROLS_DOCK_BOTTOM 1
