@@ -37,8 +37,6 @@ namespace Avalonia.Controls
         private IReadOnlyList<object?> _items = Array.Empty<object?>();
         private ItemContainerGenerator? _generator;
 
-        internal virtual bool UsesCustomVirtualization => false;
-
         public ItemContainerGenerator? ItemContainerGenerator => _generator;
         protected IReadOnlyList<object?> Items => _items;
         protected ItemsControl? ItemsControl => _itemsControl;

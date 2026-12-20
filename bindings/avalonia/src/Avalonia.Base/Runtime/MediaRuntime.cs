@@ -246,12 +246,6 @@ namespace Avalonia.Media
     {
         protected static void AffectsGeometry(params AvaloniaProperty[] properties) { }
 
-        private Rect BoundsWith(FerroStroke* stroke)
-        {
-            double* bounds = stackalloc double[4];
-            return FerroImports.GeometryBounds(Current, stroke, bounds) == 0 ? new Rect(bounds[0], bounds[1], bounds[2], bounds[3]) : default;
-        }
-
         /// <summary>The geometry of FerroUI with the values .NET has now.</summary>
         internal ulong Current
         {

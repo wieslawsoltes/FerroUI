@@ -1497,7 +1497,6 @@ namespace Avalonia.Controls.Presenters
         private Templates.IDataTemplate? _presentedTemplate;
         private StyledElement? _presentedBy;
         private Templates.IRecyclingDataTemplate? _recycling;
-        internal Control? PresentedChild => _presentedChild;
 
         /// <summary>The control whose content or header this is: what is shown is its logical child.</summary>
         private StyledElement? Host => TemplatedParent switch

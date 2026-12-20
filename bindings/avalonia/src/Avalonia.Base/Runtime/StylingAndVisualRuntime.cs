@@ -25,7 +25,6 @@ namespace Avalonia
 {
     public partial class StyledElement
     {
-        private static readonly AvaloniaList<ILogical> s_emptyLogical = new();
         private Classes? _classes;
         private AvaloniaList<ILogical>? _logicalChildren;
         /// <summary>What few elements have, none without any of it.</summary>
@@ -122,28 +121,6 @@ namespace Avalonia
         public bool IsInitialized => _isInitialized;
         public Type StyleKey => StyleKeyOverride;
         protected virtual Type StyleKeyOverride => GetType();
-
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, StyledProperty<bool>> s_classProperties = new(StringComparer.Ordinal);
-
-        internal static StyledProperty<bool> GetOrCreateClassProperty(string className)
-        {
-            return s_classProperties.GetOrAdd(className, static name =>
-            {
-                var prop = AvaloniaProperty.Register<StyledElement, bool>("Classes." + name);
-                prop.Changed.AddClassHandler<StyledElement>((se, e) =>
-                {
-                    if (e.NewValue is true)
-                    {
-                        se.ClassList.Add(name);
-                    }
-                    else
-                    {
-                        se.ClassList.Remove(name);
-                    }
-                });
-                return prop;
-            });
-        }
 
         public IResourceDictionary Resources
         {
@@ -471,8 +448,6 @@ namespace Avalonia
                 if (node.InheritanceChildAt(i) is StyledElement child)
                     CollectDataContextTargets(child, targets, isRoot: false);
         }
-
-        internal void RaiseDataContextChanged() => RaiseDataContext3Phase();
 
         /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
         internal void InheritFrom(StyledElement? parent)

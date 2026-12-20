@@ -19,8 +19,6 @@ namespace Avalonia
     /// this class reads them in the memory of FerroUI, writes them with one call, and tells the changes FerroUI reports.</summary>
     public partial class AvaloniaObject : IFerroHolder, IFerroElement
     {
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
-
         static AvaloniaObject()
         {
             FerroClasses.IsOwn = OwnAssemblies.Contains;
@@ -100,17 +98,6 @@ namespace Avalonia
                 return _ferroHandle;
             }
         }
-
-        private static long ResolveCachedTypeId(Type type) =>
-            s_typeIdCache.GetOrAdd(type, static t =>
-            {
-                for (var cur = t; cur != null && cur != typeof(AvaloniaObject); cur = cur.BaseType)
-                {
-                    if (FerroIds.TypeIdByName.TryGetValue(cur.Name, out var id) && id > 0)
-                        return id;
-                }
-                return 0;
-            });
 
         /// <summary>Makes the object of FerroUI: a type of FerroUI stands for each class of .NET.</summary>
         protected virtual ulong CreateNativeFerroHandle()
@@ -653,12 +640,6 @@ namespace Avalonia
             SyncPropertyToFerro(property, old, value);
             RaisePropertyChanged(property, old, value);
             return true;
-        }
-
-        private void RaiseUntypedChanged(AvaloniaProperty property, object? oldValue, object? newValue, BindingPriority priority)
-        {
-            var args = property.CreateChangedEventArgs(this, oldValue, newValue, priority);
-            RaiseChanged(property, args);
         }
 
         private void RaiseChanged(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs args)

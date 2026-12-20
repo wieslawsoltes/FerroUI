@@ -806,18 +806,8 @@ namespace Avalonia
         private readonly ConcurrentDictionary<Type, List<AvaloniaProperty>> _attached = new();
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byOwnerAndName = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byName = new(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<int, AvaloniaProperty> _allInherited = new();
-        private volatile AvaloniaProperty[] _allInheritedSnapshot = Array.Empty<AvaloniaProperty>();
 
         public static AvaloniaPropertyRegistry Instance => s_instance;
-
-        internal AvaloniaProperty[] GetAllInheritedProperties() => _allInheritedSnapshot;
-
-        private void TrackInherited(AvaloniaProperty property)
-        {
-            if (property.Inherits && _allInherited.TryAdd(property.Id, property))
-                _allInheritedSnapshot = _allInherited.Values.ToArray();
-        }
 
         public void Register(Type type, AvaloniaProperty property)
         {
@@ -828,7 +818,6 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{type.FullName}.{property.Name}"] = property;
             _byName.TryAdd(property.Name, property);
-            TrackInherited(property);
         }
 
         public void RegisterAttached(Type type, AvaloniaProperty property)
@@ -840,7 +829,6 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{property.OwnerType.FullName}.{property.Name}"] = property;
             _byName.TryAdd($"{property.OwnerType.Name}.{property.Name}", property);
-            TrackInherited(property);
         }
 
         public AvaloniaProperty? FindRegistered(AvaloniaObject o, string name) => FindRegistered(o.GetType(), name);

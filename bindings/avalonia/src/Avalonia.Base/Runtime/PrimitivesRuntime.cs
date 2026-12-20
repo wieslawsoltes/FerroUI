@@ -16,21 +16,6 @@ namespace Avalonia.Media
 {
     public sealed partial class Colors
     {
-        private static Dictionary<uint, string>? s_byArgb;
-
-        internal static bool TryGetNamed(string name, out Color color) => Named.TryGetValue(name, out color);
-
-        internal static bool TryGetName(Color color, out string name)
-        {
-            if (s_byArgb is null)
-            {
-                var map = new Dictionary<uint, string>(Named.Count);
-                foreach (var kv in Named)
-                    map.TryAdd(kv.Value.ToUInt32(), kv.Key);
-                s_byArgb = map;
-            }
-            return s_byArgb.TryGetValue(color.ToUInt32(), out name!);
-        }
     }
 
     public partial class FontFamily
