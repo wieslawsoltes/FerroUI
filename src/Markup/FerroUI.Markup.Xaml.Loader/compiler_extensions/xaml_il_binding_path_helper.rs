@@ -342,8 +342,21 @@ impl XamlIlBindingPathHelper {
                     accepts_null,
                     property_name,
                 }) => {
-                    let target_type = target_type_resolver(&nodes)?;
+                    let mut target_type = target_type_resolver(&nodes)?;
                     let ferro_property_field_name_maybe = format!("{property_name}Property");
+                    // C# looks a `?.` member up on `T`. Without `?.`, `T` has it only when
+                    // `Nullable<T>` lacks the member.
+                    if target_type.is_nullable()
+                        && (*accepts_null
+                            || !(target_type.get_all_fields().iter().any(|f| {
+                                f.is_static() && f.is_public() && f.name() == ferro_property_field_name_maybe
+                            }) || get_all_defined_properties(&target_type).iter().any(|p| p.name() == *property_name)
+                                || get_all_defined_methods(&target_type).iter().any(|m| m.name() == *property_name)))
+                    {
+                        if let Some(underlying) = target_type.generic_arguments().into_iter().next() {
+                            target_type = underlying;
+                        }
+                    }
                     let ferro_property_field_maybe =
                         target_type.get_all_fields().into_iter().find(|f| {
                             f.is_static()

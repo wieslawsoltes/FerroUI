@@ -193,6 +193,9 @@ impl ForeignBackEnd for ManagedBackEnd {
             Ok(())
         }));
     }
+    fn scheme(&self) -> &'static str {
+        "avares"
+    }
     fn can_load(&self, absolute_uri: &str) -> bool {
         make(Make::CanLoad, &[boxed(absolute_uri.to_string())]).is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
     }

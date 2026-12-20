@@ -109,15 +109,16 @@ namespace Avalonia.Data.Core
         public BindingErrorType ErrorType => _errorType;
         public bool IsRunning { get; private protected set; }
         public Type TargetType => TargetProperty?.PropertyType ?? typeof(object);
-        public object? GetValue() => _value;
-        public object? GetValueOrDefault() => ReferenceEquals(_value, AvaloniaProperty.UnsetValue) ? null : _value;
+        private protected virtual object? Current => _value;
+        public object? GetValue() => Current;
+        public object? GetValueOrDefault() => ReferenceEquals(Current, AvaloniaProperty.UnsetValue) ? null : Current;
 
         /// <summary>Writes a value to the source without the target.</summary>
         internal virtual bool WriteValueToSource(object? value) => false;
 
         AvaloniaProperty PropertyStore.IValueEntry.Property => TargetProperty;
-        bool PropertyStore.IValueEntry.HasValue() => !ReferenceEquals(_value, AvaloniaProperty.UnsetValue);
-        object? PropertyStore.IValueEntry.GetValue() => _value;
+        bool PropertyStore.IValueEntry.HasValue() => !ReferenceEquals(Current, AvaloniaProperty.UnsetValue);
+        object? PropertyStore.IValueEntry.GetValue() => Current;
         void PropertyStore.IValueEntry.Unsubscribe() => Dispose();
         bool PropertyStore.IValueEntry.GetDataValidationState(out BindingValueType state, out Exception? error)
         {

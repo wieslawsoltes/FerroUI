@@ -943,6 +943,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_release")]
     public static partial void BindingRelease(void* binding);
 
+    /// <summary>Binds the property <c>to</c> of <c>target</c> to <c>from</c> of <c>source</c>, when both
+    /// have numbers, truths or plain structs of the same type; null otherwise. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_link")]
+    public static partial void* BindingLink(ulong source, void* from, ulong target, void* to, int priority, [MarshalAs(UnmanagedType.U1)] bool isTwoWay);
+
+    /// <summary>Ends a link. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_unlink")]
+    public static partial void BindingUnlink(void* link);
+
     /// <summary>Makes a palette of the Fluent theme: its handle. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_new")]
     public static partial ulong PaletteNew();

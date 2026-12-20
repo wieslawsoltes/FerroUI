@@ -12209,3 +12209,4 @@
 12208	method ferroui_base::Vector3Transition::value_equals
 12209	method ferroui_base::Vector3Transition::value_hash
 12210	constructor ferroui_base::Vector3Transition::value_default
+12211	method ferroui_base::data::BindingChainError::reason
