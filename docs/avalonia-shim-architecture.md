@@ -47,9 +47,9 @@ Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, 
 
 | Technique | Use it for | State |
 |---|---|---|
-| Read the slots of the object: compare the eight property numbers of its value store with one vector instruction, then read the value where it lies | Every property read | Next |
-| Read larger values (`Thickness`, `Rect`, `Matrix`) through the pointer in their slot | The same | Next |
-| Answer from the presence filter and the recorded default when a property is not set | Reads of unset properties, which are the most | Next |
+| Read the slots of the object: compare the eight property numbers of its value store with one vector instruction, then read the value where it lies (`FerroSlots`) | Every property read | In use: numbers, states, enumerations, structs |
+| Read larger values (`Thickness`, `Rect`, `CornerRadius`) through the pointer in their slot | The same | In use |
+| Answer from the presence filter and the recorded default when a property is not set | Reads of unset properties, which are the most | In use |
 | Structs with the C layout: a field is a field | `Point.X`, `Rect.Width`, `Color.A` | In use |
 | Views of sequences that FerroUI keeps (`FerroSlice`, `Span<T>`) | Lists of numbers and points, pixels, glyphs | ABI has them |
 
@@ -79,7 +79,7 @@ Where this starts (20 December 2026, the comparison's screens with the objects o
 
 | Technique | Use it for | State |
 |---|---|---|
-| One store: FerroUI has the value, .NET has none | Properties, children, selection, scroll position | Partly |
+| One store: FerroUI has the value, .NET has none | Properties, children, selection, scroll position | Partly: plain values of properties, scroll position |
 | Nothing is boxed and nothing allocated on a hot path; typed access per property | Property access, events, layout | Partly |
 | The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | Partly |
 | A small object owns the handle and has the finalizer, not the control | Every owner of a handle | In use |
