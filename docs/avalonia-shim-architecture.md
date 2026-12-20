@@ -354,10 +354,20 @@ What exists in .NET only (rule 8) is not generated and not written again: the pr
 
 To link a file: add its line to the group of the project, delete the handwritten declarations of its types, run the generator, and build. If the compiler misses an internal helper, link the file of the helper too. If it misses an internal member of a type that FerroUI implements (`Compositor`, `TopLevel`, `SelectionModel`), do not link the file and do not add the member for it. The files are never edited, and these are not linked:
 
-- What FerroUI does in Rust: properties, styles, layout, input, rendering, text, animation and the behaviour of controls. A file that registers an `AvaloniaProperty` belongs here.
+- What FerroUI does in Rust: properties, styles, layout, input, rendering, text, animation and the behaviour of controls. A file that registers an `AvaloniaProperty` belongs here, except for the controls below.
 - Files under another license than MIT or BSD. The notices of the others are in `NOTICE.md`, which every package with managed assemblies carries as `THIRD-PARTY-NOTICES.txt`.
 
 An interface with members that have a body has to be linked: the metadata gives the generator the member, not its body.
+
+**Controls.** The source of a control is linked only when all of this holds:
+
+- Its work is with objects that only .NET has, and it does it with elements that FerroUI lays out, styles and draws. `TableView` makes cells from bindings and templates of .NET; `TransitioningContentControl` hands contents from one presenter to another.
+- FerroUI has no state of it that has to agree with .NET. The element in FerroUI is one of the base class, and FerroUI's own class of that name is not used: there is one owner.
+- It needs no internal member of a type that FerroUI implements, and no member is added for it.
+
+Such a control must not draw, handle text, virtualize, or measure many elements itself: each member it overrides is a call for each element in each pass. A control with such work stays in FerroUI, also when its tests would pass with the linked source. Its gaps are closed in FerroUI, in the C ABI or in the generator.
+
+A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its themes are the documents of the release, as `LinkedResource` items with the name `Theme.<Control>.xaml`.
 
 ---
 
