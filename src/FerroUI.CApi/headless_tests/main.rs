@@ -711,7 +711,7 @@ fn scaled_box_shadow_offset_uses_logical_units() {
         let base = (buffer.data as *const u8).add(476 * buffer.stride as usize + 300 * 4);
         [*base, *base.add(1), *base.add(2), *base.add(3)]
     };
-    ok(ferro_buffer_unlock(token), "unlock shadow buffer");
+    ok(ferro_buffer_release(token), "unlock shadow buffer");
     assert!(
         pixel[0] < 128 && pixel[1] < 128 && pixel[2] < 128,
         "expected dark shadow 26 device px below box at 3x scale, got BGRA {pixel:?}"
@@ -755,7 +755,7 @@ fn headless_set_text_configures_contrast_gamma_and_outlines() {
                 }
             }
         }
-        ok(ferro_buffer_unlock(token), "unlock text buffer");
+        ok(ferro_buffer_release(token), "unlock text buffer");
         ferro_release(text);
         ok(ferro_close(win), "close text window");
         ink
