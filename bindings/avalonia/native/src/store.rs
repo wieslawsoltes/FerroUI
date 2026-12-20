@@ -103,7 +103,7 @@ fn keep(source: Source) -> i64 {
     SOURCES.with(|sources| sources.borrow_mut().add(entry))
 }
 
-fn priority_of(number: i32) -> Option<BindingPriority> {
+pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
     use BindingPriority::{Animation, Inherited, LocalValue, Style, StyleTrigger, Template, Unset};
     [Animation, LocalValue, StyleTrigger, Template, Style, Inherited, Unset].into_iter().find(|priority| *priority as i32 == number)
 }

@@ -129,20 +129,23 @@ namespace Avalonia.Data
         private readonly INameScope? _scope;
         private readonly RelativeSource? _relative;
         private readonly string? _name;
-        private readonly bool _isGiven, _validates;
+        private readonly bool _isGiven, _validates, _converts, _isLinkable;
 
         private FerroHeld _held;
         private readonly IPropertyAccessor?[] _accessors;
         private readonly GCHandle _self;
+        private WeakReference<FerroBindingExpression>? _weak;
         private nint _binding;
+        /// <summary>The binding in the store of FerroUI from its object to this one, which needs no expression.</summary>
+        private nint _link;
         private int _opening = -1;
         private object? _opened, _root;
         private StyledElement? _above;
-        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource;
+        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource, _isEnded;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => GCHandle.ToIntPtr(_self);
-        private object? Current(in ManagedItem item) => item.Kind == 103 ? _held.Read(new FerroObjectForm((ulong)item.Bits, (ulong)item.Length), Self) : BindingItems.Read(item);
+        private object? ValueOf(in ManagedItem item) => item.Kind == 103 ? _held.Read(new FerroObjectForm((ulong)item.Bits, (ulong)item.Length), Self) : BindingItems.Read(item);
 
         static FerroBindingExpression()
         {
@@ -197,14 +200,14 @@ namespace Avalonia.Data
             _self = GCHandle.Alloc(this, GCHandleType.Weak);
 
             bool converts = _converter != null || !string.IsNullOrEmpty(_format) || !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue) || !ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue);
-            ManagedItem fallback;
-            Keep(_fallback, &fallback);
-            _binding = (nint)FerroImports.BindingNew((void*)Self, (void*)_path.Path, (int)_mode, (_validates ? 1 : 0) | (converts ? 2 : 0) | (ReadsDataContext ? 4 : 0), Delay, &fallback);
-            GC.KeepAlive(_path);
+            _converts = converts;
+            _isLinkable = !converts && !_validates && _sink == null && Delay == 0 && _trigger is UpdateSourceTrigger.Default or UpdateSourceTrigger.PropertyChanged
+                && _mode is BindingMode.OneWay or BindingMode.TwoWay && IsLinked(property) && Array.FindAll(_path.Steps, static step => step.Kind is not (StepKind.Self or StepKind.Name or StepKind.Ancestor)).Length == 1;
             Hear(true);
             Find();
         }
 
+        private protected override object? Current => _link != 0 ? _target.GetValue(_targetProperty!) : _value;
         private int Delay { get; }
         public override string Description => _path.Steps.Length == 0 ? string.Empty : string.Join('.', Array.ConvertAll(_path.Steps, step => step.Name));
         private StyledElement? Host => _target as StyledElement ?? _anchor;
@@ -276,7 +279,7 @@ namespace Avalonia.Data
             try
             {
                 var at = me._path.Steps[step];
-                var accessor = me.AccessorOf(at, me.Current(*source)!, step, out var error);
+                var accessor = me.AccessorOf(at, me.ValueOf(*source)!, step, out var error);
                 if (accessor == null)
                 {
                     read->Kind = 200;
@@ -285,7 +288,9 @@ namespace Avalonia.Data
                 }
                 me._accessors[step] = accessor;
                 (int outer, me._opening, me._opened) = (me._opening, step, AvaloniaProperty.UnsetValue);
-                try { accessor.Subscribe(value => me.Changed(step, value)); }
+                // A source that lives on does not keep the target.
+                var weak = me._weak ??= new(me);
+                try { accessor.Subscribe(value => { if (weak.TryGetTarget(out var known)) known.Changed(step, value); }); }
                 finally { me._opening = outer; }
                 me.Give(me._opened, read, failure);
             }
@@ -320,7 +325,7 @@ namespace Avalonia.Data
             if (Of(self) is not { } me || me._accessors[step] is not { } accessor) return 0;
             try
             {
-                var value = me.Current(*given);
+                var value = me.ValueOf(*given);
                 if (accessor.PropertyType is { } type && !TypeUtilities.TryConvert(type, value, me._culture ?? CultureInfo.CurrentCulture, out value)) return 0;
                 if (value is not (null or ValueType) && me._errorType == BindingErrorType.None && ReferenceEquals(accessor.Value, value)) return 1;
                 return accessor.SetValue(value, BindingPriority.LocalValue) ? 1 : 0;
@@ -332,7 +337,7 @@ namespace Avalonia.Data
         private static void ConvertValue(void* self, int what, ManagedItem* given, ManagedItem* made, BindingFailure* failure)
         {
             if (Of(self) is not { } me) return;
-            var value = me.Current(*given);
+            var value = me.ValueOf(*given);
             try
             {
                 if (what == 2)
@@ -371,7 +376,7 @@ namespace Avalonia.Data
         private static void Publish(void* self, ManagedItem* given, BindingFailure* failure)
         {
             if (Of(self) is not { } me) return;
-            var value = me.Current(*given);
+            var value = me.ValueOf(*given);
             if (failure->Kind == 0) { me.Publish(value, null, BindingErrorType.None); return; }
             var text = BindingItems.Text(failure->Text, failure->TextLength);
             var error = failure->Exception != 0 ? me._held.Read(new FerroObjectForm(failure->Exception, failure->ExceptionSerial), me.Self) as Exception : null;
@@ -479,12 +484,12 @@ namespace Avalonia.Data
         private void OnVisualTree(object? sender, VisualTreeAttachmentEventArgs e) => Find();
         private void OnHostChanged(object? sender, AvaloniaPropertyChangedEventArgs e) { if (e.Property == StyledElement.TemplatedParentProperty) Find(); }
         private void OnLostFocus(object? sender, RoutedEventArgs e) => UpdateSource();
-        private void OnTargetChanged(object? sender, AvaloniaPropertyChangedEventArgs e) { if (e.Property == _targetProperty && !_isPublishing && !_isWriting) UpdateSource(atOnce: false); }
+        private void OnTargetChanged(object? sender, AvaloniaPropertyChangedEventArgs e) { if (e.Property == _targetProperty && !_isPublishing && !_isWriting && _link == 0) UpdateSource(atOnce: false); }
 
         /// <summary>Finds the source and gives it to the expression, when it is another one.</summary>
         private void Find()
         {
-            if (_binding == 0) return;
+            if (_isEnded) return;
             var host = Host;
             object? source;
             if (_isGiven) source = _given;
@@ -508,10 +513,50 @@ namespace Avalonia.Data
             }
             if (_isStarted && ReferenceEquals(_root, source)) return;
             (_root, _isStarted) = (source, true);
+            Unlink();
+            if (Link(source)) return;
+            if (_binding == 0) Make();
             ManagedItem item;
             Keep(source, &item);
             FerroImports.BindingSource((void*)_binding, &item);
             Finish();
+        }
+
+        /// <summary>Makes the expression of FerroUI.</summary>
+        private void Make()
+        {
+            ManagedItem fallback;
+            Keep(_fallback, &fallback);
+            _binding = (nint)FerroImports.BindingNew((void*)Self, (void*)_path.Path, (int)_mode, (_validates ? 1 : 0) | (_converts ? 2 : 0) | (ReadsDataContext ? 4 : 0), Delay, &fallback);
+            GC.KeepAlive(_path);
+        }
+
+        /// <summary>Whether a property has values FerroUI can hand from one object to another, and takes each.</summary>
+        private static bool IsLinked(AvaloniaProperty? property) => property is StyledProperty<double> { ValidateValue: null } or StyledProperty<bool> { ValidateValue: null }
+            or StyledProperty<int> { ValidateValue: null } or StyledProperty<Thickness> { ValidateValue: null } or StyledProperty<CornerRadius> { ValidateValue: null }
+            or StyledProperty<Rect> { ValidateValue: null } or StyledProperty<Point> { ValidateValue: null } or StyledProperty<Size> { ValidateValue: null }
+            or StyledProperty<Vector> { ValidateValue: null } or StyledProperty<Media.Color> { ValidateValue: null };
+
+        /// <summary>Has FerroUI bind the property to that of another of its objects: from then on this is not asked any more.</summary>
+        private bool Link(object? source)
+        {
+            if (_isLinkable && source is AvaloniaObject from)
+                foreach (var step in _path.Steps)
+                {
+                    if (step.Kind is StepKind.Self or StepKind.Name or StepKind.Ancestor) continue;
+                    var property = step.Info as AvaloniaProperty ?? AvaloniaPropertyRegistry.Instance.FindRegistered(from, step.Name);
+                    if (step.Kind == StepKind.Property && step.Method == null && IsLinked(property) && property!.PropertyType == _targetProperty!.PropertyType)
+                        _link = (nint)FerroImports.BindingLink(from.FerroHandle, (void*)property.Slot.Address, _target.FerroHandle, (void*)_targetProperty.Slot.Address, (int)_priority, _mode == BindingMode.TwoWay);
+                    break;
+                }
+            return _link != 0;
+        }
+
+        private void Unlink()
+        {
+            if (_link == 0) return;
+            FerroImports.BindingUnlink((void*)_link);
+            _link = 0;
         }
 
         private BindingChainException Missing() => !string.IsNullOrEmpty(_name)
@@ -550,14 +595,14 @@ namespace Avalonia.Data
 
         // ---- the target
 
-        public override void UpdateTarget() { if (_binding != 0 && _isStarted) FerroImports.BindingUpdate((void*)_binding); }
+        public override void UpdateTarget() { if (_binding != 0 && _isStarted && _link == 0) FerroImports.BindingUpdate((void*)_binding); }
         public override void UpdateSource() => UpdateSource(atOnce: true);
         private void UpdateSource(bool atOnce) { if (WritesSource) Send(_target.GetValue(_targetProperty!), atOnce); }
         internal override bool WriteValueToSource(object? value) => Send(value, atOnce: true);
 
         private bool Send(object? value, bool atOnce)
         {
-            if (_binding == 0 || !_isStarted) return false;
+            if (_binding == 0 || !_isStarted || _link != 0) return false;
             bool outer = _isWriting;
             _isWriting = true;
             ManagedItem item;
@@ -574,22 +619,28 @@ namespace Avalonia.Data
 
         public override void Dispose()
         {
-            var binding = _binding;
-            if (binding == 0) return;
-            _binding = 0;
+            if (_isEnded) return;
+            (var binding, _binding, _isEnded) = (_binding, 0, true);
+            Unlink();
             Hear(false);
             Above(null);
             foreach (var accessor in _accessors) accessor?.Dispose();
-            FerroImports.BindingRelease((void*)binding);
+            if (binding != 0) FerroImports.BindingRelease((void*)binding);
             GC.SuppressFinalize(this);
             _self.Free();
         }
 
         ~FerroBindingExpression()
         {
-            var (binding, self) = (_binding, _self);
-            if (binding == 0) return;
-            FerroNative.PostToUiThread(() => { FerroImports.BindingRelease((void*)binding); self.Free(); });
+            var (binding, link, self, accessors) = (_binding, _link, _self, _accessors);
+            if (_isEnded || !self.IsAllocated) return;
+            FerroNative.PostToUiThread(() =>
+            {
+                foreach (var accessor in accessors) accessor?.Dispose();
+                if (link != 0) FerroImports.BindingUnlink((void*)link);
+                if (binding != 0) FerroImports.BindingRelease((void*)binding);
+                self.Free();
+            });
         }
     }
 

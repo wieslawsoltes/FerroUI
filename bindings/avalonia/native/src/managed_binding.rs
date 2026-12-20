@@ -6,16 +6,19 @@
 
 use crate::managed_markup::{item, text_of, value, ManagedItem};
 use crate::managed_object::{Form, ManagedObject};
+use crate::store::priority_of;
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::expression_nodes::{ExpressionNode, ISettableNode, NodeSource, NodeState, SourceNode};
 use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
 use ferroui_base::data::core::{BindingExpression, BindingExpressionOptions, ObservableSink, UntypedBindingExpression, ValueType};
-use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations};
+use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations, BindingPriority};
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::CultureInfo;
-use ferroui_base::{BoxedValue, FerroProperty};
+use ferroui_base::media::Color;
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroProperty, Point, Rect, Size, StyledValue, Thickness, Vector};
+use ferroui_capi::{call, object_of, FerroHandle};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -474,7 +477,7 @@ pub struct Binding {
     running: RefCell<Option<Rc<dyn IDisposable>>>,
     delay: Duration,
     timer: RefCell<Option<(Rc<DispatcherTimer>, Subscription)>>,
-    awaiting: Cell<ManagedItem>,
+    awaiting: RefCell<MarkupValue>,
 }
 
 /// Makes an expression over a path, for the one of .NET with the weak handle `target`. `mode` is the `BindingMode`; `flags` are 1 for the
@@ -527,7 +530,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         running: RefCell::new(None),
         delay: Duration::from_millis(u64::try_from(delay).unwrap_or_default()),
         timer: RefCell::new(None),
-        awaiting: Cell::default(),
+        awaiting: RefCell::default(),
     }))
 }
 
@@ -581,14 +584,14 @@ pub unsafe extern "C" fn ferro_avalonia_binding_changed(binding: *const Binding,
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, given: *const ManagedItem, at_once: bool) -> bool {
     // SAFETY: the caller's.
-    let (binding, given) = unsafe { (held(binding), *given) };
+    let (binding, given) = unsafe { (held(binding), value(*given)) };
     if at_once || binding.delay.is_zero() {
         if let Some((timer, _)) = &*binding.timer.borrow() {
             timer.stop();
         }
-        return binding.expression.write_value_to_source(value(given));
+        return binding.expression.write_value_to_source(given);
     }
-    binding.awaiting.set(given);
+    *binding.awaiting.borrow_mut() = given;
     if let Some((timer, _)) = &*binding.timer.borrow() {
         timer.stop();
         timer.start();
@@ -601,7 +604,8 @@ pub unsafe extern "C" fn ferro_avalonia_binding_write(binding: *const Binding, g
             if let Some((timer, _)) = &*binding.timer.borrow() {
                 timer.stop();
             }
-            binding.expression.write_value_to_source(value(binding.awaiting.get()));
+            let awaiting = binding.awaiting.borrow_mut().take();
+            binding.expression.write_value_to_source(awaiting);
         }
     });
     timer.start();
@@ -635,4 +639,103 @@ pub unsafe extern "C" fn ferro_avalonia_binding_release(binding: *const Binding)
     if let Some(running) = running {
         running.dispose();
     }
+}
+
+// ---- from one object of FerroUI to another --------------------------------------------------------------------------
+
+/// The binding of a property to one of another object. Both values are in the store: no update enters .NET for it, and
+/// nothing is made for one.
+pub struct Link {
+    lease: Rc<dyn IDisposable>,
+    /// The way back of a binding in both directions.
+    _back: Option<Subscription>,
+}
+
+/// The values of the source, and whether the target is being given one.
+struct Given<T> {
+    values: Rc<dyn IObservable<T>>,
+    is_busy: Rc<Cell<bool>>,
+}
+
+struct Giving<T> {
+    to: Rc<dyn IObserver<T>>,
+    is_busy: Rc<Cell<bool>>,
+}
+
+impl<T: 'static> IObservable<T> for Given<T> {
+    fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
+        self.values.subscribe(Rc::new(Giving { to: observer, is_busy: self.is_busy.clone() }))
+    }
+}
+
+impl<T: 'static> IObserver<T> for Giving<T> {
+    fn on_next(&self, value: T) {
+        let outer = self.is_busy.replace(true);
+        self.to.on_next(value);
+        self.is_busy.set(outer);
+    }
+    fn on_completed(&self) {
+        self.to.on_completed();
+    }
+    fn on_error(&self, error: Rc<dyn std::error::Error>) {
+        self.to.on_error(error);
+    }
+}
+
+/// Links two properties with values of `T`: `None` when one has others.
+fn link<T: StyledValue>(
+    source: &FerroObject,
+    from: &'static FerroProperty,
+    target: &FerroObject,
+    to: &'static FerroProperty,
+    priority: BindingPriority,
+    is_two_way: bool,
+) -> Option<Link> {
+    let (from, styled) = (from.as_styled::<T>()?, to.as_styled::<T>()?);
+    let is_busy = Rc::new(Cell::new(false));
+    let lease = target.bind(styled, Rc::new(Given { values: source.get_observable(from), is_busy: is_busy.clone() }), priority);
+    let source = source.to_weak();
+    let back = is_two_way.then(|| {
+        target.property_changed_for(to.id(), move |change| {
+            // What the source gave is not given back to it.
+            if is_busy.get() || !change.is_effective_value_change() {
+                return;
+            }
+            if let Some(source) = source.upgrade() {
+                source.set_current_value(from, change.sender().get_value(styled));
+            }
+        })
+    });
+    Some(Link { lease, _back: back })
+}
+
+/// Binds the property `to` of `target` to `from` of `source`, when both have numbers, truths or plain structs of the same type; null
+/// otherwise. UI thread only.
+///
+/// # Safety
+/// The handles are those of objects, and the addresses those of properties.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_binding_link(source: FerroHandle, from: *const FerroProperty, target: FerroHandle, to: *const FerroProperty, priority: i32, is_two_way: bool) -> *const Link {
+    let (Some(source), Some(target), Some(priority)) = (object_of(source), object_of(target), priority_of(priority)) else {
+        return std::ptr::null();
+    };
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (from, to): (&'static FerroProperty, &'static FerroProperty) = unsafe { (&*from, &*to) };
+    macro_rules! first {
+        ($($type:ty),*) => { None$(.or_else(|| link::<$type>(&source, from, &target, to, priority, is_two_way)))* };
+    }
+    let mut made = None;
+    call(|| made = first!(f64, bool, i32, Thickness, CornerRadius, Rect, Point, Size, Vector, Color));
+    made.map_or(std::ptr::null(), |link| Box::into_raw(Box::new(link)).cast_const())
+}
+
+/// Ends a link. UI thread only.
+///
+/// # Safety
+/// `link` is a link, which is not used again.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_binding_unlink(link: *mut Link) {
+    // SAFETY: the caller's; the pointer came from a box.
+    let link = unsafe { Box::from_raw(link) };
+    call(|| link.lease.dispose());
 }
