@@ -17,29 +17,6 @@ using FerroUI.Avalonia.Interop;
 namespace Avalonia
 {
 
-    public partial class VisualTreeAttachmentEventArgs
-    {
-        private readonly Visual? _attachmentPoint;
-        private readonly IPresentationSource? _presentationSource;
-        private Visual? _rootVisual;
-
-        public VisualTreeAttachmentEventArgs(Visual attachmentPoint, IPresentationSource? presentationSource)
-        {
-            _attachmentPoint = attachmentPoint;
-            _presentationSource = presentationSource;
-            _rootVisual = attachmentPoint;
-        }
-
-        internal VisualTreeAttachmentEventArgs(Visual attachmentPoint, Visual? rootVisual)
-        {
-            _attachmentPoint = attachmentPoint;
-            _rootVisual = rootVisual ?? attachmentPoint;
-        }
-
-        public Visual AttachmentPoint => _attachmentPoint!;
-        public IPresentationSource PresentationSource => _presentationSource!;
-        public Visual RootVisual { get => _rootVisual!; set => _rootVisual = value; }
-    }
 }
 
 namespace Avalonia.Media
@@ -179,4 +156,31 @@ namespace Avalonia.Media.Immutable
             && LineCap == other.LineCap && LineJoin == other.LineJoin && MiterLimit == other.MiterLimit;
     }
 
+}
+
+namespace Avalonia
+{
+    public partial class VisualTreeAttachmentEventArgs
+    {
+        private readonly Visual? _attachmentPoint;
+        private readonly IPresentationSource? _presentationSource;
+        private Visual? _rootVisual;
+
+        public VisualTreeAttachmentEventArgs(Visual attachmentPoint, IPresentationSource? presentationSource)
+        {
+            _attachmentPoint = attachmentPoint;
+            _presentationSource = presentationSource;
+            _rootVisual = attachmentPoint;
+        }
+
+        internal VisualTreeAttachmentEventArgs(Visual attachmentPoint, Visual? rootVisual)
+        {
+            _attachmentPoint = attachmentPoint;
+            _rootVisual = rootVisual ?? attachmentPoint;
+        }
+
+        public Visual AttachmentPoint => _attachmentPoint!;
+        public IPresentationSource PresentationSource => _presentationSource!;
+        public Visual RootVisual { get => _rootVisual!; set => _rootVisual = value; }
+    }
 }

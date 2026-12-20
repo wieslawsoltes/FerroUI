@@ -14,52 +14,6 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media
 {
-    public partial class TextDecorationCollection
-    {
-        public TextDecorationCollection() { }
-        public TextDecorationCollection(IEnumerable<TextDecoration> textDecorations) : base(textDecorations) { }
-
-        public static TextDecorationCollection Parse(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s))
-                throw new ArgumentException("Could not parse text decoration.", nameof(s));
-
-            var locations = new List<TextDecorationLocation>();
-            foreach (var part in s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (!Enum.TryParse<TextDecorationLocation>(part, ignoreCase: true, out var loc))
-                    throw new ArgumentException("Could not parse text decoration.", nameof(s));
-                if (locations.Contains(loc))
-                    throw new ArgumentException("Text decoration already specified.", nameof(s));
-                locations.Add(loc);
-            }
-
-            if (locations.Count == 1)
-            {
-                return locations[0] switch
-                {
-                    TextDecorationLocation.Underline => TextDecorations.Underline,
-                    TextDecorationLocation.Strikethrough => TextDecorations.Strikethrough,
-                    TextDecorationLocation.Overline => TextDecorations.Overline,
-                    TextDecorationLocation.Baseline => TextDecorations.Baseline,
-                    _ => new TextDecorationCollection(new[] { new TextDecoration { Location = locations[0] } }),
-                };
-            }
-
-            var result = new TextDecorationCollection();
-            foreach (var loc in locations)
-                result.Add(new TextDecoration { Location = loc });
-            return result;
-        }
-    }
-
-    public static partial class TextDecorations
-    {
-        public static TextDecorationCollection Underline { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Underline } });
-        public static TextDecorationCollection Strikethrough { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Strikethrough } });
-        public static TextDecorationCollection Overline { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Overline } });
-        public static TextDecorationCollection Baseline { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Baseline } });
-    }
 
     /// <summary>Gives a geometry context what FerroUI reads in the data of a path.</summary>
     public partial class PathMarkupParser

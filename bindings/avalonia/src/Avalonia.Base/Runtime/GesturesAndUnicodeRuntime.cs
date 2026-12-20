@@ -55,37 +55,29 @@ namespace Avalonia.Input
 
 namespace Avalonia.Input.GestureRecognizers
 {
-    public abstract partial class GestureRecognizer
+
+}
+
+namespace Avalonia.Media.TextFormatting.Unicode
+{
+    public ref partial struct CodepointEnumerator
     {
-        private IInputElement? _target;
+        private ReadOnlySpan<char> _text;
+        public CodepointEnumerator(ReadOnlySpan<char> text) => _text = text;
 
-        protected GestureRecognizer() { }
-
-        protected override ulong CreateNativeFerroHandle() => 0;
-
-        protected internal IInputElement? Target
+        public bool MoveNext(out Codepoint codepoint)
         {
-            get => _target;
-            internal set => _target = value;
+            codepoint = default;
+            if (_text.IsEmpty) return false;
+            codepoint = Codepoint.ReadAt(_text, 0, out int count);
+            _text = _text[count..];
+            return true;
         }
-
-        protected void Capture(IPointer pointer)
-        {
-            if (pointer != null && _target != null)
-                pointer.Capture(_target);
-        }
-
-        protected abstract void PointerCaptureLost(IPointer pointer);
-        protected abstract void PointerMoved(PointerEventArgs e);
-        protected abstract void PointerPressed(PointerPressedEventArgs e);
-        protected abstract void PointerReleased(PointerReleasedEventArgs e);
-
-        internal void OnPointerPressedInternal(PointerPressedEventArgs e) => PointerPressed(e);
-        internal void OnPointerMovedInternal(PointerEventArgs e) => PointerMoved(e);
-        internal void OnPointerReleasedInternal(PointerReleasedEventArgs e) => PointerReleased(e);
-        internal void OnPointerCaptureLostInternal(IPointer pointer) => PointerCaptureLost(pointer);
     }
+}
 
+namespace Avalonia.Input.GestureRecognizers
+{
     public partial class GestureRecognizerCollection
     {
         private readonly IInputElement? _inputElement;
@@ -160,7 +152,44 @@ namespace Avalonia.Input.GestureRecognizers
         public IEnumerator<GestureRecognizer> GetEnumerator() => _recognizers.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => _recognizers.GetEnumerator();
     }
+}
 
+namespace Avalonia.Input.GestureRecognizers
+{
+    public abstract partial class GestureRecognizer
+    {
+        private IInputElement? _target;
+
+        protected GestureRecognizer() { }
+
+        protected override ulong CreateNativeFerroHandle() => 0;
+
+        protected internal IInputElement? Target
+        {
+            get => _target;
+            internal set => _target = value;
+        }
+
+        protected void Capture(IPointer pointer)
+        {
+            if (pointer != null && _target != null)
+                pointer.Capture(_target);
+        }
+
+        protected abstract void PointerCaptureLost(IPointer pointer);
+        protected abstract void PointerMoved(PointerEventArgs e);
+        protected abstract void PointerPressed(PointerPressedEventArgs e);
+        protected abstract void PointerReleased(PointerReleasedEventArgs e);
+
+        internal void OnPointerPressedInternal(PointerPressedEventArgs e) => PointerPressed(e);
+        internal void OnPointerMovedInternal(PointerEventArgs e) => PointerMoved(e);
+        internal void OnPointerReleasedInternal(PointerReleasedEventArgs e) => PointerReleased(e);
+        internal void OnPointerCaptureLostInternal(IPointer pointer) => PointerCaptureLost(pointer);
+    }
+}
+
+namespace Avalonia.Input.GestureRecognizers
+{
     public partial class SwipeGestureRecognizer
     {
         private bool _swiping;
@@ -274,24 +303,6 @@ namespace Avalonia.Input.GestureRecognizers
             var tapSize = AvaloniaLocator.Current?.GetService<IPlatformSettings>()
                 ?.GetTapSize(PointerType.Touch).Height ?? DefaultTapSize;
             return tapSize / 2;
-        }
-    }
-}
-
-namespace Avalonia.Media.TextFormatting.Unicode
-{
-    public ref partial struct CodepointEnumerator
-    {
-        private ReadOnlySpan<char> _text;
-        public CodepointEnumerator(ReadOnlySpan<char> text) => _text = text;
-
-        public bool MoveNext(out Codepoint codepoint)
-        {
-            codepoint = default;
-            if (_text.IsEmpty) return false;
-            codepoint = Codepoint.ReadAt(_text, 0, out int count);
-            _text = _text[count..];
-            return true;
         }
     }
 }

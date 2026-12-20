@@ -18,35 +18,11 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Media.Fonts
 {
-    public readonly partial struct FontCollectionKey
-    {
-        public int CompareTo(object? obj) => obj is FontCollectionKey other ? CompareTo(other) : 1;
-        public int CompareTo(FontCollectionKey other) => (Weight, Style, Stretch).CompareTo((other.Weight, other.Style, other.Stretch));
-    }
 
 }
 
 namespace Avalonia.Media
 {
-
-    public readonly partial struct FontVariationInstance
-    {
-        public IReadOnlyDictionary<OpenTypeTag, float> Coordinates { get; }
-
-        internal FontVariationInstance(int index, string name, IReadOnlyDictionary<OpenTypeTag, float> coordinates, int? postScriptNameId)
-        {
-            Index = index;
-            Name = name;
-            Coordinates = coordinates;
-            PostScriptNameId = postScriptNameId;
-        }
-
-        public bool Equals(FontVariationInstance other) => Index == other.Index && Name == other.Name && PostScriptNameId == other.PostScriptNameId;
-        public override bool Equals(object? obj) => obj is FontVariationInstance other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Index, Name, PostScriptNameId);
-        public static bool operator ==(FontVariationInstance left, FontVariationInstance right) => left.Equals(right);
-        public static bool operator !=(FontVariationInstance left, FontVariationInstance right) => !left.Equals(right);
-    }
 
     public readonly partial struct Typeface
     {
@@ -170,4 +146,13 @@ namespace Avalonia.Media
 
 namespace Avalonia.Media.Transformation
 {
+}
+
+namespace Avalonia.Media.Fonts
+{
+    public readonly partial struct FontCollectionKey
+    {
+        public int CompareTo(object? obj) => obj is FontCollectionKey other ? CompareTo(other) : 1;
+        public int CompareTo(FontCollectionKey other) => (Weight, Style, Stretch).CompareTo((other.Weight, other.Style, other.Stretch));
+    }
 }

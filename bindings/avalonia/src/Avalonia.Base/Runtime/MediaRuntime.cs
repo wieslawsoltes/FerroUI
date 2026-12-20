@@ -158,11 +158,6 @@ namespace Avalonia.Media
         public static IBrush Parse(string s) => new ImmutableSolidColorBrush(Color.Parse(s));
     }
 
-    public partial class GradientStops
-    {
-        public IReadOnlyList<ImmutableGradientStop> ToImmutable() => this.Select(static stop => new ImmutableGradientStop(stop.Offset, stop.Color)).ToArray();
-    }
-
     public abstract partial class GradientBrush
     {
         protected internal GradientBrush() => GradientStops = new GradientStops();
@@ -689,12 +684,6 @@ namespace Avalonia.Media
     public sealed partial class ArcSegment
     {
         public override string ToString() => FormattableString.Invariant($"A {Size} {RotationAngle} {(IsLargeArc ? 1 : 0)} {(int)SweepDirection} {Point}");
-    }
-
-    public sealed partial class PathFigures
-    {
-        public PathFigures() { }
-        public static PathFigures Parse(string pathData) => PathGeometry.Parse(pathData).Figures ?? new PathFigures();
     }
 
     public partial class PathGeometry

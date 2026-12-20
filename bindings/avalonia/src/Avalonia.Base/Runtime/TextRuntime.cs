@@ -200,35 +200,6 @@ namespace Avalonia.Media.TextFormatting
             => Send(text, t => FerroImports.TextCreate(kind, t)) ?? throw new InvalidOperationException("The text can not be formatted.");
     }
 
-    public abstract partial class TextRun
-    {
-        public const int DefaultTextSourceLength = 1;
-    }
-
-    public partial class TextCharacters
-    {
-        public TextCharacters(ReadOnlyMemory<char> text, TextRunProperties textRunProperties)
-        {
-            if (textRunProperties.FontRenderingEmSize <= 0) throw new ArgumentOutOfRangeException(nameof(textRunProperties), textRunProperties.FontRenderingEmSize, "The size of the font must be positive.");
-            (Text, Properties) = (text, textRunProperties);
-        }
-
-        public override int Length => Text.Length;
-    }
-
-    public abstract partial class TextRunProperties
-    {
-        public bool Equals(TextRunProperties? other)
-            => other is not null && (ReferenceEquals(this, other) || Typeface.Equals(other.Typeface) && FontRenderingEmSize == other.FontRenderingEmSize
-                && Equals(TextDecorations, other.TextDecorations) && Equals(ForegroundBrush, other.ForegroundBrush) && Equals(BackgroundBrush, other.BackgroundBrush)
-                && Equals(CultureInfo, other.CultureInfo) && Equals(FontFeatures, other.FontFeatures));
-
-        public override bool Equals(object? obj) => obj is TextRunProperties other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Typeface, FontRenderingEmSize, TextDecorations, ForegroundBrush, BackgroundBrush, CultureInfo, FontFeatures);
-        public static bool operator ==(TextRunProperties? left, TextRunProperties? right) => Equals(left, right);
-        public static bool operator !=(TextRunProperties? left, TextRunProperties? right) => !Equals(left, right);
-    }
-
     public abstract partial class TextFormatter
     {
         private sealed class Formatter : TextFormatter
@@ -340,20 +311,6 @@ namespace Avalonia.Media.TextFormatting
         public override void Justify(JustificationProperties justificationProperties) => FerroNative.Check(FerroImports.TextJustify(Text.Id, justificationProperties.Width));
 
         public override void Dispose() => _text = null;
-    }
-
-    public sealed partial class TextBounds
-    {
-        internal TextBounds(Rect rectangle, FlowDirection flowDirection, IList<TextRunBounds> textRunBounds)
-            => (Rectangle, FlowDirection, TextRunBounds) = (rectangle, flowDirection, textRunBounds);
-
-    }
-
-    public readonly partial struct TextRunBounds
-    {
-        internal TextRunBounds(Rect rectangle, int textSourceCharacterIndex, int length, TextRun textRun)
-            => (Rectangle, TextSourceCharacterIndex, Length, TextRun) = (rectangle, textSourceCharacterIndex, length, textRun);
-
     }
 
     public unsafe partial class TextLayout
@@ -769,5 +726,19 @@ namespace Avalonia.Media.Fonts.Tables.Cmap
         }
 
         public bool TryGetGlyph(int codePoint, out ushort glyphId) => (glyphId = GetGlyph(codePoint)) != 0;
+    }
+}
+
+namespace Avalonia.Media.TextFormatting
+{
+    public partial class TextCharacters
+    {
+        public TextCharacters(ReadOnlyMemory<char> text, TextRunProperties textRunProperties)
+        {
+            if (textRunProperties.FontRenderingEmSize <= 0) throw new ArgumentOutOfRangeException(nameof(textRunProperties), textRunProperties.FontRenderingEmSize, "The size of the font must be positive.");
+            (Text, Properties) = (text, textRunProperties);
+        }
+
+        public override int Length => Text.Length;
     }
 }

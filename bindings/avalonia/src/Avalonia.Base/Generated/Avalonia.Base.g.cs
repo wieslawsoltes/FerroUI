@@ -3211,9 +3211,6 @@ namespace Avalonia.Media
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnUnreferencedFromCompositor(global::Avalonia.Rendering.Composition.Compositor c) { }
     }
-    public static unsafe partial class BrushExtensions
-    {
-    }
     public enum BrushMappingMode : int
     {
         Absolute = unchecked((int)0),
@@ -3956,21 +3953,6 @@ namespace Avalonia.Media
         public static implicit operator global::Avalonia.Media.FontFamily(string s) => new(s);
         public static bool operator !=(global::Avalonia.Media.FontFamily a, global::Avalonia.Media.FontFamily b) => !object.Equals(a, b);
     }
-    public partial class FontFeature : global::System.IEquatable<global::Avalonia.Media.FontFeature>
-    {
-        public FontFeature() { }
-        public int End { get; init; } = -1;
-        protected virtual global::System.Type EqualityContract { get => typeof(global::Avalonia.Media.FontFeature); }
-        public int Start { get; init; }
-        public string Tag { get; init; } = "";
-        public int Value { get; init; } = 1;
-        public override bool Equals(object obj) => obj is global::Avalonia.Media.FontFeature known && Equals(known);
-        public virtual bool Equals(global::Avalonia.Media.FontFeature other) => other is not null && global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Tag, other.Tag) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Value, other.Value) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Start, other.Start) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(End, other.End);
-        public override int GetHashCode() => global::System.HashCode.Combine(Tag, Value, Start, End);
-        public override string ToString() => $"FontFeature {{ Tag = {Tag}, Value = {Value}, Start = {Start}, End = {End} }}";
-        public static bool operator ==(global::Avalonia.Media.FontFeature left, global::Avalonia.Media.FontFeature right) => object.Equals(left, right);
-        public static bool operator !=(global::Avalonia.Media.FontFeature left, global::Avalonia.Media.FontFeature right) => !object.Equals(left, right);
-    }
     public sealed partial class FontManager : global::System.IDisposable
     {
         public const string CompositeFontScheme = "compositefont";
@@ -4071,12 +4053,6 @@ namespace Avalonia.Media
         public override string ToString() => $"FontVariationAxis {{ Tag = {Tag}, Name = {Name}, MinimumValue = {MinimumValue}, DefaultValue = {DefaultValue}, MaximumValue = {MaximumValue}, IsHidden = {IsHidden} }}";
         public static bool operator ==(global::Avalonia.Media.FontVariationAxis left, global::Avalonia.Media.FontVariationAxis right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Media.FontVariationAxis left, global::Avalonia.Media.FontVariationAxis right) => !left.Equals(right);
-    }
-    public readonly partial struct FontVariationInstance : global::System.IEquatable<global::Avalonia.Media.FontVariationInstance>
-    {
-        public int Index { get; }
-        public string Name { get; }
-        public global::System.Nullable<int> PostScriptNameId { get; }
     }
     public sealed unsafe partial class FontVariationSettings : global::System.IEquatable<global::Avalonia.Media.FontVariationSettings>
     {
@@ -4338,10 +4314,6 @@ namespace Avalonia.Media
         public GradientStop(global::Avalonia.Media.Color color, double offset) : base() { this.Color = color; this.Offset = offset; }
         public global::Avalonia.Media.Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
         public double Offset { get => GetValue(OffsetProperty); set => SetValue(OffsetProperty, value); }
-    }
-    public partial class GradientStops : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.GradientStop>
-    {
-        public GradientStops() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
     }
     public readonly unsafe partial struct HslColor : global::System.IEquatable<global::Avalonia.Media.HslColor>, global::System.IFormattable
     {
@@ -4728,9 +4700,6 @@ namespace Avalonia.Media
         public global::Avalonia.Point StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
         public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; do __status = FerroAbi.ferro_path_figure_to_string(__object0, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
     }
-    public sealed partial class PathFigures : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.PathFigure>
-    {
-    }
     public unsafe partial class PathGeometry : global::Avalonia.Media.StreamGeometry
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PathGeometry;
@@ -4747,12 +4716,6 @@ namespace Avalonia.Media
         public static readonly global::Avalonia.StyledProperty<bool> IsStrokedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathSegment, bool>("IsStroked", defaultValue: true);
         protected PathSegment() { }
         public bool IsStroked { get => GetValue(IsStrokedProperty); set => SetValue(IsStrokedProperty, value); }
-    }
-    public sealed partial class PathSegments : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.PathSegment>
-    {
-        public PathSegments() { }
-        public PathSegments(global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.PathSegment> collection) : base(collection) { }
-        public PathSegments(int capacity) : base(capacity) { }
     }
     public sealed unsafe partial class Pen : global::Avalonia.AvaloniaObject, global::Avalonia.Media.IPen
     {
@@ -5002,9 +4965,6 @@ namespace Avalonia.Media
         public double StrokeThickness { get => GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
         public global::Avalonia.Media.TextDecorationUnit StrokeThicknessUnit { get => GetValue(StrokeThicknessUnitProperty); set => SetValue(StrokeThicknessUnitProperty, value); }
     }
-    public partial class TextDecorationCollection : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.TextDecoration>
-    {
-    }
     public enum TextDecorationLocation : int
     {
         Underline = unchecked((int)0),
@@ -5017,9 +4977,6 @@ namespace Avalonia.Media
         FontRecommended = unchecked((int)0),
         FontRenderingEmSize = unchecked((int)1),
         Pixel = unchecked((int)2),
-    }
-    public static unsafe partial class TextDecorations
-    {
     }
     public enum TextHintingMode : byte
     {
@@ -5629,19 +5586,6 @@ namespace Avalonia.Media.TextFormatting
         public override global::Avalonia.Media.TextAlignment TextAlignment { get; }
         public override global::Avalonia.Media.TextWrapping TextWrapping { get; }
     }
-    public partial class GenericTextRunProperties : global::Avalonia.Media.TextFormatting.TextRunProperties
-    {
-        public GenericTextRunProperties(global::Avalonia.Media.Typeface typeface, double fontRenderingEmSize = 12d, global::Avalonia.Media.TextDecorationCollection textDecorations = null, global::Avalonia.Media.IBrush foregroundBrush = null, global::Avalonia.Media.IBrush backgroundBrush = null, global::Avalonia.Media.BaselineAlignment baselineAlignment = (global::Avalonia.Media.BaselineAlignment)3, global::System.Globalization.CultureInfo cultureInfo = null, global::Avalonia.Media.FontFeatureCollection fontFeatures = null) : base() { this.Typeface = typeface; this.FontRenderingEmSize = fontRenderingEmSize; this.TextDecorations = textDecorations; this.ForegroundBrush = foregroundBrush; this.BackgroundBrush = backgroundBrush; this.BaselineAlignment = baselineAlignment; this.CultureInfo = cultureInfo; this.FontFeatures = fontFeatures; }
-        protected internal GenericTextRunProperties() { }
-        public override global::Avalonia.Media.IBrush BackgroundBrush { get; }
-        public override global::Avalonia.Media.BaselineAlignment BaselineAlignment { get; }
-        public override global::System.Globalization.CultureInfo CultureInfo { get; }
-        public override global::Avalonia.Media.FontFeatureCollection FontFeatures { get; }
-        public override double FontRenderingEmSize { get; }
-        public override global::Avalonia.Media.IBrush ForegroundBrush { get; }
-        public override global::Avalonia.Media.TextDecorationCollection TextDecorations { get; }
-        public override global::Avalonia.Media.Typeface Typeface { get; }
-    }
     public readonly unsafe partial struct GlyphInfo : global::System.IEquatable<global::Avalonia.Media.TextFormatting.GlyphInfo>
     {
         private readonly ushort _glyph_index;
@@ -5717,12 +5661,6 @@ namespace Avalonia.Media.TextFormatting
         public T First { get; }
         public T Second { get; }
         public void Deconstruct(out T first, out T second) { first = default!; second = default!; }
-    }
-    public sealed partial class TextBounds
-    {
-        public global::Avalonia.Media.FlowDirection FlowDirection { get; }
-        public global::Avalonia.Rect Rectangle { get; }
-        public global::System.Collections.Generic.IList<global::Avalonia.Media.TextFormatting.TextRunBounds> TextRunBounds { get; }
     }
     public partial class TextCharacters : global::Avalonia.Media.TextFormatting.TextRun
     {
@@ -5893,44 +5831,12 @@ namespace Avalonia.Media.TextFormatting
         public virtual global::Avalonia.Media.TextDecorationCollection TextDecorations { get => null; }
         public abstract global::Avalonia.Media.TextWrapping TextWrapping { get; }
     }
-    public abstract partial class TextRun
-    {
-        protected TextRun() { }
-        public virtual int Length { get => 1; }
-        public virtual global::Avalonia.Media.TextFormatting.TextRunProperties Properties { get => null; }
-        public virtual global::System.ReadOnlyMemory<char> Text { get => default!; }
-    }
-    public readonly partial struct TextRunBounds : global::System.IEquatable<global::Avalonia.Media.TextFormatting.TextRunBounds>
-    {
-        public int Length { get; }
-        public global::Avalonia.Rect Rectangle { get; }
-        public global::Avalonia.Media.TextFormatting.TextRun TextRun { get; }
-        public int TextSourceCharacterIndex { get; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Media.TextFormatting.TextRunBounds known && Equals(known);
-        public bool Equals(global::Avalonia.Media.TextFormatting.TextRunBounds other) => global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(TextSourceCharacterIndex, other.TextSourceCharacterIndex) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(Length, other.Length) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Rect>.Default.Equals(Rectangle, other.Rectangle) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.TextFormatting.TextRun>.Default.Equals(TextRun, other.TextRun);
-        public override int GetHashCode() => global::System.HashCode.Combine(TextSourceCharacterIndex, Length, Rectangle, TextRun);
-        public override string ToString() => $"TextRunBounds {{ TextSourceCharacterIndex = {TextSourceCharacterIndex}, Length = {Length}, Rectangle = {Rectangle}, TextRun = {TextRun} }}";
-        public static bool operator ==(global::Avalonia.Media.TextFormatting.TextRunBounds left, global::Avalonia.Media.TextFormatting.TextRunBounds right) => left.Equals(right);
-        public static bool operator !=(global::Avalonia.Media.TextFormatting.TextRunBounds left, global::Avalonia.Media.TextFormatting.TextRunBounds right) => !left.Equals(right);
-    }
     public partial class TextRunCache : global::System.IDisposable
     {
         public TextRunCache() { }
         public void Dispose() { }
         public void Invalidate() { }
         public void InvalidateFrom(int textSourceIndex) { }
-    }
-    public abstract partial class TextRunProperties : global::System.IEquatable<global::Avalonia.Media.TextFormatting.TextRunProperties>
-    {
-        protected TextRunProperties() { }
-        public abstract global::Avalonia.Media.IBrush BackgroundBrush { get; }
-        public virtual global::Avalonia.Media.BaselineAlignment BaselineAlignment { get => (global::Avalonia.Media.BaselineAlignment)3; }
-        public abstract global::System.Globalization.CultureInfo CultureInfo { get; }
-        public virtual global::Avalonia.Media.FontFeatureCollection FontFeatures { get => null; }
-        public abstract double FontRenderingEmSize { get; }
-        public abstract global::Avalonia.Media.IBrush ForegroundBrush { get; }
-        public abstract global::Avalonia.Media.TextDecorationCollection TextDecorations { get; }
-        public abstract global::Avalonia.Media.Typeface Typeface { get; }
     }
     public partial class TextShaper
     {
