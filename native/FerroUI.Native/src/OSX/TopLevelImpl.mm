@@ -398,6 +398,35 @@ void TopLevelImpl::DismissAlert() {
 }
 #endif // FRN_ALERTS
 
+// The haptic feedback of the trackpad of the `haptics` feature (FRN_HAPTICS).
+#if FRN_HAPTICS
+HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        NSHapticFeedbackPattern nsPattern;
+        switch (pattern)
+        {
+            case FrnHapticFeedbackPatternGeneric:
+                nsPattern = NSHapticFeedbackPatternGeneric;
+                break;
+            case FrnHapticFeedbackPatternAlignment:
+                nsPattern = NSHapticFeedbackPatternAlignment;
+                break;
+            case FrnHapticFeedbackPatternLevelChange:
+                nsPattern = NSHapticFeedbackPatternLevelChange;
+                break;
+            default:
+                return E_INVALIDARG;
+        }
+        // The system plays it only on a Force Touch trackpad the user is touching.
+        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:nsPattern
+                                                           performanceTime:NSHapticFeedbackPerformanceTimeDefault];
+        return S_OK;
+    }
+}
+#endif // FRN_HAPTICS
+
 // The sharing service picker of the `share` feature (FRN_SHARE).
 #if FRN_SHARE
 HRESULT TopLevelImpl::BeginShare(const char* subject) {

@@ -17,12 +17,16 @@
 @class FrnAlerts;
 @class FrnSharePicker;
 
-// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnSharePicker with
-// its `share` feature (FRN_SHARE) only.
+// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnHapticFeedback with
+// its `haptics` feature (FRN_HAPTICS) only, IFrnSharePicker with its `share` feature (FRN_SHARE)
+// only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
 #if FRN_ALERTS
                      public virtual IFrnAlerts,
+#endif
+#if FRN_HAPTICS
+                     public virtual IFrnHapticFeedback,
 #endif
 #if FRN_SHARE
                      public virtual IFrnSharePicker,
@@ -35,6 +39,9 @@ public:
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
 #if FRN_ALERTS
     INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
+#endif
+#if FRN_HAPTICS
+    INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
 #endif
 #if FRN_SHARE
     INTERFACE_MAP_ENTRY(IFrnSharePicker, IID_IFrnSharePicker)
@@ -90,6 +97,10 @@ public:
     virtual HRESULT AddAlertButton(const char* text, int flags) override;
     virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
     virtual void DismissAlert() override;
+#endif
+#if FRN_HAPTICS
+    // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
+    virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
 #endif
 #if FRN_SHARE
     // IFrnSharePicker: the sharing service picker (FrnSharePicker.mm, #1848).
