@@ -254,12 +254,6 @@ namespace Avalonia.Controls
         [Obsolete($"Use {nameof(IsKeyboardFocusWithin)} instead.")]
         protected bool HasFocus() => IsKeyboardFocusWithin;
 
-        protected virtual void OnPopulating(PopulatingEventArgs e) => Populating?.Invoke(this, e);
-        protected virtual void OnPopulated(PopulatedEventArgs e) => Populated?.Invoke(this, e);
         protected virtual void OnSelectionChanged(SelectionChangedEventArgs e) => RaiseEvent(e);
-        protected virtual void OnDropDownOpening(CancelEventArgs e) => DropDownOpening?.Invoke(this, e);
-        protected virtual void OnDropDownOpened(EventArgs e) => DropDownOpened?.Invoke(this, e);
-        protected virtual void OnDropDownClosing(CancelEventArgs e) => DropDownClosing?.Invoke(this, e);
-        protected virtual void OnDropDownClosed(EventArgs e) => DropDownClosed?.Invoke(this, e);
     }
 }

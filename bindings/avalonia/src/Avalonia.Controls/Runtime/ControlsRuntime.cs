@@ -1082,8 +1082,6 @@ namespace Avalonia.Controls
 
         public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
 
-        protected virtual void OnOpened(EventArgs e) => Opened?.Invoke(this, e);
-        protected virtual void OnClosed(EventArgs e) => Closed?.Invoke(this, e);
         protected internal void RaiseOpened() => OnOpened(EventArgs.Empty);
         protected internal void RaiseClosed() => OnClosed(EventArgs.Empty);
     }
@@ -1190,7 +1188,6 @@ namespace Avalonia.Controls
         public void BeginMoveDrag(Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, -1);
         public void BeginResizeDrag(WindowEdge edge, Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, (int)edge);
 
-        protected virtual void OnClosing(WindowClosingEventArgs e) => Closing?.Invoke(this, e);
 
         protected override void OnNativeHandleCreated(ulong handle)
         {

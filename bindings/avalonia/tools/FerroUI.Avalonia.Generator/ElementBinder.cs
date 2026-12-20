@@ -34,11 +34,27 @@ internal static partial class ElementBinder
                 lines[i] = Body(type, table.Through.TryGetValue(type.FullName!, out var through) ? assembly.GetType(through)! : type, line, body, binder, model, format, table.Idle) ?? line;
         }
         Direct(lines);
+        Raising(lines);
         code = string.Join('\n', lines);
         // The structs the functions take by value have their names from the binder.
         foreach (var taken in types.Values.SelectMany(static t => t.GetMethods(Own)).SelectMany(static m => m.GetParameters()).Select(static p => p.ParameterType).Distinct()) binder.HasLayout(taken);
         return binder.Used.Count == 0 || code.Contains("using FerroAbi ", StringComparison.Ordinal) ? code : code.Replace("#pragma warning disable\n",
             $"#pragma warning disable\nusing FerroAbi = global::{ShimEmitter.AbiSpace(assembly.GetName().Name!)}.FerroAbi;\nusing FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;\nusing GC = global::System.GC;\n");
+    }
+
+    /// <summary>A member <c>On…</c> raises the event of its name, where that is a plain one of the class: what calls it, calls it for that.</summary>
+    private static void Raising(string[] lines)
+    {
+        var events = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (ClassPattern().IsMatch(lines[i]))
+            {
+                events.Clear();
+                for (int at = i + 1; at < lines.Length && lines[at] is not "    }"; at++) if (PlainEvent().Match(lines[at]) is { Success: true } found) events.Add(found.Groups[1].Value);
+            }
+            else if (Raiser().Match(lines[i]) is { Success: true } raiser && events.Contains(raiser.Groups[2].Value)) lines[i] = $"{raiser.Groups[1].Value}=> {raiser.Groups[2].Value}?.Invoke(this, e);";
+        }
     }
 
     /// <summary>A direct property that can be set has its accessors: its value is kept, given to FerroUI and told.</summary>
@@ -155,6 +171,8 @@ var rest = head[from..];
 
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?RegisterDirect<.*?>\(""\w+"", static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
+    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)? (\w+);$")] private static partial Regex PlainEvent();
+    [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
 }
