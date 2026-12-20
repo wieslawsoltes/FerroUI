@@ -467,7 +467,11 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     /// <summary>Content FerroUI builds when somebody asks for it.</summary>
     internal sealed class MarkupContent(long id)
     {
-        ~MarkupContent() => FerroImports.MarkupFree(id);
+        ~MarkupContent()
+        {
+            long known = id;
+            FerroNative.PostToUiThread(() => FerroImports.MarkupFree(known));
+        }
         public object Build(IServiceProvider services) { var built = MarkupHost.Build(id, 0, services, null)!; GC.KeepAlive(this); return built; }
     }
 

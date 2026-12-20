@@ -305,6 +305,16 @@ public unsafe struct BindingCalls
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
+    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, void*, BindingFailure*, int> Shape;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, bool> Instance;
+}
+
+/// <summary>An expression for the store: it, and the object of .NET it goes with, which the target
+/// keeps.</summary>
+public unsafe struct BindingInstance
+{
+    public void* Binding;
+    public FerroObjectForm Keeper;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -833,7 +843,8 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool MarkupProblem(int index, MarkupProblem* problem);
 
-    /// <summary>Releases a group, or content that was left for later, by its number. Any thread.</summary>
+    /// <summary>Releases a group, or content that was left for later, by its number. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_free")]
     public static partial void MarkupFree(long id);
 
@@ -868,14 +879,22 @@ public static unsafe partial class FerroImports
     public static partial bool BindingPathStep(void* path, int index, BindingStepInfo* info);
 
     /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
-    /// <c>mode</c> is the <c>BindingMode</c>; <c>flags</c> are 1 for the validation of data, 2 for values
-    /// .NET converts, 4 for a source that is a data context; <c>fallback</c> is kept by .NET.</summary>
+    /// <c>mode</c> is the <c>BindingMode</c>, <c>trigger</c> the <c>UpdateSourceTrigger</c>; <c>flags</c>
+    /// are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
+    /// With a property the expression is for the store, which gives the property its values; without, it
+    /// publishes them to .NET.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_new")]
-    public static partial void* BindingNew(void* target, void* path, int mode, int flags, int delay, ManagedItem* fallback);
+    public static partial void* BindingNew(void* target, void* path, int mode, int trigger, int flags, int delay, void* property, ManagedItem* fallback);
 
     /// <summary>Starts an expression with its source, or gives a running one another source.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_source")]
     public static partial void BindingSource(void* binding, ManagedItem* source);
+
+    /// <summary>Makes the data of an object the source of an expression: the value of <c>property</c>,
+    /// whenever it changes. With <c>of_parent</c> it is the data the object would have without its
+    /// own.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_data")]
+    public static partial void BindingData(void* binding, ulong @object, void* property, [MarshalAs(UnmanagedType.U1)] bool ofParent);
 
     /// <summary>Tells an expression that a step has another value, or failed.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_changed")]

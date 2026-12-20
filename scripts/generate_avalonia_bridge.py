@@ -348,7 +348,7 @@ IMPORTED = {
     "FerroHandle": "ulong", "FerroStatus": "int", "c_void": "void", "u8": "byte", "u16": "char", "c_char": "byte",
     "InputEvent": "FerroInputEvent",
     # What .NET has by its address only.
-    "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void",
+    "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "Form": "FerroObjectForm",
 }
 
 

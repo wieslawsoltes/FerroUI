@@ -121,7 +121,7 @@ pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
 }
 
 /// The number .NET gave a property, 0 for none.
-fn number_of(property: &FerroProperty) -> i32 {
+pub(crate) fn number_of(property: &FerroProperty) -> i32 {
     NUMBERS.with(|numbers| numbers.borrow().get(property.id() as usize).copied().unwrap_or(0))
 }
 
