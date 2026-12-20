@@ -65,6 +65,7 @@
     <Linked Include="Avalonia.Base/Data/IndexerDescriptor.cs" />
     <Linked Include="Avalonia.Base/Data/Optional.cs" />
     <Linked Include="Avalonia.Base/Data/RelativeSource.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/AvaloniaPropertyValue.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
@@ -90,9 +91,22 @@
     <Linked Include="Avalonia.Base/Input/PhysicalKeyExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/ClipboardExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/Platform/KeyGestureFormatInfo.cs" />
+    <Linked Include="Avalonia.Base/Input/Platform/PlatformHotkeyConfiguration.cs" />
     <Linked Include="Avalonia.Base/Input/PlatformKeyInfo.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawDragEvent.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawDragEventType.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawInputEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawInputHelpers.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawKeyEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawMouseWheelEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawPointerEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawPointerGestureEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawSizeEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawTextInputEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/Raw/RawTouchEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -152,7 +166,10 @@
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ICustomHitTest.cs" />
+    <Linked Include="Avalonia.Base/Rendering/LayoutPassTiming.cs" />
+    <Linked Include="Avalonia.Base/Rendering/RendererDiagnostics.cs" />
     <Linked Include="Avalonia.Base/Rendering/SceneGraph/CustomDrawOperation.cs" />
+    <Linked Include="Avalonia.Base/Rendering/SceneInvalidatedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
@@ -243,6 +260,7 @@
     <Linked Include="Avalonia.Controls/Platform/IPlatformFeedback.cs" />
     <Linked Include="Avalonia.Controls/Platform/ITopLevelImpl.cs" />
     <Linked Include="Avalonia.Controls/Platform/IWindowImpl.cs" />
+    <Linked Include="Avalonia.Controls/Primitives/ItemSelectionEventTriggers.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TemplateAppliedEventArgs.cs" />
@@ -250,6 +268,7 @@
     <Linked Include="Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ResolveByNameAttribute.cs" />
     <Linked Include="Avalonia.Controls/ScrollChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/Selection/ISelectionModel.cs" />
     <Linked Include="Avalonia.Controls/Selection/SelectionModelIndexesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/SelectionChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/SizeChangedEventArgs.cs" />
@@ -269,6 +288,7 @@
     <Linked Include="Avalonia.Controls/TransitionCompletedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/UrlOpenedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
+    <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />
@@ -298,6 +318,13 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
     <Linked Include="Headless/Avalonia.Headless/HeadlessUnitTestIsolationAttribute.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.LinuxFramebuffer'">
+    <Linked Include="Linux/Avalonia.LinuxFramebuffer/DrmOutputOptions.cs" />
+    <Linked Include="Linux/Avalonia.LinuxFramebuffer/NativeUnsafeMethods.cs" />
+    <Linked Include="Linux/Avalonia.LinuxFramebuffer/Output/Drm.cs" />
+    <Linked Include="Linux/Avalonia.LinuxFramebuffer/Output/DrmBindings.cs" />
+    <Linked Include="Linux/Avalonia.LinuxFramebuffer/Output/FbDevOutputOptions.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
     <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/AvaloniaUriTypeConverter.cs" />
@@ -425,6 +452,15 @@
     <Linked Include="Avalonia.Vulkan/VulkanOptions.cs" />
     <Linked Include="Avalonia.Vulkan/VulkanPlatformGraphics.cs" />
     <Linked Include="Shared/SourceGeneratorAttributes.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Wayland'">
+    <Linked Include="Avalonia.Wayland/AvaloniaWaylandException.cs" />
+    <Linked Include="Avalonia.Wayland/Server/Interop/UnsafeNativeMethods.cs" />
+    <Linked Include="Avalonia.Wayland/WaylandPlatformOptions.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Win32'">
+    <Linked Include="Windows/Avalonia.Win32/AngleOptions.cs" />
+    <Linked Include="Windows/Avalonia.Win32/Win32PlatformOptions.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Avalonia.SourceGenerators'">
     <Linked Include="tools/DevGenerators/GetProcAddressInitialization.cs" />

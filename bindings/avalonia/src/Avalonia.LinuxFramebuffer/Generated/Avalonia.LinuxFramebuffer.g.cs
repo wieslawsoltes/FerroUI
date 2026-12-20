@@ -35,18 +35,6 @@ namespace Avalonia.LinuxFramebuffer
         Virtual = unchecked((uint)15u),
         DSI = unchecked((uint)16u),
     }
-    public partial class DrmOutputOptions
-    {
-        public DrmOutputOptions() { }
-        public global::System.Nullable<global::Avalonia.LinuxFramebuffer.DrmConnectorType> ConnectorType { get; set; }
-        public global::System.Nullable<uint> ConnectorTypeId { get; set; }
-        public bool EnableInitialBufferSwapping { get; set; }
-        public global::Avalonia.Media.Color InitialBufferSwappingColor { get; set; }
-        public global::Avalonia.Platform.SurfaceOrientation Orientation { get; set; }
-        public double Scaling { get; set; }
-        public global::System.Nullable<bool> UsePartialPresentation { get; set; }
-        public global::System.Nullable<global::Avalonia.PixelSize> VideoMode { get; set; }
-    }
     public sealed partial class FbdevOutput : global::Avalonia.Platform.Surfaces.IFramebufferPlatformSurface, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface, global::System.IDisposable, global::Avalonia.LinuxFramebuffer.Output.IOutputBackend
     {
         public FbdevOutput(string fileName = null) { }
@@ -139,49 +127,6 @@ namespace Avalonia.LinuxFramebuffer.Input.NullInput
 
 namespace Avalonia.LinuxFramebuffer.Output
 {
-    public partial class DrmCard : global::System.IDisposable
-    {
-        public DrmCard(string path = null) { }
-        public DrmCard(int fd) { }
-        protected internal DrmCard() { }
-        public int Fd { get => default!; }
-        public void Dispose() { }
-        public global::Avalonia.LinuxFramebuffer.Output.DrmResources GetResources(bool connectorsForceProbe = false) { return default!; }
-    }
-    public partial class DrmConnector
-    {
-        protected internal DrmConnector() { }
-        public global::Avalonia.LinuxFramebuffer.Output.DrmModeConnection Connection { get => default!; }
-        public global::Avalonia.LinuxFramebuffer.DrmConnectorType ConnectorType { get => default!; }
-        public uint ConnectorTypeId { get => default!; }
-        public uint Id { get => default!; }
-        public global::System.Collections.Generic.List<global::Avalonia.LinuxFramebuffer.Output.DrmModeInfo> Modes { get => default!; }
-        public string Name { get => default!; }
-        public global::Avalonia.Size SizeMm { get => default!; }
-        public global::Avalonia.LinuxFramebuffer.Output.DrmModeSubPixel SubPixel { get => default!; }
-    }
-    public enum DrmModeConnection : int
-    {
-        DRM_MODE_CONNECTED = unchecked((int)1),
-        DRM_MODE_DISCONNECTED = unchecked((int)2),
-        DRM_MODE_UNKNOWNCONNECTION = unchecked((int)3),
-    }
-    public partial class DrmModeInfo
-    {
-        protected internal DrmModeInfo() { }
-        public bool IsPreferred { get => default!; }
-        public string Name { get => default!; }
-        public global::Avalonia.PixelSize Resolution { get => default!; }
-    }
-    public enum DrmModeSubPixel : int
-    {
-        DRM_MODE_SUBPIXEL_UNKNOWN = unchecked((int)1),
-        DRM_MODE_SUBPIXEL_HORIZONTAL_RGB = unchecked((int)2),
-        DRM_MODE_SUBPIXEL_HORIZONTAL_BGR = unchecked((int)3),
-        DRM_MODE_SUBPIXEL_VERTICAL_RGB = unchecked((int)4),
-        DRM_MODE_SUBPIXEL_VERTICAL_BGR = unchecked((int)5),
-        DRM_MODE_SUBPIXEL_NONE = unchecked((int)6),
-    }
     public partial class DrmOutput : global::Avalonia.LinuxFramebuffer.Output.IGlOutputBackend, global::Avalonia.LinuxFramebuffer.Output.IOutputBackend, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface, global::Avalonia.OpenGL.Surfaces.IGlPlatformSurface
     {
         public DrmOutput(string path = null, bool connectorsForceProbe = false, global::Avalonia.LinuxFramebuffer.DrmOutputOptions options = null) { }
@@ -197,21 +142,6 @@ namespace Avalonia.LinuxFramebuffer.Output
         public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget() { return default!; }
         public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context) { return default!; }
         bool global::Avalonia.Platform.Surfaces.IPlatformRenderSurface.IsReady { get => default!; }
-    }
-    public partial class DrmResources
-    {
-        public DrmResources(int fd, bool connectorsForceProbe = false) { }
-        protected internal DrmResources() { }
-        public global::System.Collections.Generic.List<global::Avalonia.LinuxFramebuffer.Output.DrmConnector> Connectors { get => default!; }
-    }
-    public partial class FbDevOutputOptions
-    {
-        public FbDevOutputOptions() { }
-        public string FileName { get; set; }
-        public global::System.Nullable<global::Avalonia.Platform.PixelFormat> PixelFormat { get; set; }
-        public bool RenderDirectlyToMappedMemory { get; set; }
-        public double Scaling { get; set; }
-        public global::System.Nullable<bool> UseAsyncFrontBufferBlit { get; set; }
     }
     public partial interface IGlOutputBackend : global::Avalonia.LinuxFramebuffer.Output.IOutputBackend, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
     {

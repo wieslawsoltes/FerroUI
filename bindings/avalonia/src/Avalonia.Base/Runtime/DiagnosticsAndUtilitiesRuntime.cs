@@ -15,29 +15,6 @@ using Avalonia.Platform.Storage;
 
 namespace Avalonia.Diagnostics
 {
-    public sealed partial class AvaloniaPropertyValue
-    {
-        internal AvaloniaPropertyValue(AvaloniaProperty property, object? value, BindingPriority priority, string? diagnostic, bool isOverriddenCurrentValue)
-        {
-            Property = property;
-            Value = value;
-            Priority = priority;
-            Diagnostic = diagnostic;
-            IsOverriddenCurrentValue = isOverriddenCurrentValue;
-        }
-
-        internal AvaloniaPropertyValue()
-        {
-            Property = null!;
-        }
-
-        public AvaloniaProperty Property { get; }
-        public object? Value { get; }
-        public BindingPriority Priority { get; }
-        public string? Diagnostic { get; }
-        public bool IsOverriddenCurrentValue { get; }
-    }
-
     public static partial class AvaloniaObjectExtensions
     {
         public static AvaloniaPropertyValue GetDiagnostic(this AvaloniaObject o, AvaloniaProperty property)

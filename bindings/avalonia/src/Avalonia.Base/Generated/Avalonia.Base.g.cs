@@ -1450,9 +1450,6 @@ namespace Avalonia.Diagnostics
     {
         public static global::Avalonia.Diagnostics.ValueStoreDiagnostic GetValueStoreDiagnostic(this global::Avalonia.AvaloniaObject avaloniaObject) { return default!; }
     }
-    public sealed partial class AvaloniaPropertyValue
-    {
-    }
     public partial interface IValueFrameDiagnostic
     {
         public enum FrameType : int
@@ -2676,33 +2673,6 @@ namespace Avalonia.Input.Platform
     {
          global::System.Threading.Tasks.Task<global::Avalonia.Input.DragDropEffects> DoDragDropAsync(global::Avalonia.Input.PointerPressedEventArgs triggerEvent, global::Avalonia.Input.IDataTransfer dataTransfer, global::Avalonia.Input.DragDropEffects allowedEffects);
     }
-    public sealed partial class PlatformHotkeyConfiguration
-    {
-        public static global::Avalonia.Input.Platform.PlatformHotkeyConfiguration Apple { get; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Back { get; set; }
-        public global::Avalonia.Input.KeyModifiers CommandModifiers { get; set; } = global::Avalonia.Input.KeyModifiers.Control;
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Copy { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Cut { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfDocument { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfDocumentWithSelection { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfLine { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfLineWithSelection { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfDocument { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfDocumentWithSelection { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfLine { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfLineWithSelection { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> OpenContextMenu { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageDown { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageLeft { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageRight { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageUp { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Paste { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Redo { get; set; }
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> SelectAll { get; set; }
-        public global::Avalonia.Input.KeyModifiers SelectionModifiers { get; set; } = global::Avalonia.Input.KeyModifiers.Shift;
-        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Undo { get; set; }
-        public global::Avalonia.Input.KeyModifiers WholeWordTextActionModifiers { get; set; } = global::Avalonia.Input.KeyModifiers.Control;
-    }
 }
 
 namespace Avalonia.Input.Raw
@@ -2710,148 +2680,10 @@ namespace Avalonia.Input.Raw
     public partial interface IDragDropDevice : global::Avalonia.Input.IInputDevice
     {
     }
-    public partial class RawDragEvent : global::Avalonia.Input.Raw.RawInputEventArgs
-    {
-        public RawDragEvent(global::Avalonia.Input.Raw.IDragDropDevice inputDevice, global::Avalonia.Input.Raw.RawDragEventType type, global::Avalonia.Input.IInputRoot root, global::Avalonia.Point location, global::Avalonia.Input.IDataTransfer dataTransfer, global::Avalonia.Input.DragDropEffects effects, global::Avalonia.Input.RawInputModifiers modifiers) : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { Type = type; Location = location; DataTransfer = dataTransfer; Effects = effects; }
-        protected internal RawDragEvent() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
-        public global::Avalonia.Input.IDataTransfer DataTransfer { get; }
-        public global::Avalonia.Input.DragDropEffects Effects { get; set; }
-        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; }
-        public global::Avalonia.Point Location { get; set; }
-        public global::Avalonia.Input.Raw.RawDragEventType Type { get; }
-    }
-    public enum RawDragEventType : int
-    {
-        DragEnter = unchecked((int)0),
-        DragOver = unchecked((int)1),
-        DragLeave = unchecked((int)2),
-        Drop = unchecked((int)3),
-    }
-    public partial class RawInputEventArgs : global::System.EventArgs
-    {
-        public RawInputEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root) { Device = device; Timestamp = timestamp; Root = root; }
-        protected internal RawInputEventArgs() { }
-        public global::Avalonia.Input.IInputDevice Device { get; }
-        public bool Handled { get; set; }
-        public global::Avalonia.Input.IInputRoot Root { get; }
-        public ulong Timestamp { get; set; }
-    }
-    public partial class RawKeyEventArgs : global::Avalonia.Input.Raw.RawInputEventArgs
-    {
-        public RawKeyEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawKeyEventType type, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string keySymbol, global::Avalonia.Input.KeyDeviceType keyDeviceType = (global::Avalonia.Input.KeyDeviceType)0) : base(device, timestamp, root) { Type = type; Key = key; Modifiers = modifiers; PhysicalKey = physicalKey; KeySymbol = keySymbol; KeyDeviceType = keyDeviceType; }
-        protected internal RawKeyEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
-        public string AlternateKeyText { get; set; }
-        public global::System.Nullable<global::Avalonia.Input.RawInputModifiers> ConsumedModifiers { get; set; }
-        public global::Avalonia.Input.Key Key { get; set; }
-        public global::Avalonia.Input.KeyDeviceType KeyDeviceType { get; set; }
-        public string KeySymbol { get; set; }
-        public string KeyText { get; set; }
-        public global::Avalonia.Input.RawInputModifiers Modifiers { get; set; }
-        public global::Avalonia.Input.PhysicalKey PhysicalKey { get; set; }
-        public global::System.Nullable<global::Avalonia.Input.PlatformKeyInfo> PlatformKeyInfo { get; set; }
-        public global::Avalonia.Input.Raw.RawKeyEventType Type { get; set; }
-    }
-    public enum RawKeyEventType : int
-    {
-        KeyDown = unchecked((int)0),
-        KeyUp = unchecked((int)1),
-    }
-    public partial class RawMouseWheelEventArgs : global::Avalonia.Input.Raw.RawPointerEventArgs
-    {
-        public RawMouseWheelEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Point position, global::Avalonia.Vector delta, global::Avalonia.Input.RawInputModifiers inputModifiers) : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { Delta = delta; }
-        protected internal RawMouseWheelEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { }
-        public global::Avalonia.Vector Delta { get; }
-    }
-    public partial class RawPointerEventArgs : global::Avalonia.Input.Raw.RawInputEventArgs
-    {
-        public RawPointerEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Point position, global::Avalonia.Input.RawInputModifiers inputModifiers) : base(device, timestamp, root) { Type = type; Position = position; InputModifiers = inputModifiers; }
-        public RawPointerEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Input.Raw.RawPointerPoint point, global::Avalonia.Input.RawInputModifiers inputModifiers) : base(device, timestamp, root) { Type = type; Point = point; InputModifiers = inputModifiers; }
-        protected internal RawPointerEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
-        public global::Avalonia.Input.RawInputModifiers InputModifiers { get; set; }
-        public global::System.Lazy<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.Raw.RawPointerPoint>> IntermediatePoints { get; set; }
-        public object PlatformInputEventCookie { get; set; }
-        public global::Avalonia.Input.Raw.RawPointerPoint Point { get; set; }
-        public global::Avalonia.Point Position { get; set; }
-        public long RawPointerId { get; set; }
-        public global::Avalonia.Input.Raw.RawPointerEventType Type { get; set; }
-    }
-    public enum RawPointerEventType : int
-    {
-        LeaveWindow = unchecked((int)0),
-        LeftButtonDown = unchecked((int)1),
-        LeftButtonUp = unchecked((int)2),
-        RightButtonDown = unchecked((int)3),
-        RightButtonUp = unchecked((int)4),
-        MiddleButtonDown = unchecked((int)5),
-        MiddleButtonUp = unchecked((int)6),
-        XButton1Down = unchecked((int)7),
-        XButton1Up = unchecked((int)8),
-        XButton2Down = unchecked((int)9),
-        XButton2Up = unchecked((int)10),
-        Move = unchecked((int)11),
-        Wheel = unchecked((int)12),
-        NonClientLeftButtonDown = unchecked((int)13),
-        TouchBegin = unchecked((int)14),
-        TouchUpdate = unchecked((int)15),
-        TouchEnd = unchecked((int)16),
-        TouchCancel = unchecked((int)17),
-        Magnify = unchecked((int)18),
-        Rotate = unchecked((int)19),
-        Swipe = unchecked((int)20),
-        CancelCapture = unchecked((int)21),
-    }
-    public partial class RawPointerGestureEventArgs : global::Avalonia.Input.Raw.RawPointerEventArgs
-    {
-        public RawPointerGestureEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType gestureType, global::Avalonia.Point position, global::Avalonia.Vector delta, global::Avalonia.Input.RawInputModifiers inputModifiers) : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { Delta = delta; }
-        protected internal RawPointerGestureEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { }
-        public global::Avalonia.Vector Delta { get; }
-    }
-    public partial struct RawPointerPoint : global::System.IEquatable<global::Avalonia.Input.Raw.RawPointerPoint>
-    {
-        public RawPointerPoint() { this = default; }
-        public global::Avalonia.Rect ContactRect { get; set; }
-        public global::Avalonia.Point Position { get; set; }
-        public float Pressure { get; set; }
-        public float Twist { get; set; }
-        public float XTilt { get; set; }
-        public float YTilt { get; set; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Input.Raw.RawPointerPoint known && Equals(known);
-        public bool Equals(global::Avalonia.Input.Raw.RawPointerPoint other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Point>.Default.Equals(Position, other.Position) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(Twist, other.Twist) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(Pressure, other.Pressure) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(XTilt, other.XTilt) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(YTilt, other.YTilt);
-        public override int GetHashCode() => global::System.HashCode.Combine(Position, Twist, Pressure, XTilt, YTilt);
-        public override string ToString() => $"RawPointerPoint {{ Position = {Position}, Twist = {Twist}, Pressure = {Pressure}, XTilt = {XTilt}, YTilt = {YTilt}, ContactRect = {ContactRect} }}";
-        public static bool operator ==(global::Avalonia.Input.Raw.RawPointerPoint left, global::Avalonia.Input.Raw.RawPointerPoint right) => left.Equals(right);
-        public static bool operator !=(global::Avalonia.Input.Raw.RawPointerPoint left, global::Avalonia.Input.Raw.RawPointerPoint right) => !left.Equals(right);
-    }
-    public partial class RawSizeEventArgs : global::System.EventArgs
-    {
-        public RawSizeEventArgs(global::Avalonia.Size size) { Size = size; }
-        public RawSizeEventArgs(double width, double height) { }
-        protected internal RawSizeEventArgs() { }
-        public global::Avalonia.Size Size { get; }
-    }
-    public partial class RawTextInputEventArgs : global::Avalonia.Input.Raw.RawInputEventArgs
-    {
-        public RawTextInputEventArgs(global::Avalonia.Input.IKeyboardDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, string text) : base(device, timestamp, root) { Text = text; }
-        protected internal RawTextInputEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
-        public string Text { get; }
-    }
-    public partial class RawTouchEventArgs : global::Avalonia.Input.Raw.RawPointerEventArgs
-    {
-        public RawTouchEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Point position, global::Avalonia.Input.RawInputModifiers inputModifiers, long rawPointerId) : base(device, timestamp, root, type, position, inputModifiers) { }
-        public RawTouchEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Input.Raw.RawPointerPoint point, global::Avalonia.Input.RawInputModifiers inputModifiers, long rawPointerId) : base(device, timestamp, root, type, point, inputModifiers) { }
-        protected internal RawTouchEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { }
-    }
 }
 
 namespace Avalonia.Input.TextInput
 {
-    public enum ContextMenuAction : int
-    {
-        Copy = unchecked((int)0),
-        Cut = unchecked((int)1),
-        Paste = unchecked((int)2),
-        SelectAll = unchecked((int)3),
-    }
     public partial interface ITextInputMethodImpl
     {
          void Reset();
@@ -2872,31 +2704,6 @@ namespace Avalonia.Input.TextInput
         Password = unchecked((int)8),
         Social = unchecked((int)9),
         Search = unchecked((int)10),
-    }
-    public abstract partial class TextInputMethodClient
-    {
-        protected TextInputMethodClient() { }
-        public abstract global::Avalonia.Rect CursorRectangle { get; }
-        public abstract global::Avalonia.Input.TextInput.TextSelection Selection { get; set; }
-        public abstract bool SupportsPreedit { get; }
-        public abstract bool SupportsSurroundingText { get; }
-        public abstract string SurroundingText { get; }
-        public abstract global::Avalonia.Visual TextViewVisual { get; }
-        public event global::System.EventHandler CursorRectangleChanged;
-        public event global::System.EventHandler InputPaneActivationRequested;
-        public event global::System.EventHandler ResetRequested;
-        public event global::System.EventHandler SelectionChanged;
-        public event global::System.EventHandler SurroundingTextChanged;
-        public event global::System.EventHandler TextViewVisualChanged;
-        public virtual void ExecuteContextMenuAction(global::Avalonia.Input.TextInput.ContextMenuAction action) { }
-        protected virtual void RaiseCursorRectangleChanged() { }
-        protected virtual void RaiseInputPaneActivationRequested() { }
-        protected virtual void RaiseSelectionChanged() { }
-        protected virtual void RaiseSurroundingTextChanged() { }
-        protected virtual void RaiseTextViewVisualChanged() { }
-        protected virtual void RequestReset() { }
-        public virtual void SetPreeditText(string preeditText) { }
-        public virtual void SetPreeditText(string preeditText, global::System.Nullable<int> cursorPos) { }
     }
     public partial class TextInputMethodClientRequeryRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -2959,21 +2766,6 @@ namespace Avalonia.Input.TextInput
         Search = unchecked((int)5),
         Next = unchecked((int)6),
         Previous = unchecked((int)7),
-    }
-    public unsafe partial struct TextSelection : global::System.IEquatable<global::Avalonia.Input.TextInput.TextSelection>
-    {
-        private int _start;
-        private int _end;
-        public TextSelection(int Start, int End) { this._start = Start; this._end = End; }
-        public int End { get => _end; set => _end = value; }
-        public int Start { get => _start; set => _start = value; }
-        public void Deconstruct(out int Start, out int End) { Start = this.Start; End = this.End; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Input.TextInput.TextSelection other && Equals(other);
-        public bool Equals(global::Avalonia.Input.TextInput.TextSelection other) => _start == other._start && _end == other._end;
-        public override int GetHashCode() => global::System.HashCode.Combine(_start, _end);
-        public override string ToString() => $"TextSelection {{ Start = {Start}, End = {End} }}";
-        public static bool operator ==(global::Avalonia.Input.TextInput.TextSelection left, global::Avalonia.Input.TextInput.TextSelection right) => left.Equals(right);
-        public static bool operator !=(global::Avalonia.Input.TextInput.TextSelection left, global::Avalonia.Input.TextInput.TextSelection right) => !left.Equals(right);
     }
 }
 
@@ -6961,19 +6753,6 @@ namespace Avalonia.Rendering
         DirtyRects = unchecked((int)2),
         LayoutTimeGraph = unchecked((int)4),
         RenderTimeGraph = unchecked((int)8),
-    }
-    public partial class RendererDiagnostics : global::System.ComponentModel.INotifyPropertyChanged
-    {
-        public RendererDiagnostics() { }
-        public global::Avalonia.Rendering.RendererDebugOverlays DebugOverlays { get; set; }
-        public event global::System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
-        protected virtual void OnPropertyChanged(global::System.ComponentModel.PropertyChangedEventArgs args) { }
-    }
-    public partial class SceneInvalidatedEventArgs : global::System.EventArgs
-    {
-        public SceneInvalidatedEventArgs(global::Avalonia.Rect dirtyRect) { DirtyRect = dirtyRect; }
-        protected internal SceneInvalidatedEventArgs() { }
-        public global::Avalonia.Rect DirtyRect { get; }
     }
 }
 

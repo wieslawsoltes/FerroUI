@@ -9,55 +9,6 @@ namespace Avalonia
     public static partial class Win32ApplicationExtensions
     {
     }
-    public enum Win32CompositionMode : int
-    {
-        WinUIComposition = unchecked((int)1),
-        DirectComposition = unchecked((int)2),
-        LowLatencyDxgiSwapChain = unchecked((int)3),
-        RedirectionSurface = unchecked((int)4),
-    }
-    public enum Win32DpiAwareness : int
-    {
-        Unaware = unchecked((int)0),
-        SystemDpiAware = unchecked((int)1),
-        PerMonitorDpiAware = unchecked((int)2),
-    }
-    public partial class Win32PlatformOptions
-    {
-        public Win32PlatformOptions() { }
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Win32CompositionMode> CompositionMode { get; set; }
-        public global::Avalonia.Platform.IPlatformGraphics CustomPlatformGraphics { get; set; }
-        public global::Avalonia.Win32DpiAwareness DpiAwareness { get; set; }
-        public global::System.Func<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDeviceAdapterDescription>, int> GraphicsAdapterSelectionCallback { get; set; }
-        public bool OverlayPopups { get; set; }
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Win32RenderingMode> RenderingMode { get; set; }
-        public bool ShouldRenderOnUIThread { get; set; }
-        public global::System.Nullable<bool> UseCompositionSwapChain { get; set; }
-        public global::System.Collections.Generic.IList<global::Avalonia.OpenGL.GlVersion> WglProfiles { get; set; }
-        public global::System.Nullable<float> WinUICompositionBackdropCornerRadius { get; set; }
-    }
-    public enum Win32RenderingMode : int
-    {
-        Software = unchecked((int)1),
-        AngleEgl = unchecked((int)2),
-        Wgl = unchecked((int)3),
-        Vulkan = unchecked((int)4),
-    }
-}
-
-namespace Avalonia.Win32
-{
-    public partial class AngleOptions
-    {
-        public enum PlatformApi : int
-        {
-            DirectX9 = unchecked((int)0),
-            DirectX11 = unchecked((int)1),
-        }
-        public AngleOptions() { }
-        public global::System.Collections.Generic.IList<global::Avalonia.Win32.AngleOptions.PlatformApi> AllowedPlatformApis { get; set; }
-        public global::System.Collections.Generic.IList<global::Avalonia.OpenGL.GlVersion> GlProfiles { get; set; }
-    }
 }
 
 namespace Avalonia.Win32.DirectX

@@ -4792,13 +4792,6 @@ namespace Avalonia.Controls.Primitives
          global::System.Collections.Generic.IReadOnlyList<double> GetIrregularSnapPoints(global::Avalonia.Layout.Orientation orientation, global::Avalonia.Controls.Primitives.SnapPointsAlignment snapPointsAlignment);
          double GetRegularSnapPoints(global::Avalonia.Layout.Orientation orientation, global::Avalonia.Controls.Primitives.SnapPointsAlignment snapPointsAlignment, out double offset);
     }
-    public static partial class ItemSelectionEventTriggers
-    {
-        public static bool HasRangeSelectionModifier(global::Avalonia.Visual selectable, global::Avalonia.Interactivity.RoutedEventArgs eventArgs) { return default!; }
-        public static bool HasToggleSelectionModifier(global::Avalonia.Visual selectable, global::Avalonia.Interactivity.RoutedEventArgs eventArgs) { return default!; }
-        public static bool ShouldTriggerSelection(global::Avalonia.Visual selectable, global::Avalonia.Input.PointerEventArgs eventArgs) { return default!; }
-        public static bool ShouldTriggerSelection(global::Avalonia.Visual selectable, global::Avalonia.Input.KeyEventArgs eventArgs) { return default!; }
-    }
     public partial class OverlayLayer : global::Avalonia.Controls.Canvas
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayLayer;
@@ -5372,42 +5365,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 
 namespace Avalonia.Controls.Selection
 {
-    public partial interface ISelectionModel : global::System.ComponentModel.INotifyPropertyChanged
-    {
-         int AnchorIndex { get; set; }
-         int Count { get; }
-         int SelectedIndex { get; set; }
-         global::System.Collections.Generic.IReadOnlyList<int> SelectedIndexes { get; }
-         object SelectedItem { get; set; }
-         global::System.Collections.Generic.IReadOnlyList<object> SelectedItems { get; }
-         bool SingleSelect { get; set; }
-         global::System.Collections.IEnumerable Source { get; set; }
-         event global::System.EventHandler<global::Avalonia.Controls.Selection.SelectionModelIndexesChangedEventArgs> IndexesChanged;
-         event global::System.EventHandler LostSelection;
-         event global::System.EventHandler<global::Avalonia.Controls.Selection.SelectionModelSelectionChangedEventArgs> SelectionChanged;
-         event global::System.EventHandler SourceReset;
-         void BeginBatchUpdate();
-         void Clear();
-         void Deselect(int index);
-         void DeselectRange(int start, int end);
-         void EndBatchUpdate();
-         bool IsSelected(int index);
-         void Select(int index);
-         void SelectAll();
-         void SelectRange(int start, int end);
-    }
-    public static partial class SelectionModelExtensions
-    {
-        public partial struct BatchUpdateOperation : global::System.IDisposable, global::System.IEquatable<global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation>
-        {
-            public override bool Equals(object obj) => base.Equals((object)obj);
-            public bool Equals(global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation other) => base.Equals((object)other);
-            public override int GetHashCode() => base.GetHashCode();
-            public override string ToString() => $"BatchUpdateOperation {{  }}";
-            public static bool operator ==(global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation left, global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation right) => object.Equals(left, right);
-            public static bool operator !=(global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation left, global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation right) => !object.Equals(left, right);
-        }
-    }
     public abstract partial class SelectionModelSelectionChangedEventArgs : global::System.EventArgs
     {
         protected SelectionModelSelectionChangedEventArgs() { }
@@ -5601,22 +5558,6 @@ namespace Avalonia.Controls.Utils
          event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
          event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
          void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e);
-    }
-    public partial class SelectingItemsControlSelectionAdapter : global::Avalonia.Controls.Utils.ISelectionAdapter
-    {
-        public SelectingItemsControlSelectionAdapter() { }
-        public SelectingItemsControlSelectionAdapter(global::Avalonia.Controls.Primitives.SelectingItemsControl selector) { SelectorControl = selector; }
-        public global::System.Collections.IEnumerable ItemsSource { get; set; }
-        public object SelectedItem { get; set; }
-        public global::Avalonia.Controls.Primitives.SelectingItemsControl SelectorControl { get; set; }
-        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Cancel;
-        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
-        public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
-        public void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e) { }
-        protected virtual void OnCancel() { }
-        protected virtual void OnCommit() { }
-        protected void SelectedIndexDecrement() { }
-        protected void SelectedIndexIncrement() { }
     }
 }
 
