@@ -115,7 +115,7 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if (property.Slot.Kind is 0 or 1 && !element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
+                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
         }
 
         internal long FerroPropertyId { get; private set; }
