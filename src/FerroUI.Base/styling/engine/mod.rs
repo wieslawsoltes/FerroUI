@@ -94,6 +94,8 @@ struct OpenStyle {
 /// The rules of one list, or of several, for elements with the same facts.
 pub(crate) struct RuleList {
     items: Box<[Item]>,
+    /// The open ones, which are matched at each element.
+    open: Box<[Rc<OpenStyle>]>,
     class: &'static TypeInfo,
     /// The sets by how the open styles matched: never, always, or with an activator. Those of the last kind are listed.
     sets: RefCell<Vec<(SmallVec<[u8; 8]>, RuleSet)>>,
@@ -347,15 +349,15 @@ pub(crate) fn find(
 
 impl RuleList {
     fn new(items: Vec<Item>, class: &'static TypeInfo) -> Rc<Self> {
-        Rc::new(Self { items: items.into(), class, sets: RefCell::default() })
+        let open = items.iter().filter_map(|item| if let Item::Open(open) = item { Some(open.clone()) } else { None }).collect();
+        Rc::new(Self { items: items.into(), open, class, sets: RefCell::default() })
     }
 
     /// The set of an element: the open styles are matched, in their order.
     fn resolve(&self, element: &StyledElement, activated: &mut Vec<Activated>) -> Result<Option<Rc<StyleSet>>, OneByOne> {
         let mut key: SmallVec<[u8; 8]> = SmallVec::new();
         let mut activators: SmallVec<[Rc<dyn IStyleActivator>; 2]> = SmallVec::new();
-        for item in self.items.iter() {
-            let Item::Open(open) = item else { continue };
+        for open in self.open.iter() {
             let match_ = open.match_for(element);
             key.push(match match_.result() {
                 SelectorMatchResult::NeverThisType | SelectorMatchResult::NeverThisInstance => 0,
