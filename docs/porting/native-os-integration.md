@@ -702,10 +702,10 @@ On a phone users expect the system date and time pickers, the system color picke
   and Space), a `DropDownButton` or `SplitButton` whose `MenuFlyout` holds radio items of one group
   (the picked item is checked and clicked), and a `ColorView` in the `Flyout` of a
   `DropDownButton` or `SplitButton` or the flyout of a `ColorPicker`. The check sits in
-  `Flyout::show_at` and `MenuFlyout::show_at` (sealed in the reference), so the buttons call
-  `show_at` as before and an application links no picker code unless it shows a `MenuFlyout` or a
-  `Flyout`; a drawn picker class makes itself known with `PlatformPicker::register_flyout_content`
-  from its class initialisation.
+  `DropDownButton::open_flyout` and `SplitButton::open_flyout`, so plain `Button`, `Flyout`,
+  `MenuFlyout` (used by `TextBox` spell-check context menus), and applications without drop-down
+  or split buttons link no picker code; a drawn picker class makes itself known with
+  `PlatformPicker::register_flyout_content` from its class initialisation.
 - **Stays drawn.** A `DatePicker` that hides the day, month or year; a `TimePicker` with seconds;
   a `CalendarDatePicker` with blackout dates; an editable `ComboBox` or one whose items only a
   template can present; a `MenuFlyout` with other items; and any control with
