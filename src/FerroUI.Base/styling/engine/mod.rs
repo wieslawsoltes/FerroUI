@@ -232,8 +232,8 @@ pub(crate) fn find(
     // A selector that was met for the first time may name this element.
     key.name = element_name(element);
     key.parent_name = parent(element).map_or(0, |parent| element_name(&parent));
-    if generation() != before {
-        // Code of a style ran and changed one: the next element asks again.
+    if generation() != before || element.style_key() as *const TypeInfo as usize != key.style_key {
+        // Code of a style ran and changed one, or the key of the element: the next element asks again.
         return Err(());
     }
     with_engine(|engine| {
@@ -388,10 +388,7 @@ impl Making<'_> {
             let children = style.children();
             self.foreign.push((style.clone(), children.clone()));
             children.iter().for_each(|child| mark(&**child));
-            for child in children.iter() {
-                self.style(child, host, type_)?;
-            }
-            return Ok(());
+            return self.candidates(style.children_for_target(self.element), host, type_);
         };
         if let Some(own) = object.downcast_ref::<Style>() {
             self.own_style(own, host, type_)?;

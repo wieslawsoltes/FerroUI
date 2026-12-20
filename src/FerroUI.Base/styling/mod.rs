@@ -126,6 +126,9 @@ mod style_tests;
 mod spec_tests;
 
 #[cfg(test)]
+mod differential_tests;
+
+#[cfg(test)]
 mod container_tests;
 
 #[cfg(test)]

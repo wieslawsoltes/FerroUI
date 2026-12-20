@@ -1,0 +1,464 @@
+//! The two engines beside each other: the same trees, styles and histories, chosen by chance, at the engine that shares
+//! states and at the one with a frame for each style. Everything that can be seen is compared: the changes that are
+//! told, with their old and new value and priority, in their order, what a handler reads while they are told, and after
+//! each step the value, priority and base value of every property.
+//!
+//! `FERROUI_STYLE_SEEDS=<first>..<last>` runs other seeds, as many as there is time for; `FERROUI_STYLE_SEED=<seed>`
+//! prints the log of one.
+
+use super::test_support::*;
+use super::*;
+use crate::reactive::LightweightSubject;
+use crate::*;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+crate::ferro_property!(fn inherited() -> AttachedProperty<i32> {
+    FerroProperty::register_attached_with::<Class1, StyledElement, _>("DiffInherited", StyledPropertyOptions::new(1).inherits(true))
+});
+crate::ferro_property!(fn coerced() -> AttachedProperty<i32> {
+    FerroProperty::register_attached_with::<Class1, StyledElement, _>(
+        "DiffCoerced",
+        StyledPropertyOptions::new(2).coerce(|_, value| if value > 50 { 50 } else { value }),
+    )
+});
+crate::ferro_property!(fn plain() -> AttachedProperty<i32> {
+    FerroProperty::register_attached::<Class1, StyledElement, _>("DiffPlain", 3)
+});
+crate::ferro_property!(fn other() -> AttachedProperty<i32> {
+    FerroProperty::register_attached::<Class1, StyledElement, _>("DiffOther", 4)
+});
+crate::ferro_property!(fn large() -> AttachedProperty<[i32; 8]> {
+    FerroProperty::register_attached::<Class1, StyledElement, _>("DiffLarge", [5; 8])
+});
+
+const PROPERTIES: usize = 5;
+
+struct Chance(u64);
+
+impl Chance {
+    fn below(&mut self, count: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 33) as usize % count
+    }
+
+    /// Once in `count` times.
+    fn one_in(&mut self, count: usize) -> bool {
+        self.below(count) == 0
+    }
+}
+
+struct Built(i32);
+
+impl ITemplate for Built {
+    fn build(&self) -> BoxedValue {
+        Rc::new(self.0)
+    }
+}
+
+fn int_property(index: usize) -> &'static StyledProperty<i32> {
+    match index {
+        0 => plain(),
+        1 => other(),
+        2 => inherited(),
+        _ => coerced(),
+    }
+}
+
+fn class(index: usize) -> &'static str {
+    ["a", "b", "c", ":p", ":q", ":r"][index]
+}
+
+struct World {
+    chance: RefCell<Chance>,
+    log: RefCell<Vec<String>>,
+    elements: RefCell<Vec<Ref<StyledElement>>>,
+    subjects: Vec<LightweightSubject<BoxedValue>>,
+    themes: Vec<Ref<ControlTheme>>,
+    styles: RefCell<Vec<Ref<Style>>>,
+    /// What handlers do: at an element, when a property changes, a class goes on or off or a value is written.
+    reactions: Vec<(usize, usize, usize, usize)>,
+    depth: Cell<usize>,
+    steps: Cell<usize>,
+}
+
+impl World {
+    fn below(&self, count: usize) -> usize {
+        self.chance.borrow_mut().below(count)
+    }
+
+    fn one_in(&self, count: usize) -> bool {
+        self.chance.borrow_mut().one_in(count)
+    }
+
+    fn say(&self, text: String) {
+        self.log.borrow_mut().push(text);
+    }
+
+    fn compound(&self, before: Option<Selector>, depth: usize) -> Selector {
+        let mut selector = before;
+        match self.below(7) {
+            0..=2 => selector = Some(Selectors::of_type_info(selector, [Class1::TYPE, Class2::TYPE, Class3::TYPE][self.below(3)])),
+            3 | 4 => selector = Some(Selectors::is_type_info(selector, [Class1::TYPE, StyledElement::TYPE][self.below(2)])),
+            5 => selector = Some(Selectors::name(selector, ["one", "two"][self.below(2)])),
+            _ => {}
+        }
+        for _ in 0..self.below(3) {
+            selector = Some(Selectors::class(selector, class(self.below(6))));
+        }
+        if depth > 0 && self.one_in(6) {
+            let argument = self.compound(None, 0);
+            selector = Some(Selectors::not(selector, argument));
+        }
+        if self.one_in(14) {
+            selector = Some(Selectors::property_equals(selector, plain(), 10));
+        }
+        if self.one_in(14) {
+            selector = Some(Selectors::nth_child(selector, 2, 1));
+        }
+        selector.unwrap_or_else(|| Selectors::class(None, class(self.below(6))))
+    }
+
+    /// A selector of a style in a collection, or, `nested`, of one in another style.
+    fn selector(&self, nested: bool, in_theme: bool) -> Selector {
+        let mut selector = if nested { Some(Selectors::nesting(None)) } else { None };
+        if nested {
+            for _ in 0..self.below(2) {
+                selector = Some(Selectors::class(selector, class(self.below(6))));
+            }
+        } else {
+            selector = Some(self.compound(None, 1));
+        }
+        if self.one_in(4) {
+            selector = Some(Selectors::template(selector));
+            return self.compound(selector, 1);
+        }
+        if !in_theme && self.one_in(7) {
+            selector = Some(if self.one_in(2) { Selectors::child(selector) } else { Selectors::descendant(selector) });
+            return self.compound(selector, 0);
+        }
+        let selector = selector.expect("a selector");
+        if !nested && self.one_in(8) {
+            return Selectors::or([selector, self.compound(None, 0)]);
+        }
+        selector
+    }
+
+    fn setters(&self, style: &StyleBase) {
+        let mut used = Vec::new();
+        for _ in 0..1 + self.below(3) {
+            let property = self.below(PROPERTIES);
+            if used.contains(&property) {
+                continue;
+            }
+            used.push(property);
+            if property == 4 {
+                style.add_setter(Setter::new(large(), [self.below(4) as i32; 8]));
+                continue;
+            }
+            let property = int_property(property);
+            let value = 10 * (1 + self.below(6)) as i32;
+            style.add_setter(match self.below(10) {
+                0 => Setter::new_template(property, Rc::new(Built(value))),
+                1 => Setter::new_binding(property, Rc::new(self.subjects[self.below(2)].clone())),
+                _ => Setter::new(property, value),
+            });
+        }
+    }
+
+    fn style(&self, nested: bool, in_theme: bool, depth: usize) -> Ref<Style> {
+        let style = Style::with_selector(self.selector(nested, in_theme));
+        self.setters(&style);
+        if self.one_in(2) {
+            style.enable_selector_index();
+        }
+        if depth > 0 && self.one_in(4) {
+            style.children().add(self.style(true, in_theme, depth - 1));
+        }
+        self.styles.borrow_mut().push(style.clone());
+        style
+    }
+
+    fn new(seed: u64) -> Rc<Self> {
+        let mut chance = Chance(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        (0..4).for_each(|_| { chance.below(2); });
+        let mut world = World {
+            chance: RefCell::new(chance),
+            log: RefCell::default(),
+            elements: RefCell::default(),
+            subjects: (0..2).map(|_| LightweightSubject::new()).collect(),
+            themes: Vec::new(),
+            styles: RefCell::default(),
+            reactions: Vec::new(),
+            depth: Cell::new(0),
+            steps: Cell::new(0),
+        };
+        for _ in 0..3 {
+            let theme = ControlTheme::with_target_type([Class1::TYPE, StyledElement::TYPE][world.below(2)]);
+            world.setters(&theme);
+            for _ in 0..world.below(5) {
+                theme.children().add(world.style(true, true, 1));
+            }
+            if let (Some(base), true) = (world.themes.last(), world.one_in(3)) {
+                theme.set_based_on(Some(base.clone()));
+            }
+            world.themes.push(theme);
+        }
+        if world.one_in(2) {
+            world.reactions = (0..1 + world.below(3))
+                .map(|_| (world.below(8), world.below(PROPERTIES), world.below(3), world.below(6)))
+                .collect();
+        }
+        Rc::new(world)
+    }
+
+    fn element(self: &Rc<Self>) -> usize {
+        let element: Ref<StyledElement> = match self.below(4) {
+            0 => Class1::new().upcast(),
+            1 => Class2::new().upcast(),
+            2 => Class3::new().upcast(),
+            _ => TestPanel::new().upcast(),
+        };
+        let at = self.elements.borrow().len();
+        if self.one_in(3) {
+            element.set_name(Some(["one", "two", "three"][self.below(3)].to_string()));
+        }
+        for _ in 0..self.below(3) {
+            element.pseudo_classes().add_pseudo(class(self.below(6)));
+        }
+        if self.one_in(2) {
+            element.set_theme(self.themes[self.below(3)].clone());
+        }
+        if self.one_in(6) {
+            element.set_value(int_property(self.below(4)), 77);
+        }
+        let weak = Rc::downgrade(self);
+        element
+            .property_changed(move |change| {
+                let Some(world) = weak.upgrade() else { return };
+                let Some(property) = world.index_of(change.property()) else { return };
+                world.heard(at, property, change);
+            })
+            .detach();
+        self.elements.borrow_mut().push(element);
+        at
+    }
+
+    fn index_of(&self, property: &FerroProperty) -> Option<usize> {
+        (0..PROPERTIES).find(|index| match index {
+            4 => large().as_property().id() == property.id(),
+            index => int_property(*index).as_property().id() == property.id(),
+        })
+    }
+
+    fn heard(&self, at: usize, property: usize, change: &FerroPropertyChangedEventArgs<'_>) {
+        let element = self.elements.borrow()[at].clone();
+        let values = if property == 4 {
+            format!("{:?} {:?}", change.get_old_value::<[i32; 8]>().map(|value| value[0]), change.get_new_value::<[i32; 8]>()[0])
+        } else {
+            format!("{:?} {:?}", change.get_old_value::<i32>(), change.get_new_value::<i32>())
+        };
+        // What a handler reads of the others while this one is told.
+        self.say(format!("  {at}.{property}: {values} {:?} sees {}", change.priority(), self.values(&element)));
+        if self.depth.get() > 2 {
+            return;
+        }
+        self.depth.set(self.depth.get() + 1);
+        for (who, what, action, which) in &self.reactions {
+            if (*who, *what) != (at % 8, property) {
+                continue;
+            }
+            self.say(format!("  {at} does {action} {which}"));
+            match action {
+                0 => {
+                    let has = element.classes().contains(class(*which));
+                    element.pseudo_classes().set(class(*which), !has);
+                }
+                1 => element.set_value(int_property(*which % 4), 80 + *which as i32),
+                _ => element.clear_value(int_property(*which % 4)),
+            }
+        }
+        self.depth.set(self.depth.get() - 1);
+    }
+
+    fn values(&self, element: &StyledElement) -> String {
+        let ints: Vec<String> = (0..4).map(|index| element.get_value(int_property(index)).to_string()).collect();
+        format!("{} {}", ints.join(" "), element.get_value(large())[0])
+    }
+
+    fn look(&self) {
+        for (at, element) in self.elements.borrow().iter().enumerate() {
+            let of = |property: &'static FerroProperty| {
+                let base = element.values().get_boxed_base_value(property);
+                let base = base.map(|base| (*base).downcast_ref::<i32>().copied().unwrap_or(-1));
+                format!(
+                    "{:?}/{base:?}/{}/{}",
+                    element.values().get_priority(property),
+                    element.is_set(property),
+                    element.values().is_overridden_current_value(property)
+                )
+            };
+            let of: Vec<String> = (0..4).map(|index| of(int_property(index))).chain([of(large())]).collect();
+            self.say(format!(" {at} = {} | {}", self.values(element), of.join(" ")));
+        }
+    }
+
+    fn step(self: &Rc<Self>, root: &Ref<TestRoot>) {
+        self.steps.set(self.steps.get() + 1);
+        let count = self.elements.borrow().len();
+        let at = self.below(count);
+        let element = self.elements.borrow()[at].clone();
+        let action = self.below(100);
+        self.say(format!("{} at {at}: {action}", self.steps.get()));
+        match action {
+            0..=39 => {
+                let name = class(self.below(6));
+                let value = self.one_in(2);
+                element.pseudo_classes().set(name, value);
+            }
+            40..=47 => element.set_value(int_property(self.below(4)), 90 + self.below(4) as i32),
+            48..=53 => element.clear_value(int_property(self.below(4))),
+            54..=59 => element.set_current_value(int_property(self.below(4)), 60 + self.below(9) as i32),
+            60..=64 => element.set_theme(self.themes[self.below(3)].clone()),
+            65..=67 => element.clear_value(StyledElement::theme_property()),
+            68..=73 => {
+                // Out of the tree, and back below another element.
+                if let Some(parent) = element.parent() {
+                    parent.logical_children().remove(&element);
+                    let mut above = self.elements.borrow()[self.below(count)].clone();
+                    let mut walk = Some(above.clone());
+                    while let Some(current) = walk {
+                        if current == element {
+                            above = root.clone().upcast();
+                            break;
+                        }
+                        walk = current.parent();
+                    }
+                    above.logical_children().add(element.clone());
+                }
+            }
+            74..=79 => {
+                let styles = if self.one_in(2) { root.styles() } else { element.styles() };
+                let place = self.below(styles.count() + 1);
+                let style = self.style(false, false, 1);
+                styles.insert(place, &style);
+            }
+            80..=83 => {
+                let styles = if self.one_in(2) { root.styles() } else { element.styles() };
+                if styles.count() > 0 {
+                    styles.remove_at(self.below(styles.count()));
+                }
+            }
+            84..=88 => self.subjects[self.below(2)].on_next(Rc::new(100 + self.below(5) as i32)),
+            89..=91 => {
+                // The theme of a control changes: the next element that comes gets what it is then.
+                let theme = self.themes[self.below(3)].clone();
+                theme.children().add(self.style(true, true, 0));
+            }
+            92..=93 => {
+                let styles = self.styles.borrow().clone();
+                let style = &styles[self.below(styles.len())];
+                if style.parent().is_none() {
+                    style.set_selector(Some(self.selector(false, false)));
+                }
+            }
+            94..=96 => {
+                let disposable = element.set_value_with_priority(
+                    int_property(self.below(4)),
+                    200 + self.below(3) as i32,
+                    [data::BindingPriority::Template, data::BindingPriority::Style, data::BindingPriority::StyleTrigger, data::BindingPriority::Animation][self.below(4)],
+                );
+                if self.one_in(2) {
+                    element.pseudo_classes().set(class(self.below(6)), true);
+                    disposable.into_iter().for_each(|value| value.dispose());
+                }
+            }
+            97 => element.with_styling_update(|| {
+                element.pseudo_classes().set(class(self.below(6)), true);
+                element.set_theme(self.themes[self.below(3)].clone());
+                element.apply_styling();
+            }),
+            98 => {
+                let new = self.element();
+                let new = self.elements.borrow()[new].clone();
+                if self.one_in(2) {
+                    new.set_templated_parent(element.clone().upcast::<FerroObject>());
+                }
+                element.logical_children().add(new);
+            }
+            _ => element.coerce_value(coerced()),
+        }
+        let elements = self.elements.borrow().clone();
+        elements.iter().filter(|element| element.is_attached_to_logical_tree()).for_each(|element| { element.apply_styling(); });
+        self.look();
+    }
+
+    fn run(seed: u64, shares: bool, steps: usize) -> Vec<String> {
+        testing::use_new_engine(shares);
+        let world = World::new(seed);
+        let root = TestRoot::new();
+        for _ in 0..1 + world.below(9) {
+            let style = world.style(false, false, 1);
+            root.styles().add(&style);
+        }
+        let first = world.element();
+        for _ in 0..3 + world.below(6) {
+            let count = world.elements.borrow().len();
+            let above = world.elements.borrow()[world.below(count)].clone();
+            let new = world.element();
+            let new = world.elements.borrow()[new].clone();
+            if world.one_in(2) {
+                new.set_templated_parent(above.clone().upcast::<FerroObject>());
+            }
+            if world.one_in(6) {
+                let style = world.style(false, false, 0);
+                new.styles().add(&style);
+            }
+            above.logical_children().add(new);
+        }
+        world.say("attached".to_string());
+        let first = world.elements.borrow()[first].clone();
+        root.logical_children().add(first);
+        world.look();
+        for _ in 0..steps {
+            world.step(&root);
+        }
+        world.log.take()
+    }
+}
+
+fn compare(seed: u64, steps: usize) -> Result<(), String> {
+    let run = |shares| {
+        std::panic::catch_unwind(|| World::run(seed, shares, steps)).map_err(|error| {
+            let text = error.downcast_ref::<String>().cloned().or_else(|| error.downcast_ref::<&str>().map(|text| text.to_string()));
+            text.unwrap_or_default()
+        })
+    };
+    let (old, new) = (run(false), run(true));
+    let (old, new) = match (old, new) {
+        (Ok(old), Ok(new)) => (old, new),
+        (Err(old), Err(new)) if old == new => return Ok(()),
+        (old, new) => return Err(format!("seed {seed}: frames {:?}, states {:?}", old.err(), new.err())),
+    };
+    let Some(at) = (0..old.len().max(new.len())).find(|at| old.get(*at) != new.get(*at)) else { return Ok(()) };
+    let from = (0..=at.min(old.len() - 1)).rev().find(|line| !old[*line].starts_with(' ')).unwrap_or(0);
+    let text = |log: &[String]| log[from..log.len().min(at + 3)].iter().filter(|line| !line.starts_with(" ") || line.starts_with("  ")).chain(log.get(at)).cloned().collect::<Vec<_>>().join("\n");
+    Err(format!("seed {seed}, line {at}\nframes:\n{}\nstates:\n{}", text(&old), text(&new)))
+}
+
+#[test]
+fn both_engines_give_and_tell_the_same() {
+    if let Ok(seed) = std::env::var("FERROUI_STYLE_SEED") {
+        let seed = seed.parse().expect("a number");
+        println!("{}", World::run(seed, std::env::var("FERROUI_STYLE_ENGINE").as_deref() != Ok("old"), 40).join("\n"));
+        return;
+    }
+    let seeds = std::env::var("FERROUI_STYLE_SEEDS").ok().and_then(|seeds| {
+        let (first, last) = seeds.split_once("..")?;
+        Some(first.parse::<u64>().ok()?..last.parse::<u64>().ok()?)
+    });
+    let wrong: Vec<String> = seeds.unwrap_or(1..400).filter_map(|seed| compare(seed, 40).err()).collect();
+    assert!(wrong.is_empty(), "{} seeds differ:\n{}", wrong.len(), wrong.iter().take(4).cloned().collect::<Vec<_>>().join("\n\n"));
+}

@@ -5,6 +5,7 @@
 //! of binding descriptions.
 
 use super::test_support::*;
+use super::testing::use_new_engine;
 use super::*;
 use crate::controls::{IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs};
 use crate::data::BindingPriority;
@@ -1552,7 +1553,7 @@ fn can_attach_then_reattach_to_same_logical_tree() {
     set_child(&root, &target);
 
     assert_eq!(target.foo(), "implicit");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 #[test]
@@ -1591,7 +1592,7 @@ fn implicit_theme_replaced_in_the_resources_is_applied_when_reattached_to_the_sa
     set_child(&root, &target);
 
     assert_eq!(target.foo(), "second");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 /// An element that found no implicit theme looks for one again when it
@@ -1629,7 +1630,7 @@ fn implicit_theme_removed_from_the_resources_is_detached_when_reattached() {
 
     assert_eq!(target.foo(), "foodefault");
     assert!(target.get_effective_theme().is_none());
-    assert_eq!(target.values().frames().len(), 0);
+    assert_eq!(target.values().applied_styles(), 0);
 }
 
 /// The implicit theme is the one of the nearest host on the way up from
@@ -1658,7 +1659,7 @@ fn implicit_theme_is_reevaluated_when_moved_between_hosts_of_the_same_logical_tr
     remove_child(&second, &target);
     set_child(&second, &target);
     assert_eq!(target.foo(), "second");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 #[test]
@@ -1785,6 +1786,7 @@ fn begin_init_defers_styling_until_end_init() {
 
 #[test]
 fn style_instances_use_the_frame_type_of_their_source() {
+    use_new_engine(false);
     let target = Class1::new();
     target.set_theme(theme("theme"));
     let root = TestRoot::new();
@@ -1874,6 +1876,7 @@ fn entries_of(target: &Class1) -> Vec<Rc<dyn crate::property_store::IValueEntry>
 
 #[test]
 fn instances_with_an_activator_share_plain_setters_but_not_whether_they_are_active() {
+    use_new_engine(false);
     let root = TestRoot::new();
     root.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "Foo"));
     let (one, two) = (Class1::new(), Class1::new());

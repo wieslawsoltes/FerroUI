@@ -566,6 +566,13 @@ impl Edge {
         (!is_same).then(|| change(property, class, old, new, false))
     }
 
+    /// The values of a state, all of them untold.
+    pub fn untold(to: &StyleState) -> Edge {
+        let class = to.set().class;
+        let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
+        Edge { changes: to.winners.iter().map(of).collect(), is_full: true }
+    }
+
     /// The edge between two states. `turned`: the classes changed, the rules are the same.
     pub fn between(from: Option<&StyleState>, to: Option<&StyleState>, turned: bool) -> Rc<Edge> {
         let (keeper, other) = match (from, to) {

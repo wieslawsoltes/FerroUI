@@ -284,6 +284,12 @@ impl ValueStore {
         }
     }
 
+    /// The frames and the rules of the element.
+    #[cfg(test)]
+    pub(crate) fn applied_styles(&self) -> usize {
+        self.frames().len() + self.style_now().map_or(0, |state| state.set().rules.len())
+    }
+
     fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>) {
         self.prepare_extra(owner, set.as_ref());
         let has_styles = |set: &StyleSet| set.rules.iter().any(|rule| rule.type_ == FrameType::Style);
@@ -434,7 +440,7 @@ impl ValueStore {
     fn go(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool) {
         let from = self.style.get();
         if self.has_style_frames() {
-            return self.go_with_frames(owner, from, to);
+            return self.go_by_looks(owner, from, to, turned);
         }
         let edge = if self.flag(FLAG_STYLE_GOING) { self.edge_from_told(owner, to.as_ref()) } else { None };
         let edge = edge.unwrap_or_else(|| {
@@ -449,6 +455,10 @@ impl ValueStore {
             }
             Edge::between(from.as_deref(), to.as_deref(), turned)
         });
+        // A look at every value has an effect on those that were set over the value of a style, and each look has one.
+        if edge.is_full && self.has_current_values() {
+            return self.go_by_looks(owner, from, to, turned);
+        }
 
         crate::perf_count!(FullValueReevaluations);
         self.style.set(to);
@@ -466,11 +476,7 @@ impl ValueStore {
         if let [only] = &*edge.changes {
             self.tell(owner, only);
         } else if !edge.changes.is_empty() {
-            let going = Rc::new(Going { owner: self, edge: edge.clone(), told: Cell::new(0) });
-            GOING.with(|all| all.borrow_mut().push(going.clone()));
-            let was_going = self.flag(FLAG_STYLE_GOING);
-            self.set_flag(FLAG_STYLE_GOING, true);
-            let _end = GoingEnds { store: self, going: going.clone(), was_going };
+            let (going, _end) = self.begin_going(edge.clone());
             self.rebuild_bloom_mask();
             for (index, change) in edge.changes.iter().enumerate() {
                 // A handler that changed the state of the element told the rest.
@@ -481,9 +487,14 @@ impl ValueStore {
                 self.tell(owner, change);
             }
         }
-        if edge.is_full {
-            self.evaluate_current_values(owner, &edge);
-        }
+    }
+
+    fn begin_going(&self, edge: Rc<Edge>) -> (Rc<Going>, GoingEnds<'_>) {
+        let going = Rc::new(Going { owner: self, edge, told: Cell::new(0) });
+        GOING.with(|all| all.borrow_mut().push(going.clone()));
+        let was_going = self.flag(FLAG_STYLE_GOING);
+        self.set_flag(FLAG_STYLE_GOING, true);
+        (going.clone(), GoingEnds { store: self, going, was_going })
     }
 
     /// The priority of a value that stays when the property is looked at again: a local value, or one that was set over
@@ -519,27 +530,13 @@ impl ValueStore {
         }
     }
 
-    /// An evaluation of every property looks again at the values that were set over those of styles
-    /// (`set_current_value`): another entry of the same priority takes their place.
-    fn evaluate_current_values(&self, owner: &FerroObject, edge: &Edge) {
-        if !self.has_rare_values() {
-            return;
-        }
-        let Some(rare) = self.rare.get() else { return };
-        let current: SmallVec<[EffectiveValueRef; 4]> = rare
-            .effective_values
-            .borrow()
-            .iter()
-            .rev()
-            .filter(|(id, value)| {
-                (value.is_overriden_current_value() || value.clears_coercion_on_clear())
-                    && !edge.changes.iter().any(|change| change.property.id() == *id)
+    /// Whether a value was set over that of a style (`set_current_value`), or is coerced only when it is asked for.
+    fn has_current_values(&self) -> bool {
+        self.has_rare_values()
+            && self.rare.get().is_some_and(|rare| {
+                let values = rare.effective_values.borrow();
+                values.iter().any(|(_, value)| value.is_overriden_current_value() || value.clears_coercion_on_clear())
             })
-            .map(|(_, value)| value.clone())
-            .collect();
-        for value in current {
-            self.reevaluate_effective_value(owner, value.property(), Some(value), None, false);
-        }
     }
 
     /// The changes from what is told of the state the element is going to, when a handler gives it yet another one. The
@@ -571,20 +568,61 @@ impl ValueStore {
         Some(Rc::new(Edge { changes, is_full: true }))
     }
 
-    /// The element has styles with frames of their own too: everything is evaluated over both.
-    fn go_with_frames(&self, owner: &FerroObject, from: Option<StateRef>, to: Option<StateRef>) {
+    /// Goes to another state as an element with a frame for each style does: with an effective value for each property,
+    /// and a look for each rule that turns, the strongest first, at its only property or, with several, at all. This is
+    /// the way of an element that has styles with frames too, or values that a look has an effect on.
+    fn go_by_looks(&self, owner: &FerroObject, from: Option<StateRef>, to: Option<StateRef>, turned: bool) {
         self.keep_style_winners(owner);
         if let Some(going) = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)) {
             going.told.set(usize::MAX);
         }
-        drop(from);
-        self.style.set(to);
+        self.style.set(to.clone());
         #[cfg(feature = "language-binding")]
         self.rare();
         self.bump_frame_generation();
         self.advance_value_generation();
+        // The values of the state are not told yet: until then they are not read from it.
+        let _end = to.as_ref().map(|to| self.begin_going(Rc::new(Edge::untold(to))).1);
         self.rebuild_bloom_mask();
-        self.reevaluate_effective_values(owner, None);
+        let (true, Some(from), Some(to)) = (turned, from, to) else {
+            return self.reevaluate_told(owner, None);
+        };
+        let set = to.set();
+        let turning: Vec<u32> =
+            (0..set.rules.len()).rev().filter(|rule| is_on(&from.on, *rule) != is_on(&to.on, *rule)).map(|rule| rule as u32).collect();
+        let unseen = RefCell::new(turning.clone());
+        for rule in turning {
+            if self.style.get().as_ref() != Some(&to) {
+                // A handler changed the state, and looked at what is left.
+                return;
+            }
+            match &*set.rules[rule as usize].entries {
+                [] => {}
+                [entry] => {
+                    if self.find_inline_index(entry.property.id()).is_none() {
+                        let current = self.get_rare_effective_value(entry.property);
+                        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+                        let _guard = EvaluatingGuard(self);
+                        self.look_at_one(owner, entry.property, current, None, false, &unseen);
+                    }
+                }
+                _ => {
+                    unseen.borrow_mut().clear();
+                    self.reevaluate_told(owner, None);
+                }
+            }
+        }
+    }
+
+    /// `reevaluate_effective_values` for an element whose values are all effective values.
+    fn reevaluate_told(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
+        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+        let _guard = EvaluatingGuard(self);
+        if self.has_style() {
+            self.look_at_all(owner, changed_value_entry);
+        } else {
+            self.reevaluate_effective_values(owner, changed_value_entry);
+        }
     }
 
     /// Makes every value of the state an effective value.
@@ -673,9 +711,23 @@ impl ValueStore {
         &self,
         owner: &FerroObject,
         property: &'static FerroProperty,
+        current: Option<EffectiveValueRef>,
+        changed_value_entry: Option<&Rc<dyn IValueEntry>>,
+        ignore_local_value: bool,
+    ) {
+        self.look_at_one(owner, property, current, changed_value_entry, ignore_local_value, &RefCell::default());
+    }
+
+    /// `unseen`: the rules with several setters that turned and were not met by a look since. Meeting one has every
+    /// property looked at.
+    fn look_at_one(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
         mut current: Option<EffectiveValueRef>,
         changed_value_entry: Option<&Rc<dyn IValueEntry>>,
         ignore_local_value: bool,
+        unseen: &RefCell<Vec<u32>>,
     ) {
         'restart: loop {
             let generation = self.frame_generation();
@@ -686,7 +738,8 @@ impl ValueStore {
             let Some(state) = self.style.get() else {
                 return self.reevaluate_effective_value(owner, property, current, changed_value_entry, ignore_local_value);
             };
-            for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
+            let meets_off = !unseen.borrow().is_empty();
+            for (rank, giver) in self.givers(Some(property), meets_off).into_iter().rev() {
                 let priority = rank.to_binding_priority();
                 if let Some(current) = &current {
                     if current.priority() < priority && current.base_priority() < priority {
@@ -702,6 +755,11 @@ impl ValueStore {
                         }
                         entry
                     }
+                    Giver::Rule(rule, _) if state.set().rules[rule as usize].entries.len() > 1 && unseen.borrow().contains(&rule) => {
+                        unseen.borrow_mut().clear();
+                        return self.reevaluate_told(owner, changed_value_entry);
+                    }
+                    Giver::Rule(rule, _) if !is_on(&state.on, rule as usize) => None,
                     Giver::Rule(rule, place) => self.rule_entry(owner, &state, rule, place),
                 };
                 if let Some(entry) = entry {
@@ -746,8 +804,18 @@ impl ValueStore {
 
     /// `reevaluate_effective_values` for an element with a state: every value becomes an effective value first.
     pub(super) fn reevaluate_all_with_style(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
+        self.keep_style_winners(owner);
+        self.look_at_all(owner, changed_value_entry);
+    }
+
+    fn look_at_all(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
+        let mut looked_at = self.style.get();
         'restart: loop {
-            self.keep_style_winners(owner);
+            if self.style.get() != looked_at {
+                // A handler gave the element another state and told its values.
+                self.keep_style_winners(owner);
+                looked_at = self.style.get();
+            }
             let Some(state) = self.style.get() else { return self.reevaluate_effective_values(owner, changed_value_entry) };
             let rare = self.rare();
             let generation = self.frame_generation();
