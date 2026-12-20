@@ -167,6 +167,12 @@ namespace Avalonia
         internal ulong Counterpart => IsCounterpart ? _ferroHandle : 0;
         private protected virtual bool IsCounterpart => FerroClasses.Of(GetType()) != FerroClasses.Of(typeof(AvaloniaObject));
 
+        /// <summary>FerroUI initializes the element: what waits for that, as the coercion of a range, is done.</summary>
+        private protected void InitializeInFerro()
+        {
+            if (_address != 0) FerroNative.Check(FerroClasses.Initialized(_address));
+        }
+
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
         private nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
 
