@@ -1,6 +1,6 @@
 import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.BareHandles
-import FerroLean.Bindings.Avalonia.ChangeNotes
+import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.FinalizerOwner
@@ -188,10 +188,10 @@ def placesOf : Area → Places
   | .changes => {
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
       tests := ["TestQuietWrites"]
-      laws := [``ChangeNotes.an_empty_list_owes_nothing, ``ChangeNotes.a_round_gives_all_and_once,
-        ``ChangeNotes.making_room_first_keeps_it, ``ChangeNotes.marking_before_there_is_room_loses_the_object,
-        ``ChangeNotes.a_release_comes_after_a_take, ``ChangeNotes.a_last_look_misses_nothing, ``ChangeNotes.a_pass_that_asks_both_ends_with_nothing,
-        ``ChangeNotes.a_pass_without_a_last_look_ends_too_early]
+      laws := [``ChangeTakes.empty_lists_owe_nothing, ``ChangeTakes.the_next_take_gives_everything, ``ChangeTakes.nobody_gets_what_is_anothers,
+        ``ChangeTakes.making_room_first_keeps_it, ``ChangeTakes.marking_before_there_is_room_loses_the_object,
+        ``ChangeTakes.a_record_that_leaves_nothing_loses_the_change, ``ChangeTakes.a_last_look_misses_nothing,
+        ``ChangeTakes.a_pass_that_asks_both_ends_with_nothing, ``ChangeTakes.a_pass_without_a_last_look_ends_too_early]
       costs := [``OperationLaws.frame_crossings]
       contracts := ["room_then_marked", "one_after_the_other", "taken_before_a_pass", "taken_after_a_round", "taken_before_a_release"] }
 

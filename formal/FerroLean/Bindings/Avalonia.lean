@@ -8,6 +8,7 @@ import FerroLean.Bindings.Avalonia.BoundaryRanking
 import FerroLean.Bindings.Avalonia.BoundaryRules
 import FerroLean.Bindings.Avalonia.BoundaryTexts
 import FerroLean.Bindings.Avalonia.ChangeNotes
+import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.CostModel
 import FerroLean.Bindings.Avalonia.DirectWrite

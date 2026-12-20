@@ -61207,25 +61207,25 @@
       "id": "avalonia.sets_of_changes.room_then_marked",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
       "pattern": "if \\(list->Count == list->Capacity\\) FerroNative\\.Check\\(TakeAll\\(\\)\\);\\s*uint before = record->Dirty;\\s*record->Dirty = before \\| effects;\\s*if \\(before != 0\\) return;",
-      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.making_room_first_keeps_it"
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.making_room_first_keeps_it"
     },
     {
       "id": "avalonia.sets_of_changes.one_after_the_other",
       "file": "bindings/avalonia/native/src/changes.rs",
-      "pattern": "while let Some\\(place\\) = changes\\.count\\.get\\(\\)\\.checked_sub\\(1\\) \\{\\s*changes\\.count\\.set\\(place\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_round_gives_all_and_once"
+      "pattern": "let Some\\(place\\) = changes\\.count\\.get\\(\\)\\.checked_sub\\(1\\)(?: else \\{ break \\};| \\{)\\s*changes\\.count\\.set\\(place\\);",
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
       "id": "avalonia.sets_of_changes.taken_before_a_pass",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "pattern": "Dispatcher::ui_thread\\(\\)\\.verify_access\\(\\);\\s*#\\[cfg\\(feature = \"language-binding\"\\)\\]\\s*crate::language_binding::look\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_pass_without_a_last_look_ends_too_early"
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.a_pass_without_a_last_look_ends_too_early"
     },
     {
       "id": "avalonia.sets_of_changes.taken_before_a_release",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
       "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*int count = 0;\\s*ulong\\* handles = stackalloc ulong\\[64\\];",
-      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_release_comes_after_a_take"
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
       "id": "avalonia.object_values.a_handle_of_a_value",
@@ -61249,7 +61249,7 @@
       "id": "avalonia.sets_of_changes.taken_after_a_round",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "pattern": "self\\.execute_arrange_pass\\(\\);[^;]*#\\[cfg\\(feature = \\\"language-binding\\\"\\)\\]\\s*crate::language_binding::look\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_pass_that_asks_both_ends_with_nothing"
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.a_pass_that_asks_both_ends_with_nothing"
     },
     {
       "id": "src.ferro_ui_c_api_platform.ios_haptics_capi_shims",
