@@ -185,6 +185,18 @@ public static unsafe partial class FerroBound
         _ => System.Linq.Enumerable.ToArray(items),
     };
 
+    /// <summary>An object of FerroUI for as long as a call takes, with what it was made from.</summary>
+    public readonly struct Temporary(ulong handle, object? made) : IDisposable
+    {
+        public ulong Handle { get; } = handle;
+
+        public void Dispose()
+        {
+            if (Handle != 0) _ = FerroAbi.ferro_opaque_release(Handle);
+            GC.KeepAlive(made);
+        }
+    }
+
     /// <summary>The one of the given values that a result is, when it is one.</summary>
     public static T? Same<T>(T? made, params ReadOnlySpan<T?> given) where T : class
     {

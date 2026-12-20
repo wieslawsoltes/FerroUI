@@ -1,8 +1,14 @@
 #!/bin/sh
-# run.sh <library of FerroUI.Avalonia> <budgets | lives | micro> [options]: counts, checks what lives, or times (README.md)
+# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro> [options]: counts, checks what lives, or times (README.md)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 library=$1; command=$2; shift 2
+if [ "$command" = aot ]; then
+    # What is looked up by name under the JIT may be gone in a program that is compiled ahead.
+    out="$here/obj/aot"
+    dotnet publish -c Release --use-current-runtime -p:Aot=true -o "$out" -v q -nologo "$here" | grep -E "error" && exit 1
+    FERROUI_AVALONIA_LIBRARY="$library" exec "$out/FerroUI.Avalonia.Budgets" lives "$@"
+fi
 dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
 export FERROUI_AVALONIA_LIBRARY="$library"
 if [ "$command" = budgets ]; then

@@ -172,6 +172,10 @@ FerroStatus ferro_i_text_run_construction_context_wide_space_width(FerroHandle t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_text_run_construction_context_text_view(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_edit::ITextRunConstructionContext::get_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_run_construction_context_get_text(FerroHandle this, int64_t offset, int64_t length_, uint16_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_edit::ITextViewConnect::add_to_text_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_text_view_connect_add_to_text_view(FerroHandle this, FerroHandle text_view);
@@ -227,6 +231,10 @@ FerroStatus ferro_rich_text_display_ext_apply_to_text_block(FerroHandle this, Fe
 // Calls `ferroui_edit::IBuiltinElementGenerator::fetch_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_builtin_element_generator_fetch_options(FerroHandle this, FerroHandle options);
+
+// Calls `ferroui_edit::EditorInputHandler::child_handlers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_editor_input_handler_child_handlers(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_edit::EditorInputHandler::attach`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -293,6 +301,10 @@ FerroStatus ferro_visual_line_element_display_column_length(FerroHandle this, in
 // Calls `ferroui_edit::VisualLineElement::create_text_run`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_line_element_create_text_run(FerroHandle this, int64_t start_visual_column, FerroHandle context, FerroHandle* out);
+
+// Calls `ferroui_edit::VisualLineElement::get_preceding_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_line_element_get_preceding_text(FerroHandle this, int64_t visual_column_limit, FerroHandle context, uint16_t* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_edit::VisualLineElement::can_split`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -571,6 +583,10 @@ FerroStatus ferro_completion_list_completion_accept_keys(FerroHandle object, int
 // Calls `ferroui_edit::CompletionList::set_completion_accept_keys`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_completion_list_set_completion_accept_keys(FerroHandle object, const int32_t* value, int64_t value_count);
+
+// Calls `ferroui_edit::CompletionList::current_list`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_completion_list_current_list(FerroHandle object, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_edit::CompletionList::selected_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1576,6 +1592,10 @@ FerroStatus ferro_text_area_active_input_mode(FerroHandle object, FerroHandle* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_area_set_active_input_mode(FerroHandle object, FerroHandle mode);
 
+// Calls `ferroui_edit::TextArea::stacked_input_handlers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_area_stacked_input_handlers(FerroHandle object, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_edit::TextArea::push_stacked_input_handler`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_area_push_stacked_input_handler(FerroHandle object, FerroHandle handler, FerroHandle* out);
@@ -2204,6 +2224,10 @@ FerroStatus ferro_visual_line_text_source_visual_line(FerroHandle this, FerroHan
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_text_source_error(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_edit::VisualLineTextSource::get_preceding_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visual_line_text_source_get_preceding_text(FerroHandle this, int64_t limit, uint16_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_edit::VisualLineConstructionStartEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_construction_start_event_args_new(FerroEditCoreDocumentLine first_line_in_view, FerroEditVisualLineConstructionStartEventArgs* out);
@@ -2279,6 +2303,18 @@ FerroStatus ferro_visual_line_element_text_run_properties_set_background_brush(F
 // Calls `ferroui_edit::VisualLineElementTextRunProperties::set_baseline_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_element_text_run_properties_set_baseline_alignment(FerroHandle this, int32_t value);
+
+// Calls `ferroui_edit::VisualLineElementTextRunProperties::set_culture_info`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visual_line_element_text_run_properties_set_culture_info(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_edit::VisualLineElementTextRunProperties::set_font_features`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visual_line_element_text_run_properties_set_font_features(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_edit::VisualLineElementTextRunProperties::set_text_decorations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visual_line_element_text_run_properties_set_text_decorations(FerroHandle this, FerroHandle value);
 
 // Calls `ferroui_edit::VisualLineElementTextRunProperties::snapshot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -376,6 +376,70 @@ internal static partial class Program
         alone.Close();
     }
 
+    private static unsafe int Alive(long* numbers, int capacity)
+    {
+        var library = System.Runtime.InteropServices.NativeLibrary.Load(FerroUI.Avalonia.Interop.FerroNative.LoadedLibraryPath!);
+        return ((delegate* unmanaged[Cdecl]<long*, int, int>)System.Runtime.InteropServices.NativeLibrary.GetExport(library, "ferro_avalonia_alive"))(numbers, capacity);
+    }
+
+    private static void TestTextsAreReleased()
+    {
+        // The texts FerroUI has, as `ferro_avalonia_alive` counts them: the last of its numbers.
+        static unsafe long Texts()
+        {
+            long* numbers = stackalloc long[32];
+            return numbers[Alive(numbers, 32) - 1];
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Make(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var text = new FormattedText("text " + i, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 12, Brushes.Black);
+                var layout = new global::Avalonia.Media.TextFormatting.TextLayout("lines of text", Typeface.Default, 12, Brushes.Black, maxWidth: 40, textWrapping: TextWrapping.Wrap);
+                Assert(text.Width > 0 && layout.TextLines.Count > 1 && layout.TextLines[0].Width > 0, "The texts are measured");
+            }
+        }
+
+        static void Collect()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+
+        Make(1);
+        Collect();
+        long before = Texts();
+        Make(50);
+        long made = Texts();
+        Collect();
+        long after = Texts();
+        Assert(made >= before + 100, $"The texts are counted: {before}, {made}");
+        Assert(after <= before, $"The texts nobody has are released: {before}, {made}, {after}");
+    }
+
+    private static void TestTextOfInlines()
+    {
+        // Texts are added to the text of a simple block; the first element makes runs of it.
+        var block = new TextBlock { Text = "a" };
+        block.Inlines!.Add("b");
+        Assert(block.Text == "ab" && block.Inlines.Count == 0, $"A text is added to the text: '{block.Text}', {block.Inlines.Count}");
+        block.Inlines.Add(new Run("c"));
+        Assert(string.IsNullOrEmpty(block.Text) && block.Inlines.Count == 2 && block.Inlines.Text == "abc", $"The text is a run before others: '{block.Text}', {block.Inlines.Count}, '{block.Inlines.Text}'");
+        block.Inlines.Add("d");
+        Assert(block.Inlines.Count == 3 && block.Inlines.Text == "abcd", $"A text beside runs is a run: {block.Inlines.Count}, '{block.Inlines.Text}'");
+        var window = new Window { Width = 200, Height = 100, Content = block };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(block.DesiredSize.Width > 0, "The runs are measured");
+        window.Close();
+    }
+
     private static void TestBuiltPartsLive()
     {
         // FerroUI asks a template for the frame of the focus and alone has it in its tree.
@@ -447,6 +511,55 @@ internal static partial class Program
         var many = Measure(Few * Factor);
         var bad = many.Where(entry => entry.Value > 5 && entry.Value > few[entry.Key] * Factor * 3).Select(entry => $"{entry.Key} {few[entry.Key]:F1} to {entry.Value:F1} ms").ToArray();
         Assert(bad.Length == 0, $"{Factor} times the children take more than {Factor * 3} times as long: {string.Join("; ", bad)}");
+    }
+
+    private static void TestWhatIsAtAPlace()
+    {
+        Border Box(double left, double top, IBrush brush) => new() { Width = 100, Height = 100, Background = brush, [Canvas.LeftProperty] = left, [Canvas.TopProperty] = top };
+        var (first, second, far) = (Box(0, 0, Brushes.Red), Box(50, 50, Brushes.Blue), Box(250, 250, Brushes.Green));
+        var canvas = new Canvas { Children = { first, second, far } };
+        var window = new Window { Width = 400, Height = 400, Content = canvas };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert(canvas.GetVisualAt(new Point(75, 75)) == second, $"The one on top is found: {canvas.GetVisualAt(new Point(75, 75))}");
+        var both = canvas.GetVisualsAt(new Point(75, 75)).ToList();
+        Assert(both.IndexOf(second) == 0 && both.IndexOf(first) == 1, $"All are found, the one on top first: {string.Join(", ", both)}");
+        Assert(canvas.GetVisualAt(new Point(75, 75), visual => visual != second) == first, "One that does not count is left out");
+
+        // The bounds of the circle meet the far box, the circle does not.
+        var circle = new EllipseGeometry(new Rect(100, 100, 170, 170));
+        var met = canvas.GetVisualsAt(circle).Select(hit => hit.VisualHit).ToList();
+        Assert(met.Contains(second) && !met.Contains(far) && !met.Contains(first), $"A shape meets what it touches: {string.Join(", ", met)}");
+        Assert(canvas.GetVisualAt(new RectangleGeometry(new Rect(240, 240, 120, 120)))?.VisualHit == far, "The first a shape meets");
+
+        var source = first.GetPresentationSource();
+        Assert(source != null && source == window.GetPresentationSource() && source.RootVisual == window && source.RenderScaling == window.RenderScaling, "All in a window have its source");
+        Assert(first.GetLayoutManager() != null && first.GetPlatformSettings() != null, "The source has the layout and the settings");
+        window.Close();
+        Assert(first.GetPresentationSource() is null, "What is shown nowhere has no source");
+    }
+
+    /// <summary>A change of the selection looks at the items it is about, not at all of them: with a hundred times the items it takes about
+    /// as long. A look at each item takes a hundred times as long; the limit is in between.</summary>
+    private static void TestSelectingOfMany()
+    {
+        static double Measure(int count)
+        {
+            var list = new ListBox { ItemsSource = Enumerable.Range(0, count).Select(static i => $"item {i}").ToList() };
+            double least = double.MaxValue;
+            for (int round = 0; round < 40; round++)
+            {
+                long from = System.Diagnostics.Stopwatch.GetTimestamp();
+                for (int i = 0; i < 20; i++) list.SelectedIndex = (round * 20 + i) * 7 % count;
+                least = Math.Min(least, System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMicroseconds / 20);
+            }
+            Assert(Equals(list.SelectedItem, $"item {list.SelectedIndex}"), $"The item of index {list.SelectedIndex}, got {list.SelectedItem}");
+            return least;
+        }
+        Measure(1000);
+        var (few, many) = (Measure(1000), Measure(100_000));
+        Assert(many < few * 5, $"Selecting one of 100 000 items takes {many:0.0} microseconds, one of 1000 {few:0.0}");
     }
 
     /// <summary>Rows come and go without being used again, as in a list that does not recycle them. The collector has to hear how
@@ -567,6 +680,47 @@ internal static partial class Program
             var pixel = (byte*)locked.Address + y * locked.RowBytes + x * 4;
             return locked.Format == PixelFormats.Rgba8888 ? Color.FromArgb(pixel[3], pixel[0], pixel[1], pixel[2]) : Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
         }
+    }
+
+    /// <summary>What .NET sets of the media FerroUI has, and what changes there .NET is told.</summary>
+    private static void TestMediaInFerro()
+    {
+        int changes = 0;
+        var group = new TransformGroup();
+        group.Changed += (_, _) => changes++;
+        var move = new TranslateTransform(1, 2);
+        group.Children.Add(move);
+        move.X = 5;
+        Assert(changes == 2 && group.Value == Matrix.CreateTranslation(5, 2), $"A part of a group of transforms changes the group: {changes} changes");
+
+        var geometries = new GeometryGroup();
+        var box = new RectangleGeometry(new Rect(0, 0, 10, 10));
+        geometries.Children.Add(box);
+        box.Rect = new Rect(0, 0, 20, 20);
+        Assert(geometries.Bounds == new Rect(0, 0, 20, 20), $"A group of geometries has the bounds of its parts: {geometries.Bounds}");
+        var line = new PolylineGeometry([new Point(0, 0), new Point(5, 5)], isFilled: false);
+        line.Points.Add(new Point(20, 2));
+        Assert(line.Bounds == new Rect(0, 0, 20, 5), $"A point that is added is one of the geometry: {line.Bounds}");
+
+        var child = new Border { Width = 20, Height = 20, Background = Brushes.Red, RenderTransformOrigin = RelativePoint.TopLeft, RenderTransform = new MatrixTransform(Matrix.CreateTranslation(30, 40)) };
+        var window = new Window { Width = 100, Height = 100, Content = new Canvas { Children = { child } } };
+        window.Show();
+        Assert(child.TranslatePoint(default, window) == new Point(30, 40), $"A matrix moves an element: {child.TranslatePoint(default, window)}");
+        Assert(window.GetVisualsAt(new Point(35, 45)).Contains(child), "An element is found where its transform puts it");
+        window.Close();
+
+        using var target = new RenderTargetBitmap(new PixelSize(40, 40));
+        using (var context = target.CreateDrawingContext())
+        {
+            context.DrawRectangle(Brushes.Red, null, new Rect(0, 0, 20, 20));
+            using (context.PushTransform(Matrix.CreateTranslation(20, 20))) context.DrawRectangle(Brushes.Blue, null, new RoundedRect(new Rect(0, 0, 20, 20), 8, 8, 0, 0));
+            using (context.PushClip(new Rect(0, 20, 10, 10))) context.DrawGeometry(Brushes.Lime, null, new RectangleGeometry(new Rect(0, 20, 20, 20)));
+        }
+        var pixels = new byte[40 * 40 * 4];
+        unsafe { fixed (byte* first = pixels) target.CopyPixels(new PixelRect(0, 0, 40, 40), (nint)first, pixels.Length, 160); }
+        bool IsSet(int x, int y) => pixels[(y * 40 + x) * 4 + 3] != 0;
+        Assert(IsSet(10, 10) && IsSet(30, 30) && IsSet(21, 38) && !IsSet(20, 20) && !IsSet(30, 10), "The shapes of a drawing: two corners are round, two are not");
+        Assert(IsSet(5, 25) && !IsSet(15, 25) && !IsSet(5, 35), "A clip ends with its scope and cuts a geometry");
     }
 
     private static void TestConverters()

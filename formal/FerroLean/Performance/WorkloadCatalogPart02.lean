@@ -12,43 +12,31 @@ open FerroLean.Performance.WorkloadModel FerroLean.Performance.WorkloadCatalogPa
 
 def borderNet : Workload := {
   key := "border-net", name := "A border with five values is made", net := true, size := 1, sizeName := "border"
-  terms := [{ phase := .boundary, what := "the element: call, object, handle, finalizer", each := 1, weight := 1670 },
-    { phase := .boundary, what := "values written and told back", each := 5, weight := 640 }]
-  reading := some ⟨"made, and released later", 9060⟩, others := [⟨"the official packages", 9200⟩]
-  limit := .collector, evidence := .supposed, remedies := [.islands, .writeSlots, .collectorSize, .birthBlocks]
+  terms := [{ phase := .application, what := "the object of FerroUI", each := 1, weight := 810 },
+    { phase := .collector, what := "the object of .NET, its handle, its finalizer and its record", each := 1, weight := 1668 },
+    { phase := .boundary, what := "values nobody hears", each := 5, weight := 129 }]
+  reading := some ⟨"made", 3597⟩, others := [⟨"before the records, released later", 9060⟩, ⟨"the official packages", 9200⟩, ⟨"without values", 2478⟩]
+  limit := .collector, evidence := .measured, remedies := [.islands, .birthBlocks]
   best := some ⟨"a birth block and five slots", 1190⟩
-  missing := "the pause of the collector and the time of the releases for a border: samples gave 23 to 31 % and 18 to 21 % of all time"
-  benches := ["bindings/avalonia/benchmarks: all ten cases (call, signal, ring, text, event, frame)"] }
+  missing := "where the 47 ns are that are neither the element nor its values"
+  benches := ["bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro", "bindings/avalonia/benchmarks: all ten cases (call, signal, ring, text, event, frame)"] }
+
+/-- The first class with styles: an element comes to the tree and leaves it. -/
+def styledNet : Workload := {
+  key := "styled-net", name := "An element with a style is attached and taken away", net := true, size := 1, sizeName := "element"
+  terms := [{ phase := .boundary, what := "the child and the parent it inherits from, in and out", each := 4, weight := 21 },
+    { phase := .styles, what := "values a style gives and takes", each := 4, weight := 2490 }]
+  now := some ⟨"attached and taken away", 93589⟩, reading := some ⟨"attached and taken away", 93589⟩
+  limit := .styles, evidence := .supposed, remedies := [.oneStyleEngine]
+  best := some ⟨"the model, with the styles as they are", 10044⟩
+  missing := "the names of the 23 calls, which the budgets print, and a profile of the nine tenths the model does not know. The 1,824 bytes it allocates are those of the attachment, twice"
+  benches := ["bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro"] }
 
 def gridCreate : Workload := {
   key := "grid-create", name := "A grid of rows and cells is made", size := 1, sizeName := "grid"
   others := [⟨"made and laid out, 12 columns", us 634⟩], limit := .layout, evidence := .supposed, remedies := [.treeOrder]
   missing := "the elements and cells of the grid that is made"
   benches := ["gate: TreeDataGrid create_and_layout_grid, detach_reattach, create_and_first_layout, column templates"] }
-
-def gridCreateNet : Workload := {
-  key := "grid-create-net", name := "A grid of rows and cells is made", net := true, size := 1, sizeName := "grid"
-  now := some ⟨"made and laid out", us 2820⟩, others := [⟨"the official packages", us 2242⟩, ⟨"in Rust", us 634⟩]
-  limit := .boundary, evidence := .supposed, remedies := [.writeSlots, .islands, .oneStyleEngine, .birthBlocks]
-  best := some ⟨"the official packages", us 2242⟩
-  missing := "for one grid: the elements made, the calls by name, the values of styles, and the bytes .NET allocates. With the weights of the map they say which of the four remedies comes first"
-  benches := ["bindings/avalonia: TreeDataGrid create_and_layout_grid with both kinds of source"] }
-
-def gridColumnsNet : Workload := {
-  key := "grid-columns-net", name := "The widths of columns are found", net := true, size := 1, sizeName := "pass"
-  now := some ⟨"columns of fixed width", us 1290⟩, others := [⟨"the official packages", us 1103⟩, ⟨"in Rust", us 390⟩]
-  limit := .layout, evidence := .supposed, remedies := [.measureHolds]
-  best := some ⟨"the official packages", us 1103⟩
-  missing := "calls of ElementMeasure and of MeasureOverride for a pass, and how many of them have the size of the one before"
-  benches := ["bindings/avalonia: TreeDataGrid legacy_natural_width_probe, resolved_width_constraint, width commits"] }
-
-def gridScrollNet : Workload := {
-  key := "grid-scroll-net", name := "A grid is scrolled", net := true, size := 1, sizeName := "step"
-  now := some ⟨"by a whole column", us 182⟩, others := [⟨"the official packages", us 168⟩, ⟨"a small step", us 2 + 8000⟩, ⟨"a small step, the official packages", us 19⟩]
-  limit := .layout, evidence := .supposed, remedies := [.writeSlots, .measureHolds]
-  best := some ⟨"by a whole column, the official packages", us 168⟩
-  missing := "cells that come into view for a step by a column, with their crossings"
-  benches := ["bindings/avalonia: TreeDataGrid scroll benchmarks"] }
 
 def gridWork : Workload := {
   key := "grid-work", name := "Rows are scrolled, sorted, inserted and moved", size := 1, sizeName := "step"
@@ -114,7 +102,7 @@ def abi : Workload := {
   missing := "the suite was not run for the report of 20 December; its frames/ and signals/ groups give the weights of the other ways across"
   benches := ["gate: capi", "src/FerroUI.CApi/benches, src/FerroUI.CApi.Controls/benches, src/FerroUI.CApi.Base/benches"] }
 
-def rest : List Workload := [borderNet, gridCreateNet, gridColumnsNet, gridScrollNet, gridCreate, gridWork, listScroll, trees, panels, properties,
+def rest : List Workload := [borderNet, styledNet, gridCreate, gridWork, listScroll, trees, panels, properties,
   text, drawing, pictures, abi]
 
 set_option maxRecDepth 20000 in

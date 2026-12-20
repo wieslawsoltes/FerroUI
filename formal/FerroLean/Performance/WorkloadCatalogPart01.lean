@@ -27,13 +27,18 @@ def treeTerms : List Term := [
   { phase := .styles, what := "elements attached and styled", each := 1, weight := attachElement },
   { phase := .layout, what := "elements measured and arranged the first time", each := 1, weight := firstLayout }]
 
-/-- What .NET adds for an element of the wall by the model of the boundary (`LoadsAndWeights`). -/
-def boundaryTerms : List Term := [
-  { phase := .boundary, what := "values written and told back, five for an element", each := 5, weight := 640 },
-  { phase := .boundary, what := "values of styles, two for an element", each := 2, weight := 640 },
-  { phase := .boundary, what := "a second property for an object", each := 1, weight := 330 },
-  { phase := .boundary, what := "the child, and the parent it inherits from", each := 2, weight := 21 },
-  { phase := .collector, what := "the .NET object, its weak handle and finalizer", each := 1, weight := 3220 }]
+/-- The parts of the first frame in .NET, from marks in the program and samples of its making of 352,176 elements (1.8
+    seconds; tier 20, with the packages of #2380, so before .NET wrote values without a call). -/
+def netStartTerms : List Term := [
+  { phase := .application, what := "the platform, the theme and the fonts", fixed := 1, weight := ms 137 },
+  { phase := .application, what := "C# of an element", each := 1, weight := 6640 },
+  { phase := .boundary, what := "six calls for an element, with FerroUI's work", each := 1, weight := 8180 },
+  { phase := .collector, what := "memory given out", each := 1, weight := 10220 },
+  { phase := .collector, what := "collections", each := 1, weight := 9200 },
+  { phase := .collector, what := "the thread put to sleep while a collection runs beside it", each := 1, weight := 17380 },
+  { phase := .styles, what := "elements attached and styled", each := 1, weight := 8060 },
+  { phase := .layout, what := "styles and layout until the first callback of a frame", each := 1, weight := 12980 },
+  { phase := .recording, what := "the first recording", each := 1, weight := 8400 }]
 
 def wallStart : Workload := {
   key := "wall-start", name := "The wall of tiles appears", size := 293480, sizeName := "elements", terms := treeTerms
@@ -45,13 +50,15 @@ def wallStart : Workload := {
     "gate: layout::ElementConstructionBenchmark, trees::Lifetime, declarative mount_wall"] }
 
 def wallStartNet : Workload := {
-  key := "wall-start-net", name := "The wall of tiles appears", net := true, size := 352000, sizeName := "elements"
-  terms := treeTerms ++ boundaryTerms
+  key := "wall-start-net", name := "The wall of tiles appears", net := true, size := 352176, sizeName := "elements"
+  terms := netStartTerms
   reading := some ⟨"first frame, second start", ms 3300⟩
-  others := [⟨"first frame, first start", ms 4400⟩, ⟨"the official packages, second start", ms 8700⟩]
-  limit := .collector, evidence := .supposed, remedies := [.islands, .collectorSize, .writeSlots, .oneStyleEngine, .birthBlocks]
+  others := [⟨"first frame, first start", ms 4400⟩, ⟨"the official packages, second start", ms 8700⟩,
+    ⟨"from the start of Main to the second callback of a frame", ms 2703⟩, ⟨"the same without a collector beside the program (System.GC.Concurrent=false)", ms 2032⟩,
+    ⟨"the same with GCSettings.LatencyMode = Batch until the first frame", ms 2529⟩]
+  limit := .collector, evidence := .measured, remedies := [.collectorSize, .islands, .writeSlots, .oneStyleEngine, .birthBlocks]
   best := some ⟨"the same program in Rust", ms 1300⟩
-  missing := "GC.GetTotalPauseDuration and GC.CollectionCount at the first frame; the calls of slot_write, store_set, store_inherit and visual_insert until then, divided by the elements; how often a style is matched"
+  missing := "the same run with the packages of today: an element takes 336 bytes of .NET instead of 1,320 and its values no call, so both halves of the collector should shrink. What the setting does to pauses while a program runs, where a whole collection of 490 MB stops the thread, is not measured"
   benches := ["benchmarks/comparison: wall, tier 20, with FerroUI.Avalonia"] }
 
 def wallStill : Workload := {
@@ -100,10 +107,11 @@ def patchwork : Workload := {
 def patchworkNet : Workload := {
   key := "patchwork-net", name := "The patchwork", net := true, size := 1, sizeName := "frame at tier 20"
   now := some ⟨"a frame, 32.5 a second", ms 31⟩
-  others := [⟨"CPU of all threads for a frame", ms 102⟩, ⟨"the same in Rust", ms 72⟩]
-  limit := .rendering, evidence := .supposed, remedies := [.glyphReplay, .quads, .bands]
+  others := [⟨"the render thread, busy 96 %", ms 30⟩, ⟨"each of three bands, busy 68 to 79 %", ms 23⟩, ⟨"the UI thread, busy 33 %", ms 10⟩,
+    ⟨"of it, C# and collections", us 2400⟩, ⟨"CPU of all threads for a frame", ms 102⟩, ⟨"the same in Rust", ms 72⟩]
+  limit := .rendering, evidence := .measured, remedies := [.glyphReplay, .quads, .bands]
   best := some ⟨"the same program in Rust, 43.0 a second", ms 23⟩
-  missing := "how busy the UI thread is: if more than 80 %, it sets the rate and not the bands. Then the crossings and the pause of the collector for a frame, which have 30 ms of CPU to explain"
+  missing := "what the render thread does in a frame that it does not do for the program in Rust: it sets the time, and nothing on the side of .NET shortens a frame"
   benches := ["benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.Avalonia"] }
 
 def windowStartLoad : Workload := {

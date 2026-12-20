@@ -183,8 +183,8 @@ pub(crate) struct ValueStore {
     /// Changes with every change of an effective value of the store: the kept copies of property
     /// values (`HotValue`) are valid while it stays the same.
     value_generation: Cell<u32>,
-    /// The number a language binding gave the object (`FerroObject::record_number`), 0 for none: in four bytes
-    /// the alignment of the store leaves free.
+    /// The number the C ABI gave the object (`FerroObject::record_number`), 0 for none: in four bytes the
+    /// alignment of the store leaves free.
     record_number: Cell<u32>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     local_write_versions: RefCell<Vec<(u32, u64, u64)>>,
@@ -219,6 +219,8 @@ pub struct StoreLayout {
     /// The word with the number of slots in use in its lowest four bits, and its bit for values above the local ones.
     pub state: u32,
     pub higher_bit: u32,
+    /// In a styled element, how many times its initialization has begun and not ended, in 32 bits.
+    pub init_count: u32,
 }
 
 impl StoreLayout {
@@ -234,6 +236,7 @@ impl StoreLayout {
             rare: (store + std::mem::offset_of!(ValueStore, rare)) as u32,
             state: (store + std::mem::offset_of!(ValueStore, packed)) as u32,
             higher_bit: FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES.trailing_zeros(),
+            init_count: crate::StyledElement::INIT_COUNT as u32,
         }
     }
 }

@@ -9,12 +9,14 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>A property whose values .NET reads in the memory of FerroUI (<c>slots.rs</c>).</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct FerroSlotProperty
+public unsafe struct FerroSlotProperty
 {
     public nint Address;
     public uint Id;
     /// <summary>The type of the values: 1 for an enumeration, as a number in 64 bits; 0 for none .NET reads.</summary>
     public uint Kind;
+    /// <summary>How many objects hold a value of it, where it is inherited: without one all have the default.</summary>
+    public uint* Holders;
 }
 
 /// <summary>The values of properties where FerroUI keeps them: an object has eight slots, each with the number of its property. Reading
@@ -25,7 +27,7 @@ public static unsafe partial class FerroSlots
     public const uint Object = 13;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit; }
+    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit, InitCount; }
 
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_layout")] private static partial Layout StoreLayout();
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_property")] [return: MarshalAs(UnmanagedType.U1)]
@@ -35,7 +37,7 @@ public static unsafe partial class FerroSlots
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_object_address")] public static partial nint AddressOf(ulong handle);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
     public static partial int Write(nint target, nint property, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool current);
-    /// <summary>The value of a property whatever gives it: 2 for one of its own.</summary>
+    /// <summary>The value of a property whatever gives it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")] public static partial int Read(nint target, nint property, uint kind, void* value);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_clear")] public static partial int Clear(nint target, nint property);
 
@@ -77,8 +79,11 @@ public static unsafe partial class FerroSlots
     private static readonly nint s_presence = (nint)s_layout.Presence, s_ids = (nint)s_layout.Ids, s_meta = (nint)s_layout.Meta, s_payloads = (nint)s_layout.Payloads, s_rare = (nint)s_layout.Rare;
     private static readonly ushort s_arena = (ushort)s_layout.ArenaBit;
     // Here and not beside their use: the fields of a class get their values in the order of one file after the other.
-    private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation;
+    private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation, s_initCount = (nint)s_layout.InitCount;
     private static readonly ulong s_higher = 1UL << (int)s_layout.HigherBit;
+
+    /// <summary>How many times the initialization of an element has begun and not ended, where FerroUI counts it.</summary>
+    public static ref int InitCount(nint element) => ref *(int*)(element + s_initCount);
 
     private static Layout Load()
     {
@@ -96,6 +101,10 @@ public static unsafe partial class FerroSlots
         fixed (byte* one = first, two = second)
             return SlotProperty(one, Encoding.UTF8.GetBytes(owner, first), two, Encoding.UTF8.GetBytes(name, second), &property) ? property : default;
     }
+
+    /// <summary>Whether an object may have a value of its own for a property: where not, nothing has to be asked.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool MayHave(nint target, uint id) => (*(ulong*)((byte*)target + s_presence) & 1UL << (int)(id & 63)) != 0;
 
     /// <summary>The address of the value an object has for a property, or null. <paramref name="elsewhere"/>: it may have one that is in no slot.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -685,3 +685,5 @@
 684	method ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::allowed_effects
 685	method ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::set_allowed_effects
 686	method ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::key_modifiers
+687	method ferroui_controls_treedatagrid::models::ColumnListBase::to_vec
+688	method ferroui_controls_treedatagrid::presentation::CellModelPool::clear

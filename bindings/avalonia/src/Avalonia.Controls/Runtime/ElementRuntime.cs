@@ -26,9 +26,12 @@ namespace Avalonia.Controls
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
+
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
+            if (change.Property == BoundsProperty) OnBoundsChanged(change);
             if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
             if (change.Property == ToolTip.TipProperty) WatchToolTip();
             if (change.Property == FocusAdornerProperty) SetPartTemplate(3, FocusAdorner, 1);
@@ -148,7 +151,7 @@ namespace Avalonia.Controls
     {
         public void Open(Control? control) => FerroElementBridge.ShowFlyout(EnsureElement(), control?.EnsureElement() ?? 0, false);
         public override void Open() => Open(null);
-        public override void Close() => FerroElementBridge.HideFlyout(FerroHandle);
+        public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
     }
 
     public partial class Spinner
@@ -156,6 +159,7 @@ namespace Avalonia.Controls
         static Spinner()
         {
             InputElement.SpinArgs = static (direction, wheel) => new SpinEventArgs((SpinDirection)direction, wheel);
+            InputElement.SpinOf = static e => e is SpinEventArgs spin ? ((int)spin.Direction, spin.UsingMouseWheel ? 1 : 0) : default;
             RouteInput(FerroInput.Spin, SpinEvent);
         }
     }
@@ -176,15 +180,15 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls
 {
-    public partial class WindowIcon : Media.INativeIcon
+    public partial class WindowIcon : IFerroOwned
     {
         private readonly Media.Imaging.Bitmap _bitmap;
+        private FerroOwned? _made;
 
         public WindowIcon(Media.Imaging.Bitmap bitmap) => _bitmap = bitmap;
+        ulong IFerroOwned.FerroHandle => (_made ??= new(FerroImports.IconOf(_bitmap.FerroHandle))).Handle;
         public WindowIcon(string fileName) : this(new Media.Imaging.Bitmap(fileName)) { }
         public WindowIcon(System.IO.Stream stream) : this(new Media.Imaging.Bitmap(stream)) { }
-
-        Media.Imaging.Bitmap Media.INativeIcon.Bitmap => _bitmap;
         public void Save(System.IO.Stream stream) => _bitmap.Save(stream);
     }
 }

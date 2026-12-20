@@ -25,7 +25,6 @@ public struct FerroLayoutInfo
 
     public readonly bool IsMeasureValid => (Flags & 1) != 0;
     public readonly bool IsArrangeValid => (Flags & 2) != 0;
-    public readonly bool IsInTree => (Flags & 4) != 0;
 }
 
 /// <summary>The members whose receivers are written by hand; the others are generated (<c>bridge.json</c>).</summary>
@@ -111,7 +110,8 @@ public static unsafe partial class FerroElementBridge
 
     public static void Failed(Exception e)
     {
-        if (s_calls > 0)
+        // A write of .NET that is under way throws it to who wrote the value.
+        if (FerroImports.Thrown() || s_calls > 0)
         {
             s_pending ??= ExceptionDispatchInfo.Capture(e);
             return;
@@ -129,6 +129,19 @@ public static unsafe partial class FerroElementBridge
         s_calls++;
     }
 
+    /// <summary>Adds a child or takes it away. It comes into the tree, so styles, templates and handlers run; what they throw is thrown here.</summary>
+    internal static void ChangeChildren(ulong parent, ulong child, bool isAdded)
+    {
+        Enter();
+        try
+        {
+            if (isAdded) FerroNative.Check(FerroNative.Api->AddChild(parent, child));
+            // One that FerroUI let go already is no error.
+            else _ = FerroNative.Api->RemoveChild(parent, child);
+        }
+        finally { Leave(); }
+    }
+
     /// <summary>Makes a call that may run code of .NET, and throws what that threw.</summary>
     public static void Call(Func<int> call)
     {
@@ -140,14 +153,15 @@ public static unsafe partial class FerroElementBridge
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Leave()
     {
-        if (--s_calls == 0 && s_pending is not null) Throw();
+        if (--s_calls == 0 && s_pending is not null) ThrowPending();
     }
 
-    private static void Throw()
+    /// <summary>Throws what code of .NET threw below the call that ends now.</summary>
+    public static void ThrowPending()
     {
-        var pending = s_pending!;
+        var pending = s_pending;
         s_pending = null;
-        pending.Throw();
+        pending?.Throw();
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -238,8 +252,10 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
-    private static void Register()
+    /// <summary>Gives FerroUI what it calls of .NET, once: before the first object, so that each one tells its changes.</summary>
+    internal static void Register()
     {
+        if (s_registered) return;
         s_registered = true;
         var calls = Callbacks;
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
@@ -257,41 +273,12 @@ public static unsafe partial class FerroElementBridge
     /// <summary>Adds <paramref name="hooks"/> to those of an object that is attached.</summary>
     public static void Attach(ulong handle, GCHandle weak, FerroHooks hooks)
     {
-        if (!s_registered) Register();
         FerroSharedRing.FlushIfPending();
         FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(weak), (uint)hooks));
     }
 
     /// <summary>The .NET object of an element, where it has one.</summary>
     public static IFerroElement? ElementOf(ulong handle) => handle != 0 ? OfHandle(handle) : null;
-
-    public static void Measure(ulong handle, double width, double height)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->ElementMeasure(handle, width, height)); }
-        finally { Leave(); }
-    }
-
-    public static void Arrange(ulong handle, double x, double y, double width, double height)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->ElementArrange(handle, x, y, width, height)); }
-        finally { Leave(); }
-    }
-
-    public static void UpdateLayout(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->ElementUpdateLayout(handle)); }
-        finally { Leave(); }
-    }
-
-    public static void ApplyTemplate(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->ApplyTemplate(handle)); }
-        finally { Leave(); }
-    }
 
     /// <summary><c>base.MeasureOverride</c>: the measure of the FerroUI class.</summary>
     public static (double Width, double Height) BaseMeasure(ulong handle, double width, double height)
@@ -324,34 +311,6 @@ public static unsafe partial class FerroElementBridge
 
     public static void SetEffectiveViewportEvents(ulong handle, bool on) => LayoutEvents(handle, 1, on);
     public static void SetLayoutUpdatedEvents(ulong handle, bool on) => LayoutEvents(handle, 2, on);
-
-    private static void LayoutEvents(ulong handle, int kind, bool on)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->LayoutEvents(handle, kind, on ? (byte)1 : (byte)0)); }
-        finally { Leave(); }
-    }
-
-    public static void InsertVisualChild(ulong parent, ulong child, int index)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->VisualInsert(parent, child, index)); }
-        finally { Leave(); }
-    }
-
-    public static void RemoveVisualChild(ulong parent, ulong child)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->VisualRemove(parent, child)); }
-        finally { Leave(); }
-    }
-
-    public static void SetLogicalParent(ulong child, ulong parent)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->LogicalSetParent(child, parent)); }
-        finally { Leave(); }
-    }
 
     /// <summary>The number FerroUI knows a template by: one for each template object, as long as it lives.</summary>
     public sealed class Template
@@ -411,73 +370,13 @@ public static unsafe partial class FerroElementBridge
 
     public static void ItemsChanged(ulong handle, FerroItemsChange change) => ItemsChanged(handle, change.What, change.Index, change.Count, change.Target);
 
-    private static void ItemsChanged(ulong handle, int change, int index, int count, int target)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->ItemsChanged(handle, change, index, count, target)); }
-        finally { Leave(); }
-    }
-
     /// <summary>The panel of an items control.</summary>
     public static IFerroElement? PanelOf(ulong handle) => handle != 0 ? Of(FerroNative.Api->ItemsPanel(handle)) : null;
-
-    public static void CloseWindow(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->WindowClose(handle); }
-        finally { Leave(); }
-    }
-
-    /// <summary>The object of <paramref name="handle"/> raised its <c>ScrollInvalidated</c>.</summary>
-    public static void ScrollInvalidated(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->ScrollInvalidated(handle); }
-        finally { Leave(); }
-    }
 
     /// <summary>The transform a shape is drawn with: six values.</summary>
     public static bool ShapeTransform(ulong handle, Span<double> values)
     {
         fixed (double* out6 = values) return values.Length >= 6 && FerroNative.Api->ShapeTransform(handle, out6) >= 0;
-    }
-
-    /// <summary>Whether the items of an items control have a template of .NET.</summary>
-    public static void SetItemsTemplated(ulong handle, bool templated)
-    {
-        Enter();
-        try { FerroNative.Api->ItemsTemplated(handle, templated ? (byte)1 : (byte)0); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Has a content presenter make its child from its content.</summary>
-    public static void UpdateContent(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->ContentUpdate(handle); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Sets the scaling of a headless window; one of a desktop has that of its screen.</summary>
-    public static void SetWindowScaling(ulong handle, double scaling)
-    {
-        Enter();
-        try { FerroNative.Api->WindowSetScaling(handle, scaling); }
-        finally { Leave(); }
-    }
-
-    public static void HideWindow(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->WindowHide(handle); }
-        finally { Leave(); }
-    }
-
-    public static void ShowWindow(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->WindowShow(handle); }
-        finally { Leave(); }
     }
 
     /// <summary>Offset, extent and viewport of a scroll viewer or of its presenter, two values each.</summary>
@@ -488,17 +387,6 @@ public static unsafe partial class FerroElementBridge
     }
 
     // ---- the input ----
-
-    /// <summary>The mouse of a headless window: 1 presses a button, 2 moves, 3 releases one.</summary>
-    public static void HeadlessMouse(ulong window, int action, double x, double y, int button, int modifiers)
-        => Headless(() => FerroNative.Api->HeadlessMouse(window, action, x, y, button, (uint)modifiers));
-
-    public static void HeadlessWheel(ulong window, double x, double y, double dx, double dy, int modifiers)
-        => Headless(() => FerroNative.Api->HeadlessWheel(window, x, y, dx, dy, (uint)modifiers));
-
-    /// <summary>A contact of a headless window: 1 begins it, 2 moves it, 3 ends it, 4 cancels it.</summary>
-    public static void HeadlessTouch(ulong window, int action, int contact, double x, double y, int modifiers)
-        => Headless(() => FerroNative.Api->HeadlessTouch(window, action, contact, x, y, (uint)modifiers));
 
     /// <summary>A key of a headless window; without <paramref name="key"/>, the one at this place of a keyboard.</summary>
     public static void HeadlessKey(ulong window, bool down, int key, int physicalKey, int modifiers, string? symbol)
@@ -534,14 +422,6 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(FerroNative.Api->InputInterest(0, handlers, finish));
     }
 
-    /// <summary><c>base.On…(e)</c> for the event being routed: whether it is handled then.</summary>
-    public static bool CallInputMember(ulong handle, int kind, long sequence, bool handled)
-    {
-        Enter();
-        try { return FerroNative.Api->InputBase(handle, kind, sequence, handled ? (byte)1 : (byte)0) != 0; }
-        finally { Leave(); }
-    }
-
     /// <summary>Routes an event .NET raises. False: FerroUI has no such event.</summary>
     public static bool RaiseInput(ulong handle, ref FerroInputEvent input, string? text, ulong root)
     {
@@ -571,33 +451,6 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* n = nameText)
             return FerroNative.Api->Listen(o, ownerText.Length, n, nameText.Length, number, inClass ? (byte)1 : (byte)0) >= 0;
     }
-
-    /// <summary>Calls a member of the FerroUI class of an element, by its number in <c>members</c>.</summary>
-    public static void CallMember(ulong handle, int member)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->Member(handle, member)); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Gives an element the command of its object, or says that whether it can run changed.</summary>
-    public static void SetCommand(ulong handle, bool hasCommand)
-    {
-        Enter();
-        try { FerroNative.Api->Command(handle, hasCommand ? (byte)1 : (byte)0); }
-        finally { Leave(); }
-    }
-
-    public static void CapturePointer(int pointer, int type, bool isPrimary, ulong element)
-    {
-        Enter();
-        try { FerroNative.Api->PointerCapture(pointer, type, isPrimary ? (byte)1 : (byte)0, element); }
-        finally { Leave(); }
-    }
-
-    public static IFerroElement? PointerCaptured(int pointer) => Of(FerroNative.Api->PointerCaptured(pointer));
-    public static void SkipGestures(long sequence) => FerroNative.Api->PointerSkipGestures(sequence);
-    public static void ReleasePointer(int pointer) => FerroNative.Api->PointerRelease(pointer);
 
     public static bool Focus(ulong handle, int method, int modifiers)
     {
@@ -637,46 +490,6 @@ public static unsafe partial class FerroElementBridge
     {
         if (handle != 0) FerroNative.Api->Retain(handle);
         return handle;
-    }
-
-    /// <summary>Shows a flyout at a control, or a context menu.</summary>
-    public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
-    {
-        Enter();
-        try { FerroNative.Check(FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0)); }
-        finally { Leave(); }
-    }
-
-    public static void HideFlyout(ulong flyout, bool canCancel = true)
-    {
-        Enter();
-        try { FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Has FerroUI tell when an element comes into a tree and leaves it.</summary>
-    public static void WatchAttachment(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->WatchAttachment(handle); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Has FerroUI tell .NET the value it has after a write.</summary>
-    public static void ReportValue(ulong handle, long property, int number)
-    {
-        Enter();
-        try { FerroNative.Api->ReportValue(handle, property, number); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Has FerroUI tell the pseudo classes of an element, now and when they change.</summary>
-    public static void WatchClasses(ulong handle)
-    {
-        FerroSharedRing.FlushIfPending();
-        Enter();
-        try { FerroNative.Api->WatchClasses(handle); }
-        finally { Leave(); }
     }
 
     /// <summary>Has FerroUI tell .NET the changes of a property of the class of an element.</summary>

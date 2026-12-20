@@ -1112,12 +1112,6 @@ impl FerroProperty {
         self.inherited_value_changed.get().expect("inheriting property has no change notifier")
     }
 
-    /// A copy of `value` as an untyped value, such as the value of a setter; `None` when it is not of the value type of
-    /// the property.
-    pub fn box_value(&self, value: &dyn Any) -> Option<BoxedValue> {
-        self.routes().route_box_value(value)
-    }
-
     #[inline]
     pub(crate) fn routes(&self) -> &'static dyn PropertyRoutes {
         *self.routes.get().expect("property is not fully registered")
@@ -1187,6 +1181,28 @@ impl FerroProperty {
     /// The value stores that hold an effective value of the property (inheriting properties).
     pub(crate) fn holders(&self) -> u32 {
         self.shared.holders.get()
+    }
+
+    /// Says that no class of FerroUI knows the property: one a language binding registered. Its changes are told to who listens, and to no
+    /// handler of a class.
+    #[cfg(feature = "language-binding")]
+    pub fn mark_foreign(&self) {
+        self.add_change_handlers(Self::FOREIGN);
+    }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_foreign(&self) -> bool {
+        self.change_handlers() & Self::FOREIGN != 0
+    }
+
+    /// Above the bits of the classes.
+    #[cfg(feature = "language-binding")]
+    const FOREIGN: u32 = 1 << 31;
+
+    /// Where the number of [`holders`](Self::holders) is, for a language binding that reads it in place: it stays there.
+    #[cfg(feature = "language-binding")]
+    pub fn holders_address(&self) -> *const u32 {
+        self.shared.holders.as_ptr()
     }
 
     pub(crate) fn add_holder(&self) {

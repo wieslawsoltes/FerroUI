@@ -1,5 +1,6 @@
 import FerroLean.Src.Android.FerroUIAndroid.Automation
 import FerroLean.Src.Android.FerroUIAndroid.AutomationFiles
+import FerroLean.Src.Android.FerroUIAndroid.Haptics
 import FerroLean.Src.Android.FerroUIAndroid.Interop
 import FerroLean.Src.Android.FerroUIAndroid.InteropFiles
 import FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01

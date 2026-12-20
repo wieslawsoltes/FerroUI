@@ -48,13 +48,22 @@ public static unsafe partial class FerroClasses
         fixed (byte* text = name) return Class(text, name.Length, above);
     }
 
+    /// <summary>An element has all its first values.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")] public static partial int Initialized(nint target);
+
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class_hooks")] private static partial void Hooks(nint type, uint hooks);
+
+    /// <summary>What the objects of a class override, for those that are made from now on: they need no call of their own.</summary>
+    public static void SetHooks(Type type, FerroHooks hooks) => Hooks(s_made.GetOrAdd(type, MadeAs).Type, (uint)hooks);
+
     /// <summary>Whether a class is one of this package.</summary>
     public static Func<Type, bool>? IsOwn { get; set; }
 
-    /// <summary>Has the objects of a class take the theme of another.</summary>
+    /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
+    /// package is styled as the class of FerroUI of its name.</summary>
     public static void SetStyleKey(Type type, Type key)
     {
-        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other && one != other) StyleKey(one, other);
+        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) StyleKey(one, other);
     }
 
     /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for.</summary>
@@ -64,6 +73,7 @@ public static unsafe partial class FerroClasses
         private FerroMade[] _ready = [];
         private int _next, _asked;
 
+        public nint Type => type;
         public int Ready => _ready.Length - _next;
 
         public FerroMade Take(nint data)
@@ -104,7 +114,11 @@ public static unsafe partial class FerroClasses
         int number = System.Threading.Interlocked.Increment(ref s_number);
         nint known = Of(type);
         bool canWait = CanWait?.Invoke(type) == true;
-        if (IsOwn?.Invoke(type) != true) return new Kind(known, number, canWait);
+        if (IsOwn?.Invoke(type) != true)
+        {
+            StyleKey(known, known);
+            return new Kind(known, number, canWait);
+        }
         var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
         fixed (byte* text = name) return new Kind(Class(text, name.Length, known), number, canWait);
     }

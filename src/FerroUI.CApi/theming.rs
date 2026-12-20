@@ -552,7 +552,7 @@ pub extern "C" fn ferro_theme_on_changed(element: FerroHandle, function: FerroEv
 fn call(function: unsafe extern "C" fn(i64, FerroHandle, i64) -> i64, token: i64, element: &StyledElement, arg: i64) {
     let object: &FerroObject = element.upcast();
     let address = handles::address(object);
-    if let Some(handle) = handles::find(address) {
+    if let Some(handle) = handles::find(object) {
         // SAFETY: the caller gave a function of the `FerroEventFn` signature.
         unsafe { function(token, handle, arg) };
         return;

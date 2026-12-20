@@ -3,7 +3,7 @@ use std::cell::Ref;
 use std::rc::Rc;
 
 use crate::media::text_formatting::{
-    ITextDrawingSink, JustificationProperties, TextBounds, TextCollapsingProperties, TextLineBreak, TextRun,
+    ITextDrawingSink, JustificationProperties, TextBounds, TextCollapsingProperties, TextLineBreak, TextLineMetrics, TextRun,
 };
 use crate::media::CharacterHit;
 use crate::Point;
@@ -73,6 +73,24 @@ pub trait TextLine: 'static {
 
     /// Gets the width of a line of text, including trailing whitespace characters.
     fn width_including_trailing_whitespace(&self) -> f64;
+
+    /// The measures of the line at once.
+    fn measures(&self) -> TextLineMetrics {
+        TextLineMetrics {
+            has_overflowed: self.has_overflowed(),
+            height: self.height(),
+            newline_length: self.new_line_length(),
+            start: self.start(),
+            text_baseline: self.baseline(),
+            trailing_whitespace_length: self.trailing_whitespace_length(),
+            width: self.width(),
+            width_including_trailing_whitespace: self.width_including_trailing_whitespace(),
+            extent: self.extent(),
+            overhang_after: self.overhang_after(),
+            overhang_leading: self.overhang_leading(),
+            overhang_trailing: self.overhang_trailing(),
+        }
+    }
 
     /// Draws the text line onto the drawing context at the given origin.
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, line_origin: Point);

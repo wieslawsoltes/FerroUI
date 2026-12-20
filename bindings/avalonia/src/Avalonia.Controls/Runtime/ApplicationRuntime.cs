@@ -52,6 +52,7 @@ namespace Avalonia
                 _resources?.RemoveOwner(this);
                 _resources = value;
                 _resources?.AddOwner(this);
+                TellResources();
             }
         }
 

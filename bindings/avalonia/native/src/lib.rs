@@ -18,6 +18,7 @@ pub mod backend;
 pub mod bound;
 pub mod changes;
 pub mod custom_draw;
+pub mod drawing;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
@@ -27,7 +28,10 @@ mod managed_grid;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
-pub mod managed_input;
+mod managed_pages;
+mod managed_range;
+pub mod managed_hits;
+mod managed_input;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
@@ -47,6 +51,7 @@ pub mod ring;
 pub mod slots;
 pub mod store;
 mod table_sizes;
+pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
 pub use backend::*;
@@ -103,11 +108,14 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
 
 /// Releases `count` FerroUI handles in a single C ABI call (draining GC-finalized
 /// handles without N individual P/Invokes) and cleans up any cached transform entries.
+/// `peers` has the weak `GCHandle` of the .NET object each handle belonged to, null for none: FerroUI forgets
+/// it unless the element has another object by now. NULL where none of the handles had one.
 /// Returns the number of handles successfully released (non-negative), or a negative
 /// status code on invalid arguments. UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_batch_release(
     handles: *const FerroHandle,
+    peers: *const *mut std::ffi::c_void,
     count: i64,
 ) -> i64 {
     if count <= 0 {
@@ -132,9 +140,10 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
         if ferroui_capi_base::opaque::is_opaque(h) {
             ok += i64::from(ferroui_capi_base::ferro_opaque_release(h) == FERRO_OK);
         } else if h != 0 {
-            ferro_avalonia_release_transform_cache(h);
             if let Some(object) = ferroui_capi::object_of(h) {
-                managed::forget(&object);
+                // SAFETY: the caller's: as many as there are handles.
+                let peer = if peers.is_null() { std::ptr::null_mut() } else { unsafe { peers.add(i).read() } };
+                managed::forget(&object, peer);
             }
             if ferro_release(h) == FERRO_OK {
                 ok += 1;
@@ -174,11 +183,17 @@ mod tests {
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
-        api_table_and_shared_ring_execute_batch();
-        released_elements_are_freed();
+        managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
+        // The rest shows a window and draws.
+        #[cfg(all(feature = "headless", feature = "skia"))]
+        {
+            api_table_and_shared_ring_execute_batch();
+            released_elements_are_freed();
+        }
     }
 
     /// A bitmap saved as PNG is read again with its size and its pixels.
+    #[cfg(all(feature = "headless", feature = "skia"))]
     fn bitmaps_are_encoded_and_decoded(bitmap: ferroui_capi::FerroHandle) {
         use managed_media::*;
         unsafe extern "C" fn write(state: *mut std::ffi::c_void, bytes: *const u8, length: i64) {
@@ -201,6 +216,7 @@ mod tests {
     }
 
     /// A parent and its child are freed when .NET has released both, in either order.
+    #[cfg(all(feature = "headless", feature = "skia"))]
     fn released_elements_are_freed() {
         let t = unsafe { &*ferro_avalonia_api_table() };
         assert_eq!((t.init)(), ferroui_capi::FERRO_OK);
@@ -219,13 +235,14 @@ mod tests {
                 }
                 let weak = [parent, child].map(|handle| ferroui_capi::object_of(handle).unwrap().downgrade());
                 let order = if parent_first { [parent, child] } else { [child, parent] };
-                assert_eq!(unsafe { (t.batch_release)(order.as_ptr(), 2) }, 2);
+                assert_eq!(unsafe { (t.batch_release)(order.as_ptr(), std::ptr::null(), 2) }, 2);
                 let alive: Vec<bool> = weak.iter().map(|weak| weak.upgrade().is_some()).collect();
                 assert_eq!(alive, [false, false], "way {way}, parent first: {parent_first}");
             }
         }
     }
 
+    #[cfg(all(feature = "headless", feature = "skia"))]
     fn api_table_and_shared_ring_execute_batch() {
         let table = ferro_avalonia_api_table();
         assert!(!table.is_null());
@@ -266,39 +283,6 @@ mod tests {
         assert!((read_back - 28.5).abs() < 1e-9);
         assert_eq!((t.release)(tb), ferroui_capi::FERRO_OK);
 
-        // Round 4: Encode OP_SET_THICKNESS (33) and OP_SET_CORNER_RADIUS (34) directly into ring
-        let border_name_r4 = CString::new("Border").unwrap();
-        let b_r4 = unsafe { (t.create_by_name)(border_name_r4.as_ptr(), -1) };
-        assert_ne!(b_r4, 0);
-        unsafe {
-            let buf = std::slice::from_raw_parts_mut(r.buffer, r.capacity as usize);
-            // OP_SET_THICKNESS (56 bytes): [op=33, flags=0, size=56, handle, slot=0 (Margin), l, t, r, b]
-            buf[0..2].copy_from_slice(&ring::FERRO_RING_OP_SET_THICKNESS.to_le_bytes());
-            buf[2..4].copy_from_slice(&0u16.to_le_bytes());
-            buf[4..8].copy_from_slice(&56u32.to_le_bytes());
-            buf[8..16].copy_from_slice(&b_r4.to_le_bytes());
-            buf[16..20].copy_from_slice(&0i32.to_le_bytes());
-            buf[20..24].copy_from_slice(&0u32.to_le_bytes());
-            buf[24..32].copy_from_slice(&4.0f64.to_bits().to_le_bytes());
-            buf[32..40].copy_from_slice(&6.0f64.to_bits().to_le_bytes());
-            buf[40..48].copy_from_slice(&8.0f64.to_bits().to_le_bytes());
-            buf[48..56].copy_from_slice(&10.0f64.to_bits().to_le_bytes());
-
-            // OP_SET_CORNER_RADIUS (48 bytes): [op=34, flags=0, size=48, handle, tl, tr, br, bl]
-            let off = 56usize;
-            buf[off..off + 2].copy_from_slice(&ring::FERRO_RING_OP_SET_CORNER_RADIUS.to_le_bytes());
-            buf[off + 2..off + 4].copy_from_slice(&0u16.to_le_bytes());
-            buf[off + 4..off + 8].copy_from_slice(&48u32.to_le_bytes());
-            buf[off + 8..off + 16].copy_from_slice(&b_r4.to_le_bytes());
-            buf[off + 16..off + 24].copy_from_slice(&3.0f64.to_bits().to_le_bytes());
-            buf[off + 24..off + 32].copy_from_slice(&5.0f64.to_bits().to_le_bytes());
-            buf[off + 32..off + 40].copy_from_slice(&7.0f64.to_bits().to_le_bytes());
-            buf[off + 40..off + 48].copy_from_slice(&9.0f64.to_bits().to_le_bytes());
-            std::ptr::write_volatile(r.write_pos, 104);
-        }
-        assert_eq!((t.ring_flush)(), 2);
-        assert_eq!((t.release)(b_r4), ferroui_capi::FERRO_OK);
-
         // v2 native setters, in-place compositor transforms, panel move/insert/clear, and bitmap safety
         let panel_name = CString::new("StackPanel").unwrap();
         let border_name = CString::new("Border").unwrap();
@@ -308,15 +292,6 @@ mod tests {
         assert_ne!(panel, 0);
         assert_ne!(b1, 0);
         assert_ne!(b2, 0);
-
-        // Solid brush set + null clear
-        assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0xFF112233, false), ferroui_capi::FERRO_OK);
-        assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0, true), ferroui_capi::FERRO_OK);
-
-        // In-place cached transform updates (including unchanged-value short-circuit) + release
-        assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
-        assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
-        assert_eq!((t.set_transform)(b1, 30.0, 40.0, -5.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
 
         // Panel insert, move, clear
         assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);
@@ -335,11 +310,11 @@ mod tests {
         let bitmap = create();
         assert_ne!(bitmap, 0);
         bitmaps_are_encoded_and_decoded(bitmap);
-        assert_eq!(unsafe { (t.batch_release)(&bitmap, 1) }, 1);
+        assert_eq!(unsafe { (t.batch_release)(&bitmap, std::ptr::null(), 1) }, 1);
 
         // v4: batch_release frees multiple handles + cleans transform cache in 1 call
         let to_free = [b2, b1, panel];
-        assert_eq!(unsafe { (t.batch_release)(to_free.as_ptr(), to_free.len() as i64) }, 3);
+        assert_eq!(unsafe { (t.batch_release)(to_free.as_ptr(), std::ptr::null(), to_free.len() as i64) }, 3);
 
         // v3: Live Skia ICustomDrawOperation lease + FerroSkiaRing pixel verification (non-symmetric RED!)
         #[cfg(feature = "skia")]

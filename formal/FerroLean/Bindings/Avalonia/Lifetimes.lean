@@ -63,9 +63,9 @@ def today : List Life := [
     stages := [⟨"held by its .NET object", true⟩, ⟨"in the tree as well", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed" "ferro_avalonia_visual_insert"⟩,
       ⟨1, 0, .asked, "removed", .ui, native "managed" "ferro_avalonia_visual_remove"⟩,
-      ⟨0, 2, .collector, "the finalizer queues the handle", .any, base "AvaloniaObject" "NativeElement"⟩,
+      ⟨0, 2, .collector, "its memory is gone, and the finalizer of its owner queues the handle", .any, base "AvaloniaObject" "NativeElement"⟩,
       ⟨2, 3, .dispatcher, "64 are released with a call", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
-  { kind := .netObject, title := ".NET object of an element", holders := "the application, the .NET lists of its parent", bytes := "560 in .NET"
+  { kind := .netObject, title := ".NET object of an element", holders := "the application, the .NET lists of its parent", bytes := "336 in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
     turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "StylingAndVisual" "OnVisualChildrenChanged"⟩,
       ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "InitializeNativeHandle"⟩] },
@@ -73,6 +73,10 @@ def today : List Life := [
     stages := [⟨"stands for the object", true⟩, ⟨"stands for nothing; forms may name it", false⟩, ⟨"freed", false⟩]
     turns := [⟨0, 1, .asked, "the object is released", .any, interop "FerroWeak" "Release"⟩,
       ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .any, interop "FerroWeak" "For"⟩] },
+  { kind := .record, title := "Record of an element", holders := "the element, by its number; the list of changes may name it", bytes := "64 in FerroUI, for ever"
+    stages := [⟨"of an element", true⟩, ⟨"empty, its number free", false⟩, gone]
+    turns := [⟨0, 1, .asked, "the .NET object is released", .ui, native "records" "take_record"⟩,
+      ⟨1, 2, .atOnce, "waits for the next element, and is never given back", .ui, native "records" "give_record"⟩] },
   { kind := .place, title := "Place of an object that is a value", holders := "the copies of its form in FerroUI", bytes := "16 in .NET, 24 in FerroUI"
     stages := [⟨"copies in FerroUI", true⟩, ⟨"form in the list", false⟩, gone]
     turns := [⟨0, 0, .asked, "copied, or a copy dropped", .ui, native "managed_object" "ManagedObject"⟩,
@@ -106,9 +110,9 @@ def today : List Life := [
     turns := [⟨0, 1, .asked, "the element leaves the tree, or the style goes", .ui, base "StylingAndVisual" "DetachAttachments"⟩,
       ⟨1, 2, .collector, "collected", .any, none⟩] },
   { kind := .text, title := "Formatted text", holders := "its .NET object", bytes := "not counted"
-    stages := [⟨"held", true⟩, ⟨"number in a queue", false⟩, gone]
-    turns := [⟨0, 1, .collector, "the finalizer queues the number", .any, base "Text" "NativeText"⟩,
-      ⟨1, 2, .nextOne, "released when another text is made", .ui, base "Text" "ReleaseForgotten"⟩] },
+    stages := [⟨"held", true⟩, ⟨"given back to its thread", false⟩, gone]
+    turns := [⟨0, 1, .collector, "the finalizer gives the handle back", .any, interop "FerroBound" "FerroOwned"⟩,
+      ⟨1, 2, .dispatcher, "released", .ui, some ⟨"src/FerroUI.CApi.Base/opaque.rs", "give_back"⟩⟩] },
   { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, base "Bitmap" "Dispose"⟩,
@@ -119,7 +123,7 @@ def today : List Life := [
     turns := [⟨0, 1, .asked, "Render returns or throws", .ui, native "custom_draw" "run_managed_render"⟩,
       ⟨1, 2, .atOnce, "the guard takes the token back", .ui, native "custom_draw" "DrawFrameGuard"⟩] } ]
 
-/-- What the plan changes: islands, records, and weak handles that are counted. -/
+/-- What the plan changes: islands, and weak handles that are counted. -/
 def planned : List Life := [
   { kind := .island, title := "Island: the .NET objects of a connected tree", holders := "the application; a shown window", bytes := "58 for an element in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to any member", false⟩, ⟨"one number in the queue", false⟩, gone]
@@ -129,11 +133,7 @@ def planned : List Life := [
   { kind := .weakHandle, title := "Weak handle of an island", holders := "FerroUI, the forms of objects its members kept", bytes := "8 in the runtime"
     stages := [⟨"stands for the island", true⟩, ⟨"forms are left", true⟩, ⟨"no form is left", false⟩, gone]
     turns := [⟨0, 1, .dispatcher, "the island is released", .ui, none⟩, ⟨1, 2, .asked, "the last form is used up", .ui, none⟩,
-      ⟨2, 3, .dispatcher, "freed", .ui, none⟩] },
-  { kind := .record, title := "Record of an element", holders := "the element, and a set of changes that names it", bytes := "200 in FerroUI"
-    stages := [⟨"of an element", true⟩, ⟨"element gone, a set may name it", true⟩, ⟨"no set names it", false⟩, gone]
-    turns := [⟨0, 1, .asked, "the element is dropped", .ui, none⟩, ⟨1, 2, .asked, "the sets are taken", .ui, none⟩,
-      ⟨2, 3, .atOnce, "its number is free, with the next generation", .ui, none⟩] } ]
+      ⟨2, 3, .dispatcher, "freed", .ui, none⟩] } ]
 
 /-- Every life begins held, and its turns lead from one of its stages to another. -/
 theorem lives_begin_held :

@@ -11,10 +11,12 @@ use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
-use ferroui_capi::{call, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
-use std::cell::RefCell;
+use ferroui_capi::{FerroStatus, FERRO_OK};
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 /// What takes the values of a source.
 pub(crate) trait Takes {
@@ -118,13 +120,40 @@ fn keep(source: Source) -> i64 {
     SOURCES.with(|sources| sources.borrow_mut().add(entry))
 }
 
+ferroui_base::ferro_thread_local! {
+    /// The writes of .NET that are under way, and whether code of .NET threw below the last of them.
+    static WRITES: Cell<(u32, bool)> = Cell::new((0, false));
+}
+
+/// What a write returns when a handler of .NET threw: .NET has the exception, and throws it to who wrote the value.
+pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
+
+/// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
+pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
+    let above = WRITES.with(Cell::get);
+    WRITES.with(|writes| writes.set((above.0 + 1, false)));
+    let status = ferroui_capi::call(write);
+    let (_, has_thrown) = WRITES.with(|writes| writes.replace(above));
+    if has_thrown { FERRO_AVALONIA_THROWN } else { status }
+}
+
+/// Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns that. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_thrown() -> bool {
+    WRITES.with(|writes| {
+        let (depth, _) = writes.get();
+        writes.set((depth, depth > 0));
+        depth > 0
+    })
+}
+
 pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
     use BindingPriority::{Animation, Inherited, LocalValue, Style, StyleTrigger, Template, Unset};
     [Animation, LocalValue, StyleTrigger, Template, Style, Inherited, Unset].into_iter().find(|priority| *priority as i32 == number)
 }
 
 /// The number .NET gave a property, 0 for none.
-fn number_of(property: &FerroProperty) -> i32 {
+pub(crate) fn number_of(property: &FerroProperty) -> i32 {
     NUMBERS.with(|numbers| numbers.borrow().get(property.id() as usize).copied().unwrap_or(0))
 }
 
@@ -298,7 +327,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_unheard(property: *const FerroProp
     });
 }
 
-/// Somebody in .NET may hear the changes of a property from now on. UI thread only.
+/// Somebody in .NET may hear the changes of a property from now on. Any thread.
 ///
 /// # Safety
 /// `property` is the address of a property.
@@ -306,19 +335,40 @@ pub unsafe extern "C" fn ferro_avalonia_store_unheard(property: *const FerroProp
 pub unsafe extern "C" fn ferro_avalonia_store_heard(property: *const FerroProperty) {
     // SAFETY: the caller's.
     let id = unsafe { (*property).id() } as usize;
+    // The table belongs to the UI thread, which takes this before it looks at it again.
+    let mut heard = HEARD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    heard.push(id);
+    IS_HEARD.store(true, Ordering::Release);
+}
+
+/// The IDs of the properties somebody hears since the UI thread looked, and whether there are any.
+static HEARD: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+static IS_HEARD: AtomicBool = AtomicBool::new(false);
+
+#[cold]
+#[inline(never)]
+fn take_heard() {
+    let mut heard = HEARD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    IS_HEARD.store(false, Ordering::Relaxed);
     UNHEARD.with(|unheard| {
-        if let Some(classes) = unheard.borrow_mut().get_mut(id) {
-            classes.clear();
+        let mut unheard = unheard.borrow_mut();
+        for id in heard.drain(..) {
+            if let Some(classes) = unheard.get_mut(id) {
+                classes.clear();
+            }
         }
     });
 }
 
 /// Whether neither the class of .NET of an object nor anybody who listens to the object hears a change of a property.
 fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
+    if IS_HEARD.load(Ordering::Acquire) {
+        take_heard();
+    }
     let Some(record) = record_of(this) else { return true };
     let (id, class) = (property.id(), record.class());
     class != 0
-        && record.watch.get() & 1 << (id % 64) == 0
+        && record.heard.load(Ordering::Relaxed) & 1 << (id % 64) == 0
         && UNHEARD.with(|unheard| {
             let unheard = unheard.borrow();
             let classes = unheard.get(id as usize).and_then(|classes| classes.get(class as usize / 64));

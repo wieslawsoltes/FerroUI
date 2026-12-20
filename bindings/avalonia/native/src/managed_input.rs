@@ -15,7 +15,7 @@ use ferroui_base::input::{
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationDirection,
     NavigationMethod, PhysicalKey, Pointer, PointerCaptureLostEventArgs, PointerEventArgs, PointerPointProperties,
     PointerPressedEventArgs, PointerReleasedEventArgs, PointerType, PointerUpdateKind, PointerWheelEventArgs,
-    RawInputModifiers, TappedEventArgs, TextInputEventArgs, VectorEventArgs,
+    RawInputModifiers, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_controls::primitives::Thumb;
@@ -223,6 +223,13 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
         event.count = holding.holding_state() as i32;
     } else if let Some(vector) = args.downcast_ref::<VectorEventArgs>() {
         (event.x, event.y) = (vector.vector.x, vector.vector.y);
+    } else if let Some(swipe) = args.downcast_ref::<SwipeGestureEventArgs>() {
+        event.count = swipe.id();
+        (event.delta_x, event.delta_y) = (swipe.delta().x, swipe.delta().y);
+        (event.x, event.y) = (swipe.velocity().x, swipe.velocity().y);
+    } else if let Some(swipe) = args.downcast_ref::<SwipeGestureEndedEventArgs>() {
+        event.count = swipe.id();
+        (event.x, event.y) = (swipe.velocity().x, swipe.velocity().y);
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
@@ -431,6 +438,25 @@ fn listen(mask: u32) {
     }
 }
 
+fn event_named(owner: &str, name: &str) -> Option<RoutedEvent> {
+    events::plain_event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name))
+}
+
+/// Where FerroUI has the number of its own handlers of the event `name` of the class `owner`, which stays there; null where it
+/// has no such event. .NET reads it before it raises the event, and calls nobody where nobody listens. UI thread only.
+///
+/// # Safety
+/// `owner` and `name` have the UTF-8 bytes their lengths say.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_event_listeners(owner: *const u8, owner_length: i64, name: *const u8, name_length: i64) -> *const u32 {
+    // SAFETY: the caller's.
+    let text = |data: *const u8, length: i64| unsafe { std::str::from_utf8(std::slice::from_raw_parts(data, length as usize)) };
+    let (Ok(owner), Ok(name)) = (text(owner, owner_length), text(name, name_length)) else {
+        return std::ptr::null();
+    };
+    event_named(owner, name).map_or(std::ptr::null(), |event| event.listeners().as_ptr().cast_const())
+}
+
 /// Has FerroUI call .NET for an event without arguments of its own, the event `name` of the class `owner`;
 /// with `in_class`, on every element of .NET. `number` counts the events from 0 on. UI thread only.
 ///
@@ -455,7 +481,7 @@ pub unsafe extern "C" fn ferro_avalonia_listen(
     let (Ok(owner), Ok(name)) = (text(owner, owner_length), text(name, name_length)) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    let Some(event) = events::plain_event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name)) else {
+    let Some(event) = event_named(owner, name) else {
         return FERRO_NOT_SUPPORTED;
     };
     let expected = PLAIN.with(|plain| {
@@ -472,6 +498,7 @@ pub unsafe extern "C" fn ferro_avalonia_listen(
     let kind = PLAIN_EVENTS + number;
     let routes = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
     event.add_class_handler_untyped(Interactive::TYPE, move |target, args| route_step(target, args, kind), routes, true).detach();
+    events::uncounted(event);
     event.route_finished().subscribe(move |args| route_finished(args, kind)).detach();
     FERRO_OK
 }
@@ -744,10 +771,18 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
             Some(Box::new(SpinEventArgs::with_event_and_mouse_wheel(Some(Spinner::spin_event()), direction, event.button != 0)))
         }
         kind if kind >= PLAIN_EVENTS => {
-            let known = PLAIN.with(|plain| plain.borrow().get((kind - PLAIN_EVENTS) as usize).copied())?;
-            let args = RoutedEventArgs::new();
-            args.set_routed_event(Some(&known.event));
-            Some(Box::new(args))
+            let known = PLAIN.with(|plain| plain.borrow().get((kind - PLAIN_EVENTS) as usize).copied())?.event;
+            let (delta, velocity) = (Vector::new(event.delta_x, event.delta_y), Vector::new(event.x, event.y));
+            let args: Box<dyn IRoutedEventArgs> = if known.event_args_is::<SwipeGestureEventArgs>() {
+                Box::new(SwipeGestureEventArgs::new(event.count, delta, velocity))
+            } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {
+                Box::new(SwipeGestureEndedEventArgs::new(event.count, velocity))
+            } else if known.event_args_is::<CancelRoutedEventArgs>() {
+                Box::new(CancelRoutedEventArgs::with_event(&known))
+            } else {
+                Box::new(RoutedEventArgs::with_event(&known))
+            };
+            Some(args)
         }
         events::CONTEXT_CANCELED => Some(Box::new(RoutedEventArgs::with_event(InputElement::context_canceled_event()))),
         _ => None,
@@ -798,6 +833,9 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     activate(&*args, InputEvent { source: data_of(&object), ..*event });
     let status = status_of(|| target.raise_event(&*args));
     event.handled = i32::from(args.as_routed_event_args().handled());
+    if args.downcast_ref::<CancelRoutedEventArgs>().is_some_and(CancelRoutedEventArgs::cancel) {
+        event.handled |= 2;
+    }
     let address = address_of_args(&*args);
     ACTIVE.with(|all| {
         let mut all = all.borrow_mut();

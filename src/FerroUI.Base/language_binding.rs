@@ -73,10 +73,15 @@ pub(crate) fn look() {
 /// The properties whose changes the object itself hears at once, by their IDs modulo 64: those its listeners were added for, and all
 /// of them with a listener for every property or with transitions.
 pub fn watched_by(object: &FerroObject) -> u64 {
-    if object.downcast_ref::<crate::animation::Animatable>().is_some_and(crate::animation::Animatable::starts_transitions) {
+    if starts_transitions(object) {
         return ALL;
     }
     object.listened_properties()
+}
+
+/// Whether a change of the object may start a transition.
+pub(crate) fn starts_transitions(object: &FerroObject) -> bool {
+    object.downcast_ref::<crate::animation::Animatable>().is_some_and(crate::animation::Animatable::starts_transitions)
 }
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of
@@ -102,6 +107,12 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
         layer = current.base_type();
     }
     Some(effects)
+}
+
+/// The member of the enumeration of a property with a number, as an untyped value.
+pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<crate::BoxedValue> {
+    let members = property.members()?;
+    crate::ferro_property::box_enum_member(members, members.index_of(number)?)
 }
 
 /// Whether a property refuses some values: a binding writes only what it has checked in the same way.
@@ -137,3 +148,8 @@ const _: fn(&Layoutable) -> &Visual = |element| element.upcast();
 #[cfg(test)]
 #[path = "language_binding_tests.rs"]
 mod tests;
+
+/// The default a property has for a class, as an untyped value.
+pub fn default_value(property: &FerroProperty, class: &'static crate::TypeInfo) -> crate::BoxedValue {
+    property.routes().route_get_default_value(class)
+}

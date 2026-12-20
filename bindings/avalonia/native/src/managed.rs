@@ -13,6 +13,7 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
+use crate::managed_range::ManagedRange;
 use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
@@ -31,7 +32,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ProgressBar, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -405,6 +406,8 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     if std::ptr::eq(class, FerroObject::TYPE) {
         return Some(std::mem::size_of::<FerroObjectVTable>());
     }
+    // It adds no function to the table.
+    let class = if std::ptr::eq(class, ManagedRange::TYPE) { RangeBase::TYPE } else { class };
     crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
 }
 
@@ -512,6 +515,8 @@ pub struct ManagedClass {
     table_size: Option<usize>,
     /// What makes an object of the class and the table it gets, known from the first one.
     maker: Cell<Option<Maker>>,
+    /// The members its objects override, once .NET has told them: they are known to FerroUI from the moment they are made.
+    hooks: Cell<Option<u32>>,
 }
 
 #[derive(Clone, Copy)]
@@ -559,7 +564,7 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
 fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
     if is(RangeBase::TYPE) {
-        ProgressBar::TYPE
+        ManagedRange::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
     } else if is(PopupFlyoutBase::TYPE) {
@@ -587,7 +592,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as), maker: Cell::new(None) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as), maker: Cell::new(None), hooks: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -601,6 +606,19 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
     if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
         // SAFETY: the caller's.
         class.style_key.set(unsafe { &*key });
+    }
+}
+
+/// The members the objects of a class of .NET override (`HOOK_…`), for all that are made from now on. UI thread only.
+///
+/// # Safety
+/// `class` is a type this module gave.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_class_hooks(class: *const TypeInfo, hooks: u32) {
+    if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
+        class.hooks.set(Some(hooks));
+        // The next object gets the table with them.
+        class.maker.set(None);
     }
 }
 
@@ -618,7 +636,7 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
     };
     let object = make();
     match managed {
-        Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, 0, class) => {
+        Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, class.hooks.get().unwrap_or(0), class) => {
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
             class.maker.set(Some(Maker { make, table }));
         }
@@ -661,12 +679,22 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 }
                 None => make_first(made_as, managed),
             };
-            let record = give_record(&object);
-            if is_style {
-                crate::managed_styles::connect(&object);
-            }
             let address: *const FerroObject = &*object;
             let Some(handle) = ferroui_capi::handle_of(object) else { return };
+            // SAFETY: the handle keeps the object.
+            let object = unsafe { &*address };
+            let record = give_record(object);
+            if is_style {
+                crate::managed_styles::connect(object);
+            }
+            if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| class_of(object).is_some()) {
+                record.hooks.set(hooks);
+                record.is_known.set(true);
+                if hooks & HOOK_ITEMS != 0 {
+                    crate::managed_selection::listen(object);
+                }
+                connect(&object.to_ref());
+            }
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
@@ -675,8 +703,24 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     ready
 }
 
-/// Forgets the .NET object of an element: called when .NET releases its handle.
-pub(crate) fn forget(object: &FerroObject) {
+/// An element has all its first values: it is initialized, as by the end of its markup. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) -> FerroStatus {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object };
+    let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
+    status_of(|| element.initialize_if_needed())
+}
+
+/// Forgets the .NET object of an element, whose weak `GCHandle` is `data`: called when .NET releases the handle of it. An element
+/// that was shown on after its object was gone may have another one by now, which stays.
+pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
+    if data.is_null() || record_of(object).is_none_or(|record| record.data.get() != data) {
+        return;
+    }
     let address = address_of(object);
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
@@ -730,16 +774,20 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
     }
     if before.is_none_or(|peer| !peer.is_known) {
-        if let Some(window) = object.cast::<Window>() {
-            connect_window(&window);
-        }
-        // The styles of .NET show which tab is selected.
-        if let Some(tab) = object.downcast_ref::<ferroui_controls::TabItem>() {
-            tab.leave_indicator_to_theme();
-        }
-        crate::managed_popups::connect(&object);
+        connect(&object);
     }
     FERRO_OK
+}
+
+/// What an element FerroUI tells .NET of needs beyond its table.
+fn connect(object: &Ref<FerroObject>) {
+    if let Some(window) = object.cast::<Window>() {
+        connect_window(&window);
+    } else if let Some(tab) = object.downcast_ref::<ferroui_controls::TabItem>() {
+        // The styles of .NET show which tab is selected.
+        tab.leave_indicator_to_theme();
+    }
+    crate::managed_popups::connect(object);
 }
 
 /// Tells .NET when a window closes, whoever closes it.
@@ -1403,10 +1451,7 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
-            4 => {
-                items.clear();
-                items.insert_range(0, new_items(owner, count));
-            }
+            4 => drop(items.replace_all(new_items(owner, count))),
             _ => {}
         });
     })
@@ -1481,4 +1526,29 @@ pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *m
 /// The elements with subscriptions, the templates and the lists of items that are alive.
 pub(crate) fn alive() -> (usize, usize, usize) {
     (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(|all| all.borrow().len()), ITEMS.with(|all| all.borrow().len()))
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use ferroui_capi::{ferro_create, ferro_init, ferro_retain, ferro_type_id};
+
+    /// Called by the test of what needs the UI thread.
+    pub(crate) fn the_second_object_of_an_element_stays_when_the_first_is_released() {
+        assert_eq!(ferro_init(), FERRO_OK);
+        // SAFETY: the name has its length.
+        let element = ferro_create(unsafe { ferro_type_id(c"Border".as_ptr(), 6) });
+        let (first, second) = (8 as *mut c_void, 16 as *mut c_void);
+        assert_eq!(ferro_avalonia_managed_attach(element, first, 0), FERRO_OK);
+        assert_eq!(ferro_retain(element), FERRO_OK);
+        // The first object is gone, and .NET asks for the element again before the release of the first is drained.
+        assert_eq!(ferro_avalonia_managed_attach(element, second, 0), FERRO_OK);
+        // SAFETY: one handle and its object.
+        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &first, 1) }, 1);
+        assert_eq!(ferro_avalonia_managed_data(element), second);
+        let object = object_of(element).unwrap();
+        // SAFETY: as above.
+        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &second, 1) }, 1);
+        assert!(record_of(&object).is_none());
+    }
 }

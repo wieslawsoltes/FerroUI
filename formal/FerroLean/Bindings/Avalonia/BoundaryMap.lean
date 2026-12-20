@@ -3,7 +3,7 @@
 
   The places where the C ABI and .NET meet, as data: who has the state, who writes it, the form it has in
   memory, which way it crosses and why, on which thread, and what keeps it alive. `today` is what the code of
-  `bindings/avalonia` does; `planned` is the design with a table of state, sets of changes and islands.
+  `bindings/avalonia` does; `planned` is the design with birth blocks, columns and islands.
   `BoundaryRules` checks both against the rules of the architecture, `BoundaryPage` writes the page.
 -/
 
@@ -77,11 +77,14 @@ structure Boundary where
   deriving Repr
 
 def today : List Boundary := [
-  { area := .values, state := "Values of properties: numbers, states, structs", owners := [.rust], writers := [.rust],
-    form := "8 slots in the object, an arena for more than 8 bytes", ways := [.readInPlace, .call, .callBack],
-    reason := .missingState, alive := .owner },
+  { area := .values, state := "Values of properties: numbers, states, structs", owners := [.rust], writers := [.rust, .net],
+    form := "8 slots in the object, an arena for more than 8 bytes; 64 bits in the record say which changes somebody hears",
+    ways := [.readInPlace, .writeInPlace, .call, .callBack], reason := .applicationCode, alive := .owner },
+  { area := .changes, state := "Elements .NET has written to", owners := [.rust], writers := [.rust, .net],
+    form := "a list of records, and in each record what its changes have an effect on", ways := [.changeSet], reason := .batch,
+    alive := .process },
   { area := .objectValues, state := "Values that are objects of .NET", owners := [.rust, .net], writers := [.rust, .net],
-    form := "a counted pointer to the number and the serial of a place; a second property of FerroUI gets some of them too",
+    form := "a counted pointer to the number and the serial of a place; the property of FerroUI beside it gets a number, a text, a handle or a list of numbers",
     ways := [.readInPlace, .call, .callBack], reason := .missingState, alive := .weakHandle },
   { area := .directProperties, state := "Values of direct properties", owners := [.net, .rust], writers := [.net, .rust],
     form := "a field, a dictionary of objects, and the property of FerroUI", ways := [.call, .callBack],
@@ -90,7 +93,7 @@ def today : List Boundary := [
     form := "in the store of the object, a table has weak references under numbers", ways := [.call, .callBack], reason := .applicationCode,
     alive := .owner },
   { area := .bindings, state := "Binding expressions", owners := [.rust], writers := [.rust, .net],
-    form := "steps of a path in FerroUI, values as records of 24 bytes", ways := [.call, .callBack],
+    form := "expressions of the store, steps of a path in FerroUI, values as records of 24 bytes", ways := [.call, .callBack],
     reason := .applicationCode, alive := .weakHandle },
   { area := .styles, state := "Styles, themes and what they give", owners := [.net, .rust], writers := [.net, .rust],
     form := "objects for each element, style and setter; a source for each value", netBytes := 488, ways := [.call, .callBack],
@@ -115,12 +118,12 @@ def today : List Boundary := [
     form := "a static table of delegates, the number is the token", ways := [.callBack, .call],
     reason := .applicationCode, alive := .strongHandle },
   { area := .layoutOverrides, state := "Measure and arrange that a class overrides", owners := [.net], writers := [.net],
-    form := "a slot of the virtual table", ways := [.callBack, .call], reason := .applicationCode, alive := .weakHandle },
+    form := "a slot of the virtual table; what a class overrides is told once", ways := [.callBack, .call], reason := .applicationCode, alive := .weakHandle },
   { area := .layoutResults, state := "Bounds, sizes and their validity", owners := [.rust], writers := [.rust],
     form := "fields of the object, copied into a struct of 104 bytes", ways := [.leafCall, .callBack],
     reason := .missingState, alive := .owner },
   { area := .drawing, state := "What a Render override draws", owners := [.rust], writers := [.net],
-    form := "a call for each operation, the canvas of the frame for custom drawing", ways := [.callBack, .call],
+    form := "a record of the command ring for each operation, the canvas of the frame for custom drawing", ways := [.callBack, .writeInPlace, .call],
     reason := .applicationCode, alive := .call },
   { area := .media, state := "Brushes, geometries, pens, effects", owners := [.rust], writers := [.net],
     form := "counted handles", ways := [.call], reason := .engineWork, alive := .countedHandle },
@@ -135,8 +138,9 @@ def today : List Boundary := [
     thread := .any, alive := .process },
   { area := .release, state := "Handles that .NET gives back", owners := [.net], writers := [.net],
     form := "a queue, 64 handles for a call", ways := [.call], reason := .batch, thread := .any, alive := .process },
-  { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.net],
-    form := "a map by address to a weak handle", netBytes := 560, ways := [.call], reason := .missingState, alive := .weakHandle },
+  { area := .peers, state := "The .NET object of an element", owners := [.rust], writers := [.rust, .net],
+    form := "a record of 64 bytes, found by a number in the element; made by 64 for a call", netBytes := 336,
+    ways := [.readInPlace, .writeInPlace, .call], reason := .batch, alive := .weakHandle },
   { area := .startUp, state := "Functions of the ABI, their fingerprint, sizes and offsets", owners := [.rust],
     writers := [.rust], form := "a table of addresses, read once", ways := [.readInPlace, .call], reason := .startUp,
     alive := .process },

@@ -3006,6 +3006,10 @@ FerroStatus ferro_snippet_session_downgrade(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_snippet_session_link(FerroHandle document, FerroEditCoreSimpleSegment main, const FerroEditCoreSimpleSegment* bound, int64_t bound_count, FerroHandle* out);
 
+// Calls `ferroui_edit_core::snippets::SnippetSession::active_elements`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_snippet_session_active_elements(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_edit_core::snippets::SnippetSession::get_active_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_snippet_session_get_active_element(FerroHandle this, FerroHandle owner, FerroHandle* out);

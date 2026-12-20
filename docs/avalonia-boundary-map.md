@@ -20,7 +20,7 @@ flowchart TB
   api["Public API<br/>that of the official packages"]:::net
   calls["Generated calls"]:::net
   objects["Objects of the application<br/>handlers, data, overrides"]:::net
-  slots["Values, pixels, signals<br/>read where they are"]:::shared
+  slots["Values, records, pixels, signals<br/>used where they are"]:::shared
   abi["C ABI"]:::rust
   store["Property store, bindings, markup"]:::rust
   engine["Tree, styles, layout, input, text"]:::rust
@@ -28,14 +28,14 @@ flowchart TB
   render["Renderer, its own thread"]:::rust
   gpu["GPU"]:::outside
   app -->|"members, unchanged"| api
-  api -->|"read in place"| slots
+  api -->|"read and written in place"| slots
   api -->|"everything else"| calls
   calls -->|"call"| abi
   abi --> store
   abi --> engine
   store -->|"written in place"| slots
   engine -->|"call of .NET, where a class overrides or listens"| objects
-  store -->|"call of .NET, for each change"| objects
+  store -->|"call of .NET, for a change somebody hears"| objects
   engine -->|"draws"| recording
   recording -->|"handed over"| render
   render -->|"commands"| gpu
@@ -52,8 +52,8 @@ Today:
 ```mermaid
 flowchart LR
   net["Only .NET has it<br/><br/>Items<br/>Events of FerroUI<br/>Layout Overrides<br/>Dispatcher<br/>Release<br/>Command Ring<br/>Frames<br/>Culture"]:::net
-  shared["Both use one memory<br/><br/>Values<br/>Pixels<br/>Start-Up<br/>Signals"]:::shared
-  rust["Only FerroUI has it<br/><br/>Sources<br/>Bindings<br/>Markup<br/>Selection<br/>Input<br/>Layout Results<br/>Drawing<br/>Media<br/>Text<br/>Object of an Element<br/>Popups"]:::rust
+  shared["Both use one memory<br/><br/>Values<br/>Sets of Changes<br/>Drawing<br/>Pixels<br/>Object of an Element<br/>Start-Up<br/>Signals"]:::shared
+  rust["Only FerroUI has it<br/><br/>Sources<br/>Bindings<br/>Markup<br/>Selection<br/>Input<br/>Layout Results<br/>Media<br/>Text<br/>Popups"]:::rust
   both["Each has its own copy<br/><br/>Object Values<br/>Direct Properties<br/>Styles<br/>Classes<br/>Tree"]:::outside
   net -->|"reads, writes"| shared
   rust -->|"reads, writes"| shared
@@ -70,8 +70,8 @@ Planned:
 ```mermaid
 flowchart LR
   net["Only .NET has it<br/><br/>Direct Properties<br/>Events of FerroUI<br/>Release<br/>Items<br/>Layout Overrides<br/>Dispatcher<br/>Command Ring<br/>Frames<br/>Culture"]:::net
-  shared["Both use one memory<br/><br/>Values<br/>Sets of Changes<br/>Object Values<br/>Classes<br/>Markup<br/>Tree<br/>Selection<br/>Layout Results<br/>Object of an Element<br/>Pixels<br/>Start-Up<br/>Signals"]:::shared
-  rust["Only FerroUI has it<br/><br/>Styles<br/>Sources<br/>Bindings<br/>Input<br/>Drawing<br/>Media<br/>Text<br/>Popups"]:::rust
+  shared["Both use one memory<br/><br/>Object Values<br/>Classes<br/>Markup<br/>Tree<br/>Selection<br/>Layout Results<br/>Object of an Element<br/>Values<br/>Sets of Changes<br/>Drawing<br/>Pixels<br/>Start-Up<br/>Signals"]:::shared
+  rust["Only FerroUI has it<br/><br/>Styles<br/>Sources<br/>Bindings<br/>Input<br/>Media<br/>Text<br/>Popups"]:::rust
   net -->|"reads, writes"| shared
   rust -->|"reads, writes"| shared
   classDef net fill:#6f42c1,stroke:#6f42c1,color:#ffffff
@@ -82,29 +82,32 @@ flowchart LR
 
 ## A Frame
 
-From a write to the pixels, today and with the sets of changes that are planned.
+From a write to the pixels.
 
 ```mermaid
 flowchart TB
   write["A property is set"]:::net
   slot["Its slot"]:::shared
-  sets["Sets of changed records<br/>planned"]:::shared
-  notify["Notification for each write<br/>today"]:::rust
-  take["The frame begins:<br/>sets are taken once"]:::rust
+  list["List of changed records"]:::shared
+  notify["Notification"]:::rust
+  handlers["Handlers, overrides"]:::net
+  take["Before a pass:<br/>the list is taken once"]:::rust
   styles["Styles"]:::rust
   layout["Measure and arrange<br/>what is marked"]:::rust
   overrides["Overrides of the application"]:::net
   record["Recording of what changed"]:::rust
   render["Renderer, its own thread"]:::rust
   pixels["Pixels"]:::outside
-  write -->|"planned: in place, today: call"| slot
-  write -.->|"planned: one bit"| sets
-  slot -.->|"today"| notify
-  notify -.->|"today: marks the element"| take
-  sets -.->|"planned"| take
+  write -->|"nobody hears it: in place"| slot
+  write -->|"what it has an effect on"| list
+  write -->|"somebody hears it: call"| notify
+  notify -->|"call of .NET"| handlers
+  notify -->|"marks the element"| take
+  list --> take
   take --> styles
   styles --> layout
   layout -->|"call of .NET"| overrides
+  overrides -->|"what they write, taken when they return"| list
   layout --> record
   record -->|"handed over"| render
   render -->|"GPU"| pixels
@@ -129,44 +132,14 @@ sequenceDiagram
   participant Memory as Shared memory
   participant Ferro as FerroUI
   App->>Net: sets a property
-  Net->>Ferro: writes the value
-  Ferro->>Memory: stores it, marks the layout
-  Ferro->>Net: the value changed
-  Net->>Net: makes the arguments, nobody takes them
-```
-
-Planned:
-
-```mermaid
-sequenceDiagram
-  participant App as Application
-  participant Net as .NET
-  participant Memory as Shared memory
-  participant Ferro as FerroUI
-  App->>Net: sets a property
   Net->>Memory: no watch bit, so the value goes into its slot
-  Net->>Memory: marks the record in the set of changes
-  Ferro->>Memory: takes the set when the frame begins
+  Net->>Memory: notes the effect, and the record in the list
+  Ferro->>Memory: takes the list before it lays out
 ```
 
 ### A Value Somebody Listens To
 
 Today:
-
-```mermaid
-sequenceDiagram
-  participant App as Application
-  participant Net as .NET
-  participant Memory as Shared memory
-  participant Ferro as FerroUI
-  App->>Net: sets a property
-  Net->>Ferro: writes the value
-  Ferro->>Memory: stores it, marks the layout
-  Ferro->>Net: the value changed, with the old one
-  Net->>App: calls the handlers
-```
-
-Planned:
 
 ```mermaid
 sequenceDiagram
@@ -194,22 +167,6 @@ sequenceDiagram
   App->>Net: a member changed
   Net->>Ferro: the step has this value
   Ferro->>Ferro: runs the steps after it
-  Ferro->>Net: publishes the result
-  Net->>Ferro: gives it to the source of the property
-  Ferro->>Net: the value changed
-```
-
-Planned:
-
-```mermaid
-sequenceDiagram
-  participant App as Application
-  participant Net as .NET
-  participant Memory as Shared memory
-  participant Ferro as FerroUI
-  App->>Net: a member changed
-  Net->>Ferro: the step has this value
-  Ferro->>Ferro: runs the steps after it
   Ferro->>Memory: writes the property itself
 ```
 
@@ -227,7 +184,6 @@ sequenceDiagram
   Net->>Ferro: the class as a text
   Net->>Net: matches its styles
   Net->>Ferro: a source with the value of a setter (3 times)
-  Ferro->>Net: the value changed (3 times)
 ```
 
 Planned:
@@ -250,7 +206,8 @@ sequenceDiagram
 
 | Boundary | State | Who has it | How it crosses | Why | Breaks |
 | --- | --- | --- | --- | --- | --- |
-| [Values](#values) | Values of properties: numbers, states, structs | FerroUI | read in place, call, call of .NET | the state is elsewhere | a reason to cross |
+| [Values](#values) | Values of properties: numbers, states, structs | FerroUI | read in place, written in place, call, call of .NET | code of the application |  |
+| [Sets of Changes](#sets-of-changes) | Elements .NET has written to | FerroUI | set of changes | many changes at once |  |
 | [Object Values](#object-values) | Values that are objects of .NET | FerroUI, .NET | read in place, call, call of .NET | the state is elsewhere | one store, a reason to cross |
 | [Direct Properties](#direct-properties) | Values of direct properties | .NET, FerroUI | call, call of .NET | the state is elsewhere | one store, a reason to cross |
 | [Sources](#sources) | Sources that .NET gives values from | FerroUI | call, call of .NET | code of the application |  |
@@ -265,16 +222,16 @@ sequenceDiagram
 | [Events of FerroUI](#events-of-ferroui) | Handlers of events of FerroUI | .NET | call of .NET, call | code of the application | no strong handle |
 | [Layout Overrides](#layout-overrides) | Measure and arrange that a class overrides | .NET | call of .NET, call | code of the application |  |
 | [Layout Results](#layout-results) | Bounds, sizes and their validity | FerroUI | call without transition, call of .NET | the state is elsewhere | a reason to cross |
-| [Drawing](#drawing) | What a Render override draws | FerroUI | call of .NET, call | code of the application |  |
+| [Drawing](#drawing) | What a Render override draws | FerroUI | call of .NET, written in place, call | code of the application |  |
 | [Media](#media) | Brushes, geometries, pens, effects | FerroUI | call | work of the engine |  |
 | [Pixels](#pixels) | Pixels of bitmaps and frames | FerroUI | read in place, call | work of the engine | proven |
 | [Text](#text) | Text that is formatted | FerroUI | call | work of the engine |  |
 | [Dispatcher](#dispatcher) | Jobs | .NET | call, call of .NET | code of the application |  |
 | [Release](#release) | Handles that .NET gives back | .NET | call | many changes at once |  |
-| [Object of an Element](#object-of-an-element) | The .NET object of an element | FerroUI | call | the state is elsewhere | light, a reason to cross |
+| [Object of an Element](#object-of-an-element) | The .NET object of an element | FerroUI | read in place, written in place, call | many changes at once | light |
 | [Start-Up](#start-up) | Functions of the ABI, their fingerprint, sizes and offsets | FerroUI | read in place, call | start-up | proven |
 | [Signals](#signals) | Numbers that both sides watch | FerroUI | read in place, written in place, set of changes | many changes at once | proven |
-| [Command Ring](#command-ring) | Writes that wait for one call | .NET | written in place, call | many changes at once | proven |
+| [Command Ring](#command-ring) | Writes that wait for one call | .NET | written in place, call | many changes at once |  |
 | [Frames](#frames) | Descriptions of a whole tree | .NET | call | many changes at once |  |
 | [Culture](#culture) | Conventions for numbers and dates | .NET | call | start-up |  |
 | [Popups](#popups) | Popups, flyouts and menus | FerroUI | call, call of .NET | code of the application |  |
@@ -283,33 +240,45 @@ sequenceDiagram
 
 ### Values
 
-An object of FerroUI has eight slots for values of its own. .NET finds the number of a property among them and reads the value where it is; a write is a call, and each change is told back.
+An object of FerroUI has eight slots for values of its own. .NET finds the number of a property among them and reads the value where it is; a value whose change nobody hears is written there too. All others are written by a call, and the change is told back.
 
-- **Who has it:** FerroUI. **Who writes it:** FerroUI. **Thread:** UI thread. **Kept alive by:** its owner in FerroUI.
-- **Form:** 8 slots in the object, an arena for more than 8 bytes.
-- **Planned:** the same slots; a word of bits says which values somebody must hear at once; read in place, written in place, call, call of .NET; FerroUI has it.
+- **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** its owner in FerroUI.
+- **Form:** 8 slots in the object, an arena for more than 8 bytes; 64 bits in the record say which changes somebody hears.
 - **Cost:**
-  - Set a value nobody listens to: 2 crossings, 96 bytes of .NET; planned 0 crossings, 0 bytes of .NET
+  - Set a value nobody listens to: 0 crossings, 0 bytes of .NET; planned 0 crossings, 0 bytes of .NET
   - Read a value of the object: 0 crossings, 0 bytes of .NET; planned 0 crossings, 0 bytes of .NET
   - Read a value that is inherited or of a style: 1 crossings, 0 bytes of .NET; planned 1 crossings, 0 bytes of .NET
-  - A frame with 100 writes nobody hears in a window of 100,000 elements: 200 crossings, 9,600 bytes of .NET; planned 1 crossings, 0 bytes of .NET
-- **Laws:** [`every_read_agrees`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`exact_flag_is_right_and_calls_less`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`slots_may_be_compared_first`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`current_value_has_no_slot`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`clearing_an_unseen_property_changes_nothing`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`every_store_is_sound`](../formal/FerroLean/Src/FerroUIBase/CompactSlotWrites.lean), [`read_costs_no_call`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`today_tells_what_nobody_hears`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`planned_unheard_change_never_crosses`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`frame_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
-- **Code:** [`StoreLayout`](../src/FerroUI.Base/property_store/value_store.rs), [`ferro_avalonia_slot_write`](../bindings/avalonia/native/src/slots.rs), [`tell`](../bindings/avalonia/native/src/store.rs), [`Find`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs), [`ValueChanged`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
-- **Tests:** [`TestPropertySystem`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestAuthenticDefaultsAndInheritance`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestRefusedValues`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `avalonia.values.told_back`, `avalonia.values.write_is_a_call`, `avalonia.values.read_in_place`, `avalonia.values.filter_then_compare`, `avalonia.values.number_below_unused`, `avalonia.values.last_slot_fills_the_gap`, `avalonia.values.promotion_calls_nobody` in [contracts.json](../formal/contracts.json).
-- **Open:** a reason to cross. Find may ask the flag for rare values in place of the pointer to the block, compare before it looks at the filter, and answer IsSet, IsAnimating, the priority and the base value for what is in a slot; clearing a property without its bit needs no call.
+  - A frame with 100 writes nobody hears in a window of 100,000 elements: 2 crossings, 0 bytes of .NET; planned 2 crossings, 0 bytes of .NET
+- **Laws:** [`every_read_agrees`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`exact_flag_is_right_and_calls_less`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`slots_may_be_compared_first`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`current_value_has_no_slot`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`clearing_an_unseen_property_changes_nothing`](../formal/FerroLean/Bindings/Avalonia/SlotReading.lean), [`put_is_the_write_of_the_store`](../formal/FerroLean/Bindings/Avalonia/DirectWrite.lean), [`what_is_put_is_read`](../formal/FerroLean/Bindings/Avalonia/DirectWrite.lean), [`frames_above_have_to_be_asked`](../formal/FerroLean/Bindings/Avalonia/DirectWrite.lean), [`an_answer_has_the_effect_of_every_handler`](../formal/FerroLean/Src/FerroUIBase/LanguageBinding.lean), [`a_listener_has_its_bit`](../formal/FerroLean/Src/FerroUIBase/LanguageBinding.lean), [`every_store_is_sound`](../formal/FerroLean/Src/FerroUIBase/CompactSlotWrites.lean), [`read_costs_no_call`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`unheard_change_never_crosses`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
+- **Code:** [`StoreLayout`](../src/FerroUI.Base/property_store/value_store.rs), [`ferro_avalonia_slot_write`](../bindings/avalonia/native/src/slots.rs), [`tell`](../bindings/avalonia/native/src/store.rs), [`Find`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs), [`Put`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs), [`effects_on`](../src/FerroUI.Base/language_binding.rs), [`ValueChanged`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Tests:** [`TestPropertySystem`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestQuietWrites`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/StateTests.cs), [`TestAuthenticDefaultsAndInheritance`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestRefusedValues`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
+- **Source contracts:** `avalonia.values.told_back`, `avalonia.values.write_is_a_call`, `avalonia.values.read_in_place`, `avalonia.values.filter_then_compare`, `avalonia.values.number_below_unused`, `avalonia.values.last_slot_fills_the_gap`, `avalonia.values.promotion_calls_nobody`, `avalonia.values.new_slot_is_asked_for`, `avalonia.values.borrowed_value_is_not_written` in [contracts.json](../formal/contracts.json).
+- **Open:** In a program compiled ahead of time the override of OnPropertyChanged is not found, and a class that has a second member of the name throws. Find may ask the flag for rare values in place of the pointer to the block, compare before it looks at the filter, and answer IsSet, IsAnimating, the priority and the base value for what is in a slot; clearing a property without its bit needs no call.
+
+### Sets of Changes
+
+What .NET wrote without a call has an effect on the layout or the drawing. It is noted in the record, and the record in a list, which FerroUI takes before it looks.
+
+- **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** the process.
+- **Form:** a list of records, and in each record what its changes have an effect on.
+- **Cost:**
+  - A frame with 100 writes nobody hears in a window of 100,000 elements: 2 crossings, 0 bytes of .NET; planned 2 crossings, 0 bytes of .NET
+- **Laws:** [`an_empty_list_owes_nothing`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`a_round_gives_all_and_once`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`making_room_first_keeps_it`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`marking_before_there_is_room_loses_the_object`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`a_release_comes_after_a_take`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`a_last_look_misses_nothing`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`a_pass_that_asks_both_ends_with_nothing`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`a_pass_without_a_last_look_ends_too_early`](../formal/FerroLean/Bindings/Avalonia/ChangeNotes.lean), [`frame_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
+- **Code:** [`FerroChanges`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs), [`take`](../bindings/avalonia/native/src/changes.rs), [`look`](../src/FerroUI.Base/language_binding.rs).
+- **Tests:** [`TestQuietWrites`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/StateTests.cs).
+- **Source contracts:** `avalonia.sets_of_changes.room_then_marked`, `avalonia.sets_of_changes.one_after_the_other`, `avalonia.sets_of_changes.taken_before_a_pass`, `avalonia.sets_of_changes.taken_after_a_round`, `avalonia.sets_of_changes.taken_before_a_release` in [contracts.json](../formal/contracts.json).
 
 ### Object Values
 
-A value that only .NET has, as a data context, stays in .NET at a place of the object that gave it. FerroUI counts its copies of the place, and says when none is left.
+A value that only .NET has, as a data context, stays in .NET at a place of the object that gave it. FerroUI counts its copies of the place, and says when none is left. Where FerroUI has a property for it with a type .NET does not share, that gets the value in one of four forms: a number, a text, a handle or a list of numbers.
 
 - **Who has it:** FerroUI, .NET. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
-- **Form:** a counted pointer to the number and the serial of a place; a second property of FerroUI gets some of them too.
+- **Form:** a counted pointer to the number and the serial of a place; the property of FerroUI beside it gets a number, a text, a handle or a list of numbers.
 - **Planned:** a counted pointer to a number; freed numbers come back in a list; read in place, call, set of changes; FerroUI has it.
 - **Laws:** [`a_copy_finds_its_object`](../formal/FerroLean/Bindings/Avalonia/ObjectPlaceResults.lean), [`a_form_never_finds_another_object`](../formal/FerroLean/Bindings/Avalonia/ObjectPlaceResults.lean), [`a_freed_place_is_not_given_out`](../formal/FerroLean/Bindings/Avalonia/ObjectPlaceResults.lean), [`nothing_is_kept_without_a_copy`](../formal/FerroLean/Bindings/Avalonia/ObjectPlaceResults.lean), [`a_form_is_freed_once`](../formal/FerroLean/Bindings/Avalonia/ObjectPlaceResults.lean), [`every_question_is_defined`](../formal/FerroLean/Bindings/Avalonia/ObjectPlaceResults.lean).
-- **Code:** [`ManagedObject`](../bindings/avalonia/native/src/managed_object.rs), [`Freed`](../bindings/avalonia/native/src/managed_object.rs), [`FerroHeld`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs), [`FerroFreed`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs), [`FerroWeak`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs), [`NeedsSync`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaPropertyRuntime.cs).
+- **Code:** [`ManagedObject`](../bindings/avalonia/native/src/managed_object.rs), [`Freed`](../bindings/avalonia/native/src/managed_object.rs), [`FerroHeld`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs), [`FerroFreed`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs), [`FerroWeak`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs), [`NeedsSync`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaPropertyRuntime.cs), [`Give`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs), [`ferro_avalonia_set_number`](../bindings/avalonia/native/src/values.rs), [`ferro_avalonia_set_text`](../bindings/avalonia/native/src/values.rs), [`ferro_avalonia_set_handle`](../bindings/avalonia/native/src/values.rs).
 - **Tests:** [`TestPropertySystem`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `avalonia.object_values.last_copy_frees`, `avalonia.object_values.serial_is_compared`, `avalonia.object_values.list_then_handle`, `avalonia.object_values.handles_are_never_given_back`, `avalonia.object_values.second_property` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `avalonia.object_values.last_copy_frees`, `avalonia.object_values.serial_is_compared`, `avalonia.object_values.list_then_handle`, `avalonia.object_values.handles_are_never_given_back`, `avalonia.object_values.second_property`, `avalonia.object_values.a_handle_of_a_value` in [contracts.json](../formal/contracts.json).
 - **Open:** one store, a reason to cross.
 
 ### Direct Properties
@@ -339,17 +308,17 @@ An observable or a style of .NET gives a property one value after another at a p
 
 ### Bindings
 
-FerroUI runs the path of a binding: its steps, mode, fallback and errors. .NET reads and writes the members of its own objects, hears when they change, and calls converters.
+A binding is an expression of the store of FerroUI, which runs its path: its steps, mode, fallback and errors. .NET reads and writes the members of its own objects, hears when they change, and calls converters.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
-- **Form:** steps of a path in FerroUI, values as records of 24 bytes.
+- **Form:** expressions of the store, steps of a path in FerroUI, values as records of 24 bytes.
 - **Cost:**
-  - The source of a binding changes: 4 crossings, 96 bytes of .NET; planned 1 crossings, 0 bytes of .NET
+  - The source of a binding changes: 1 crossings, 168 bytes of .NET; planned 1 crossings, 0 bytes of .NET
 - **Laws:** [`careful_reuse_never_goes_astray`](../formal/FerroLean/Bindings/Avalonia/BareHandles.lean), [`reuse_under_a_running_call_goes_astray`](../formal/FerroLean/Bindings/Avalonia/BareHandles.lean).
 - **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`ferro_avalonia_binding_changed`](../bindings/avalonia/native/src/managed_binding.rs), [`FerroBindingExpression`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs).
 - **Tests:** [`TestDataBinding`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestInlinesAndMultiBindingInpc`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
 - **Source contracts:** `avalonia.bindings.changes_are_calls`, `avalonia.bindings.handle_is_reused_at_dispose` in [contracts.json](../formal/contracts.json).
-- **Open:** Dispose reuses the weak handle at once, while a call of the expression may still run: what that call does next reaches the next binding (law reuse_under_a_running_call_goes_astray). A value that waits for its delay is taken over only when the delay ends; one that is replaced before that stays in .NET.
+- **Open:** A value that waits for its delay is taken over only when the delay ends; one that is replaced before that stays in .NET.
 
 ### Styles
 
@@ -359,8 +328,8 @@ The styles and themes that .NET loads are matched in .NET, and each value they g
 - **Form:** objects for each element, style and setter; a source for each value.
 - **Planned:** one tree of rules, frames shared by the elements they match; call, call of .NET; FerroUI has it.
 - **Cost:**
-  - Attach 1,000 elements, a style with 2 values for each: 6,000 crossings, 696,000 bytes of .NET; planned 1 crossings, 0 bytes of .NET
-  - Change a class that turns 3 values of a style on: 7 crossings, 600 bytes of .NET; planned 1 crossings, 0 bytes of .NET
+  - Attach 1,000 elements, a style with 2 values for each: 4,000 crossings, 504,000 bytes of .NET; planned 1 crossings, 0 bytes of .NET
+  - Change a class that turns 3 values of a style on: 4 crossings, 312 bytes of .NET; planned 1 crossings, 0 bytes of .NET
 - **Laws:** [`winner_is_the_strongest`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`last_of_equals_wins`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`turning_changes_only_its_properties`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`frame_may_be_split`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`shared_bit_reaches_other_elements`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`one_rank_for_all_elements_is_wrong`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`order_of_time_is_not_the_order_of_the_document`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`current_value_outlives_its_frame`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`attach_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`attach_memory`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
 - **Code:** [`TryAttach`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs), [`StyleAttachment`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs), [`StyleValueFrame`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs), [`try_attach_instance`](../src/FerroUI.Base/styling/style_base.rs), [`insert_frame`](../src/FerroUI.Base/property_store/value_store.rs).
 - **Tests:** [`TestResourcesAndThemes`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestConverters`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
@@ -375,7 +344,7 @@ Each side has the list of the classes of an element. A change goes to the other 
 - **Form:** a list of texts on both sides.
 - **Planned:** numbers of names, read as a span; read in place, call; FerroUI has it.
 - **Cost:**
-  - Change a class that turns 3 values of a style on: 7 crossings, 600 bytes of .NET; planned 1 crossings, 0 bytes of .NET
+  - Change a class that turns 3 values of a style on: 4 crossings, 312 bytes of .NET; planned 1 crossings, 0 bytes of .NET
 - **Laws:** none yet.
 - **Code:** [`SyncNative`](../bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs), [`tell_class`](../bindings/avalonia/native/src/managed_reports.rs).
 - **Tests:** [`TestControlsAndLayout`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
@@ -402,7 +371,7 @@ FerroUI has the tree that is laid out and drawn. .NET has two lists of children 
 - **Form:** two lists of .NET for each parent, references in FerroUI.
 - **Planned:** numbers of records, linked; read in place, call; FerroUI has it.
 - **Cost:**
-  - Attach 1,000 elements, a style with 2 values for each: 6,000 crossings, 696,000 bytes of .NET; planned 1 crossings, 0 bytes of .NET
+  - Attach 1,000 elements, a style with 2 values for each: 4,000 crossings, 504,000 bytes of .NET; planned 1 crossings, 0 bytes of .NET
 - **Laws:** [`attach_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
 - **Code:** [`SyncVisualChildren`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs), [`ferro_avalonia_visual_insert`](../bindings/avalonia/native/src/managed.rs), [`NativeAttachChild`](../bindings/avalonia/src/Avalonia.Controls/Runtime/ControlsRuntime.cs).
 - **Tests:** [`TestVisualTreeAndPanelOps`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestManyChildren`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
@@ -416,7 +385,7 @@ The items belong to the application. FerroUI decides which are shown, and asks .
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
 - **Form:** FerroUI has tokens; containers by handle.
 - **Cost:**
-  - Scroll 10 rows with 4 bindings into view: 140 crossings, 4,800 bytes of .NET; planned 40 crossings, 0 bytes of .NET
+  - Scroll 10 rows with 4 bindings into view: 100 crossings, 800 bytes of .NET; planned 40 crossings, 0 bytes of .NET
 - **Laws:** none yet.
 - **Code:** [`needs_container_slot`](../bindings/avalonia/native/src/managed.rs), [`ferro_avalonia_items_changed`](../bindings/avalonia/native/src/managed.rs), [`ElementPrepareContainer`](../bindings/avalonia/src/Avalonia.Controls/Runtime/ControlsRuntime.cs).
 - **Tests:** [`TestVirtualizingItemsControl`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
@@ -462,16 +431,16 @@ Events of FerroUI with a .NET handler come through one function, which finds the
 
 ### Layout Overrides
 
-FerroUI measures and arranges. It calls .NET only for a class of the application that overrides a member of the layout.
+FerroUI measures and arranges. It calls .NET only for a class of the application that overrides a member of the layout, which .NET tells once for the class.
 
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
-- **Form:** a slot of the virtual table.
+- **Form:** a slot of the virtual table; what a class overrides is told once.
 - **Cost:**
   - Lay out 1,000 elements, 10 with overrides and 5 children each: 120 crossings, 0 bytes of .NET; planned 120 crossings, 0 bytes of .NET
 - **Laws:** [`layout_crosses_for_overrides_only`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
-- **Code:** [`measure_slot`](../bindings/avalonia/native/src/managed.rs), [`arrange_slot`](../bindings/avalonia/native/src/managed.rs), [`HooksOf`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs).
+- **Code:** [`measure_slot`](../bindings/avalonia/native/src/managed.rs), [`arrange_slot`](../bindings/avalonia/native/src/managed.rs), [`ferro_avalonia_class_hooks`](../bindings/avalonia/native/src/managed.rs), [`SetHooks`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroClasses.cs), [`HooksOf`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs).
 - **Tests:** [`TestForeignControl`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `avalonia.layout_overrides.call_back` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `avalonia.layout_overrides.call_back`, `avalonia.layout_overrides.told_for_the_next_object` in [contracts.json](../formal/contracts.json).
 - **Open:** A second measure with the same size still calls .NET; the size may be compared first.
 
 ### Layout Results
@@ -491,15 +460,15 @@ Bounds and sizes are in the element of FerroUI. .NET gets all of them as one str
 
 ### Drawing
 
-A class that overrides Render draws into the recording of FerroUI while the call runs. A custom operation gets the canvas of the frame.
+A class that overrides Render draws into the recording of FerroUI while the call runs: each operation is a record, and they go with one call. One that names an object goes at once. A custom operation gets the canvas of the frame.
 
 - **Who has it:** FerroUI. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** the call.
-- **Form:** a call for each operation, the canvas of the frame for custom drawing.
-- **Laws:** none yet.
-- **Code:** [`run_managed_render`](../bindings/avalonia/native/src/custom_draw.rs), [`FerroDrawingContext`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs).
+- **Form:** a record of the command ring for each operation, the canvas of the frame for custom drawing.
+- **Laws:** [`records_run_in_the_order_they_were_written`](../formal/FerroLean/Bindings/Avalonia/CommandRing.lean), [`after_a_flush_nothing_waits`](../formal/FerroLean/Bindings/Avalonia/CommandRing.lean).
+- **Code:** [`run_managed_render`](../bindings/avalonia/native/src/custom_draw.rs), [`FerroDrawRecord`](../bindings/avalonia/native/src/drawing.rs), [`draw`](../bindings/avalonia/native/src/drawing.rs), [`FerroDrawingContext`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs).
 - **Tests:** [`TestForeignControl`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestSpans`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `avalonia.drawing.context_lives_for_the_call` in [contracts.json](../formal/contracts.json).
-- **Open:** Each operation is a call; records in a buffer are not measured.
+- **Source contracts:** `avalonia.drawing.context_lives_for_the_call`, `avalonia.drawing.an_object_goes_at_once` in [contracts.json](../formal/contracts.json).
+- **Open:** An operation with the handle of an object is a call of its own, because the object may change after it; text is always one. The records are not measured.
 
 ### Media
 
@@ -562,18 +531,18 @@ A finalizer may not call FerroUI, which belongs to the UI thread. It puts the ha
 
 ### Object of an Element
 
-Every element of .NET has a .NET object, a weak handle and an object with a finalizer. FerroUI finds the .NET object in a map by the address of the element.
+Every element of .NET has a .NET object, a weak handle and an owner with a finalizer, which waits while the memory of the object is there. Both sides have a record for it, which an element names by a number: the weak handle, what is heard, and what was written.
 
-- **Who has it:** FerroUI. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
-- **Form:** a map by address to a weak handle.
-- **Planned:** number of the island and the place in it, in the element; written in place; FerroUI has it.
+- **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
+- **Form:** a record of 64 bytes, found by a number in the element; made by 64 for a call.
+- **Planned:** the same record, with the island and the place in it; who names an element names its record; written in place; FerroUI has it.
 - **Cost:**
-  - Make 1,000 elements: 1,000 crossings, 560,000 bytes of .NET; planned 1 crossings, 58,000 bytes of .NET
-- **Laws:** [`kept_memory_of_elements`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`collector_work_for_elements`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
-- **Code:** [`PEERS`](../bindings/avalonia/native/src/managed.rs), [`ferro_avalonia_make`](../bindings/avalonia/native/src/managed.rs), [`Make`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroClasses.cs), [`InitializeNativeHandle`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+  - Make 1,000 elements: 16 crossings, 336,000 bytes of .NET; planned 1 crossings, 58,000 bytes of .NET
+- **Laws:** [`a_late_release_takes_the_record_of_the_next_object`](../formal/FerroLean/Bindings/Avalonia/RecordOwner.lean), [`the_last_object_keeps_its_record`](../formal/FerroLean/Bindings/Avalonia/RecordOwner.lean), [`islands_keep_what_the_official_packages_keep`](../formal/FerroLean/Bindings/Avalonia/Islands.lean), [`every_tree_has_its_islands`](../formal/FerroLean/Bindings/Avalonia/Islands.lean), [`smaller_islands_lose_objects`](../formal/FerroLean/Bindings/Avalonia/Islands.lean), [`a_reference_must_not_join`](../formal/FerroLean/Bindings/Avalonia/Islands.lean), [`names_by_record_survive_a_move`](../formal/FerroLean/Bindings/Avalonia/Islands.lean), [`an_owner_that_asks_outlives_its_object`](../formal/FerroLean/Bindings/Avalonia/FinalizerOwner.lean), [`an_owner_ends_with_the_next_collection`](../formal/FerroLean/Bindings/Avalonia/FinalizerOwner.lean), [`kept_memory_of_elements`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`collector_work_for_elements`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
+- **Code:** [`Record`](../bindings/avalonia/native/src/records.rs), [`take_record`](../bindings/avalonia/native/src/records.rs), [`forget`](../bindings/avalonia/native/src/managed.rs), [`FerroOwner`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs), [`FerroRecord`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs), [`ferro_avalonia_make`](../bindings/avalonia/native/src/managed.rs), [`Make`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroClasses.cs), [`InitializeNativeHandle`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestBuiltPartsLive`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `avalonia.object_of_an_element.found_by_address`, `avalonia.object_of_an_element.weak_handle`, `avalonia.object_of_an_element.finalizer` in [contracts.json](../formal/contracts.json).
-- **Open:** light, a reason to cross.
+- **Source contracts:** `avalonia.object_of_an_element.found_by_number`, `avalonia.object_of_an_element.release_asks_for_its_record`, `avalonia.object_of_an_element.weak_handle`, `avalonia.object_of_an_element.finalizer` in [contracts.json](../formal/contracts.json).
+- **Open:** light.
 
 ### Start-Up
 
@@ -605,11 +574,11 @@ Writes of a job can wait as records in a buffer and go with one call.
 
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** the process.
 - **Form:** records of 16 bytes and more.
-- **Laws:** none yet.
+- **Laws:** [`records_run_in_the_order_they_were_written`](../formal/FerroLean/Bindings/Avalonia/CommandRing.lean), [`after_a_flush_nothing_waits`](../formal/FerroLean/Bindings/Avalonia/CommandRing.lean), [`a_call_that_does_not_send_passes_the_records`](../formal/FerroLean/Bindings/Avalonia/CommandRing.lean).
 - **Code:** [`ferro_avalonia_ring_flush`](../bindings/avalonia/native/src/ring.rs), [`FerroSharedRing`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSharedMemory.cs).
 - **Tests:** [`TestSharedRing`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestRound4Regressions`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
 - **Source contracts:** `avalonia.command_ring.copied_before_it_runs` in [contracts.json](../formal/contracts.json).
-- **Open:** proven. The bytes are copied before they run, so that a handler can add new ones.
+- **Open:** The bytes are copied before they run, so that a handler can add new ones.
 
 ### Frames
 
@@ -650,9 +619,10 @@ Nothing may be freed while it is held, and what nobody holds is freed after at m
 
 | Memory | Held by | Bytes | How it ends, and where | Breaks |
 | --- | --- | --- | --- | --- |
-| Element of FerroUI | its .NET object by a counted handle, its parent | 1,024 in FerroUI | added to a parent (UI thread, [`ferro_avalonia_visual_insert`](../bindings/avalonia/native/src/managed.rs)); the finalizer queues the handle (any thread, [`NativeElement`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)); 64 are released with a call (UI thread, [`DrainPendingReleases`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) |  |
-| .NET object of an element | the application, the .NET lists of its parent | 560 in .NET | the last reference goes (UI thread, [`OnVisualChildrenChanged`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs)); collected; FerroUI keeps only a weak handle (any thread, [`InitializeNativeHandle`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)) |  |
+| Element of FerroUI | its .NET object by a counted handle, its parent | 1,024 in FerroUI | added to a parent (UI thread, [`ferro_avalonia_visual_insert`](../bindings/avalonia/native/src/managed.rs)); its memory is gone, and the finalizer of its owner queues the handle (any thread, [`NativeElement`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)); 64 are released with a call (UI thread, [`DrainPendingReleases`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) |  |
+| .NET object of an element | the application, the .NET lists of its parent | 336 in .NET | the last reference goes (UI thread, [`OnVisualChildrenChanged`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs)); collected; FerroUI keeps only a weak handle (any thread, [`InitializeNativeHandle`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)) |  |
 | Weak handle | FerroUI, the forms of objects its object kept | 8 in the runtime, for ever | the object is released (any thread, [`Release`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs)); waits for the next object, and is never given back (any thread, [`For`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs)) |  |
+| Record of an element | the element, by its number; the list of changes may name it | 64 in FerroUI, for ever | the .NET object is released (UI thread, [`take_record`](../bindings/avalonia/native/src/records.rs)); waits for the next element, and is never given back (UI thread, [`give_record`](../bindings/avalonia/native/src/records.rs)) |  |
 | Place of an object that is a value | the copies of its form in FerroUI | 16 in .NET, 24 in FerroUI | the last copy goes (UI thread, [`free`](../bindings/avalonia/native/src/managed_object.rs)); the list is taken (UI thread, [`TakeAll`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs)) |  |
 | Source of values | the store of its object | not counted | ended, or its object is gone (UI thread, [`ferro_avalonia_store_end`](../bindings/avalonia/native/src/store.rs)); freed; its number waits for the next sweep (UI thread, [`is_gone`](../bindings/avalonia/native/src/store.rs)) |  |
 | Source of values of an enumeration | the table of the sources | not counted | ended (UI thread, [`ferro_avalonia_store_end`](../bindings/avalonia/native/src/store.rs)); the .NET side is collected (any thread, [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)); swept when the table is full (UI thread, [`is_over`](../bindings/avalonia/native/src/store.rs)) | does not end by itself in two turns |
@@ -660,7 +630,7 @@ Nothing may be freed while it is held, and what nobody holds is freed after at m
 | Template of .NET | the .NET object; FerroUI has a number, controls a weak handle | 8 of its handle for ever | the finalizer posts a job (any thread, [`Template`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs)); forgotten; a control that still has it builds nothing (UI thread, [`Forget`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs)) |  |
 | Binding expression | its target | not counted | disposed (UI thread, [`Dispose`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs)); the target drops it (UI thread); the finalizer posts a job (any thread, [`FerroBindingExpression`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs)); released (UI thread, [`ferro_avalonia_binding_release`](../bindings/avalonia/native/src/managed_binding.rs)) |  |
 | Values of a style at an element | the element in .NET | 184 and 152 for each value in .NET | the element leaves the tree, or the style goes (UI thread, [`DetachAttachments`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs)); collected (any thread) |  |
-| Formatted text | its .NET object | not counted | the finalizer queues the number (any thread, [`NativeText`](../bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs)); released when another text is made (UI thread, [`ReleaseForgotten`](../bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs)) | does not end by itself in two turns |
+| Formatted text | its .NET object | not counted | the finalizer gives the handle back (any thread, [`FerroOwned`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroBound.cs)); released (UI thread, [`give_back`](../src/FerroUI.CApi.Base/opaque.rs)) |  |
 | Bitmap | its .NET object, the drawings that show it | 4 for each pixel in FerroUI | disposed (any thread, [`Dispose`](../bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs)); or the finalizer queues the handle (any thread, [`Handle`](../bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs)); released; drawings keep the pixels they show (UI thread, [`DrainPendingReleases`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) |  |
 | Context of a drawing | the call of Render | not counted | Render returns or throws (UI thread, [`run_managed_render`](../bindings/avalonia/native/src/custom_draw.rs)); the guard takes the token back (UI thread, [`DrawFrameGuard`](../bindings/avalonia/native/src/custom_draw.rs)) |  |
 
@@ -706,7 +676,7 @@ stateDiagram-v2
     [*] --> s0_0
     s0_0 --> s0_1: added to a parent
     s0_1 --> s0_0: removed
-    s0_0 --> s0_2: the finalizer queues the handle
+    s0_0 --> s0_2: its memory is gone, and the finalizer of its owner queues the handle
     s0_2 --> s0_3: 64 are released with a call
   }
   state ".NET object of an element" as group1 {
@@ -724,6 +694,14 @@ stateDiagram-v2
     [*] --> s2_0
     s2_0 --> s2_1: the object is released
     s2_1 --> s2_2: waits for the next object, and is never given back
+  }
+  state "Record of an element" as group3 {
+    state "of an element" as s3_0
+    state "empty, its number free" as s3_1
+    state "freed" as s3_2
+    [*] --> s3_0
+    s3_0 --> s3_1: the .NET object is released
+    s3_1 --> s3_2: waits for the next element, and is never given back
   }
 ```
 
@@ -806,11 +784,11 @@ stateDiagram-v2
 stateDiagram-v2
   state "Formatted text" as group0 {
     state "held" as s0_0
-    state "number in a queue" as s0_1
+    state "given back to its thread" as s0_1
     state "freed" as s0_2
     [*] --> s0_0
-    s0_0 --> s0_1: the finalizer queues the number
-    s0_1 --> s0_2: released when another text is made
+    s0_0 --> s0_1: the finalizer gives the handle back
+    s0_1 --> s0_2: released
   }
   state "Bitmap" as group1 {
     state "held" as s1_0
@@ -856,50 +834,40 @@ stateDiagram-v2
     s1_1 --> s1_2: the last form is used up
     s1_2 --> s1_3: freed
   }
-  state "Record of an element" as group2 {
-    state "of an element" as s2_0
-    state "element gone, a set may name it" as s2_1
-    state "no set names it" as s2_2
-    state "freed" as s2_3
-    [*] --> s2_0
-    s2_0 --> s2_1: the element is dropped
-    s2_1 --> s2_2: the sets are taken
-    s2_2 --> s2_3: its number is free, with the next generation
-  }
 ```
 
 ## Costs
 
-Counted by the model; tests read the same numbers from [avalonia_budgets.json](../formal/avalonia_budgets.json). Times follow from the weights below.
+Counted by the model; tests read the same numbers from [avalonia_budgets.json](../formal/avalonia_budgets.json). [FerroUI.Avalonia.Budgets](../bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/README.md) counts the crossings and the bytes of a program that runs, and measures most of the times. Attaching an element and taking it away are 23 calls there, of which the model knows four: the rest is work nobody has accounted for yet.
 
 | Operation |  | Calls | Calls of .NET | In place | Bytes copied | Bytes of .NET, short | Bytes of .NET, kept | Finalizers | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Make 1,000 elements | today | 1,000 | 0 | 0 | 0 | 0 | 560,000 | 1,000 | 167 us |
+| Make 1,000 elements | today | 16 | 0 | 2,000 | 0 | 0 | 336,000 | 1,000 | 247 us |
 |  | plan | 1 | 0 | 3,000 | 0 | 0 | 58,000 | 1 | 104 us |
-| Set a value nobody listens to | today | 1 | 1 | 0 | 72 | 96 | 0 | 0 | 64.0 ns |
-|  | plan | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3.0 ns |
-| Set a value somebody listens to | today | 1 | 1 | 0 | 72 | 96 | 0 | 0 | at least 64.0 ns |
-|  | plan | 1 | 1 | 0 | 72 | 96 | 0 | 0 | at least 64.0 ns |
-| Read a value of the object | today | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0.9 ns |
-|  | plan | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0.9 ns |
-| Read a value that is inherited or of a style | today | 1 | 0 | 0 | 8 | 0 | 0 | 0 | at least 14.0 ns |
-|  | plan | 1 | 0 | 0 | 8 | 0 | 0 | 0 | at least 14.0 ns |
-| The source of a binding changes | today | 2 | 2 | 0 | 120 | 96 | 0 | 0 | at least 66.1 ns |
-|  | plan | 1 | 0 | 0 | 24 | 0 | 0 | 0 | at least 2.1 ns |
-| Change a class that turns 3 values of a style on | today | 4 | 3 | 0 | 232 | 288 | 312 | 0 | at least 194.1 ns |
-|  | plan | 1 | 0 | 0 | 4 | 0 | 0 | 0 | at least 2.1 ns |
-| Attach 1,000 elements, a style with 2 values for each | today | 4,000 | 2,000 | 0 | 144,000 | 192,000 | 504,000 | 0 | at least 132 us |
+| Set a value nobody listens to | today | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 12.9 ns |
+|  | plan | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 12.9 ns |
+| Set a value somebody listens to | today | 1 | 1 | 0 | 72 | 80 | 0 | 0 | 77.7 ns |
+|  | plan | 1 | 1 | 0 | 72 | 80 | 0 | 0 | 77.7 ns |
+| Read a value of the object | today | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5.9 ns |
+|  | plan | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5.9 ns |
+| Read a value that is inherited or of a style | today | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 46.4 ns |
+|  | plan | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 46.4 ns |
+| The source of a binding changes | today | 1 | 0 | 0 | 48 | 168 | 0 | 0 | 250.2 ns |
+|  | plan | 1 | 0 | 0 | 24 | 0 | 0 | 0 | not measured |
+| Change a class that turns 3 values of a style on | today | 4 | 0 | 0 | 40 | 0 | 312 | 0 | 747.9 ns |
+|  | plan | 1 | 0 | 0 | 4 | 0 | 0 | 0 | not measured |
+| Attach 1,000 elements, a style with 2 values for each | today | 4,000 | 0 | 0 | 16,000 | 0 | 504,000 | 0 | not measured |
 |  | plan | 1 | 0 | 2,000 | 0 | 0 | 0 | 0 | not measured |
 | Lay out 1,000 elements, 10 with overrides and 5 children each | today | 100 | 20 | 0 | 3,040 | 0 | 0 | 0 | not measured |
 |  | plan | 100 | 20 | 0 | 3,040 | 0 | 0 | 0 | not measured |
-| Read the bounds of an element | today | 1 | 0 | 0 | 104 | 0 | 0 | 0 | at least 1.4 ns |
-|  | plan | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0.9 ns |
-| Scroll 10 rows with 4 bindings into view | today | 50 | 90 | 0 | 3,600 | 4,800 | 0 | 0 | at least 3 us |
-|  | plan | 0 | 40 | 150 | 0 | 0 | 0 | 0 | at least 150.0 ns |
+| Read the bounds of an element | today | 1 | 0 | 0 | 104 | 0 | 0 | 0 | 11.8 ns |
+|  | plan | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5.9 ns |
+| Scroll 10 rows with 4 bindings into view | today | 50 | 50 | 0 | 2,640 | 800 | 0 | 0 | at least 10 us |
+|  | plan | 0 | 40 | 150 | 0 | 0 | 0 | 0 | not measured |
 | Drop 1,000 elements | today | 17 | 0 | 0 | 8,000 | 0 | 0 | 1,000 | not measured |
 |  | plan | 2 | 0 | 0 | 0 | 0 | 0 | 1 | not measured |
-| A frame with 100 writes nobody hears in a window of 100,000 elements | today | 100 | 100 | 0 | 7,200 | 9,600 | 0 | 0 | 6 us |
-|  | plan | 1 | 0 | 1,863 | 0 | 0 | 0 | 0 | at least 300.0 ns |
+| A frame with 100 writes nobody hears in a window of 100,000 elements | today | 2 | 0 | 300 | 0 | 0 | 0 | 0 | at least 1 us |
+|  | plan | 2 | 0 | 300 | 0 | 0 | 0 | 0 | at least 1 us |
 
 Weights, measured on an Apple M3 Pro, .NET 11, other builds running:
 
@@ -907,29 +875,37 @@ Weights, measured on an Apple M3 Pro, .NET 11, other builds running:
 | --- | --- | --- | --- |
 | a call with a transition of the collector, for a function that does nothing else | 2.1 ns | the library | 2026-12-20 13:30, cc45e217e0 |
 | a call without one | 1.4 ns | the library | 2026-12-20 13:30, cc45e217e0 |
-| a value read by a call with a handle | 14.0 ns | the library | 2026-12-20 13:30, cc45e217e0 |
-| a value read in its slot | 0.9 ns | the library | 2026-12-20 13:30, cc45e217e0 |
-| a value compared and written in its slot by .NET | 3.0 ns | the library | 2026-12-20 13:30, cc45e217e0 |
-| a value written by a call, in FerroUI | 33.0 ns | the library | 2026-12-20 12:31, 90cf82b7a8 |
-| the same with what .NET does around it, the change told back and its arguments | 64.0 ns | the library | 2026-12-20 12:31, 90cf82b7a8 |
-| a border: the object of FerroUI 81 ns, its address 33, memory of .NET 35, handle and finalizer 18 | 167.0 ns | the library | 2026-12-20 12:31, 90cf82b7a8 |
-| a border from a birth block: the object of FerroUI 81 ns, the rest of the block 23 | 104.0 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
-| an object, its weak handle and finalizer object, without FerroUI's element | 322.0 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
-| the same object in an island | 67.0 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
+| a value read that is not set | 4.0 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a value read that is set | 5.9 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a value read that is inherited | 46.4 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| the bounds read | 11.8 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a value set that nobody hears | 12.9 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| an enumeration set | 44.5 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a value set that a listener hears | 77.7 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a brush set | 95.8 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a border made | 247.8 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a border made with five values | 359.7 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a binding to a number, updated | 250.2 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a binding to a text, updated | 579.1 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| a class that turns three values on or off | 747.9 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| an element a style gives two values, attached and taken away | 9,358.9 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| an element laid out again | 328.0 ns | the library | 2026-12-20 15:10, 8c9016dead |
+| the object of FerroUI in a border | 81.0 ns | the library | 2026-12-20 12:31, 90cf82b7a8 |
+| a border from a birth block, without the object of FerroUI | 23.0 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
+| an object of .NET in an island, without FerroUI's element | 67.0 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
 | the .NET object found by address, 350,000 elements | 20.5 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
 | the same by a number in the element | 8.8 ns | a model of it | 2026-12-20 13:30, cc45e217e0 |
 
 ## What to Do Next
 
-The steps that pay the debts, by what they save when the wall of tiles is built: 352,000 elements with 5 values, of which 1 is an object, and 1 style with 2 values for each. Beside it: a frame of a list that scrolls by 10 rows with 4 bindings. Savings overlap, and are not to be added.
+The steps that pay the debts, by what they save when a window as large as the wall of tiles is built: 352,000 elements with 5 values, of which 1 is an object, and 1 style with 2 values for each. Beside it: a frame of a list that scrolls by 10 rows with 4 bindings. Savings overlap, and are not to be added.
 
 |  | What to do | Saves in the wall | Saves in a frame of the list | Less memory of .NET | Days | Pays | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Step 1 and 2: .NET writes the slot, effects go as sets of changes | 107 ms | 3 us |  | 6 | Values: a reason to cross | The sets need levels, or a frame grows with the tree. |
-| 2 | Step 3: one .NET object holds a connected tree | 89 ms | 468.0 ns | 176 MB | 5 | Object of an Element: light, Object of an Element: a reason to cross | Measured with a model. The collections that wait for these objects come on top. |
-| 3 | FerroUI matches the styles of .NET, with numbers for class names | 45 ms |  | 171 MB |  | Styles: one store, Styles: light, Styles: a reason to cross, Classes: one store, Classes: a reason to cross | At least; matching in .NET is not measured. One style with two values for each element is supposed. |
-| 4 | Step 4: blocks of new elements, links as numbers | 23 ms |  | 5 MB | 6 | Tree: one store, Tree: a reason to cross |  |
+| 1 | FerroUI matches the styles of .NET, with numbers for class names | 175 ms |  | 171 MB |  | Styles: one store, Styles: light, Styles: a reason to cross, Classes: one store, Classes: a reason to cross | From the time of a class that turns values on. One style with two values for each element is supposed; the wall of the comparison has none. |
+| 2 | Step 3: one .NET object holds a connected tree | 35 ms |  | 97 MB | 5 | Object of an Element: light | The island is measured with a model. The collections, which are half of the time in which the wall is made, come on top. |
+| 3 | Types of objects both sides know, so that a value has one property | 29 ms | 829.0 ns |  |  | Object Values: one store, Object Values: a reason to cross, Direct Properties: one store, Direct Properties: a reason to cross | One value that is an object is supposed for each element. |
+| 4 | Step 4: blocks of new elements, links as numbers | 16 ms |  | 5 MB | 6 | Tree: one store, Tree: a reason to cross | After islands. Objects are made 64 with a call already, and their values need none. |
 | 5 | Step 5: layout of closed kinds in columns | 13 ms |  |  | 10 | Layout Results: a reason to cross | 49 against 11 ns for an element in the order of the tree, in Rust alone. |
-| 6 | Types of objects both sides know, so that a value has one property | 11 ms |  |  |  | Object Values: one store, Object Values: a reason to cross, Direct Properties: one store, Direct Properties: a reason to cross | One value that is an object is supposed for each element. |
-| 7 | Handlers lie in the .NET object of the sender |  |  |  |  | Events of FerroUI: no strong handle | Costs no time; a static table keeps what they refer to alive. |
-| 8 | Laws for shared forms that have none |  |  |  |  | Pixels: proven, Start-Up: proven, Signals: proven, Command Ring: proven | Costs no time; the code may then leave checks out. |
+| 6 | Handlers lie in the .NET object of the sender |  |  |  |  | Events of FerroUI: no strong handle | Costs no time; a static table keeps what they refer to alive. |
+| 7 | Laws for shared forms that have none |  |  |  |  | Pixels: proven, Start-Up: proven, Signals: proven | Costs no time; the code may then leave checks out. |

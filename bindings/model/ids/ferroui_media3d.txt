@@ -376,3 +376,5 @@
 375	method ferroui_media3d::Quaternion::to_string
 376	method ferroui_media3d::Rect3D::to_string
 377	method ferroui_media3d::Size3D::to_string
+378	method ferroui_media3d::MeshGeometry3D::texture_coordinates
+379	method ferroui_media3d::MeshGeometry3D::set_texture_coordinates

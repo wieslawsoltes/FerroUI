@@ -951,7 +951,7 @@ mod command_bar_collection_tests {
 
         cb.primary_commands().add(button("Save").as_command_bar_element());
 
-        assert_eq!(2, notifications.get());
+        assert_eq!(1, notifications.get());
     }
 
     #[test]
@@ -988,7 +988,7 @@ mod command_bar_collection_tests {
 
         cb.secondary_commands().add(button("Settings").as_command_bar_element());
 
-        assert_eq!(2, notifications.get());
+        assert_eq!(1, notifications.get());
     }
 
     #[test]

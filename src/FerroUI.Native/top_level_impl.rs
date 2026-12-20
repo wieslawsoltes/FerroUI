@@ -14,6 +14,8 @@ use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
 use crate::mac_os_scroll_phase::TrackpadScroll;
 #[cfg(feature = "alerts")]
 use crate::mac_os_platform_dialog::MacPlatformDialogs;
+#[cfg(feature = "haptics")]
+use crate::mac_os_platform_feedback::MacPlatformFeedback;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -178,6 +180,10 @@ pub struct TopLevelImpl {
     /// `alerts` feature.
     #[cfg(feature = "alerts")]
     dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
+    /// The haptic feedback of the trackpad (#1837), made when a control first asks for it; the
+    /// `haptics` feature.
+    #[cfg(feature = "haptics")]
+    feedback: RefCell<Option<Rc<MacPlatformFeedback>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -223,6 +229,8 @@ impl TopLevelImpl {
             trackpad_scroll: TrackpadScroll::new(),
             #[cfg(feature = "alerts")]
             dialogs: RefCell::new(None),
+            #[cfg(feature = "haptics")]
+            feedback: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -848,6 +856,14 @@ impl TopLevelImpl {
             return Some(Rc::new(dialogs));
         }
 
+        // The haptic feedback with the `haptics` feature only: this arm names it, so an application
+        // built without the feature links none of it.
+        #[cfg(feature = "haptics")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformFeedback>() {
+            let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> = self.feedback()?;
+            return Some(Rc::new(feedback));
+        }
+
         None
     }
 
@@ -862,6 +878,19 @@ impl TopLevelImpl {
         let dialogs = MacPlatformDialogs::for_native(native);
         *self.dialogs.borrow_mut() = Some(dialogs.clone());
         Some(dialogs)
+    }
+
+    /// The haptic feedback of the trackpad for the controls of the top-level (#1837); `None` once
+    /// it is disposed or for a native library without it.
+    #[cfg(feature = "haptics")]
+    fn feedback(&self) -> Option<Rc<MacPlatformFeedback>> {
+        if let Some(feedback) = self.feedback.borrow().clone() {
+            return Some(feedback);
+        }
+        let native = self.native()?.cast::<IFrnHapticFeedback>().ok()?;
+        let feedback = Rc::new(MacPlatformFeedback::new(Box::new(native)));
+        *self.feedback.borrow_mut() = Some(feedback.clone());
+        Some(feedback)
     }
 
     /// The screens service, as the top-level feature.
@@ -903,6 +932,13 @@ impl TopLevelImpl {
             if let Some(dialogs) = dialogs {
                 dialogs.dismiss();
             }
+        }
+
+        // The feedback holds the native top-level.
+        #[cfg(feature = "haptics")]
+        {
+            let feedback = self.feedback.borrow_mut().take();
+            drop(feedback);
         }
     }
 

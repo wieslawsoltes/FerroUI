@@ -24,6 +24,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.Themes.Fluent;
 using Avalonia.Themes.Simple;
 using Avalonia.VisualTree;
@@ -83,7 +84,15 @@ internal static partial class Program
         Run("37. Many Children Take Their Share of the Time, No More", TestManyChildren);
         Run("38. Elements That Left the Tree Do Not Wait for Long", TestElementsThatLeft);
         Run("39. Bindings From One Element to Another", TestBindingsBetweenElements);
+        Run("40. Elements With Bindings Are Gone After One Collection", TestBoundElementsAreGone);
         Run("40. Values Written Without a Call: Effects, Listeners & Refusals", TestQuietWrites);
+        Run("41. Texts Nobody Has Are Released Without Another One", TestTextsAreReleased);
+        Run("42. Texts Added to the Inlines of a Block", TestTextOfInlines);
+        Run("43. Selecting One of Many Items Costs No More Than One of Few", TestSelectingOfMany);
+        Run("44. Transforms, Geometries, Drawings & Events Are FerroUI's Too", TestMediaInFerro);
+        Run("45. What Is at a Place: Points, Shapes, Filters & the Source of a Window", TestWhatIsAtAPlace);
+        Run("46. Styles: Order, Shared Values, Classes, Current Values & Objects", TestStyles);
+        Run("47. Styles That Fail, Change or Are Made Anew", TestStylesThatChange);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -106,7 +115,48 @@ internal static partial class Program
         {
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
+            if (Environment.GetEnvironmentVariable("STACK") is not null) Console.WriteLine(ex.StackTrace);
         }
+    }
+
+    private static void TestBoundElementsAreGone()
+    {
+        const int Count = 1000;
+        var (model, shared) = (new BoundModel { Width = 5 }, new Border { Width = 3 });
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        List<WeakReference> Make()
+        {
+            var made = new List<WeakReference>(Count * 2);
+            for (int i = 0; i < Count; i++)
+            {
+                var (panel, child) = (new StackPanel { DataContext = model }, new Border());
+                panel.Children.Add(child);
+                child.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Mode = BindingMode.TwoWay });
+                child.Bind(Layoutable.HeightProperty, new Binding("Width") { Source = shared });
+                child.Bind(Control.TagProperty, new Binding("Tag") { Source = panel });
+                Assert(child is { Width: 5, Height: 3 }, $"The bindings give {child.Width} and {child.Height}");
+                made.Add(new WeakReference(panel));
+                made.Add(new WeakReference(child));
+            }
+            return made;
+        }
+        var all = Make();
+        GC.Collect();
+        int alive = all.Count(static one => one.IsAlive);
+        Assert(alive == 0, $"{alive} of {all.Count} elements live after one collection");
+        // The sources live on, and nobody is told any more.
+        GC.WaitForPendingFinalizers();
+        Dispatcher.UIThread.RunJobs();
+        model.Width = 6;
+        shared.Width = 4;
+        Assert(!model.IsHeard, "Nobody listens to the model");
+    }
+
+    private sealed class BoundModel : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public bool IsHeard => PropertyChanged != null;
+        public double Width { get; set { field = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
     }
 
     private static void TestBindingsBetweenElements()
@@ -622,6 +672,8 @@ internal static partial class Program
 
     private sealed class VirtualTestItems : ItemsControl
     {
+        // As in Avalonia: a class has the theme of its base class only when it says so.
+        protected override Type StyleKeyOverride => typeof(ItemsControl);
         public int CreatedCount { get; private set; }
         public int PreparedCount { get; private set; }
 
@@ -703,7 +755,8 @@ internal static partial class Program
         Assert(target.Text == "A-42", $"MultiBinding INPC live update failed: '{target.Text}'");
         expr.Dispose();
         vm.Count = 99;
-        Assert(target.Text == "A-42", $"Disposed MultiBinding must stop updating: '{target.Text}'");
+        // As upstream, a property without its binding has its default value.
+        Assert(string.IsNullOrEmpty(target.Text), $"Disposed MultiBinding must stop updating: '{target.Text}'");
     }
 
     private sealed class ActionObserver<T>(Action<T> onNext) : IObserver<T>
@@ -720,7 +773,7 @@ internal static partial class Program
         for (int i = 0; i < 4; i++)
             handles[i] = FerroNative.Create(FerroIds.Types.Button);
         Assert(handles[0] != 0 && handles[3] != 0, "BatchRelease test object creation");
-        long released = FerroNative.Api->BatchRelease(handles, 4);
+        long released = FerroNative.Api->BatchRelease(handles, null, 4);
         Assert(released == 4, $"BatchRelease expected 4, got {released}");
 
         // 2. Control.Focus() returns bool (no void shadow!), integrates with FocusManager & GotFocus
