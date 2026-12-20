@@ -198,39 +198,8 @@ impl Style {
 
         if self.has_setters_or_animations() {
             crate::perf_count!(StylesEvaluated);
-            let parent = self.parent();
-            let (match_, can_share) = {
-                let selector = self.selector.borrow();
-                match &*selector {
-                    Some(selector) => {
-                        (selector.match_(target, parent.as_deref(), true), selector.node::<OrSelector>().is_none())
-                    }
-                    None => {
-                        let is_host =
-                            host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
-                        let match_ = if is_host {
-                            match parent.as_deref().and_then(|p| p.downcast_ref::<ContainerQuery>()) {
-                                Some(container_query) => match container_query.query() {
-                                    Some(query) => {
-                                        let query_parent = container_query.parent();
-                                        query.match_(
-                                            target,
-                                            query_parent.as_deref(),
-                                            true,
-                                            container_query.name().as_deref(),
-                                        )
-                                    }
-                                    None => SelectorMatch::NEVER_THIS_INSTANCE,
-                                },
-                                None => SelectorMatch::ALWAYS_THIS_INSTANCE,
-                            }
-                        } else {
-                            SelectorMatch::NEVER_THIS_INSTANCE
-                        };
-                        (match_, true)
-                    }
-                }
-            };
+            let is_host = host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
+            let (match_, can_share) = self.match_for(target, is_host);
 
             result = match_.result();
 
@@ -245,6 +214,22 @@ impl Style {
         }
 
         Ok(result)
+    }
+
+    /// How the style matches `target`, with an activator where that can change, and whether an instance of it may be
+    /// given to other elements too. `is_host`: the style is in the styles of the element itself.
+    pub(super) fn match_for(&self, target: &StyledElement, is_host: bool) -> (SelectorMatch, bool) {
+        let parent = self.parent();
+        let parent = parent.as_deref();
+        if let Some(selector) = &*self.selector.borrow() {
+            return (selector.match_(target, parent, true), selector.node::<OrSelector>().is_none());
+        }
+        let match_ = match parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
+            _ if !is_host => SelectorMatch::NEVER_THIS_INSTANCE,
+            Some(container) => container.match_for(target, false),
+            None => SelectorMatch::ALWAYS_THIS_INSTANCE,
+        };
+        (match_, true)
     }
 
     fn validate_selector(selector: Option<Selector>) -> Option<Selector> {

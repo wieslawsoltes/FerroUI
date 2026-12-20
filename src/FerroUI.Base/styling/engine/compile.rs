@@ -2,8 +2,8 @@
 //! over the classes of the element and of its templated parent.
 //!
 //! The walk is that of `Selector::match_`, node for node. What it reads of the element is in the key of a rule set
-//! (`super::set::Key`): the style key and the name of the element and of its templated parent. A node that reads anything
-//! else (other elements, a position, a property, a container) makes the rule *open*: it is not shared.
+//! (`super::Facts`): the style key and the name of the element and of its templated parent. A node that reads anything
+//! else (other elements, a position, a property, a container) makes the rule *open*: it is matched at each element.
 
 use super::names::{self, Mask};
 use crate::styling::{
@@ -11,14 +11,16 @@ use crate::styling::{
     Style, StyleBase, TemplateSelector, TypeNameAndClassSelector,
 };
 use crate::StyledElement;
+use smallvec::SmallVec;
 use std::rc::Rc;
 
 /// The classes a compound asks for: all of them have to be there.
 pub(crate) struct ClassTest {
-    /// The classes as bits; of no use when `exact`.
+    /// The classes that have a bit, and the numbers of the others.
     pub mask: Mask,
-    /// A class has no bit, or is named twice (the original counts, and then never matches).
-    pub exact: bool,
+    pub high: SmallVec<[u32; 2]>,
+    /// A class is named twice. The original counts, so this matches only a list that has one twice.
+    pub is_twice: bool,
     pub names: Rc<[String]>,
 }
 
@@ -31,6 +33,9 @@ pub(crate) enum When {
     All(Vec<When>),
     Any(Vec<When>),
     Not(Box<When>),
+    /// Told for each element by an activator of its own: the selector looks at other elements, a position, a property or
+    /// a container.
+    Open,
 }
 
 impl PartialEq for When {
@@ -39,6 +44,7 @@ impl PartialEq for When {
             (When::Own(a), When::Own(b)) | (When::Parent(a), When::Parent(b)) => a.names == b.names,
             (When::All(a), When::All(b)) | (When::Any(a), When::Any(b)) => a == b,
             (When::Not(a), When::Not(b)) => a == b,
+            (When::Open, When::Open) => true,
             _ => false,
         }
     }
@@ -53,6 +59,7 @@ impl When {
             When::All(all) => all.iter().all(|when| when.holds(has)),
             When::Any(any) => any.iter().any(|when| when.holds(has)),
             When::Not(when) => !when.holds(has),
+            When::Open => unreachable!("an open rule is told by its activator"),
         }
     }
 
@@ -63,6 +70,7 @@ impl When {
             When::Parent(test) => visit(true, test),
             When::All(list) | When::Any(list) => list.iter().for_each(|when| when.tests(visit)),
             When::Not(when) => when.tests(visit),
+            When::Open => {}
         }
     }
 }
@@ -88,14 +96,6 @@ pub(crate) fn evaluate(
     at_parent: bool,
     parent: Option<&StyleBase>,
 ) -> Result<Match, Open> {
-    if selector.node::<OrSelector>().is_some() && !parent.is_some_and(|parent| parent.is::<ContainerQuery>()) {
-        return node(selector, element, at_parent, parent, true);
-    }
-    part(selector, element, at_parent, parent)
-}
-
-/// `Selector::match_` for a selector that another one refers to.
-fn part(selector: &Selector, element: &StyledElement, at_parent: bool, parent: Option<&StyleBase>) -> Result<Match, Open> {
     let mut conditions = Vec::new();
     let mut combinator = None;
     let result = compound(selector, element, at_parent, parent, &mut conditions, &mut combinator)?;
@@ -104,7 +104,7 @@ fn part(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
         return Ok((result, None));
     }
     let Some(combinator) = combinator else { return Ok((result, when)) };
-    let (other, other_when) = part(combinator, element, at_parent, parent)?;
+    let (other, other_when) = evaluate(combinator, element, at_parent, parent)?;
     Ok(match result.min(other) {
         SelectorMatchResult::AlwaysThisType => (SelectorMatchResult::AlwaysThisInstance, None),
         SelectorMatchResult::NeverThisType => (SelectorMatchResult::NeverThisInstance, None),
@@ -135,7 +135,7 @@ fn compound<'a>(
     if parent.is_some_and(|parent| parent.is::<ContainerQuery>()) {
         return Err(Open);
     }
-    let (own, when) = node(selector, element, at_parent, parent, false)?;
+    let (own, when) = node(selector, element, at_parent, parent)?;
     if own < SelectorMatchResult::Sometimes {
         *combinator = None;
         return Ok(own);
@@ -156,22 +156,8 @@ fn theme(theme: &ControlTheme, element: &StyledElement) -> SelectorMatchResult {
     }
 }
 
-/// Whether the argument of `:not()` can be decided for one element and depend on classes for another.
-fn varies(argument: &Selector) -> bool {
-    let Some(node) = argument.node::<TypeNameAndClassSelector>() else { return true };
-    let names_class = !node.classes().is_empty();
-    let has_more = node.own_candidate_type().is_some() || node.name().is_some();
-    names_class && has_more || argument.0.move_previous().is_some()
-}
-
-/// `SelectorNode::evaluate` with `subscribe`. `is_whole`: the node is the selector of the style.
-fn node(
-    selector: &Selector,
-    element: &StyledElement,
-    at_parent: bool,
-    parent: Option<&StyleBase>,
-    is_whole: bool,
-) -> Result<Match, Open> {
+/// `SelectorNode::evaluate` with `subscribe`.
+fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: Option<&StyleBase>) -> Result<Match, Open> {
     use SelectorMatchResult::*;
 
     if let Some(node) = selector.node::<TypeNameAndClassSelector>() {
@@ -184,11 +170,13 @@ fn node(
         };
         let names = node.classes();
         if !names.is_empty() {
-            let mut test = ClassTest { mask: 0, exact: false, names: names.clone() };
-            for name in names.iter() {
-                match names::name_class(name) {
-                    Some(bit) if test.mask & bit == 0 => test.mask |= bit,
-                    _ => test.exact = true,
+            let mut test = ClassTest { mask: 0, high: SmallVec::new(), is_twice: false, names: names.clone() };
+            for (index, name) in names.iter().enumerate() {
+                test.is_twice |= names[..index].contains(name);
+                let class = names::name_class(name);
+                match names::bit(class) {
+                    0 => test.high.push(class),
+                    bit => test.mask |= bit,
                 }
             }
             return Ok((Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) })));
@@ -200,7 +188,7 @@ fn node(
         let Some(parent) = parent else { return Err(Open) };
         if let Some(style) = parent.downcast_ref::<Style>() {
             let Some(selector) = style.selector() else { return Err(Open) };
-            return part(&selector, element, at_parent, style.parent().as_deref());
+            return evaluate(&selector, element, at_parent, style.parent().as_deref());
         }
         return match parent.downcast_ref::<ControlTheme>() {
             Some(parent) => Ok((theme(parent, element), None)),
@@ -208,15 +196,8 @@ fn node(
         };
     }
 
-    // A style of which one element is always in the selector and another by a class: the original keeps one instance of
-    // it, always on, from the first element that is always in it, and gives it to the others too. Only a style whose
-    // selector is an OR itself is kept from that. What an element gets depends on who came first then, and no key
-    // tells that: such a style is left to the frames.
     if let Some(node) = selector.node::<NotSelector>() {
-        if varies(node.argument()) {
-            return Err(Open);
-        }
-        let (result, when) = part(node.argument(), element, at_parent, parent)?;
+        let (result, when) = evaluate(node.argument(), element, at_parent, parent)?;
         return Ok(match result {
             AlwaysThisInstance => (NeverThisInstance, None),
             AlwaysThisType => (NeverThisType, None),
@@ -227,13 +208,10 @@ fn node(
     }
 
     if let Some(node) = selector.node::<OrSelector>() {
-        if !is_whole {
-            return Err(Open);
-        }
         let mut never_this_instance = false;
         let mut any = Vec::new();
         for selector in node.selectors() {
-            let (result, when) = part(selector, element, at_parent, parent)?;
+            let (result, when) = evaluate(selector, element, at_parent, parent)?;
             match result {
                 AlwaysThisType | AlwaysThisInstance => return Ok((result, None)),
                 NeverThisInstance => never_this_instance = true,
@@ -253,7 +231,7 @@ fn node(
             return Err(Open);
         }
         return match element.templated_parent().and_then(|parent| parent.cast::<StyledElement>()) {
-            Some(templated_parent) => part(node.parent(), &templated_parent, true, parent),
+            Some(templated_parent) => evaluate(node.parent(), &templated_parent, true, parent),
             None => Ok((NeverThisInstance, None)),
         };
     }

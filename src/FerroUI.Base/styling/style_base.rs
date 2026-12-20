@@ -494,7 +494,9 @@ impl StyleBase {
         mut can_share_instance: bool,
     ) -> Result<Rc<dyn ValueFrame>, DuplicateSetterError> {
         self.load_setters();
-        let shared = if can_share_instance { self.get_shared_instance(type_) } else { None };
+        // Deviation (DEVIATIONS.md, Styling): an element that the style matches by its classes or its place never gets the
+        // instance, always on, of another element that the style always matches.
+        let shared = if can_share_instance && activator.is_none() { self.get_shared_instance(type_) } else { None };
 
         let instance = match shared {
             Some(instance) => instance,

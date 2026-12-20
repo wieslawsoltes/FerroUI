@@ -119,6 +119,8 @@ struct ValueStoreRareExt {
     /// Cached inherited property lookups keyed by process-wide inheritance generation.
     inherited_lookups: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
     inherited_lookups_generation: Cell<u64>,
+    /// Moves when a frame is added or removed.
+    frames_changed: Cell<u32>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
@@ -326,6 +328,15 @@ impl ValueStore {
         let p = self.packed.get();
         let next = ((p >> FRAME_GEN_SHIFT) as u32).wrapping_add(1);
         self.packed.set((p & 0xFFFF_FFFF) | ((next as u64) << FRAME_GEN_SHIFT));
+    }
+
+    /// A frame was added or removed.
+    #[inline]
+    fn frames_did_change(&self) {
+        self.bump_frame_generation();
+        if let Some(rare) = self.rare.get() {
+            rare.frames_changed.set(rare.frames_changed.get().wrapping_add(1));
+        }
     }
 
     #[inline(always)]
@@ -2019,7 +2030,7 @@ impl ValueStore {
                     drop(frames);
                     self.set_flag(FLAG_HAS_FRAMES, !empty);
                     self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, higher);
-                    self.bump_frame_generation();
+                    self.frames_did_change();
                 }
             }
         }
@@ -2052,7 +2063,7 @@ impl ValueStore {
         match removed {
             Some(frame) => {
                 frame.dispose();
-                self.bump_frame_generation();
+                self.frames_did_change();
                 self.reevaluate_effective_values(owner, None);
                 true
             }
@@ -2097,7 +2108,7 @@ impl ValueStore {
             for frame in &removed {
                 frame.dispose();
             }
-            self.bump_frame_generation();
+            self.frames_did_change();
             self.reevaluate_effective_values(owner, None);
         }
     }
@@ -2144,7 +2155,7 @@ impl ValueStore {
         if is_higher {
             self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, true);
         }
-        self.bump_frame_generation();
+        self.frames_did_change();
         if self.styling_count() > 0 {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
         }
@@ -2599,6 +2610,12 @@ impl ValueStore {
 
                     if generation != self.frame_generation() {
                         continue 'restart;
+                    }
+
+                    // Deviation (DEVIATIONS.md, Styling): a handler of this value may have turned the frame off, which
+                    // then gives no more values.
+                    if j + 1 < count && !frame.is_active() {
+                        break;
                     }
                 }
             }

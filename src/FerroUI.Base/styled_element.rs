@@ -1251,10 +1251,10 @@ impl StyledElement {
             let theme = theme.as_ref().filter(|_| asked.theme);
             let parent_theme = parent_theme.as_ref().filter(|_| asked.parent_theme);
             let hosts: &[StyleHostRef] = if asked.styles { &all } else { &[] };
-            let Ok(found) = engine::find(self, theme, parent_theme, hosts) else { return false };
+            let Ok((found, activated)) = engine::find(self, theme, parent_theme, hosts) else { return false };
             if found.is_some() {
                 let values = self.values();
-                values.set_style_set(engine::union(values.style_set(), found));
+                values.set_style_set(engine::union(values.style_set(), found), activated);
             }
             self.theme_applied.set(self.theme_applied.get() || asked.theme);
             self.templated_parent_theme_applied.set(self.templated_parent_theme_applied.get() || asked.parent_theme);

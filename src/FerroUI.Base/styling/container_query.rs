@@ -113,20 +113,8 @@ impl ContainerQuery {
 
         if self.has_children() {
             crate::perf_count!(StylesEvaluated);
-            let parent = self.parent();
-            let match_ = match self.query() {
-                Some(query) => query.match_(target, parent.as_deref(), true, self.name().as_deref()),
-                None => {
-                    let is_host = host
-                        .and_then(StyleHostRef::as_element)
-                        .is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
-                    if is_host {
-                        SelectorMatch::ALWAYS_THIS_INSTANCE
-                    } else {
-                        SelectorMatch::NEVER_THIS_INSTANCE
-                    }
-                }
-            };
+            let is_host = host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
+            let match_ = self.match_for(target, is_host);
 
             result = match_.result();
 
@@ -137,5 +125,15 @@ impl ContainerQuery {
         }
 
         Ok(result)
+    }
+
+    /// How the query matches `target`, with an activator where that can change. `is_host`: the container is in the
+    /// styles of the element itself.
+    pub(super) fn match_for(&self, target: &StyledElement, is_host: bool) -> SelectorMatch {
+        match self.query() {
+            Some(query) => query.match_(target, self.parent().as_deref(), true, self.name().as_deref()),
+            None if is_host => SelectorMatch::ALWAYS_THIS_INSTANCE,
+            None => SelectorMatch::NEVER_THIS_INSTANCE,
+        }
     }
 }

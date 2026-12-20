@@ -2,7 +2,7 @@ use crate::collections::{CollectionChangedHandler, FerroList};
 use crate::styling::engine::{self, Mask};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{StyledElement, WeakRef};
-use std::cell::Cell;
+use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
 /// Exposes an interface for setting pseudoclasses on a [`Classes`] collection.
@@ -33,6 +33,8 @@ struct ClassesData {
     /// The classes that selectors name, as bits, with the epoch of the bits (0 for none made) and whether a class is
     /// there twice.
     mask: Cell<(Mask, u32, bool)>,
+    /// The numbers of the classes whose number is too high for a bit.
+    high: RefCell<Vec<u32>>,
     /// The element whose styles ask for its classes, and the classes they ask for.
     styled: OptionCell<WeakRef<StyledElement>>,
     asked: Cell<Mask>,
@@ -287,10 +289,23 @@ impl Classes {
             return (mask, is_exact);
         }
         let items = self.snapshot();
-        let mask = items.iter().fold(0, |mask, name| mask | engine::class_bit(name));
+        let mut high = self.0.high.borrow_mut();
+        high.clear();
+        let mut mask = 0;
+        for class in items.iter().filter_map(|name| engine::class_number(name)) {
+            match engine::bit(class) {
+                0 => high.push(class),
+                bit => mask |= bit,
+            }
+        }
         let is_exact = items.iter().enumerate().any(|(index, name)| items[..index].contains(name));
         self.0.mask.set((mask, engine::names_epoch(), is_exact));
         (mask, is_exact)
+    }
+
+    /// The classes that selectors name and that are not in the mask, as they were when it was asked for.
+    pub(crate) fn high(&self) -> Ref<'_, Vec<u32>> {
+        self.0.high.borrow()
     }
 
     /// Has the changes of `asked` (all classes, when it is all bits) restyle the element.

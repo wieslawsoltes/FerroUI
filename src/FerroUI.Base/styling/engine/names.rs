@@ -1,5 +1,5 @@
-//! The names selectors test, as numbers: a class that a compiled selector names has a bit, an element name a number.
-//! Both are given once and last for the life of the thread.
+//! The names selectors test, as numbers: a class that a compiled selector names, and an element name. Both are given once
+//! and last for the life of the thread. The first classes are bits of a mask too.
 
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
@@ -7,13 +7,13 @@ use std::cell::{Cell, RefCell};
 /// The classes of an element that selectors name, a bit for each.
 pub(crate) type Mask = u128;
 
-/// Classes beyond this many have no bit: what names them is tested on the list of the element.
-const MAX_BITS: usize = 128;
+/// The classes that have a bit. Those with a higher number are kept as a list.
+const BITS: u32 = Mask::BITS;
 
 crate::ferro_thread_local! {
-    static CLASSES: RefCell<FxHashMap<Box<str>, u8>> = RefCell::new(FxHashMap::default());
+    static CLASSES: RefCell<FxHashMap<Box<str>, u32>> = RefCell::new(FxHashMap::default());
     static NAMES: RefCell<FxHashMap<Box<str>, u32>> = RefCell::new(FxHashMap::default());
-    /// Moves with each class that gets a bit: a mask made before is made again. Never zero, the mark of no mask.
+    /// Moves with each class that gets a number: a mask made before is made again. Never zero, the mark of no mask.
     static EPOCH: Cell<u32> = const { Cell::new(1) };
 }
 
@@ -22,25 +22,28 @@ pub(crate) fn epoch() -> u32 {
     EPOCH.with(Cell::get)
 }
 
-/// The bit of a class, if a compiled selector names it.
-pub(crate) fn class_bit(name: &str) -> Mask {
-    CLASSES.with(|classes| classes.borrow().get(name).map_or(0, |bit| 1 << bit))
+/// The number of a class, if a compiled selector names it.
+pub(crate) fn class_number(name: &str) -> Option<u32> {
+    CLASSES.with(|classes| classes.borrow().get(name).copied())
 }
 
-/// The bit of a class that a selector names, given now if it has none. `None` when all are taken.
-pub(super) fn name_class(name: &str) -> Option<Mask> {
+/// The bit of a class, 0 for one whose number is too high for it.
+#[inline]
+pub(crate) fn bit(class: u32) -> Mask {
+    if class < BITS { 1 << class } else { 0 }
+}
+
+/// The number of a class that a selector names, given now if it has none.
+pub(super) fn name_class(name: &str) -> u32 {
+    if let Some(number) = class_number(name) {
+        return number;
+    }
     CLASSES.with(|classes| {
         let mut classes = classes.borrow_mut();
-        if let Some(bit) = classes.get(name) {
-            return Some(1 << bit);
-        }
-        let bit = classes.len();
-        if bit >= MAX_BITS {
-            return None;
-        }
-        classes.insert(name.into(), bit as u8);
+        let number = classes.len() as u32;
+        classes.insert(name.into(), number);
         EPOCH.with(|epoch| epoch.set(epoch.get().wrapping_add(1).max(1)));
-        Some(1 << bit)
+        number
     })
 }
 

@@ -19,8 +19,9 @@ pub(crate) fn is_on(on: &On, rule: usize) -> bool {
     on[rule / 64] >> (rule % 64) & 1 != 0
 }
 
-fn set_on(on: &mut On, rule: usize) {
-    on[rule / 64] |= 1 << (rule % 64);
+pub(crate) fn set_on(on: &mut On, rule: usize, value: bool) {
+    let bit = 1 << (rule % 64);
+    if value { on[rule / 64] |= bit } else { on[rule / 64] &= !bit }
 }
 
 /// A setter of a rule.
@@ -70,27 +71,43 @@ impl Winner {
     }
 }
 
+/// What decides which rules of a set are on: the classes of the element and of its templated parent that the rules test,
+/// and what the activators of the element say.
+#[derive(Clone, PartialEq, Eq, Default)]
+pub(crate) struct Key {
+    pub own: Mask,
+    pub parent: Mask,
+    /// The classes without a bit, as in `StyleSet::high`.
+    pub high: SmallVec<[u32; 2]>,
+    /// A bit for each open rule.
+    pub open: SmallVec<[u64; 1]>,
+}
+
+/// The mark of a class of the templated parent among those without a bit.
+const OF_PARENT: u32 = 1 << 31;
+
 /// The rules an element matches by its structure, weakest first. What is on is said by its states.
 pub(crate) struct StyleSet {
     pub rules: Box<[Rc<Rule>]>,
     /// The classes of the element that turn a rule on or off, and those of the templated parent.
     pub own: Mask,
     pub parent: Mask,
-    /// A rule tests classes that a mask does not tell.
-    pub exact: bool,
+    /// The classes the rules test that have no bit, by number; those of the templated parent have [`OF_PARENT`].
+    high: Box<[u32]>,
+    /// The rules that an activator of the element tells of.
+    pub open: Box<[u32]>,
     /// The class of the elements, whose default values the edges have.
     pub class: &'static TypeInfo,
     /// Property numbers with the rule and the entry, by property and then from the weakest rule to the strongest.
     by_property: Box<[(u32, u32, u32)]>,
     /// The properties that go through an effective value at the elements: those of which some entry is not plain.
     kept: Box<[u32]>,
-    /// Where the entries an element makes for itself begin, for each rule, and how many there are.
-    own_entries: Box<[u32]>,
+    /// The entries an element makes for itself: the rule, and the place in it.
+    pub own_entries: Box<[(u32, u32)]>,
     /// The properties of which one look can become a look at all: a rule that turns has only this one, and another that
     /// turns has more.
     pub uncertain: Box<[u32]>,
-    pub own_entry_count: u32,
-    states: RefCell<Vec<(Mask, Mask, NonNull<StyleState>)>>,
+    states: RefCell<Vec<(Key, NonNull<StyleState>)>>,
     all: RefCell<Vec<Box<StyleState>>>,
     /// The version of the setters that was looked at last, and whether one gives another value than the states have.
     looked_at: Cell<(u32, bool)>,
@@ -127,30 +144,35 @@ impl StyleSet {
     pub fn new(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo) -> Rc<Self> {
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
         rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
-        let (mut own, mut parent, mut exact) = (0, 0, false);
+        let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
         let mut by_property = Vec::new();
-        let mut own_entries = Vec::with_capacity(rules.len());
-        let mut own_entry_count = 0;
+        let mut own_entries = Vec::new();
         let mut kept = Vec::new();
         for (index, rule) in rules.iter().enumerate() {
             if let Some(when) = &rule.when {
                 when.tests(&mut |is_parent, test| {
                     *(if is_parent { &mut parent } else { &mut own }) |= test.mask;
-                    exact |= test.exact;
+                    high.extend(test.high.iter().map(|class| if is_parent { class | OF_PARENT } else { *class }));
                 });
+                if *when == When::Open {
+                    open.push(index as u32);
+                }
             }
-            own_entries.push(own_entry_count);
             for (place, entry) in rule.entries.iter().enumerate() {
                 let id = entry.property.id();
                 by_property.push((id, index as u32, place as u32));
                 match &entry.kind {
                     EntryKind::Shared { plain, .. } if *plain => {}
                     EntryKind::Shared { .. } => kept.push(id),
-                    EntryKind::Own(_) => kept.push(id),
+                    EntryKind::Own(_) => {
+                        kept.push(id);
+                        own_entries.push((index as u32, place as u32));
+                    }
                 }
             }
-            own_entry_count += rule.entries.len() as u32;
         }
+        high.sort_unstable();
+        high.dedup();
         by_property.sort();
         let turning = |count: fn(usize) -> bool| -> Vec<u32> {
             let of = rules.iter().filter(|rule| rule.when.is_some() && count(rule.entries.len()));
@@ -165,13 +187,13 @@ impl StyleSet {
             rules: rules.into(),
             own,
             parent,
-            exact,
+            high: high.into(),
+            open: open.into(),
             class,
             by_property: by_property.into(),
             kept: kept.into(),
             own_entries: own_entries.into(),
             uncertain: uncertain.into(),
-            own_entry_count,
             states: RefCell::default(),
             all: RefCell::default(),
             looked_at: Cell::new((crate::styling::setter::setters_version(), false)),
@@ -216,38 +238,66 @@ impl StyleSet {
     }
 
     /// The place of an entry among those the element makes for itself.
-    pub fn own_entry(&self, rule: u32, place: u32) -> usize {
-        (self.own_entries[rule as usize] + place) as usize
+    pub fn own_entry(&self, rule: u32, place: u32) -> Option<usize> {
+        self.own_entries.binary_search(&(rule, place)).ok()
     }
 
-    /// The state for the classes of an element and of its templated parent, which `has` tests one by one when the
-    /// masks do not tell.
-    pub fn state(self: &Rc<Self>, own: Mask, parent: Mask, exact: bool, has: &dyn Fn(bool, &ClassTest) -> bool) -> StateRef {
-        let key = (own & self.own, parent & self.parent);
-        if !exact && !self.exact {
-            if let Some((_, _, state)) = self.states.borrow().iter().find(|(a, b, _)| (*a, *b) == key) {
-                return StateRef::new(self, *state);
-            }
+    /// Whether the rules test a class of the templated parent.
+    pub fn asks_parent(&self) -> bool {
+        self.parent != 0 || self.high.last().is_some_and(|class| class & OF_PARENT != 0)
+    }
+
+    /// The classes of the element that the rules test, all bits when some have none.
+    pub fn asked(&self) -> Mask {
+        if self.high.first().is_some_and(|class| class & OF_PARENT == 0) { Mask::MAX } else { self.own }
+    }
+
+    /// Adds classes to the key of a state: those of the element, or of its templated parent.
+    pub fn add_classes(&self, key: &mut Key, is_parent: bool, mask: Mask, high: &[u32]) {
+        let (asked, to) = if is_parent { (self.parent, &mut key.parent) } else { (self.own, &mut key.own) };
+        *to = mask & asked;
+        if !self.high.is_empty() && !high.is_empty() {
+            let of = |class: &u32| if is_parent { class | OF_PARENT } else { *class };
+            key.high.extend(high.iter().map(of).filter(|class| self.high.binary_search(class).is_ok()));
+            key.high.sort_unstable();
         }
+    }
+
+    /// The state for a key.
+    pub fn state(self: &Rc<Self>, key: Key) -> StateRef {
+        if let Some((_, state)) = self.states.borrow().iter().find(|(known, _)| *known == key) {
+            return StateRef::new(self, *state);
+        }
+        let has = |is_parent: bool, test: &ClassTest| {
+            let (mask, of) = if is_parent { (key.parent, OF_PARENT) } else { (key.own, 0) };
+            !test.is_twice && mask & test.mask == test.mask && test.high.iter().all(|class| key.high.contains(&(class | of)))
+        };
+        let state = self.state_where(&key.open, &has);
+        self.states.borrow_mut().push((key, state));
+        StateRef::new(self, state)
+    }
+
+    /// The state where `has` tells of the classes, one test after the other: for lists that have a class twice.
+    pub fn state_by_tests(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool) -> StateRef {
+        StateRef::new(self, self.state_where(open, has))
+    }
+
+    fn state_where(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool) -> NonNull<StyleState> {
         let mut on: On = smallvec::smallvec![0; self.rules.len().div_ceil(64).max(1)];
         for (index, rule) in self.rules.iter().enumerate() {
             let is = match &rule.when {
                 None => true,
-                Some(when) if exact || self.exact => when.holds(has),
-                Some(when) => when.holds(&|is_parent, test| {
-                    let mask = if is_parent { key.1 } else { key.0 };
-                    mask & test.mask == test.mask
-                }),
+                Some(When::Open) => {
+                    let place = self.open.binary_search(&(index as u32)).expect("the rule is open");
+                    open[place / 64] >> (place % 64) & 1 != 0
+                }
+                Some(when) => when.holds(has),
             };
             if is {
-                set_on(&mut on, index);
+                set_on(&mut on, index, true);
             }
         }
-        let state = self.state_with(on);
-        if !exact && !self.exact {
-            self.states.borrow_mut().push((key.0, key.1, state));
-        }
-        StateRef::new(self, state)
+        self.state_with(on)
     }
 
     fn state_with(self: &Rc<Self>, on: On) -> NonNull<StyleState> {
@@ -437,6 +487,11 @@ impl Place {
     pub fn of(state: &StyleState, rule: u32, place: u32) -> Self {
         Place::Of(state.set().rules.len() as u32 - 1 - rule, place)
     }
+
+    /// The end of the rule it is in.
+    pub fn end_of_rule(self) -> Self {
+        if let Place::Of(rule, _) = self { Place::Of(rule, u32::MAX) } else { self }
+    }
 }
 
 /// A change of a property: the values before and after, or the default where the state has none.
@@ -452,6 +507,8 @@ pub(crate) struct Change {
     /// The property has an effective value at the elements, before or after.
     pub is_kept: bool,
     pub place: Place,
+    /// The rule that turned and whose look tells it, after a change of classes.
+    pub by: u32,
 }
 
 impl Change {
@@ -478,6 +535,8 @@ impl Change {
 /// What changes when an element goes from one state to another, in the order in which it is told.
 pub(crate) struct Edge {
     pub changes: Box<[Change]>,
+    /// The changes from here on are told by one look at every property; those before by a look at each.
+    pub all_from: usize,
 }
 
 fn change(
@@ -488,7 +547,7 @@ fn change(
     is_kept: bool,
 ) -> Change {
     let default = (!is_kept && (old.is_none() || new.is_none())).then(|| property.routes().route_get_default_value(class));
-    let mut change = Change { property, old, new, is_other: true, default, is_kept, place: Place::Here };
+    let mut change = Change { property, old, new, is_other: true, default, is_kept, place: Place::Here, by: 0 };
     if !is_kept {
         change.is_other = !change.old_value().value_eq(change.new_value());
     }
@@ -531,7 +590,7 @@ impl Edge {
             change.place = giver.unwrap_or(Place::Lost(u32::MAX - property.id()));
             Some(change)
         };
-        Edge { changes: order.into_iter().filter_map(of).collect() }
+        Edge { changes: order.into_iter().filter_map(of).collect(), all_from: 0 }
     }
 
     fn of(
@@ -545,7 +604,9 @@ impl Edge {
         let old = from.and_then(|state| state.winner(id)).cloned();
         let new = to.and_then(|state| state.winner(id)).cloned();
         if is_kept(from) || is_kept(to) {
-            return (givers(from, id) != givers(to, id)).then(|| change(property, class, old, new, true));
+            // A value that no effective value has yet gets one, also when who gives it stays.
+            let moves = old.is_some() && is_kept(to) || givers(from, id) != givers(to, id);
+            return moves.then(|| change(property, class, old, new, true));
         }
         let is_same = match (&old, &new) {
             (Some(old), Some(new)) => old.priority == new.priority && Rc::ptr_eq(&old.entry, &new.entry),
@@ -564,6 +625,7 @@ impl Edge {
         let turns = |index: usize| is_on(&from.on, index) != is_on(&to.on, index);
         let mut changes: Vec<Change> = Vec::new();
         let mut is_full = false;
+        let mut all_from = None;
         for index in (0..set.rules.len()).rev().filter(|index| turns(*index)) {
             match &*set.rules[index].entries {
                 [] => continue,
@@ -586,28 +648,34 @@ impl Edge {
                     }
                     if !is_full {
                         if !changes.iter().any(|change| change.property.id() == id) {
-                            changes.extend(Self::of(entry.property, Some(from), Some(to), set.class));
+                            let change = Self::of(entry.property, Some(from), Some(to), set.class);
+                            changes.extend(change.map(|change| Change { by: index as u32, ..change }));
                         }
                         continue;
                     }
                 }
                 _ => is_full = true,
             }
+            all_from = Some(changes.len());
             for change in Self::full(Some(from), Some(to), set.class).changes.into_vec() {
                 if !changes.iter().any(|known| known.property.id() == change.property.id()) {
-                    changes.push(change);
+                    changes.push(Change { by: index as u32, ..change });
                 }
             }
             break;
         }
-        Edge { changes: changes.into() }
+        Edge { all_from: all_from.unwrap_or(changes.len()), changes: changes.into() }
+    }
+
+    pub fn nothing() -> Edge {
+        Edge { changes: Box::default(), all_from: 0 }
     }
 
     /// The values of a state, all of them untold.
     pub fn untold(to: &StyleState) -> Edge {
         let class = to.set().class;
         let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
-        Edge { changes: to.winners.iter().map(of).collect() }
+        Edge { changes: to.winners.iter().map(of).collect(), all_from: 0 }
     }
 
     /// The edge between two states. `turned`: the classes changed, the rules are the same.
@@ -615,7 +683,7 @@ impl Edge {
         let (keeper, other) = match (from, to) {
             (Some(from), to) => (from, to.map_or(0, |to| to.serial)),
             (None, Some(to)) => (to, 0),
-            (None, None) => return Rc::new(Edge { changes: Box::default() }),
+            (None, None) => return Rc::new(Edge { changes: Box::default(), all_from: 0 }),
         };
         // To the keeper itself is from nothing.
         let other = if from.is_none() { keeper.serial } else { other };
