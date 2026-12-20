@@ -1374,8 +1374,6 @@ ferroui_base::ferro_thread_local! {
     static ITEMS: RefCell<Addresses<Rc<FerroList<ManagedItem>>>> = RefCell::new(Addresses::default());
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
-    /// The groups of changes open on an owner, and the items that left last during them: its selection names them at the end.
-    static UPDATES: RefCell<Addresses<(u32, Vec<ManagedItem>)>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
     static KEPT: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
@@ -1417,37 +1415,12 @@ fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce())
     struct End(usize);
     impl Drop for End {
         fn drop(&mut self) {
-            let gone = LEAVING.with(|all| all.borrow_mut().remove(&self.0));
-            UPDATES.with(|open| {
-                if let (Some(open), Some(gone)) = (open.borrow_mut().get_mut(&self.0), gone) {
-                    open.1 = gone;
-                }
-            });
+            LEAVING.with(|all| all.borrow_mut().remove(&self.0));
         }
     }
     LEAVING.with(|all| all.borrow_mut().insert(owner, leaving));
     let _end = End(owner);
     change();
-}
-
-/// Begins or ends a group of changes of an owner with `body`: at its end the items that left during it are still known by their places.
-pub(crate) fn group_changes(owner: usize, begins: bool, body: impl FnOnce()) {
-    let held = UPDATES.with(|open| {
-        let mut open = open.borrow_mut();
-        if begins {
-            open.entry(owner).or_default().0 += 1;
-            return None;
-        }
-        let count = open.get_mut(&owner).map(|group| {
-            group.0 -= 1;
-            group.0
-        });
-        if count == Some(0) { open.remove(&owner).map(|group| group.1) } else { None }
-    });
-    match held {
-        Some(gone) if !gone.is_empty() => while_leaving(owner, gone, body),
-        _ => body(),
-    }
 }
 
 pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {

@@ -1,7 +1,5 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
 using Avalonia.Media.Immutable;
 using FerroUI.Avalonia.Interop;
@@ -24,7 +22,7 @@ namespace Avalonia.Media
         private static unsafe int Describe(ulong handle, long id, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state) => Math.Max(0, FerroImports.Describe(handle, id, write, state));
     }
 
-    /// <summary>Brushes, pens, effects and transforms as numbers (<c>described.rs</c>).</summary>
+    /// <summary>Brushes, effects and transforms as numbers (<c>described.rs</c>).</summary>
     internal ref struct DescribedReader(ReadOnlySpan<double> numbers)
     {
         private ReadOnlySpan<double> _rest = numbers;
@@ -78,43 +76,6 @@ namespace Avalonia.Media
             var (x, y) = kind == 3 ? (Scalar(), Scalar()) : default;
             var (stops, (transform, of)) = (Stops(), Transform());
             return kind == 3 ? new ImmutableRadialGradientBrush(stops, opacity, transform, of, spread, first, second, x, y) : new ImmutableLinearGradientBrush(stops, opacity, transform, of, spread, first, second);
-        }
-    }
-
-    internal static class DescribedWriter
-    {
-        private static void Add(this List<double> into, RelativePoint at) => into.AddRange([at.Point.X, at.Point.Y, (int)at.Unit]);
-        private static void Add(this List<double> into, RelativeScalar at) => into.AddRange([at.Scalar, (int)at.Unit]);
-
-        /// <summary>Adds a brush, none for one with a picture.</summary>
-        public static void Add(this List<double> into, IBrush? brush)
-        {
-            switch (brush)
-            {
-                case ISolidColorBrush solid: into.AddRange([1, brush.Opacity, solid.Color.ToUInt32()]); break;
-                case IGradientBrush gradient:
-                    into.AddRange([brush is ILinearGradientBrush ? 2 : brush is IRadialGradientBrush ? 3 : 4, brush.Opacity, (int)gradient.SpreadMethod]);
-                    if (brush is ILinearGradientBrush linear) { into.Add(linear.StartPoint); into.Add(linear.EndPoint); }
-                    else if (brush is IRadialGradientBrush radial) { into.Add(radial.Center); into.Add(radial.GradientOrigin); into.Add(radial.RadiusX); into.Add(radial.RadiusY); }
-                    else if (brush is IConicGradientBrush conic) { into.Add(conic.Center); into.Add(conic.Angle); }
-                    into.Add(gradient.GradientStops.Count);
-                    foreach (var stop in gradient.GradientStops) into.AddRange([stop.Offset, stop.Color.ToUInt32()]);
-                    break;
-                default: into.Add(0); return;
-            }
-            if (brush.Transform is not { } transform) { into.Add(0); return; }
-            into.Add(1);
-            into.AddRange(MemoryMarshal.Cast<Matrix, double>([transform.Value]));
-            into.Add(brush.TransformOrigin);
-        }
-
-        public static void Add(this List<double> into, IPen? pen)
-        {
-            if (pen is null) { into.Add(0); return; }
-            var dashes = pen.DashStyle?.Dashes ?? [];
-            into.AddRange([30, pen.Thickness, (int)pen.LineCap, (int)pen.LineJoin, pen.MiterLimit, pen.DashStyle?.Offset ?? 0, dashes.Count]);
-            into.AddRange(dashes);
-            into.Add(pen.Brush);
         }
     }
 }
