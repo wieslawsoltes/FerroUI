@@ -740,6 +740,9 @@ namespace Avalonia
         /// <summary>Asks FerroUI for the value it has: after a write, where it keeps the one it had and tells no change, or where it set one itself.</summary>
         internal void ReadBack(AvaloniaObject target) => FerroElementBridge.ReportValue(target.FerroHandle, FerroPropertyId, ReportNumber);
 
+        /// <summary>Has FerroUI tell the changes of this property of an element its control writes to.</summary>
+        internal void ReportOf(AvaloniaObject target) => FerroNative.Check(FerroImports.ReportOf(target.FerroHandle, FerroPropertyId, ReportNumber));
+
         /// <summary>Gives an object the value FerroUI gave its element.</summary>
         internal abstract void Adopt(AvaloniaObject target, in FerroValue value, nint old);
 
@@ -764,8 +767,7 @@ namespace Avalonia
                 FerroValueKind.Text => Parse(type, value.Text()),
                 FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Integer)),
                 FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Integer),
-                FerroValueKind.F64 when type == typeof(decimal) => (decimal)value.X,
-                FerroValueKind.I64 when type == typeof(decimal) => (decimal)value.Integer,
+                FerroValueKind.I64 when type == typeof(object) => (int)value.Integer,
                 _ => null,
             };
             if (boxed is not T typed) return false;
@@ -782,7 +784,6 @@ namespace Avalonia
         private static object? Parse(Type type, string text)
         {
             var culture = CultureInfo.InvariantCulture;
-            if (type == typeof(decimal)) return decimal.TryParse(text, NumberStyles.Float, culture, out var number) ? number : null;
             if (type == typeof(DateTime)) return DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out var time) ? time : null;
             if (type == typeof(DateTimeOffset)) return DateTimeOffset.TryParse(text, culture, DateTimeStyles.AssumeLocal, out var offset) ? offset : null;
             if (type == typeof(TimeSpan)) return TimeSpan.TryParse(text, culture, out var span) ? span : null;
@@ -793,6 +794,14 @@ namespace Avalonia
 
     public partial class StyledProperty<TValue>
     {
+        /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
+        internal unsafe TValue OfFerro(AvaloniaObject target)
+        {
+            FerroValue value;
+            return FerroPropertyId > 0 && FerroImports.OwnValue(target.FerroHandle, FerroPropertyId, &value) >= 0 && value.Kind != FerroValueKind.Null
+                && TryRead<TValue>(in value, out var known) ? known : GetDefaultValue(target);
+        }
+
         internal override void Adopt(AvaloniaObject target, in FerroValue value, nint old)
         {
             // What lies in the property of FerroUI itself is told as it changes.

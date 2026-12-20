@@ -632,6 +632,17 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
     public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
 
+    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
+    /// <c>number</c>: one that a control of FerroUI writes to, as a part of its template. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_report_of")]
+    public static partial int ReportOf(ulong element, long id, int number);
+
+    /// <summary>Reads the value FerroUI gave an element it made itself: a text, which lives until the next
+    /// read, or a number. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_value")]
+    public static partial int OwnValue(ulong element, long id, FerroValue* value);
+
     /// <summary>Where the selected items of a control are after the change
     /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
     /// for one that is gone. UI thread only.</summary>

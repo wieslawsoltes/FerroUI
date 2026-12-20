@@ -239,7 +239,10 @@ impl InputElementImpl for DatePickerPresenter {
             Key::Tab => {
                 let focus_manager = FocusManager::get_focus_manager(this);
                 if let Some(focus) = focus_manager.and_then(|focus_manager| focus_manager.get_focused_element()) {
-                    let next_focus = KeyboardNavigationHandler::get_next(&focus, NavigationDirection::Next);
+                    let next_focus = {
+                        let direction = e.key.to_navigation_direction(e.key_modifiers).unwrap_or(NavigationDirection::Next);
+                        KeyboardNavigationHandler::get_next(&focus, direction)
+                    };
                     if let Some(next_focus) = next_focus {
                         next_focus.focus_with(NavigationMethod::Tab, KeyModifiers::NONE);
                     }
@@ -440,6 +443,13 @@ impl DatePickerPresenter {
         self.set_value(Self::year_visible_property(), value)
     }
 
+    /// Focuses the first column; before the popup is open the focus does not land.
+    pub(super) fn focus_first_selector(&self) {
+        if let Some(items) = self.items() {
+            self.set_initial_focus(&items);
+        }
+    }
+
     fn items(&self) -> Option<TemplateItems> {
         self.template_items.borrow().clone()
     }
@@ -537,6 +547,29 @@ impl DatePickerPresenter {
 
         configure_spacer(&items.first_spacer, column_index > 1, 1);
         configure_spacer(&items.second_spacer, column_index > 2, 3);
+        Self::set_tab_order(items);
+    }
+
+    /// The culture decides which column comes first, so tab follows the
+    /// columns on screen rather than the template.
+    fn set_tab_order(items: &TemplateItems) {
+        let mut selectors = [
+            (&items.month_host, &items.month_selector),
+            (&items.day_host, &items.day_selector),
+            (&items.year_host, &items.year_selector),
+        ];
+        selectors.sort_by_key(|(host, _)| Grid::get_column(host));
+
+        let mut tab_index = 1;
+        for (_, selector) in selectors.iter().filter(|(host, _)| host.is_visible()) {
+            selector.set_tab_index(tab_index);
+            tab_index += 1;
+        }
+
+        items.accept_button.set_tab_index(tab_index);
+        if let Some(dismiss_button) = &items.dismiss_button {
+            dismiss_button.set_tab_index(tab_index + 1);
+        }
     }
 
     fn set_initial_focus(&self, items: &TemplateItems) {

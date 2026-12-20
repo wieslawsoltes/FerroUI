@@ -353,7 +353,8 @@ namespace Avalonia
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
             if (typeof(T) == typeof(decimal) || typeof(T) == typeof(decimal?)) return ReadElsewhere(property);
-            return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property) : property.GetDefaultValue(this);
+            return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property)
+                : StyledProperty<T>.HasObjects && _isOfFerro ? property.OfFerro(this) : property.GetDefaultValue(this);
         }
 
         /// <summary>A value that is in no slot of this object: one it inherits, one of a style or an animation, or one too many.</summary>

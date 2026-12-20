@@ -7,10 +7,10 @@ use crate::managed::callbacks;
 use crate::managed_input::data_of;
 use crate::slots::{give, kind_of, Room};
 use ferroui_base::media::ITransform;
-use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
     ferro_get_value, ferro_release, handle_of, known_handle, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData,
-    FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_HANDLE, FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
+    FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FERRO_NOT_SUPPORTED, FERRO_VALUE_HANDLE, FERRO_VALUE_I64, FERRO_VALUE_NULL, FERRO_VALUE_TEXT,
 };
 use std::any::TypeId;
 use std::cell::RefCell;
@@ -57,6 +57,50 @@ pub extern "C" fn ferro_avalonia_report(element: FerroHandle, id: i64, number: i
         property.changed().subscribe(move |e| changed(key, e)).detach();
     }
     FERRO_OK
+}
+
+/// Has FerroUI tell .NET the changes of the property `id` of one element under the number `number`: one that a control of FerroUI writes
+/// to, as a part of its template. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_report_of(element: FerroHandle, id: i64, number: i32) -> FerroStatus {
+    let Some(object) = object_of(element) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(property) = property_of(&object, id) else {
+        return FERRO_NOT_FOUND;
+    };
+    object
+        .property_changed_for(property.id(), move |e| {
+            if e.is_effective_value_change() {
+                tell(id, number, e);
+            }
+        })
+        .detach();
+    FERRO_OK
+}
+
+/// Reads the value FerroUI gave an element it made itself: a text, which lives until the next read, or a number. UI thread only.
+///
+/// # Safety
+/// `value` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_own_value(element: FerroHandle, id: i64, value: *mut FerroValue) -> FerroStatus {
+    let boxed = object_of(element).and_then(|object| {
+        let property = property_of(&object, id).filter(|property| property.property_type() == TypeId::of::<Option<BoxedValue>>())?;
+        let known = object.get_value_untyped(property);
+        (*known).as_any().downcast_ref::<Option<BoxedValue>>().cloned()
+    });
+    let number = |integer| FerroValue { kind: FERRO_VALUE_I64, reserved: 0, data: FerroValueData { integer } };
+    match boxed {
+        Some(Some(known)) if known.is::<i32>() => {
+            // SAFETY: the caller's.
+            known.downcast_ref::<i32>().into_iter().for_each(|known| unsafe { value.write(number(i64::from(*known))) });
+            FERRO_OK
+        }
+        Some(_) => FERRO_NOT_SUPPORTED,
+        // SAFETY: the caller's.
+        None => unsafe { read_value(element, id, value) },
+    }
 }
 
 /// Tells .NET the value of a property it just wrote: FerroUI may keep another one, and where that is the one
@@ -176,7 +220,15 @@ fn changed(key: usize, e: &FerroPropertyChangedEventArgs<'_>) {
         let known = reports.get(&key)?;
         known.iter().find(|report| report.class.is_none_or(|known| std::ptr::eq(known, class))).copied()
     });
-    let (Some(report), Some(handle), Some(calls)) = (report, known_handle(sender), callbacks()) else {
+    if let Some(report) = report {
+        tell(report.id, report.number, e);
+    }
+}
+
+/// Tells .NET a change of the property with the number `id` here and `number` there.
+fn tell(id: i64, number: i32, e: &FerroPropertyChangedEventArgs<'_>) {
+    let sender: &FerroObject = e.sender();
+    let (Some(handle), Some(calls)) = (known_handle(sender), callbacks()) else {
         return;
     };
     let data = data_of(sender);
@@ -187,7 +239,7 @@ fn changed(key: usize, e: &FerroPropertyChangedEventArgs<'_>) {
     // told first.
     let mut value = FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } };
     // SAFETY: `value` is one value.
-    if unsafe { read_value(handle, report.id, &mut value) } != FERRO_OK {
+    if unsafe { read_value(handle, id, &mut value) } != FERRO_OK {
         return;
     }
     // What .NET reads in memory it has no copy of: it is told the change as it was, the value before and the one after.
@@ -199,7 +251,7 @@ fn changed(key: usize, e: &FerroPropertyChangedEventArgs<'_>) {
         && unsafe { give(e.property(), kind, e.new_value(), after.as_mut_ptr().cast()) };
     let old = if known { room.as_ptr().cast() } else { std::ptr::null() };
     // SAFETY: as above; the text lives until the next read.
-    unsafe { (calls.property_changed)(data, report.number, &value, old) };
+    unsafe { (calls.property_changed)(data, number, &value, old) };
     if value.kind == FERRO_VALUE_HANDLE {
         // SAFETY: the kind names the member.
         ferro_release(unsafe { value.data.handle });

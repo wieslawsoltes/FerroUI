@@ -256,7 +256,10 @@ namespace Avalonia.Controls
             return false;
         }
 
-        private protected override void RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
+        private protected override void RegisterPresenter(ContentPresenter presenter)
+        {
+            if (RegisterContentPresenter(presenter)) presenter.IsHostedBy(this);
+        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -1490,7 +1493,11 @@ namespace Avalonia.Controls.Primitives
                 VisualChildren.Add(child);
             }
             foreach (var (name, element) in NameScope.NamesOf(result.NameScope))
+            {
                 if (element is AvaloniaObject { FerroHandle: not 0 } named) FerroElementBridge.RegisterName(scope, name, named.FerroHandle);
+                // A control of FerroUI writes to its parts.
+                if (element is TextBlock part && name.StartsWith("PART_", StringComparison.Ordinal)) TextBlock.TextProperty.ReportOf(part);
+            }
             return child.FerroHandle;
         }
 
@@ -1577,12 +1584,17 @@ namespace Avalonia.Controls.Presenters
         private Templates.IRecyclingDataTemplate? _recycling;
 
         /// <summary>The control whose content or header this is: what is shown is its logical child.</summary>
-        private StyledElement? Host => TemplatedParent switch
+        private StyledElement? Host => ReferenceEquals(_host, TemplatedParent) && _host != null ? _host : TemplatedParent switch
         {
             ContentControl content when Name == "PART_ContentPresenter" => content,
             HeaderedContentControl or HeaderedItemsControl or HeaderedSelectingItemsControl when Name == "PART_HeaderPresenter" => (StyledElement)TemplatedParent,
             _ => null,
         };
+
+        private ContentControl? _host;
+
+        /// <summary>A control has taken this as one of its presenters.</summary>
+        internal void IsHostedBy(ContentControl host) => _host = host;
 
         private bool _isShown;
 

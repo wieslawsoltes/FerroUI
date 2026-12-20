@@ -20,6 +20,9 @@ namespace Avalonia.Controls
 
     public partial class TimePicker
     {
+        /// <summary>The culture decides which clock it is.</summary>
+        public TimePicker() => ClockIdentifierProperty.ReadBack(this);
+
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);

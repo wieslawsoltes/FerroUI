@@ -3132,7 +3132,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::System.Nullable<global::System.TimeSpan>> SelectedTimeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TimePicker, global::System.Nullable<global::System.TimeSpan>>("SelectedTime", defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay, enableDataValidation: true);
         public static readonly global::Avalonia.StyledProperty<bool> UseSecondsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TimePicker, bool>("UseSeconds");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.TimePicker>();
-        public TimePicker() { }
         public string ClockIdentifier { get => GetValue(ClockIdentifierProperty); set => SetValue(ClockIdentifierProperty, value); }
         public int MinuteIncrement { get => GetValue(MinuteIncrementProperty); set => SetValue(MinuteIncrementProperty, value); }
         public int SecondIncrement { get => GetValue(SecondIncrementProperty); set => SetValue(SecondIncrementProperty, value); }
