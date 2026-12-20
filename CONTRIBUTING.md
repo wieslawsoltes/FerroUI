@@ -125,6 +125,13 @@ gate is docs/c-abi.md, section 17.2; the design is #2118.
    (checked by `python3 scripts/capi/coverage_gate.py --check-stale`, docs/c-abi.md, section 20.4).
    Stale exclusions that no longer match any uncovered item must be removed.
 
+## FerroUI.Avalonia: the C ABI only
+
+Changes under `bindings/avalonia` follow the mandatory rules of
+[docs/avalonia-shim-architecture.md, section 2.1](docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change):
+no hacks in C# to pass tests, nothing that bypasses the C ABI, memory is shared and not copied, and
+performance is part of the work. What the ABI lacks is added to its generator.
+
 ## Performance benchmark gates: frame-time-over-time rule
 
 Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and

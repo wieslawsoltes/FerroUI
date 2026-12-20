@@ -26,6 +26,76 @@ Every requirement specified for this solution is mapped to a verifiable architec
 
 ---
 
+### 2.1 Mandatory Rules for Every Change
+
+These rules are not guidelines. A change that breaks one of them is not merged, even when it makes a test pass.
+
+1. **The packages stay a drop-in replacement.** The public API is that of the official packages, member for member: names, signatures, attributes, inheritance, defaults and the strong name. Libraries and applications compiled against them run without being compiled again, and their classes can derive from every class they could derive from before. Only what is behind the API changes. The other rules are followed within this one. It is checked by the generator, which reads the official assemblies, by the comparison of the API and the attributes when the packages are built, and by programs compiled against the official packages and run unchanged: TreeDataGrid, the gallery and a large drawing application.
+2. **No hacks in C#.** No C# is written to make a test pass. Where an upstream test needs the work of the engine in C#, the test fails and [the report](avalonia-shim-report.md) names it with the reason, or FerroUI is fixed in Rust.
+3. **Nothing bypasses the C ABI.** A member of the API is a generated call of FerroUI's C ABI. What the ABI lacks is added to its generator (`src/tools/FerroUI.CApi.Generator`), so that every language binding has it. It is not written in C#.
+4. **Memory is shared, not copied.** Structs have the layout of C and are passed as they lie in memory. Values that FerroUI stores are read where FerroUI stores them. A second store in C# of something FerroUI knows is an error.
+5. **No work for the collector.** All state and all work that can be on the Rust side of the boundary is there. The .NET object of an element is the pointer and the handle of its element; values, children, styles, bindings between elements, animations and layout are FerroUI's, and .NET reads them through shared memory. What stays in .NET is what only .NET has: the objects of the application and the calls of its code.
+6. **Performance is part of the work.** The way with the fewest calls, copies and allocations is the one to take, with an algorithm whose cost grows with the work and not with the size of the tree. What is slower than the official packages is a defect with an entry in the report.
+7. **Generated code is unsafe where that is faster.** It may read the memory of FerroUI through pointers, use vector instructions, and call without telling the collector. The generator answers for what the compiler cannot check: the sizes and offsets are compared with those of the library when it is loaded, the fingerprint ties the library to the generated code, a handle keeps its object alive, and objects are touched on the UI thread only. Handwritten code has no such licence.
+8. **Where code comes from, in this order:** generated from FerroUI's model and ABI; then, for what exists in .NET only, upstream source linked unchanged, with its license notice; written by hand last, and small. The number of handwritten lines only goes down.
+
+### 2.2 Mandatory Techniques for Performance
+
+Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, scrolling, building elements, drawing) uses the first technique of its group that applies. "State" says whether the code has it already; a technique that is not there yet is added when its group is touched, not worked around.
+
+**Reading without a call**
+
+| Technique | Use it for | State |
+|---|---|---|
+| Read the slots of the object: compare the eight property numbers of its value store with one vector instruction, then read the value where it lies | Every property read | Next |
+| Read larger values (`Thickness`, `Rect`, `Matrix`) through the pointer in their slot | The same | Next |
+| Answer from the presence filter and the recorded default when a property is not set | Reads of unset properties, which are the most | Next |
+| Structs with the C layout: a field is a field | `Point.X`, `Rect.Width`, `Color.A` | In use |
+| Views of sequences that FerroUI keeps (`FerroSlice`, `Span<T>`) | Lists of numbers and points, pixels, glyphs | ABI has them |
+
+**Calling as cheaply as possible**
+
+| Technique | Use it for | State |
+|---|---|---|
+| One table of function addresses, read once into a static field; the library keeps only the functions in it | Every call | In use |
+| No transition of the collector (`SuppressGCTransition`) | Functions of numbers and structs that call nobody and end at once. Never for what can raise an event, run a handler, release an object or wait | In use |
+| A direct form: arguments and result in registers, no status, no result through a pointer | Functions that cannot fail | Next |
+| Structs by value or by address, never converted; no marshalling of `bool`, `string` or delegates | Every parameter | In use |
+| Text as UTF-16 where the ABI takes it, in a buffer on the stack otherwise | Text of controls; parsing | Partly |
+| One call for many changes: the command ring, frames, batches of releases | Building elements, animation, release | In use |
+
+**Being called as rarely as possible**
+
+| Technique | Use it for | State |
+|---|---|---|
+| FerroUI tells only what somebody asked for: hooks for overridden methods, reports for observed properties, events with a listener | Every callback | In use |
+| A route is walked once, with the handlers it meets | Routed events | In use |
+| A binding listens only to what its source depends on | Bindings | In use |
+
+**Memory and the collector**
+
+Where this starts (20 December 2026, the comparison's screens with the objects of the application): the still wall has 471 MB of .NET objects for 352,000 elements of FerroUI, about 1,400 bytes each. Some 500 bytes of them are the fields of the classes, before any property is set. The patchwork stands still for 1.3 of 21 seconds while the collector works. The goal is less than 100 bytes for an element that the application did not extend, and no allocation for a property, an event without a listener, or a layout.
+
+| Technique | Use it for | State |
+|---|---|---|
+| One store: FerroUI has the value, .NET has none | Properties, children, selection, scroll position | Partly |
+| Nothing is boxed and nothing allocated on a hot path; typed access per property | Property access, events, layout | Partly |
+| The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | Partly |
+| A small object owns the handle and has the finalizer, not the control | Every owner of a handle | In use |
+| The collector hears how much native memory left the tree | Elements | In use |
+| Lists and rare state are made when they are first needed | Children, classes, handlers | In use |
+
+**Algorithms**
+
+- The cost of a change grows with the change. A search through the siblings, the whole tree or all bindings for one element is an error: ask the element for its parent, its place or its version.
+- Adding, removing and showing *n* elements is linear in *n*. Own test 37 measures it.
+- What can be compared by a number (a property, an event, a type, a version) is not compared by text.
+- Work that several changes need is done once, when its result is asked for.
+
+**Not allowed on a hot path:** reflection (the generator writes what it would find out), LINQ, closures and iterators, values sent as text, a dictionary lookup per access, polling, a copy of state that has to be kept in step, and drawing on the processor what FerroUI draws on the GPU.
+
+**Proof.** A technique counts when it is measured, in the build that ships (`dist`), against the version before and the official packages. Its benchmark stays and its limit becomes a gate.
+
 ## 3. System Architecture
 
 ### 3.1 Layered Overview
