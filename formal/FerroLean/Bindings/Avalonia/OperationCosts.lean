@@ -42,6 +42,8 @@ structure Design where
   readValue : Cost
   /-- A value that is inherited, or comes from a style. -/
   readFromElsewhere : Cost
+  /-- The source of a binding changes; the target is a property nobody listens to. -/
+  updateBinding : Cost
   /-- A class that turns `setters` values of `styles` styles on, of which `heard` are listened to. -/
   changeClass (styles setters heard : Nat) : Cost
   /-- `n` elements, for each `styles` styles that match with `setters` values in all. -/
@@ -76,6 +78,8 @@ def today : Design where
   setValue _ := toldWrite
   readValue := { inPlace := 1 }
   readFromElsewhere := { calls := 1, copied := 8 }
+  -- The step changed, the value is published, written by a source, and told back.
+  updateBinding := ({ calls := 1, callbacks := 1, copied := 48 } : Cost) + toldWrite
   changeClass _ setters _ := ({ calls := 1, copied := 16 } : Cost) + setters * (toldWrite + { netKept := sourceBytes })
   attachTree n styles setters :=
     -- The child, and the parent it inherits from.
@@ -96,6 +100,8 @@ def planned : Design where
   setValue heard := if heard then toldWrite else { inPlace := 3 }
   readValue := { inPlace := 1 }
   readFromElsewhere := { calls := 1, copied := 8 }
+  -- FerroUI has the expression and the property: it writes the value itself.
+  updateBinding := { calls := 1, copied := 24 }
   changeClass _ _ heard := ({ calls := 1, copied := 4 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
   attachTree n _ _ := n * ({ inPlace := 2 } : Cost) + { calls := 1 }
   layout _ overrides kids := overrides * ({ callbacks := 2, copied := 64 } : Cost) + kids * ({ calls := 2, copied := 48 } : Cost)
