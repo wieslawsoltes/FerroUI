@@ -61527,6 +61527,12 @@
       "pattern": "^haptics = \\[\\\"ferroui-desktop\\?/haptics\\\", \\\"ferroui-browser\\?/haptics\\\"\\]",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator",
       "description": "The facade forwards the opt-in haptics of the desktop and the browser."
+    },
+    {
+      "id": "avalonia.object_of_an_element.goes_with_the_last_handle",
+      "file": "src/FerroUI.CApi/handles.rs",
+      "pattern": "if let Some\\(hook\\) = LAST_RELEASE\\.get\\(\\) \\{\\s*hook\\(object\\);\\s*\\}\\s*object\\.set_record_number\\(0\\);",
+      "law": "FerroLean.Bindings.Avalonia.RecordNumbers.a_number_finds_no_record_of_another"
     }
   ]
 }

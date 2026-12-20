@@ -6,6 +6,7 @@ import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
+import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
@@ -150,12 +151,13 @@ def placesOf : Area → Places
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "InitializeNativeHandle"]
       tests := ["TestBuiltPartsLive"]
-      laws := [``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
+      laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
+        ``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
         ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
         ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move,
         ``FinalizerOwner.an_owner_that_asks_outlives_its_object, ``FinalizerOwner.an_owner_ends_with_the_next_collection]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
-      contracts := ["found_by_number", "release_asks_for_its_record", "weak_handle", "finalizer"] }
+      contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer"] }
   | .startUp => {
       code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
       tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }
