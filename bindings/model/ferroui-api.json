@@ -824,6 +824,25 @@
     "doc": "Sets the framework up on the calling thread on the headless platform, for tests and for rendering without a window server: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the application up with the Fluent theme in the variant `theme` ([`FERRO_THEME_LIGHT`] or [`FERRO_THEME_DARK`]) and the accent colour `accent` (`0xAARRGGBB`; `0` is [`FERRO_HEADLESS_ACCENT`]), and returns. No loop runs: the caller creates windows, shows them ([`ferro_show`](crate::ferro_show)), runs the queued work ([`ferro_run_jobs`](crate::ferro_run_jobs)), renders frames and advances the clock with the calls of the headless API. Rendering is deterministic (docs/c-abi.md, section 37.2): the same steps give the same pixels on every machine. Once per process, and not after [`ferro_app_run`](crate::ferro_app_run) or [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)). UI thread only."
    },
    {
+    "name": "ferro_headless_set_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "contrast",
+      "type": "f64"
+     },
+     {
+      "name": "gamma",
+      "type": "f64"
+     },
+     {
+      "name": "outlines",
+      "type": "i32"
+     }
+    ],
+    "doc": "Configures how the headless platform rasterises text (#2428): deterministic glyph outlines (`outlines = 1`, the default) or Skia's glyph masks (`outlines = 0`), with surface text `contrast` (`0.0` to `1.0`, or a negative value such as `-1.0` for Skia's surface default) and `gamma` (`0.0` for sRGB up to below `4.0`, or a negative value such as `-1.0` for Skia's surface default). Called before [`ferro_headless_init`] (or before [`ferro_app_run`](crate::ferro_app_run) with `FERROUI_HEADLESS=1`), the settings apply instead of the deterministic outline defaults; called after headless setup on the UI thread, they take effect from the next rendered frame. Returns [`FERRO_INVALID_ARGUMENT`] when `contrast` is non-finite or greater than `1.0`, `gamma` is non-finite or `>= 4.0`, or `outlines` is neither `0` nor `1`. Any thread before init; UI thread after init."
+   },
+   {
     "name": "ferro_headless_resize",
     "returns": "status",
     "params": [
