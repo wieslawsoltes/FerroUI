@@ -49,7 +49,7 @@ pub(crate) unsafe fn slice<'a, T>(values: *const T, count: i64) -> &'a [T] {
 }
 
 /// An object as a value of another kind: a brush object as a brush, a bitmap as an image.
-fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<T> {
+pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<T> {
     let boxed: BoxedValue = Rc::new(object_of(handle)?);
     ValueTypes::try_convert(Some(&boxed), ValueType::of::<T>()).flatten()?.downcast_ref::<T>().cloned()
 }
@@ -466,7 +466,7 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
 
 // ---- geometries ---------------------------------------------------------------------------------
 
-fn geometry_of(handle: FerroHandle) -> Option<Ref<Geometry>> {
+pub(crate) fn geometry_of(handle: FerroHandle) -> Option<Ref<Geometry>> {
     object_of(handle)?.cast::<Geometry>()
 }
 
@@ -693,18 +693,6 @@ pub struct FerroStroke {
     pub thickness: f64,
 }
 
-/// A shadow of a box.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FerroShadow {
-    pub offset_x: f64,
-    pub offset_y: f64,
-    pub blur: f64,
-    pub spread: f64,
-    pub argb: u32,
-    pub is_inset: i32,
-}
-
 /// # Safety
 /// `paint` is null or a brush.
 pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>> {
@@ -719,180 +707,16 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
 
 /// # Safety
 /// `stroke` is null or a pen.
-unsafe fn pen_of(stroke: *const FerroStroke) -> Option<Rc<dyn IPen>> {
+pub(crate) unsafe fn pen_of(stroke: *const FerroStroke) -> Option<Rc<dyn IPen>> {
     // SAFETY: as the caller says.
     let stroke = unsafe { stroke.as_ref() }?;
     if stroke.object != 0 { value_of::<Rc<dyn IPen>>(stroke.object) } else { solid_pen(stroke.paint.argb, stroke.thickness) }
 }
 
-/// A rectangle (`x, y, width, height`) and the radii of its corners from the top left clockwise.
-fn rounded(rect: &[f64; 12]) -> RoundedRect {
+/// A rectangle (`x, y, width, height`) and the radii of its corners: the two above, then the two below, each from the left.
+pub(crate) fn rounded(rect: &[f64; 12]) -> RoundedRect {
     let corner = |at: usize| Vector::new(rect[at], rect[at + 1]);
-    RoundedRect::new(Rect::new(rect[0], rect[1], rect[2], rect[3]), corner(4), corner(6), corner(8), corner(10))
-}
-
-/// Draws a rectangle with the radii of its corners and its shadows.
-///
-/// # Safety
-/// The pointers are what their types say or null; `shadows` has `count` shadows.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_draw_rectangle(
-    token: i64,
-    rect: *const [f64; 12],
-    fill: *const FerroPaint,
-    stroke: *const FerroStroke,
-    shadows: *const FerroShadow,
-    count: i32,
-) -> FerroStatus {
-    if rect.is_null() {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    // SAFETY: as the caller says.
-    let (rect, shadows) = unsafe { (rounded(&*rect), slice(shadows, i64::from(count))) };
-    let shadows: Vec<BoxShadow> = shadows
-        .iter()
-        .map(|shadow| BoxShadow {
-            offset_x: shadow.offset_x,
-            offset_y: shadow.offset_y,
-            blur: shadow.blur,
-            spread: shadow.spread,
-            color: Color::from_uint32(shadow.argb),
-            is_inset: shadow.is_inset != 0,
-        })
-        .collect();
-    guarded(FERRO_INVALID_VALUE, || {
-        let shadows = shadows.split_first().map_or_else(BoxShadows::default, |(first, rest)| BoxShadows::with_rest(*first, rest));
-        // SAFETY: as the caller says.
-        let (fill, stroke) = unsafe { (brush_of(fill), pen_of(stroke)) };
-        with_context(token, |context| context.draw_rounded_rectangle(fill.as_ref(), stroke.as_ref(), rect, &shadows))
-    })
-}
-
-/// Draws the ellipse in a rectangle.
-///
-/// # Safety
-/// The pointers are what their types say or null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_draw_ellipse(
-    token: i64,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    fill: *const FerroPaint,
-    stroke: *const FerroStroke,
-) -> FerroStatus {
-    guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let (fill, stroke) = unsafe { (brush_of(fill), pen_of(stroke)) };
-        with_context(token, |context| context.draw_ellipse(fill.as_ref(), stroke.as_ref(), Rect::new(x, y, width, height)))
-    })
-}
-
-/// Draws a line.
-///
-/// # Safety
-/// `stroke` is a pen or null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_draw_line(token: i64, x1: f64, y1: f64, x2: f64, y2: f64, stroke: *const FerroStroke) -> FerroStatus {
-    guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let Some(stroke) = (unsafe { pen_of(stroke) }) else {
-            return FERRO_OK;
-        };
-        with_context(token, |context| context.draw_line(&stroke, Point::new(x1, y1), Point::new(x2, y2)))
-    })
-}
-
-/// Draws a geometry.
-///
-/// # Safety
-/// The pointers are what their types say or null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_draw_geometry(
-    token: i64,
-    geometry: FerroHandle,
-    fill: *const FerroPaint,
-    stroke: *const FerroStroke,
-) -> FerroStatus {
-    let Some(geometry) = geometry_of(geometry) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let (fill, stroke) = unsafe { (brush_of(fill), pen_of(stroke)) };
-        with_context(token, |context| context.draw_geometry(fill.as_ref(), stroke.as_ref(), &geometry))
-    })
-}
-
-/// Draws a part of an image into a rectangle; both are `x, y, width, height`.
-///
-/// # Safety
-/// `rects` has eight values: the part and the rectangle.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_draw_image(token: i64, image: FerroHandle, rects: *const f64) -> FerroStatus {
-    let Some(image) = value_of::<Rc<dyn IImage>>(image).filter(|_| !rects.is_null()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: as the caller says.
-    let rects = unsafe { std::slice::from_raw_parts(rects, 8) };
-    let rect = |at: usize| Rect::new(rects[at], rects[at + 1], rects[at + 2], rects[at + 3]);
-    guarded(FERRO_INVALID_VALUE, || with_context(token, |context| context.draw_image_with_rects(&*image, rect(0), rect(4))))
-}
-
-/// Clips what follows to a rectangle with round corners.
-///
-/// # Safety
-/// `rect` is a rectangle and its radii.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_push_rounded_clip(token: i64, rect: *const [f64; 12]) -> FerroStatus {
-    // SAFETY: as the caller says.
-    let Some(rect) = (unsafe { rect.as_ref() }) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    guarded(FERRO_INVALID_VALUE, || with_context_push(token, |context| context.push_rounded_clip(rounded(rect))))
-}
-
-/// Clips what follows to a geometry.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_push_geometry_clip(token: i64, geometry: FerroHandle) -> FerroStatus {
-    let Some(geometry) = geometry_of(geometry) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || with_context_push(token, |context| context.push_geometry_clip(&geometry)))
-}
-
-/// Gives what follows the opacity of a brush over a rectangle.
-///
-/// # Safety
-/// `mask` is a brush.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_push_opacity_mask(
-    token: i64,
-    mask: *const FerroPaint,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-) -> FerroStatus {
-    guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let Some(mask) = (unsafe { brush_of(mask) }) else {
-            return FERRO_INVALID_ARGUMENT;
-        };
-        with_context_push(token, |context| context.push_opacity_mask(&mask, Rect::new(x, y, width, height)))
-    })
-}
-
-/// Gives what follows in a rectangle an effect.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_push_effect(token: i64, effect: FerroHandle, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
-    guarded(FERRO_INVALID_VALUE, || {
-        let Some(effect) = value_of::<Rc<dyn IEffect>>(effect) else {
-            return FERRO_BAD_HANDLE;
-        };
-        with_context_push(token, |context| context.push_effect(&effect, Rect::new(x, y, width, height)))
-    })
+    RoundedRect::new(Rect::new(rect[0], rect[1], rect[2], rect[3]), corner(4), corner(6), corner(10), corner(8))
 }
 
 /// The ways to blend, by their numbers.
@@ -927,7 +751,7 @@ const BLENDS: [BitmapBlendingMode; 28] = [
     BitmapBlendingMode::Luminosity,
 ];
 
-fn render_options(text_rendering: i32, interpolation: i32, edges: i32, blending: i32, full_opacity: i32) -> RenderOptions {
+pub(crate) fn render_options(text_rendering: i32, interpolation: i32, edges: i32, blending: i32, full_opacity: i32) -> RenderOptions {
     RenderOptions {
         text_rendering_mode: text_rendering_of(text_rendering),
         bitmap_interpolation_mode: interpolation_of(interpolation),
@@ -941,21 +765,7 @@ fn render_options(text_rendering: i32, interpolation: i32, edges: i32, blending:
     }
 }
 
-/// Draws what follows with these options, by the numbers of their values; `full_opacity` is negative when it is not set.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_push_render_options(
-    token: i64,
-    text_rendering: i32,
-    interpolation: i32,
-    edges: i32,
-    blending: i32,
-    full_opacity: i32,
-) -> FerroStatus {
-    let options = render_options(text_rendering, interpolation, edges, blending, full_opacity);
-    guarded(FERRO_INVALID_VALUE, || with_context_push(token, |context| context.push_render_options(options)))
-}
-
-/// The options an element and what is in it draw with, as `ferro_avalonia_push_render_options` takes them.
+/// The options an element and what is in it draw with, by the numbers of their values; `full_opacity` is negative when it is not set.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_visual_render_options(
     visual: FerroHandle,
@@ -978,7 +788,7 @@ pub extern "C" fn ferro_avalonia_visual_render_options(
     })
 }
 
-/// The options an element and what is in it draw text with, as `ferro_avalonia_push_text_options` takes them.
+/// The options an element and what is in it draw text with, by the numbers of their values.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_visual_text_options(visual: FerroHandle, rendering: i32, hinting: i32, alignment: i32) -> FerroStatus {
     let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()) else {
@@ -990,7 +800,7 @@ pub extern "C" fn ferro_avalonia_visual_text_options(visual: FerroHandle, render
     })
 }
 
-fn text_options(rendering: i32, hinting: i32, alignment: i32) -> TextOptions {
+pub(crate) fn text_options(rendering: i32, hinting: i32, alignment: i32) -> TextOptions {
     TextOptions {
         text_rendering_mode: text_rendering_of(rendering),
         text_hinting_mode: match hinting {
@@ -1005,13 +815,6 @@ fn text_options(rendering: i32, hinting: i32, alignment: i32) -> TextOptions {
             _ => BaselinePixelAlignment::Unspecified,
         },
     }
-}
-
-/// Draws text that follows with these options, by the numbers of their values.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_push_text_options(token: i64, rendering: i32, hinting: i32, alignment: i32) -> FerroStatus {
-    let options = text_options(rendering, hinting, alignment);
-    guarded(FERRO_INVALID_VALUE, || with_context_push(token, |context| context.push_text_options(options)))
 }
 
 fn text_rendering_of(number: i32) -> TextRenderingMode {

@@ -1099,9 +1099,8 @@ namespace Avalonia
 
         void IFerroElement.ElementRender(long drawingContext)
         {
-            var context = FerroDrawingContext.Rent(drawingContext);
-            try { Render(context); }
-            finally { FerroDrawingContext.Return(context); }
+            using var context = new FerroDrawingContext(drawingContext);
+            Render(context);
         }
 
         void IFerroElement.ElementBoundsChanged(in FerroRect before, in FerroRect after)
@@ -2179,117 +2178,41 @@ namespace Avalonia.Media
         internal virtual void PopStateCore() { }
     }
 
-    /// <summary>
-    /// Concrete FerroUI DrawingContext that forwards Avalonia custom Render(DrawingContext) calls
-    /// straight into FerroUI's shared-memory ring / native Draw* C ABI.
-    /// </summary>
+    /// <summary>What a record of a drawing draws or pushes (`drawing.rs`).</summary>
+    internal enum FerroDraw : ushort { Rectangle, Ellipse, Line, Geometry, Image, Clip, RoundedClip, GeometryClip, Opacity, OpacityMask, Transform, Effect, RenderOptions, TextOptions, Pop }
+
+    /// <summary>A drawing of FerroUI: what is drawn waits in the ring, and goes when the drawing ends or something else is asked.</summary>
     public sealed unsafe class FerroDrawingContext : DrawingContext
     {
-        [ThreadStatic]
-        private static FerroDrawingContext? s_tlsInstance;
+        private readonly long _drawing;
+        private bool _isOwn;
 
-        private long _ctx;
+        /// <param name="isOwn">Whether the caller ends the drawing, as one into a bitmap or a group.</param>
+        internal FerroDrawingContext(long drawing, bool isOwn = false) => (_drawing, _isOwn) = (drawing, isOwn);
 
-        public FerroDrawingContext(long nativeCtx) { _ctx = nativeCtx; }
-
-        /// <summary>Reuses a thread-local DrawingContext wrapper to avoid per-Render allocations.</summary>
-        internal static FerroDrawingContext Rent(long nativeCtx)
-        {
-            var inst = s_tlsInstance;
-            if (inst != null)
-            {
-                s_tlsInstance = null;
-                inst._ctx = nativeCtx;
-                return inst;
-            }
-            return new FerroDrawingContext(nativeCtx);
-        }
-
-        internal static void Return(FerroDrawingContext ctx)
-        {
-            // Flush any ring-batched DrawRect ops before the native DrawingContext frame pops!
-            FerroSharedRing.TryGetExisting()?.Flush();
-            ctx._ctx = 0;
-            s_tlsInstance ??= ctx;
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        private static void FlushRingIfPending()
-        {
-            var ring = FerroSharedRing.TryGetExisting();
-            if (ring != null && ring.HasPending)
-                ring.Flush();
-        }
-
-        private readonly bool _isOwn;
-
-        /// <summary>A drawing that its caller ends, into a bitmap or a group.</summary>
-        internal FerroDrawingContext(long nativeCtx, bool isOwn) => (_ctx, _isOwn) = (nativeCtx, isOwn);
-
-        /// <summary>The rectangle and the radii of its corners from the top left clockwise.</summary>
-        private static void Write(double* place, in RoundedRect shape)
-        {
-            var rect = shape.Rect;
-            (place[0], place[1], place[2], place[3]) = (rect.X, rect.Y, rect.Width, rect.Height);
-            (place[4], place[5], place[6], place[7]) = (shape.RadiiTopLeft.X, shape.RadiiTopLeft.Y, shape.RadiiTopRight.X, shape.RadiiTopRight.Y);
-            (place[8], place[9], place[10], place[11]) = (shape.RadiiBottomRight.X, shape.RadiiBottomRight.Y, shape.RadiiBottomLeft.X, shape.RadiiBottomLeft.Y);
-        }
-
-        protected override void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect rrect, BoxShadows boxShadows = default)
+        /// <summary>Records a command. An object it draws with may change or go after this, so the record is drawn at once.</summary>
+        private void Record(FerroDraw what, ulong known, in FerroPaint fill, in FerroStroke stroke, params ReadOnlySpan<double> numbers)
         {
             if (!FerroNative.IsAvailable) return;
-            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
-            var ring = FerroSharedRing.TryGetExisting();
-            if (ring is { IsBatching: true } && fill.Object == 0 && stroke.Object == 0 && boxShadows.Count == 0 && !rrect.IsRounded)
-            {
-                ring.EnqueueDrawRect(_ctx, rrect.Rect.X, rrect.Rect.Y, rrect.Rect.Width, rrect.Rect.Height, fill.Argb, stroke.Paint.Argb, stroke.Thickness);
-                return;
-            }
-            FlushRingIfPending();
-            double* shape = stackalloc double[12];
-            Write(shape, rrect);
-            int count = boxShadows.Count;
-            var shadows = stackalloc FerroShadow[Math.Max(count, 1)];
-            for (int i = 0; i < count; i++)
-            {
-                var shadow = boxShadows[i];
-                shadows[i] = new FerroShadow { OffsetX = shadow.OffsetX, OffsetY = shadow.OffsetY, Blur = shadow.Blur, Spread = shadow.Spread, Argb = shadow.Color.ToUInt32(), IsInset = shadow.IsInset ? 1 : 0 };
-            }
-            FerroImports.DrawRectangle(_ctx, shape, &fill, &stroke, shadows, count);
+            var ring = FerroSharedRing.GetOrInit();
+            ring.EnqueueDraw((ushort)what, _drawing, known, fill, stroke, numbers);
+            if ((known | fill.Object | stroke.Object | stroke.Paint.Object) != 0) ring.Flush();
         }
 
-        protected override void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect)
+        private void Record(FerroDraw what, params ReadOnlySpan<double> numbers) => Record(what, 0, default, default, numbers);
+
+        protected override void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect shape, BoxShadows boxShadows = default)
         {
-            if (!FerroNative.IsAvailable) return;
-            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
-            FlushRingIfPending();
-            FerroImports.DrawEllipse(_ctx, rect.X, rect.Y, rect.Width, rect.Height, &fill, &stroke);
+            Record(FerroDraw.Rectangle, boxShadows.Count == 0 ? 0 : boxShadows.FerroHandle, NativeMedia.Paint(brush), NativeMedia.Stroke(pen), new ReadOnlySpan<double>(&shape, 12));
+            GC.KeepAlive(boxShadows._ferro);
         }
 
-        protected override void DrawLineCore(IPen pen, Point p1, Point p2)
-        {
-            if (!FerroNative.IsAvailable) return;
-            var stroke = NativeMedia.Stroke(pen);
-            FlushRingIfPending();
-            FerroImports.DrawLine(_ctx, p1.X, p1.Y, p2.X, p2.Y, &stroke);
-        }
-
+        protected override void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect) => Record(FerroDraw.Ellipse, 0, NativeMedia.Paint(brush), NativeMedia.Stroke(pen), rect.X, rect.Y, rect.Width, rect.Height);
+        protected override void DrawLineCore(IPen pen, Point p1, Point p2) => Record(FerroDraw.Line, 0, default, NativeMedia.Stroke(pen), p1.X, p1.Y, p2.X, p2.Y);
         protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Platform.IGeometryImpl geometry) { }
-        protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry)
-        {
-            if (!FerroNative.IsAvailable || geometry is null) return;
-            var (fill, stroke) = (NativeMedia.Paint(brush), NativeMedia.Stroke(pen));
-            FlushRingIfPending();
-            FerroImports.DrawGeometry(_ctx, geometry.FerroHandle, &fill, &stroke);
-        }
-
+        protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry) { if (geometry != null) Record(FerroDraw.Geometry, geometry.FerroHandle, NativeMedia.Paint(brush), NativeMedia.Stroke(pen)); }
         internal override void DrawNativeImage(ulong image, Rect source, Rect destination)
-        {
-            if (!FerroNative.IsAvailable || image == 0) return;
-            FlushRingIfPending();
-            double* rects = stackalloc double[] { source.X, source.Y, source.Width, source.Height, destination.X, destination.Y, destination.Width, destination.Height };
-            FerroImports.DrawImage(_ctx, image, rects);
-        }
+            => Record(FerroDraw.Image, image, default, default, source.X, source.Y, source.Width, source.Height, destination.X, destination.Y, destination.Width, destination.Height);
 
         public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun)
         {
@@ -2301,8 +2224,8 @@ namespace Avalonia.Media
         internal override int DrawNativeText(ulong text, Point origin, FerroPaint* foreground)
         {
             if (!FerroNative.IsAvailable) return 0;
-            FlushRingIfPending();
-            int own = FerroImports.TextDraw(_ctx, text, origin.X, origin.Y, foreground);
+            FerroSharedRing.FlushIfPending();
+            int own = FerroImports.TextDraw(_drawing, text, origin.X, origin.Y, foreground);
             FerroNative.Check(Math.Min(own, 0));
             return own;
         }
@@ -2310,55 +2233,21 @@ namespace Avalonia.Media
         public override void Custom(Rendering.SceneGraph.ICustomDrawOperation custom)
         {
             if (custom is null || !FerroNative.IsAvailable) return;
-            FlushRingIfPending();
+            FerroSharedRing.FlushIfPending();
             var b = custom.Bounds;
-            FerroCustomDrawBridge.EnqueueCustomDraw(_ctx, b.X, b.Y, b.Width, b.Height, custom);
+            FerroCustomDrawBridge.EnqueueCustomDraw(_drawing, b.X, b.Y, b.Width, b.Height, custom);
         }
 
-        protected override void PushOpacityCore(double opacity) { FlushRingIfPending(); FerroNative.DrawPushOpacity(_ctx, opacity); }
-        protected override void PushClipCore(Rect clip) { FlushRingIfPending(); FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); }
-        protected override void PushTransformCore(Matrix matrix)
-        {
-            FlushRingIfPending();
-            FerroNative.DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
-        }
-
-        protected override void PushClipCore(RoundedRect clip)
-        {
-            FlushRingIfPending();
-            double* shape = stackalloc double[12];
-            Write(shape, clip);
-            FerroImports.PushRoundedClip(_ctx, shape);
-        }
-
-        protected override void PushGeometryClipCore(Geometry clip) { FlushRingIfPending(); FerroImports.PushGeometryClip(_ctx, clip.FerroHandle); }
-
-        protected override void PushOpacityMaskCore(IBrush mask, Rect bounds)
-        {
-            var paint = NativeMedia.Paint(mask);
-            FlushRingIfPending();
-            FerroImports.PushOpacityMask(_ctx, &paint, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-        }
-
-        protected override void PushEffectCore(IEffect effect, Rect bounds)
-        {
-            var handle = NativeMedia.HandleOf(effect);
-            FlushRingIfPending();
-            FerroImports.PushEffect(_ctx, handle, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-        }
-
+        protected override void PushOpacityCore(double opacity) => Record(FerroDraw.Opacity, opacity);
+        protected override void PushClipCore(Rect clip) => Record(FerroDraw.Clip, clip.X, clip.Y, clip.Width, clip.Height);
+        protected override void PushClipCore(RoundedRect clip) => Record(FerroDraw.RoundedClip, new ReadOnlySpan<double>(&clip, 12));
+        protected override void PushTransformCore(Matrix matrix) => Record(FerroDraw.Transform, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
+        protected override void PushGeometryClipCore(Geometry clip) => Record(FerroDraw.GeometryClip, clip.FerroHandle, default, default);
+        protected override void PushOpacityMaskCore(IBrush mask, Rect bounds) => Record(FerroDraw.OpacityMask, 0, NativeMedia.Paint(mask), default, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+        protected override void PushEffectCore(IEffect effect, Rect bounds) => Record(FerroDraw.Effect, NativeMedia.HandleOf(effect), default, default, bounds.X, bounds.Y, bounds.Width, bounds.Height);
         protected override void PushRenderOptionsCore(RenderOptions options)
-        {
-            FlushRingIfPending();
-            FerroImports.PushRenderOptions(_ctx, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
-                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
-        }
-
-        protected override void PushTextOptionsCore(TextOptions options)
-        {
-            FlushRingIfPending();
-            FerroImports.PushTextOptions(_ctx, (int)options.TextRenderingMode, (int)options.TextHintingMode, (int)options.BaselinePixelAlignment);
-        }
+            => Record(FerroDraw.RenderOptions, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode, options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
+        protected override void PushTextOptionsCore(TextOptions options) => Record(FerroDraw.TextOptions, (int)options.TextRenderingMode, (int)options.TextHintingMode, (int)options.BaselinePixelAlignment);
 
         protected override void PopOpacityCore() => PopStateCore();
         protected override void PopClipCore() => PopStateCore();
@@ -2368,14 +2257,13 @@ namespace Avalonia.Media
         protected override void PopRenderOptionsCore() => PopStateCore();
         protected override void PopTextOptionsCore() => PopStateCore();
         protected override void PopEffectCore() => PopStateCore();
-        internal override void PopStateCore() { FlushRingIfPending(); FerroNative.DrawPop(_ctx); }
+        internal override void PopStateCore() => Record(FerroDraw.Pop);
 
         protected override void DisposeCore()
         {
-            if (!_isOwn || _ctx == 0) return;
-            FlushRingIfPending();
-            FerroImports.DrawingEnd(_ctx);
-            _ctx = 0;
+            FerroSharedRing.FlushIfPending();
+            if (_isOwn) FerroImports.DrawingEnd(_drawing);
+            _isOwn = false;
         }
     }
 

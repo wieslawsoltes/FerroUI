@@ -18,6 +18,7 @@ pub mod backend;
 pub mod bound;
 pub mod changes;
 pub mod custom_draw;
+pub mod drawing;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;

@@ -144,7 +144,7 @@ public sealed unsafe class FerroSharedRing
     public const ushort OpPanelInsertChild = 14;
     public const ushort OpPanelMoveChild = 15;
     public const ushort OpPanelClear = 16;
-    public const ushort OpDrawRect = 20;
+    public const ushort OpDraw = 20;
     public const ushort OpInvalidateVisual = 30;
     public const ushort OpInvalidateMeasure = 31;
     public const ushort OpInvalidateArrange = 32;
@@ -449,20 +449,18 @@ public sealed unsafe class FerroSharedRing
         Unsafe.WriteUnaligned(p + 16, (ulong)(uint)written);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueDrawRect(long ctx, double x, double y, double w, double h, uint fillArgb, uint strokeArgb, double thickness)
+    /// <summary>Records what a drawing draws (`FerroDrawRecord`).</summary>
+    public void EnqueueDraw(ushort what, long drawing, ulong known, in FerroPaint fill, in FerroStroke stroke, ReadOnlySpan<double> numbers)
     {
-        var p = Reserve(64);
-        if (p == null) { FerroNative.DrawRect(ctx, x, y, w, h, 0, 0, fillArgb, strokeArgb, thickness); return; }
-        WriteHeader(p, OpDrawRect, 0, 64u);
-        Unsafe.WriteUnaligned(p + 8, ctx);
-        Unsafe.WriteUnaligned(p + 16, x);
-        Unsafe.WriteUnaligned(p + 24, y);
-        Unsafe.WriteUnaligned(p + 32, w);
-        Unsafe.WriteUnaligned(p + 40, h);
-        Unsafe.WriteUnaligned(p + 48, fillArgb);
-        Unsafe.WriteUnaligned(p + 52, strokeArgb);
-        Unsafe.WriteUnaligned(p + 56, thickness);
+        uint size = 72 + (uint)numbers.Length * 8;
+        var p = Reserve(size);
+        if (p == null) return;
+        WriteHeader(p, OpDraw, what, size);
+        *(long*)(p + 8) = drawing;
+        *(ulong*)(p + 16) = known;
+        *(FerroPaint*)(p + 24) = fill;
+        *(FerroStroke*)(p + 40) = stroke;
+        numbers.CopyTo(new Span<double>(p + 72, numbers.Length));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

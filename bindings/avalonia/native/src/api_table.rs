@@ -20,9 +20,8 @@ use crate::backend::{
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
 use crate::custom_draw::{
-    ferro_avalonia_ctx_draw_custom, ferro_avalonia_ctx_draw_rect,
-    ferro_avalonia_ctx_pop, ferro_avalonia_ctx_push_clip, ferro_avalonia_ctx_push_opacity,
-    ferro_avalonia_ctx_push_transform, ferro_avalonia_skia_api_table,
+    ferro_avalonia_ctx_draw_custom,
+    ferro_avalonia_skia_api_table,
     FerroCustomDrawDisposeFn, FerroCustomDrawHitTestFn, FerroCustomDrawRenderFn,
 };
 use crate::managed::*;
@@ -97,15 +96,6 @@ pub struct FerroAvaloniaApiTable {
     pub frame_reuse: extern "C" fn(FerroHandle, i64, i64, i64) -> i64,
 
     // Foreign controls & drawing
-    pub draw_brush: extern "C" fn(i64) -> i64,
-    pub draw_pen: extern "C" fn(i64, f64) -> i64,
-    pub draw_rect: extern "C" fn(i64, f64, f64, f64, f64, f64, f64, i64, i64) -> FerroStatus,
-    pub draw_path: unsafe extern "C" fn(i64, *const c_char, i64, i64, i64) -> FerroStatus,
-    pub draw_text: unsafe extern "C" fn(i64, *const c_char, i64, f64, f64, f64, i64) -> FerroStatus,
-    pub draw_push_clip: extern "C" fn(i64, f64, f64, f64, f64) -> FerroStatus,
-    pub draw_push_transform: extern "C" fn(i64, f64, f64, f64, f64, f64, f64) -> FerroStatus,
-    pub draw_push_opacity: extern "C" fn(i64, f64) -> FerroStatus,
-    pub draw_pop: extern "C" fn(i64) -> FerroStatus,
 
     // Theming & markup
     pub theme_set_variant: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
@@ -171,11 +161,6 @@ pub struct FerroAvaloniaApiTable {
         FerroCustomDrawHitTestFn,
         FerroCustomDrawDisposeFn,
     ) -> FerroStatus,
-    pub ctx_draw_rect: extern "C" fn(i64, f64, f64, f64, f64, f64, f64, u32, u32, f64) -> FerroStatus,
-    pub ctx_push_clip: extern "C" fn(i64, f64, f64, f64, f64) -> FerroStatus,
-    pub ctx_push_transform: extern "C" fn(i64, f64, f64, f64, f64, f64, f64) -> FerroStatus,
-    pub ctx_push_opacity: extern "C" fn(i64, f64) -> FerroStatus,
-    pub ctx_pop: extern "C" fn(i64) -> FerroStatus,
 
     // v4: Batched handle release (drains GC-finalized handles + transform caches in 1 call)
     pub batch_release: unsafe extern "C" fn(*const FerroHandle, i64) -> i64,
@@ -270,15 +255,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     frame_dispatcher: ferro_frame_dispatcher,
     frame_commit_bytes: ferro_frame_commit_bytes,
     frame_reuse: ferro_frame_reuse,
-    draw_brush: ferro_draw_brush,
-    draw_pen: ferro_draw_pen,
-    draw_rect: ferro_draw_rect,
-    draw_path: ferro_draw_path,
-    draw_text: ferro_draw_text,
-    draw_push_clip: ferro_draw_push_clip,
-    draw_push_transform: ferro_draw_push_transform,
-    draw_push_opacity: ferro_draw_push_opacity,
-    draw_pop: ferro_draw_pop,
     theme_set_variant: ferro_theme_set_variant,
     style_class_add: ferro_style_class_add,
     style_class_remove: ferro_style_class_remove,
@@ -320,11 +296,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     element_arrange: ferro_avalonia_element_arrange,
     skia_api_table: ferro_avalonia_skia_api_table,
     ctx_draw_custom: ferro_avalonia_ctx_draw_custom,
-    ctx_draw_rect: ferro_avalonia_ctx_draw_rect,
-    ctx_push_clip: ferro_avalonia_ctx_push_clip,
-    ctx_push_transform: ferro_avalonia_ctx_push_transform,
-    ctx_push_opacity: ferro_avalonia_ctx_push_opacity,
-    ctx_pop: ferro_avalonia_ctx_pop,
     batch_release: ferro_avalonia_batch_release,
     element_update_layout: ferro_avalonia_element_update_layout,
     managed_callbacks: ferro_avalonia_managed_callbacks,

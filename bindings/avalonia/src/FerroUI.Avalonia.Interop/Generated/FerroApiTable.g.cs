@@ -44,15 +44,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<void*, int> FrameDispatcher;
     public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> FrameCommitBytes;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, long, long, long, long> FrameReuse;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long, long> DrawBrush;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<long, double, long> DrawPen;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, long, long, int> DrawRect;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, long, long, int> DrawPath;
-    public delegate* unmanaged[Cdecl]<long, byte*, long, double, double, double, long, int> DrawText;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, int> DrawPushClip;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> DrawPushTransform;
-    public delegate* unmanaged[Cdecl]<long, double, int> DrawPushOpacity;
-    public delegate* unmanaged[Cdecl]<long, int> DrawPop;
     public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> ThemeSetVariant;
     public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> StyleClassAdd;
     public delegate* unmanaged[Cdecl]<ulong, byte*, long, int> StyleClassRemove;
@@ -94,11 +85,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> ElementArrange;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> SkiaApiTable;
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, void*, void*, void*, int> CtxDrawCustom;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, uint, uint, double, int> CtxDrawRect;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, int> CtxPushClip;
-    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> CtxPushTransform;
-    public delegate* unmanaged[Cdecl]<long, double, int> CtxPushOpacity;
-    public delegate* unmanaged[Cdecl]<long, int> CtxPop;
     public delegate* unmanaged[Cdecl]<ulong*, long, long> BatchRelease;
     public delegate* unmanaged[Cdecl]<ulong, int> ElementUpdateLayout;
     internal delegate* unmanaged[Cdecl]<FerroManagedCallbacks*, int> ManagedCallbacks;

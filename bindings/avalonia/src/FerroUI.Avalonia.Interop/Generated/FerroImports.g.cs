@@ -33,17 +33,6 @@ public unsafe struct FerroStroke
     public double Thickness;
 }
 
-/// <summary>A shadow of a box.</summary>
-public unsafe struct FerroShadow
-{
-    public double OffsetX;
-    public double OffsetY;
-    public double Blur;
-    public double Spread;
-    public uint Argb;
-    public int IsInset;
-}
-
 /// <summary>The look of characters. Texts are UTF-16.</summary>
 public unsafe struct FerroTextStyle
 {
@@ -408,60 +397,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_segment")]
     public static partial ulong GeometrySegment(ulong geometry, double start, double stop, [MarshalAs(UnmanagedType.U1)] bool beginFigure);
 
-    /// <summary>Draws a rectangle with the radii of its corners and its shadows.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_rectangle")]
-    public static partial int DrawRectangle(long token, double* rect, FerroPaint* fill, FerroStroke* stroke, FerroShadow* shadows, int count);
-
-    /// <summary>Draws the ellipse in a rectangle.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_ellipse")]
-    public static partial int DrawEllipse(long token, double x, double y, double width, double height, FerroPaint* fill, FerroStroke* stroke);
-
-    /// <summary>Draws a line.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_line")]
-    public static partial int DrawLine(long token, double x1, double y1, double x2, double y2, FerroStroke* stroke);
-
-    /// <summary>Draws a geometry.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_geometry")]
-    public static partial int DrawGeometry(long token, ulong geometry, FerroPaint* fill, FerroStroke* stroke);
-
-    /// <summary>Draws a part of an image into a rectangle; both are <c>x, y, width, height</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_image")]
-    public static partial int DrawImage(long token, ulong image, double* rects);
-
-    /// <summary>Clips what follows to a rectangle with round corners.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_rounded_clip")]
-    public static partial int PushRoundedClip(long token, double* rect);
-
-    /// <summary>Clips what follows to a geometry.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_geometry_clip")]
-    public static partial int PushGeometryClip(long token, ulong geometry);
-
-    /// <summary>Gives what follows the opacity of a brush over a rectangle.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_opacity_mask")]
-    public static partial int PushOpacityMask(long token, FerroPaint* mask, double x, double y, double width, double height);
-
-    /// <summary>Gives what follows in a rectangle an effect.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_effect")]
-    public static partial int PushEffect(long token, ulong effect, double x, double y, double width, double height);
-
-    /// <summary>Draws what follows with these options, by the numbers of their values; <c>full_opacity</c>
-    /// is negative when it is not set.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_render_options")]
-    public static partial int PushRenderOptions(long token, int textRendering, int interpolation, int edges, int blending, int fullOpacity);
-
-    /// <summary>The options an element and what is in it draw with, as
-    /// <c>ferro_avalonia_push_render_options</c> takes them.</summary>
+    /// <summary>The options an element and what is in it draw with, by the numbers of their values;
+    /// <c>full_opacity</c> is negative when it is not set.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_render_options")]
     public static partial int VisualRenderOptions(ulong visual, int textRendering, int interpolation, int edges, int blending, int fullOpacity);
 
-    /// <summary>The options an element and what is in it draw text with, as
-    /// <c>ferro_avalonia_push_text_options</c> takes them.</summary>
+    /// <summary>The options an element and what is in it draw text with, by the numbers of their
+    /// values.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_text_options")]
     public static partial int VisualTextOptions(ulong visual, int rendering, int hinting, int alignment);
-
-    /// <summary>Draws text that follows with these options, by the numbers of their values.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_text_options")]
-    public static partial int PushTextOptions(long token, int rendering, int hinting, int alignment);
 
     /// <summary>Gives the names of the fonts of the system to <c>write</c>, one in a line.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_system_fonts")]
