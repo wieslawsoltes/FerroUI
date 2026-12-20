@@ -149,6 +149,15 @@ pub(crate) fn retain(handle: FerroHandle) -> Result<()> {
         .ok_or_else(|| bad_handle(handle))
 }
 
+/// What a binding has by the number of an object (`FerroObject::record_number`) goes here, before another object gets the number.
+static LAST_RELEASE: std::sync::OnceLock<fn(&FerroObject)> = std::sync::OnceLock::new();
+
+/// Has `hook` called with an object whose last handle is released, while it still has its number. It calls nothing that uses handles.
+#[doc(hidden)]
+pub fn on_last_release(hook: fn(&FerroObject)) {
+    let _ = LAST_RELEASE.set(hook);
+}
+
 /// Counts one reference less to `handle`; the last one frees the slot. The object is dropped
 /// after the table is released (dropping it may run code that uses the table).
 pub(crate) fn release(handle: FerroHandle) -> Result<()> {
@@ -164,6 +173,9 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
         slot.generation = ((slot.generation + 1) & 0x7FFF_FFFF).max(1);
         table.free.push(index as u32);
         if let Some(object) = &object {
+            if let Some(hook) = LAST_RELEASE.get() {
+                hook(object);
+            }
             object.set_record_number(0);
         }
         Some(object)
