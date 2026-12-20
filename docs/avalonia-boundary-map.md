@@ -53,8 +53,8 @@ Today:
 flowchart LR
   net["Only .NET has it<br/><br/>Items<br/>Events of FerroUI<br/>Layout Overrides<br/>Dispatcher<br/>Release<br/>Command Ring<br/>Frames<br/>Culture"]:::net
   shared["Both use one memory<br/><br/>Values<br/>Pixels<br/>Start-Up<br/>Signals"]:::shared
-  rust["Only FerroUI has it<br/><br/>Sources<br/>Bindings<br/>Markup<br/>Input<br/>Layout Results<br/>Drawing<br/>Media<br/>Text<br/>Object of an Element<br/>Popups"]:::rust
-  both["Each has its own copy<br/><br/>Object Values<br/>Direct Properties<br/>Styles<br/>Classes<br/>Tree<br/>Selection"]:::outside
+  rust["Only FerroUI has it<br/><br/>Sources<br/>Bindings<br/>Markup<br/>Selection<br/>Input<br/>Layout Results<br/>Drawing<br/>Media<br/>Text<br/>Object of an Element<br/>Popups"]:::rust
+  both["Each has its own copy<br/><br/>Object Values<br/>Direct Properties<br/>Styles<br/>Classes<br/>Tree"]:::outside
   net -->|"reads, writes"| shared
   rust -->|"reads, writes"| shared
   net -.->|"keeps in step"| both
@@ -71,7 +71,7 @@ Planned:
 flowchart LR
   net["Only .NET has it<br/><br/>Direct Properties<br/>Events of FerroUI<br/>Release<br/>Items<br/>Layout Overrides<br/>Dispatcher<br/>Command Ring<br/>Frames<br/>Culture"]:::net
   shared["Both use one memory<br/><br/>Values<br/>Sets of Changes<br/>Object Values<br/>Classes<br/>Markup<br/>Tree<br/>Selection<br/>Layout Results<br/>Object of an Element<br/>Pixels<br/>Start-Up<br/>Signals"]:::shared
-  rust["Only FerroUI has it<br/><br/>Sources<br/>Styles<br/>Bindings<br/>Input<br/>Drawing<br/>Media<br/>Text<br/>Popups"]:::rust
+  rust["Only FerroUI has it<br/><br/>Styles<br/>Sources<br/>Bindings<br/>Input<br/>Drawing<br/>Media<br/>Text<br/>Popups"]:::rust
   net -->|"reads, writes"| shared
   rust -->|"reads, writes"| shared
   classDef net fill:#6f42c1,stroke:#6f42c1,color:#ffffff
@@ -260,7 +260,7 @@ sequenceDiagram
 | [Markup](#markup) | Documents of markup | FerroUI | call, call of .NET | code of the application |  |
 | [Tree](#tree) | Parents and children | .NET, FerroUI | call, call of .NET | the state is elsewhere | one store, a reason to cross |
 | [Items](#items) | Items of a list and their containers | .NET | call, call of .NET | code of the application |  |
-| [Selection](#selection) | Selected items | .NET, FerroUI | call, call of .NET | the state is elsewhere | one store, a reason to cross |
+| [Selection](#selection) | Selected items | FerroUI | call, call of .NET | code of the application |  |
 | [Input](#input) | Input and routed events | FerroUI | call of .NET, call | code of the application |  |
 | [Events of FerroUI](#events-of-ferroui) | Handlers of events of FerroUI | .NET | call of .NET, call | code of the application | no strong handle |
 | [Layout Overrides](#layout-overrides) | Measure and arrange that a class overrides | .NET | call of .NET, call | code of the application |  |
@@ -327,16 +327,15 @@ A direct property has its value in a field of its class. A dictionary in .NET an
 
 ### Sources
 
-An observable or a style of .NET gives a property one value after another at a priority. FerroUI keeps the last one and takes it back when the source ends.
+An observable or a style of .NET gives a property one value after another at a priority. The store of the object owns the source, repeats its last value to who listens later, and drops it with the object.
 
-- **Who has it:** FerroUI. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** the process.
-- **Form:** a table of numbers, a subject for each.
-- **Planned:** in the object they give values to; call, call of .NET; FerroUI has it.
-- **Laws:** none yet.
+- **Who has it:** FerroUI. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** its owner in FerroUI.
+- **Form:** in the store of the object, a table has weak references under numbers.
+- **Laws:** [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean), [`full_table_is_swept_for_each_add`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean), [`table_that_grows_is_swept_rarely`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean).
 - **Code:** [`ferro_avalonia_store_open`](../bindings/avalonia/native/src/store.rs), [`Values`](../bindings/avalonia/native/src/slots.rs), [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestDataBinding`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestPropertySystem`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `avalonia.sources.last_value_is_repeated` in [contracts.json](../formal/contracts.json).
-- **Open:** A source that ended, or whose result was thrown away, has to leave the table.
+- **Source contracts:** `avalonia.sources.last_value_is_repeated`, `avalonia.sources.number_has_uses`, `avalonia.sources.swept_when_full` in [contracts.json](../formal/contracts.json).
+- **Open:** A source of an enumeration is kept by the table until .NET ends it. A full table is swept for every source that is added (law full_table_is_swept_for_each_add): let it grow when a sweep finds little. A value for a source that is gone is refused before its object is taken over, and stays at its place.
 
 ### Bindings
 
@@ -425,16 +424,16 @@ The items belong to the application. FerroUI decides which are shown, and asks .
 
 ### Selection
 
-Both sides know what is selected. A change goes over as ranges of indexes, and each side compares them with its own.
+FerroUI has the selection of a control and of a model. .NET asks it, and is told the indexes of what came and what went.
 
-- **Who has it:** .NET, FerroUI. **Who writes it:** .NET, FerroUI. **Thread:** UI thread. **Kept alive by:** the call.
-- **Form:** ranges of indexes, compared on both sides.
+- **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** its owner in FerroUI.
+- **Form:** the model of FerroUI; what changed is told as indexes.
 - **Planned:** ranges of indexes, read as a span; read in place, call, call of .NET; FerroUI has it.
 - **Laws:** none yet.
-- **Code:** [`ferro_avalonia_selection_set`](../bindings/avalonia/native/src/managed_selection.rs), [`SelectionModel`](../bindings/avalonia/src/Avalonia.Controls/Runtime/SelectionModelRuntime.cs).
+- **Code:** [`report`](../bindings/avalonia/native/src/managed_selection.rs), [`SelectionModel`](../bindings/avalonia/src/Avalonia.Controls/Runtime/SelectionModelRuntime.cs).
 - **Tests:** [`TestNotifications`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `avalonia.selection.told_as_ranges` in [contracts.json](../formal/contracts.json).
-- **Open:** one store, a reason to cross.
+- **Source contracts:** `avalonia.selection.told_as_indexes` in [contracts.json](../formal/contracts.json).
+- **Open:** Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long.
 
 ### Input
 
@@ -654,7 +653,8 @@ Nothing may be freed while it is held, and what nobody holds is freed after at m
 | .NET object of an element | the application, the .NET lists of its parent | 560 in .NET | the last reference goes (UI thread, [`OnVisualChildrenChanged`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs)); collected; FerroUI keeps only a weak handle (any thread, [`InitializeNativeHandle`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)) |  |
 | Weak handle of an element | FerroUI, the forms of objects the element kept | 8 in the runtime | the element is released (UI thread, [`DrainPendingReleases`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)); freed, though a copy of a form may be left elsewhere (UI thread, [`DrainPendingReleases`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) | freed while something may name it |
 | Place of an object that is a value | the copies of its form in FerroUI | 16 in .NET, 24 in FerroUI | the last copy goes (UI thread, [`free`](../bindings/avalonia/native/src/managed_object.rs)); the list is taken (UI thread, [`TakeAll`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs)) |  |
-| Source of values | a table of FerroUI, the one who may end it | not counted | ended (UI thread, [`ferro_avalonia_store_end`](../bindings/avalonia/native/src/store.rs)); nobody can end it any more (any thread, [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)) | does not end by itself in two turns |
+| Source of values | the store of its object | not counted | ended, or its object is gone (UI thread, [`ferro_avalonia_store_end`](../bindings/avalonia/native/src/store.rs)); freed; its number waits for the next sweep (UI thread, [`is_gone`](../bindings/avalonia/native/src/store.rs)) |  |
+| Source of values of an enumeration | the table of the sources | not counted | ended (UI thread, [`ferro_avalonia_store_end`](../bindings/avalonia/native/src/store.rs)); the .NET side is collected (any thread, [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)) | does not end by itself in two turns |
 | Handler of an event of FerroUI | a static table of .NET | 16 in .NET | disposed (any thread, [`Unsubscribe`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)); FerroUI forgets it, the number is free (UI thread, [`CompleteUnsubscribeOnUi`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) |  |
 | Template of .NET | a table of FerroUI, the controls that use it | not counted | its weak handle is freed, though a control may have the template (any thread, [`Template`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs)) | freed while something may name it |
 | Binding expression | its target | not counted | disposed (UI thread, [`Dispose`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs)); the target drops it (UI thread); the finalizer posts a job (any thread, [`FerroBindingExpression`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs)); released (UI thread, [`ferro_avalonia_binding_release`](../bindings/avalonia/native/src/managed_binding.rs)) |  |
@@ -740,20 +740,28 @@ stateDiagram-v2
     s0_1 --> s0_2: the list is taken
   }
   state "Source of values" as group1 {
-    state "gives values" as s1_0
-    state "its object is gone, or the result was thrown away" as s1_1
+    state "in the store" as s1_0
+    state "store or object dropped it" as s1_1
     state "freed" as s1_2
     [*] --> s1_0
-    s1_0 --> s1_2: ended
-    s1_0 --> s1_1: nobody can end it any more
+    s1_0 --> s1_1: ended, or its object is gone
+    s1_1 --> s1_2: freed, its number waits for the next sweep
   }
-  state "Values of a style at an element" as group2 {
-    state "attached" as s2_0
-    state "detached" as s2_1
+  state "Source of values of an enumeration" as group2 {
+    state "in the table" as s2_0
+    state "its object is gone, or nobody can end it" as s2_1
     state "freed" as s2_2
     [*] --> s2_0
-    s2_0 --> s2_1: the element leaves the tree, or the style goes
-    s2_1 --> s2_2: collected
+    s2_0 --> s2_2: ended
+    s2_0 --> s2_1: the .NET side is collected
+  }
+  state "Values of a style at an element" as group3 {
+    state "attached" as s3_0
+    state "detached" as s3_1
+    state "freed" as s3_2
+    [*] --> s3_0
+    s3_0 --> s3_1: the element leaves the tree, or the style goes
+    s3_1 --> s3_2: collected
   }
 ```
 
@@ -918,6 +926,6 @@ The steps that pay the debts, by what they save when the wall of tiles is built:
 | 3 | FerroUI matches the styles of .NET, with numbers for class names | 45 ms |  | 171 MB |  | Styles: one store, Styles: light, Styles: a reason to cross, Classes: one store, Classes: a reason to cross | At least; matching in .NET is not measured. One style with two values for each element is supposed. |
 | 4 | Step 4: blocks of new elements, links as numbers | 23 ms |  | 5 MB | 6 | Tree: one store, Tree: a reason to cross |  |
 | 5 | Step 5: layout of closed kinds in columns | 13 ms |  |  | 10 | Layout Results: a reason to cross | 49 against 11 ns for an element in the order of the tree, in Rust alone. |
-| 6 | Types of objects both sides know, so that a value has one property | 11 ms |  |  |  | Object Values: one store, Object Values: a reason to cross, Direct Properties: one store, Direct Properties: a reason to cross, Selection: one store, Selection: a reason to cross | One value that is an object is supposed for each element. |
+| 6 | Types of objects both sides know, so that a value has one property | 11 ms |  |  |  | Object Values: one store, Object Values: a reason to cross, Direct Properties: one store, Direct Properties: a reason to cross | One value that is an object is supposed for each element. |
 | 7 | Handlers lie in the .NET object of the sender |  |  |  |  | Events of FerroUI: no strong handle | Costs no time; a static table keeps what they refer to alive. |
 | 8 | Laws for shared forms that have none |  |  |  |  | Values: proven, Pixels: proven, Start-Up: proven, Signals: proven, Command Ring: proven | Costs no time; the code may then leave checks out. |

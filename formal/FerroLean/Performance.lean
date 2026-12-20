@@ -13,3 +13,8 @@ import FerroLean.Performance.SectionBytesAndMipmapBounds
 import FerroLean.Performance.StylingSelectorCacheAndValueStore
 import FerroLean.Performance.Utf16RopeHeavyBranchProof
 import FerroLean.Performance.VirtualizationLayoutAndDataComplexity
+import FerroLean.Performance.WorkloadCatalogPart01
+import FerroLean.Performance.WorkloadCatalogPart02
+import FerroLean.Performance.WorkloadModel
+import FerroLean.Performance.WorkloadPage
+import FerroLean.Performance.WorkloadRanking

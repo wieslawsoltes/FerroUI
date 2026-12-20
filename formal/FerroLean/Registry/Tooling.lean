@@ -4,6 +4,10 @@ namespace FerroLean.Registry.Tooling
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Bindings.Avalonia.SourceTable.every_table_is_sound" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L45-L100" "The table of sources keeps its laws after every history of adds, ends and sweeps.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L45-L100" "A number finds its own source or none, until its place was used 2^31 times more.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.SourceTable.full_table_is_swept_for_each_add" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L45-L100" "A table full of living sources is swept whole for each source that is added, when one goes for each that comes.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.SourceTable.table_that_grows_is_swept_rarely" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L45-L100" "A table that grows when a sweep finds little looks at no more than one place for each add, and at the table once.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.BoundaryTexts.every_boundary_is_described" "Bindings/Avalonia" "bindings/avalonia/native/src/lib.rs" "L1-L40" "Every boundary is described on the page under a title of its own.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.Lifetimes.lives_begin_held" "Bindings/Avalonia" "bindings/avalonia/native/src/lib.rs" "L1-L40" "Every kind of memory begins held, and its turns stay within its stages.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.BoundaryMap.boundaries_are_named_once_with_an_owner" "Bindings/Avalonia" "bindings/avalonia/native/src/lib.rs" "L1-L40" "Each boundary of the map is named once and has an owner, a writer and a way to cross.",
