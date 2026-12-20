@@ -113,6 +113,7 @@ import FerroLean.Src.FerroUIControls.TabView
 import FerroLean.Src.FerroUIControls.TabViewFiles
 import FerroLean.Src.FerroUIControls.Templates
 import FerroLean.Src.FerroUIControls.TemplatesFiles
+import FerroLean.Src.FerroUIControls.TextScaling
 import FerroLean.Src.FerroUIControls.UiCommand
 import FerroLean.Src.FerroUIControls.UiCommandFiles
 import FerroLean.Src.FerroUIControls.Utils

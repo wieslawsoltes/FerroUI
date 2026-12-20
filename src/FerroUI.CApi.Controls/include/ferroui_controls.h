@@ -7161,6 +7161,14 @@ FerroStatus ferro_content_presenter_letter_spacing(FerroHandle object, double* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_letter_spacing(FerroHandle object, double value);
 
+// Calls `ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_content_presenter_is_text_scale_factor_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_content_presenter_set_is_text_scale_factor_enabled(FerroHandle object, bool value);
+
 // Calls `ferroui_controls::presenters::ContentPresenter::max_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_max_lines(FerroHandle object, int32_t* out);
@@ -8184,6 +8192,14 @@ FerroStatus ferro_templated_control_letter_spacing(FerroHandle object, double* o
 // Calls `ferroui_controls::primitives::TemplatedControl::set_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_letter_spacing(FerroHandle object, double value);
+
+// Calls `ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_is_text_scale_factor_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_set_is_text_scale_factor_enabled(FerroHandle object, bool value);
 
 // Calls `ferroui_controls::primitives::TemplatedControl::padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -9912,6 +9928,14 @@ FerroStatus ferro_acrylic_platform_compensation_levels_blur_level(FerroHandle th
 // Calls `ferroui_controls::AcrylicPlatformCompensationLevels::acrylic_blur_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_acrylic_platform_compensation_levels_acrylic_blur_level(FerroHandle this, double* out);
+
+// Calls `ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_navigation_manager_get_is_back_gesture_enabled(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_navigation_manager_set_is_back_gesture_enabled(FerroHandle element, bool value);
 
 // Calls `ferroui_controls::Border::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -13233,6 +13257,14 @@ FerroStatus ferro_font_icon_source_mirrored_when_right_to_left(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_font_icon_source_set_mirrored_when_right_to_left(FerroHandle object, bool value);
 
+// Calls `ferroui_controls::FontIconSource::is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_font_icon_source_is_text_scale_factor_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_font_icon_source_set_is_text_scale_factor_enabled(FerroHandle object, bool value);
+
 // Calls `ferroui_controls::SymbolIconSource::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_symbol_icon_source_new(FerroHandle* out);
@@ -15801,6 +15833,14 @@ FerroStatus ferro_app_builder_use_runtime_platform_subsystem(FerroHandle this, v
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_builder_use_standard_runtime_platform_subsystem(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls::AppBuilder::with_back_navigation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_builder_with_back_navigation(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::AppBuilder::with_controls_text_scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_builder_with_controls_text_scaling(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_controls::Application::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_new(FerroHandle* out);
@@ -16889,6 +16929,14 @@ FerroStatus ferro_text_element_letter_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_letter_spacing(FerroHandle object, double value);
 
+// Calls `ferroui_controls::documents::TextElement::is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_is_text_scale_factor_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_set_is_text_scale_factor_enabled(FerroHandle object, bool value);
+
 // Calls `ferroui_controls::documents::TextElement::get_font_family`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_get_font_family(FerroHandle control, FerroHandle* out);
@@ -17757,6 +17805,14 @@ FerroStatus ferro_text_block_letter_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_letter_spacing(FerroHandle object, double value);
 
+// Calls `ferroui_controls::TextBlock::is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_is_text_scale_factor_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::TextBlock::set_is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_set_is_text_scale_factor_enabled(FerroHandle object, bool value);
+
 // Calls `ferroui_controls::TextBlock::max_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_max_lines(FerroHandle object, int32_t* out);
@@ -18184,6 +18240,14 @@ FerroStatus ferro_rich_text_block_letter_spacing(FerroHandle object, double* out
 // Calls `ferroui_controls::RichTextBlock::set_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_set_letter_spacing(FerroHandle object, double value);
+
+// Calls `ferroui_controls::RichTextBlock::is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_is_text_scale_factor_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_set_is_text_scale_factor_enabled(FerroHandle object, bool value);
 
 // Calls `ferroui_controls::RichTextBlock::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -24995,6 +25059,24 @@ FerroStatus ferro_tool_tip_subscribe_tool_tip_closing(FerroHandle object, FerroE
 // Calls `ferroui_controls::TopLevel::back_requested_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_subscribe_back_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureStarted` of a `TopLevel` (event ID 107, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_started_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_started(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureProgressed` of a `TopLevel` (event ID 106, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_progressed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_progressed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureCancelled` of a `TopLevel` (event ID 105, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_cancelled_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_cancelled(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
 
 // Subscribes `function` to the routed event `TransitionCompleted` of a `TransitioningContentControl` (event ID 98, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
 //

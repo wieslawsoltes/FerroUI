@@ -743,6 +743,21 @@ impl TypeInfo {
     /// it (its class was initialised), and a miss is reported as [`TypeNotFound`].
     pub const FULL_REFLECTION: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
 
+    /// Whether this build looks types and their members up by name beyond its own uses: the
+    /// feature `type-tables` of this crate (bounded or full reflection: the run-time XAML loader,
+    /// hot reload, the designer, the tools, the behaviors' member lookup, the declarative View
+    /// API) or `compiler-metadata` (the markup compiler, which resolves the names of compiled
+    /// documents against the registered properties).
+    ///
+    /// A class may keep a property out of its static initialisation where this is `false` and
+    /// register it on its first use instead, when the property is needed only by a feature the
+    /// application opts into (`IsTextScaleFactorEnabled` of the text controls, #1829): a build
+    /// that looks names up finds it as every other property, and compiled markup, which names the
+    /// accessor of the property, registers it when it sets it. Without either feature a lookup
+    /// by name finds such a property once it was used, as a type is found once it was used
+    /// (docs/binary-size.md, section 4.34).
+    pub const LOOKUP_BY_NAME: bool = cfg!(any(feature = "type-tables", feature = "compiler-metadata", test));
+
     /// Finds a known type by namespace and name.
     pub fn find(namespace: &str, name: &str) -> Option<&'static TypeInfo> {
         let registry = read_registry();
