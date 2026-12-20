@@ -24,21 +24,12 @@ using Avalonia.Styling;
 
 namespace Avalonia.Markup.Xaml
 {
-    public partial class XamlLoadException
-    {
-        public XamlLoadException() { }
-        public XamlLoadException(string message) : base(message) { }
-        public XamlLoadException(string message, Exception innerException) : base(message, innerException) { }
-    }
-
 }
 
 namespace Avalonia.Markup.Xaml.Converters
 {
     public partial class PointsListTypeConverter
     {
-        public PointsListTypeConverter() { }
-
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
             => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
 
@@ -68,8 +59,6 @@ namespace Avalonia.Markup.Xaml.Converters
 
     public partial class AvaloniaPropertyTypeConverter
     {
-        public AvaloniaPropertyTypeConverter() { }
-
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
             => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
 
@@ -166,29 +155,20 @@ namespace Avalonia.Markup.Xaml.Converters
 
     public partial class ColorToBrushConverter
     {
-        public ColorToBrushConverter() { }
-
         public static object? Convert(object? value, Type targetType)
         {
             return targetType == typeof(IBrush) && value is Color color ? new ImmutableSolidColorBrush(color) : value;
         }
-
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => Convert(value, targetType);
 
         public static object? ConvertBack(object? value, Type targetType)
         {
             return targetType == typeof(Color) && value is ISolidColorBrush brush ? brush.Color : value;
         }
 
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => ConvertBack(value, targetType);
     }
 
     public partial class AvaloniaUriTypeConverter
     {
-        public AvaloniaUriTypeConverter() { }
-
         public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
             => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
 
@@ -219,8 +199,6 @@ namespace Avalonia.Markup.Xaml.Converters
 
     public partial class TimeSpanTypeConverter
     {
-        public TimeSpanTypeConverter() { }
-
         public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
             if (value is string s)
@@ -266,9 +244,6 @@ namespace Avalonia.Markup.Xaml.Diagnostics
         protected internal XamlSourceInfo() { }
 
         protected virtual Type EqualityContract => typeof(XamlSourceInfo);
-        public int LineNumber { get; }
-        public int LinePosition { get; }
-        public Uri? SourceUri { get; }
 
         public static XamlSourceInfo? GetXamlSourceInfo(object obj)
         {
@@ -299,12 +274,6 @@ namespace Avalonia.Markup.Xaml.Diagnostics
             else map[key] = info;
         }
 
-        public virtual bool Equals(XamlSourceInfo? other)
-            => other != null && LineNumber == other.LineNumber && LinePosition == other.LinePosition && Equals(SourceUri, other.SourceUri);
-
-        public override bool Equals(object? obj) => Equals(obj as XamlSourceInfo);
-        public override int GetHashCode() => HashCode.Combine(LineNumber, LinePosition, SourceUri);
-        public override string ToString() => $"{SourceUri}({LineNumber},{LinePosition})";
         public static bool operator ==(XamlSourceInfo? left, XamlSourceInfo? right) => Equals(left, right);
         public static bool operator !=(XamlSourceInfo? left, XamlSourceInfo? right) => !Equals(left, right);
     }
@@ -316,8 +285,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     {
         private IReadOnlyList<string> _options = Array.Empty<string>();
         public On() { }
-        [Content]
-        public TReturn Content { get; set; } = default!;
         public IReadOnlyList<string> Options
         {
             get => _options;
@@ -328,14 +295,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     public abstract partial class OnFormFactorExtensionBase<TReturn, TOn>
     {
         protected OnFormFactorExtensionBase() { }
-        [MarkupExtensionDefaultOption]
-        public TReturn Default { get; set; } = default!;
-        [MarkupExtensionOption(FormFactorType.Desktop)]
-        public TReturn Desktop { get; set; } = default!;
-        [MarkupExtensionOption(FormFactorType.Mobile)]
-        public TReturn Mobile { get; set; } = default!;
-        [MarkupExtensionOption(FormFactorType.TV)]
-        public TReturn TV { get; set; } = default!;
 
         public object ProvideValue() => Default!;
         void IAddChild<TOn>.AddChild(TOn child) { }
@@ -365,20 +324,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     public abstract partial class OnPlatformExtensionBase<TReturn, TOn>
     {
         protected OnPlatformExtensionBase() { }
-        [MarkupExtensionDefaultOption]
-        public TReturn Default { get; set; } = default!;
-        [MarkupExtensionOption("WINDOWS")]
-        public TReturn Windows { get; set; } = default!;
-        [MarkupExtensionOption("OSX")]
-        public TReturn macOS { get; set; } = default!;
-        [MarkupExtensionOption("LINUX")]
-        public TReturn Linux { get; set; } = default!;
-        [MarkupExtensionOption("ANDROID")]
-        public TReturn Android { get; set; } = default!;
-        [MarkupExtensionOption("IOS")]
-        public TReturn iOS { get; set; } = default!;
-        [MarkupExtensionOption("BROWSER")]
-        public TReturn Browser { get; set; } = default!;
 
         public object ProvideValue() => Default!;
         void IAddChild<TOn>.AddChild(TOn child) { }
@@ -440,11 +385,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
     public sealed partial class DynamicResourceExtension
     {
-        public DynamicResourceExtension() { }
-        public DynamicResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
-        [global::Avalonia.Metadata.ConstructorArgument("resourceKey")]
-        public object? ResourceKey { get; set; }
-
         private BindingPriority _ownPriority = BindingPriority.LocalValue;
         private object? _anchor;
         private ThemeVariant? _theme;
@@ -603,10 +543,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
     public partial class StaticResourceExtension
     {
-        public StaticResourceExtension() { }
-        public StaticResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
-        public object? ResourceKey { get; set; }
-
         public object? ProvideValue(IServiceProvider? serviceProvider)
         {
             if (ResourceKey == null) throw new ArgumentException("StaticResourceExtension.ResourceKey must be set.");
@@ -643,22 +579,13 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
     public partial class RelativeSourceExtension
     {
-        public RelativeSourceExtension() { }
-        public RelativeSourceExtension(RelativeSourceMode mode) { Mode = mode; }
-        public int AncestorLevel { get; set; } = 1;
-        public Type? AncestorType { get; set; }
-        [global::Avalonia.Metadata.ConstructorArgument("mode")]
-        public RelativeSourceMode Mode { get; set; } = RelativeSourceMode.FindAncestor;
-        public TreeType Tree { get; set; }
         public RelativeSource ProvideValue(IServiceProvider? serviceProvider)
             => new RelativeSource(Mode) { AncestorType = AncestorType, AncestorLevel = AncestorLevel, Tree = Tree };
     }
 
     public partial class ResolveByNameExtension
     {
-        public ResolveByNameExtension(string name) { Name = name; }
         protected internal ResolveByNameExtension() { }
-        public string Name { get; } = string.Empty;
         public object? ProvideValue(IServiceProvider? serviceProvider)
         {
             if (serviceProvider?.GetService(typeof(INameScope)) is INameScope scope)

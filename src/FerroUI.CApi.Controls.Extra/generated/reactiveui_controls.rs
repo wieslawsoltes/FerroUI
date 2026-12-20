@@ -99,7 +99,7 @@ pub unsafe extern "C" fn ferro_ferro_activation_for_view_fetcher_new(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui_controls::FerroActivationForViewFetcher::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui_controls::FerroActivationForViewFetcher>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui_controls::FerroActivationForViewFetcher>(result));
         Ok(())
     })
 }
@@ -110,7 +110,7 @@ pub unsafe extern "C" fn ferro_ferro_binding_module_new(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui_controls::FerroBindingModule::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui_controls::FerroBindingModule>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui_controls::FerroBindingModule>(result));
         Ok(())
     })
 }
@@ -143,7 +143,7 @@ pub unsafe extern "C" fn ferro_ferro_creates_command_binding_new(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui_controls::FerroCreatesCommandBinding::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui_controls::FerroCreatesCommandBinding>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui_controls::FerroCreatesCommandBinding>(result));
         Ok(())
     })
 }
@@ -165,7 +165,7 @@ pub unsafe extern "C" fn ferro_ferro_object_observable_for_property_new(out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui_controls::FerroObjectObservableForProperty::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui_controls::FerroObjectObservableForProperty>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui_controls::FerroObjectObservableForProperty>(result));
         Ok(())
     })
 }
@@ -301,7 +301,7 @@ pub unsafe extern "C" fn ferro_ferro_scheduler_priority(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui_controls::FerroScheduler, _>(this, |receiver| {
             let result = ::ferroui_reactiveui_controls::FerroScheduler::priority(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
             Ok(())
         })?;
         Ok(())
@@ -646,7 +646,7 @@ pub unsafe extern "C" fn ferro_view_assembly_types(this: FerroHandle, buffer: *m
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui_controls::ViewAssembly, _>(this, |receiver| {
             let result = ::ferroui_reactiveui_controls::ViewAssembly::types(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui_controls::ViewAssemblyType>))?;
             Ok(())
         })?;
         Ok(())

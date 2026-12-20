@@ -565,7 +565,7 @@ pub unsafe extern "C" fn ferro_bundled_catalog_languages(this: FerroHandle, buff
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::BundledCatalog, _>(this, |receiver| {
             let result = ::ferroui_textmate::BundledCatalog::languages(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::Language>))?;
             Ok(())
         })?;
         Ok(())
@@ -579,7 +579,7 @@ pub unsafe extern "C" fn ferro_bundled_catalog_grammar_contributions(this: Ferro
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::BundledCatalog, _>(this, |receiver| {
             let result = ::ferroui_textmate::BundledCatalog::grammar_contributions(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::GrammarContribution>))?;
             Ok(())
         })?;
         Ok(())
@@ -782,7 +782,7 @@ pub unsafe extern "C" fn ferro_filename_glob_new(pattern: *const c_char, pattern
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::FilenameGlob>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::FilenameGlob>(result));
         Ok(())
     })
 }
@@ -1353,7 +1353,7 @@ pub unsafe extern "C" fn ferro_registry_diagnostics(this: FerroHandle, buffer: *
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Registry, _>(this, |receiver| {
             let result = ::ferroui_textmate::Registry::diagnostics(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::GrammarLoadDiagnostic>))?;
             Ok(())
         })?;
         Ok(())
@@ -1497,7 +1497,7 @@ pub unsafe extern "C" fn ferro_theme_defaults(this: FerroHandle, out: *mut Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Theme, _>(this, |receiver| {
             let result = ::ferroui_textmate::Theme::defaults(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::TokenStyle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::TokenStyle>(result));
             Ok(())
         })?;
         Ok(())
@@ -1541,7 +1541,7 @@ pub unsafe extern "C" fn ferro_regex_pattern_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::RegexPattern>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::RegexPattern>(result));
         Ok(())
     })
 }

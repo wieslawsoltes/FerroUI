@@ -144,7 +144,7 @@ pub unsafe extern "C" fn ferro_column_flow_layout_layout_into_columns(prepared: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_layout::PositionedLine>))?;
             Ok(())
         })?;
         Ok(())

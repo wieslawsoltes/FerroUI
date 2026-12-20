@@ -11,8 +11,6 @@ namespace Avalonia.Data.Converters
     {
         public static readonly DefaultValueConverter Instance = new();
 
-        public DefaultValueConverter() { }
-
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (value == null)
@@ -33,9 +31,6 @@ namespace Avalonia.Data.Converters
                 : $"Could not convert '{value}' to '{targetType.Name}'.";
             return new BindingNotification(new InvalidCastException(msg), BindingErrorType.Error);
         }
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => Convert(value, targetType, parameter, culture);
 
         internal static bool IsNumeric(Type type)
         {

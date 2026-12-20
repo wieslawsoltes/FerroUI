@@ -1570,7 +1570,7 @@ pub unsafe extern "C" fn ferro_promise_error_new(name: *const c_char, name_lengt
         let name = unsafe { shim::text(name, name_length) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_browser::interop::completion_helper::PromiseError::new(name, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::interop::completion_helper::PromiseError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::interop::completion_helper::PromiseError>(result));
         Ok(())
     })
 }
@@ -2148,7 +2148,7 @@ pub unsafe extern "C" fn ferro_render_statistics_current(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_browser::rendering::RenderStatistics::current();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::rendering::RenderStatistics>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::rendering::RenderStatistics>(result));
         Ok(())
     })
 }
@@ -3056,7 +3056,7 @@ pub unsafe extern "C" fn ferro_browser_app_state_open_window_snapshots(this: Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserAppState, _>(this, |receiver| {
             let result = ::ferroui_browser::BrowserAppState::open_window_snapshots(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::BrowserWindowSnapshot>))?;
             Ok(())
         })?;
         Ok(())
@@ -3113,7 +3113,7 @@ pub unsafe extern "C" fn ferro_browser_app_state_pending_window_snapshots(this: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserAppState, _>(this, |receiver| {
             let result = ::ferroui_browser::BrowserAppState::pending_window_snapshots(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::BrowserWindowSnapshot>))?;
             Ok(())
         })?;
         Ok(())
@@ -3127,7 +3127,7 @@ pub unsafe extern "C" fn ferro_browser_app_state_take_pending_window_snapshots(t
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserAppState, _>(this, |receiver| {
             let result = ::ferroui_browser::BrowserAppState::take_pending_window_snapshots(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::BrowserWindowSnapshot>))?;
             Ok(())
         })?;
         Ok(())
@@ -3717,7 +3717,7 @@ pub unsafe extern "C" fn ferro_browser_navigation_history_mode(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserNavigationHistory, _>(this, |receiver| {
             let result = ::ferroui_browser::BrowserNavigationHistory::mode(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_browser::BrowserNavigationMode>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_browser::BrowserNavigationMode>(result));
             Ok(())
         })?;
         Ok(())
@@ -4354,7 +4354,7 @@ pub unsafe extern "C" fn ferro_browser_window_impl_snapshot(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserWindowImpl, _>(this, |receiver| {
             let result = ::ferroui_browser::BrowserWindowImpl::snapshot(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::BrowserWindowSnapshot>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::BrowserWindowSnapshot>(result));
             Ok(())
         })?;
         Ok(())

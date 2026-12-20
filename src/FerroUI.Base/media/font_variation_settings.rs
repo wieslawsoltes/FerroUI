@@ -1,6 +1,6 @@
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
+use std::sync::Arc;
 use std::str::FromStr;
 
 use crate::media::fonts::OpenTypeTag;
@@ -94,7 +94,7 @@ fn write_invariant(f: &mut fmt::Formatter<'_>, value: f64) -> fmt::Result {
 /// were specified in.
 #[derive(Clone, Debug)]
 pub struct FontVariationSettings {
-    variations: Rc<[FontVariation]>,
+    variations: Arc<[FontVariation]>,
     hash_code: u64,
 }
 
@@ -102,7 +102,7 @@ impl FontVariationSettings {
     fn from_sorted(sorted_variations: Vec<FontVariation>) -> Self {
         let hash_code = Self::compute_hash_code(&sorted_variations);
 
-        Self { variations: Rc::from(sorted_variations), hash_code }
+        Self { variations: Arc::from(sorted_variations), hash_code }
     }
 
     /// The empty settings: no axis is varied.
@@ -346,7 +346,7 @@ impl fmt::Display for FontVariationSettings {
 
 impl PartialEq for FontVariationSettings {
     fn eq(&self, other: &Self) -> bool {
-        if Rc::ptr_eq(&self.variations, &other.variations) {
+        if Arc::ptr_eq(&self.variations, &other.variations) {
             return true;
         }
 

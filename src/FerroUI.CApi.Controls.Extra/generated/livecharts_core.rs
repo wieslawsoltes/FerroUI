@@ -1119,7 +1119,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_as_date(ticks: f64, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::as_date(ticks);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -1143,7 +1143,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_as_time_span(ticks: f64, out: *mu
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::as_time_span(ticks);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -1263,7 +1263,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_annular_sector_path(center: ::fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::pie_chart_engine::annular_sector_path(center.into_rust()?, inner, outer, start_degrees, sweep_degrees);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::PathCommand>))?;
         Ok(())
     })
 }
@@ -1275,7 +1275,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_rounded_annular_sector_path(cente
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::pie_chart_engine::rounded_annular_sector_path(center.into_rust()?, inner, outer, start_degrees, sweep_degrees, corner_radius, inverted);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::PathCommand>))?;
         Ok(())
     })
 }
@@ -1314,7 +1314,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_sankey_layout(nodes: *const Ferro
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::sankey_chart_engine::SankeyLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::sankey_chart_engine::SankeyLayout>(result));
         Ok(())
     })
 }
@@ -1556,7 +1556,7 @@ pub unsafe extern "C" fn ferro_axis_scale_new(axis: FerroHandle, min: f64, max: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::AxisScale>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::AxisScale>(result));
             Ok(())
         })?;
         Ok(())
@@ -1813,7 +1813,7 @@ pub unsafe extern "C" fn ferro_default_tooltip_primitives(this: FerroHandle, ori
         let background = ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::PaintStyle>(background)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::DefaultTooltip, _>(this, |receiver| {
             let result = ::ferroui_livecharts::DefaultTooltip::primitives(receiver, origin.into_rust()?, crate::livecharts_core::enums::pop_up_placement_from(placement)?, control.into_rust()?, background, text.into_rust()?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Primitive>))?;
             Ok(())
         })?;
         Ok(())
@@ -1940,7 +1940,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_cubic_bezier_easing_function_new(
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::easing::CubicBezierEasingFunction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::easing::CubicBezierEasingFunction>(result));
         Ok(())
     })
 }
@@ -2535,7 +2535,7 @@ pub unsafe extern "C" fn ferro_control_coordinates_projector_new(map_width: f64,
         let out = unsafe { shim::out(out) }?;
         let bounds = ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::GeographicBounds>(bounds)?;
         let result = ::ferroui_livecharts::geo::ControlCoordinatesProjector::new(map_width, map_height, offset_x, offset_y, bounds);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::geo::ControlCoordinatesProjector>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::geo::ControlCoordinatesProjector>(result));
         Ok(())
     })
 }
@@ -2779,7 +2779,7 @@ pub unsafe extern "C" fn ferro_drawn_map_layers(this: FerroHandle, buffer: *mut 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::DrawnMap, _>(this, |receiver| {
             let result = ::ferroui_livecharts::DrawnMap::layers(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::MapLayer>))?;
             Ok(())
         })?;
         Ok(())
@@ -2866,7 +2866,7 @@ pub unsafe extern "C" fn ferro_geographic_bounds_new(min_latitude: f64, max_lati
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_livecharts::GeographicBounds::new(min_latitude, max_latitude, min_longitude, max_longitude);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::GeographicBounds>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::GeographicBounds>(result));
         Ok(())
     })
 }
@@ -2976,7 +2976,7 @@ pub unsafe extern "C" fn ferro_map_projector_as_orthographic(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::MapProjector, _>(this, |receiver| {
             let result = ::ferroui_livecharts::MapProjector::as_orthographic(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_livecharts::geo::OrthographicProjector>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_livecharts::geo::OrthographicProjector>(result));
             Ok(())
         })?;
         Ok(())
@@ -3060,7 +3060,7 @@ pub unsafe extern "C" fn ferro_mercator_projector_new(map_width: f64, map_height
         let out = unsafe { shim::out(out) }?;
         let bounds = ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::GeographicBounds>(bounds)?;
         let result = ::ferroui_livecharts::geo::MercatorProjector::new(map_width, map_height, offset_x, offset_y, bounds);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::geo::MercatorProjector>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::geo::MercatorProjector>(result));
         Ok(())
     })
 }
@@ -3176,7 +3176,7 @@ pub unsafe extern "C" fn ferro_orthographic_projector_new(map_width: f64, map_he
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_livecharts::geo::OrthographicProjector::new(map_width, map_height, offset_x, offset_y, center_lon, center_lat);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::geo::OrthographicProjector>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::geo::OrthographicProjector>(result));
         Ok(())
     })
 }
@@ -3342,7 +3342,7 @@ pub unsafe extern "C" fn ferro_heat_land_new(name: *const c_char, name_length: i
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_livecharts::HeatLand::new(name, value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::HeatLand>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::HeatLand>(result));
         Ok(())
     })
 }
@@ -4014,7 +4014,7 @@ pub unsafe extern "C" fn ferro_axis_limit_new(min: f64, max: f64, min_delta: f64
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_livecharts::measure::AxisLimit::new(min, max, min_delta, data_min, data_max);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::AxisLimit>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::AxisLimit>(result));
         Ok(())
     })
 }
@@ -4194,7 +4194,7 @@ pub unsafe extern "C" fn ferro_scaler_new(pixel_start: f64, pixel_size: f64, min
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::Scaler>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::Scaler>(result));
         Ok(())
     })
 }
@@ -4208,7 +4208,7 @@ pub unsafe extern "C" fn ferro_scaler_with_min_step(pixel_start: f64, pixel_size
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::Scaler>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::Scaler>(result));
         Ok(())
     })
 }
@@ -4222,7 +4222,7 @@ pub unsafe extern "C" fn ferro_scaler_logarithmic(pixel_start: f64, pixel_size: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::Scaler>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::Scaler>(result));
         Ok(())
     })
 }
@@ -5114,7 +5114,7 @@ pub unsafe extern "C" fn ferro_tooltip_label_parts_of(name: *const c_char, name_
         let name = unsafe { shim::text(name, name_length) }?;
         let header = unsafe { shim::text(header, header_length) }?;
         let result = ::ferroui_livecharts::TooltipLabelParts::of(name, header);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::TooltipLabelParts>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::TooltipLabelParts>(result));
         Ok(())
     })
 }
@@ -5485,7 +5485,7 @@ pub unsafe extern "C" fn ferro_treemap_node_new(value: f64, name: *const c_char,
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_livecharts::TreemapNode::new(value, name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::TreemapNode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::TreemapNode>(result));
         Ok(())
     })
 }
@@ -5498,7 +5498,7 @@ pub unsafe extern "C" fn ferro_treemap_node_with_children(name: *const c_char, n
         let name = unsafe { shim::text(name, name_length) }?;
         let children = unsafe { shim::slice(children, children_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::TreemapNode>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_livecharts::TreemapNode::with_children(name, children);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::TreemapNode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::TreemapNode>(result));
         Ok(())
     })
 }
@@ -5536,7 +5536,7 @@ pub unsafe extern "C" fn ferro_treemap_chart_engine_layout(nodes: *const FerroHa
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let nodes = unsafe { shim::slice(nodes, nodes_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::TreemapNode>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_livecharts::TreemapChartEngine::layout(&nodes, rect.into_rust()?, padding);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::treemap_chart_engine::TreemapTile>))?;
         Ok(())
     })
 }

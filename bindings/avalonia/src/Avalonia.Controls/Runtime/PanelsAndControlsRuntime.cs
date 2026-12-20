@@ -240,57 +240,6 @@ namespace Avalonia.Controls
         public static void SetShrink(Layoutable layoutable, double value) => layoutable.SetValue(ShrinkProperty, value);
     }
 
-    public readonly partial struct FlexBasis
-    {
-        private readonly double _value;
-        private readonly FlexBasisKind _kind;
-
-        public FlexBasis(double value) : this(value, FlexBasisKind.Absolute) { }
-        public FlexBasis(double value, FlexBasisKind kind)
-        {
-            if (kind == FlexBasisKind.Auto) { _value = 0; _kind = FlexBasisKind.Auto; return; }
-            if (double.IsNaN(value) || double.IsInfinity(value) || value < 0)
-                throw new ArgumentException("Invalid FlexBasis value.", nameof(value));
-            _value = value;
-            _kind = kind;
-        }
-
-        public static FlexBasis Auto => new(0, FlexBasisKind.Auto);
-        public FlexBasisKind Kind => _kind;
-        public double Value => _value;
-        public bool IsAuto => _kind == FlexBasisKind.Auto;
-        public bool IsAbsolute => _kind == FlexBasisKind.Absolute;
-        public bool IsRelative => _kind == FlexBasisKind.Relative;
-
-        public static FlexBasis Parse(string str)
-        {
-            if (str == null) throw new ArgumentNullException(nameof(str));
-            var t = str.Trim();
-            if (string.Equals(t, "auto", StringComparison.OrdinalIgnoreCase))
-                return Auto;
-            if (t.EndsWith("%", StringComparison.Ordinal))
-            {
-                if (double.TryParse(t[..^1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pct))
-                    return new FlexBasis(pct / 100.0, FlexBasisKind.Relative);
-            }
-            if (double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px))
-                return new FlexBasis(px, FlexBasisKind.Absolute);
-            throw new ArgumentException($"Invalid FlexBasis '{str}'.", nameof(str));
-        }
-
-        public bool Equals(FlexBasis other) => _kind == other._kind && (_kind == FlexBasisKind.Auto || _value.Equals(other._value));
-        public override bool Equals(object? obj) => obj is FlexBasis other && Equals(other);
-        public override int GetHashCode() => _kind == FlexBasisKind.Auto ? 0 : HashCode.Combine(_kind, _value);
-        public override string ToString() => _kind switch
-        {
-            FlexBasisKind.Auto => "auto",
-            FlexBasisKind.Relative => (_value * 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%",
-            _ => _value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        };
-        public static bool operator ==(FlexBasis left, FlexBasis right) => left.Equals(right);
-        public static bool operator !=(FlexBasis left, FlexBasis right) => !left.Equals(right);
-    }
-
     public partial class LayoutTransformControl
     {
         public static readonly StyledProperty<ITransform?> LayoutTransformProperty =

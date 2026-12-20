@@ -261,7 +261,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_id(this: FerroHandle, out: *mut Fer
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -276,7 +276,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_label(this: FerroHandle, out: *mut 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -306,7 +306,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_key_tip(this: FerroHandle, out: *mu
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::key_tip(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -321,7 +321,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_command_id(this: FerroHandle, out: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::command_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -336,7 +336,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_size(this: FerroHandle, out: *mut F
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::size(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
             Ok(())
         })?;
         Ok(())
@@ -351,7 +351,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_effective_size_definition(this: Fer
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::effective_size_definition(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
             Ok(())
         })?;
         Ok(())
@@ -366,7 +366,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_current_size(this: FerroHandle, out
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::current_size(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
             Ok(())
         })?;
         Ok(())
@@ -381,7 +381,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_simplified_visibility(this: FerroHa
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItem, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItem::simplified_visibility(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
             Ok(())
         })?;
         Ok(())
@@ -485,7 +485,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_id(this: FerroHandle, out:
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -500,7 +500,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_label(this: FerroHandle, o
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::label(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -530,7 +530,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_size(this: FerroHandle, ou
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::size(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
             Ok(())
         })?;
         Ok(())
@@ -545,7 +545,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_key_tip(this: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::key_tip(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -560,7 +560,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_command_id(this: FerroHand
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::command_id(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -575,7 +575,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_simplified_visibility(this
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::simplified_visibility(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
             Ok(())
         })?;
         Ok(())
@@ -690,7 +690,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_size_definition(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::size_definition(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -776,7 +776,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_shortcut(this: FerroHandle
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::shortcut(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
             Ok(())
         })?;
         Ok(())
@@ -819,7 +819,7 @@ pub unsafe extern "C" fn ferro_i_ribbon_item_editable_simplified_label(this: Fer
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroribbon::controls::IRibbonItemEditable, _>(this, |receiver| {
             let result = ::ferroribbon::controls::IRibbonItemEditable::simplified_label(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
             Ok(())
         })?;
         Ok(())
@@ -1408,7 +1408,7 @@ pub unsafe extern "C" fn ferro_visibility_visible(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::compat::Visibility::Visible;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::compat::Visibility>(result));
         Ok(())
     })
 }
@@ -1419,7 +1419,7 @@ pub unsafe extern "C" fn ferro_visibility_collapsed(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::compat::Visibility::Collapsed;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::compat::Visibility>(result));
         Ok(())
     })
 }
@@ -1430,7 +1430,7 @@ pub unsafe extern "C" fn ferro_visibility_from_raw(value: i32, out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::compat::Visibility::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::compat::Visibility>(result));
         Ok(())
     })
 }
@@ -2429,7 +2429,7 @@ pub unsafe extern "C" fn ferro_ribbon_icon_presenter_classify(value: FerroHandle
         shim::ui()?;
         ::ferroui_capi_base::opaque::with::<::ferroribbon_core::RibbonString, _>(value, |value| {
             let result = ::ferroribbon::primitives::RibbonIconPresenter::classify(value);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::model::RibbonIconKind>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::model::RibbonIconKind>(result));
             Ok(())
         })?;
         Ok(())
@@ -2545,7 +2545,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part_all(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::primitives::RibbonItemContentPart::All;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::primitives::RibbonItemContentPart>(result));
         Ok(())
     })
 }
@@ -2556,7 +2556,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part_icon_only(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::primitives::RibbonItemContentPart::IconOnly;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::primitives::RibbonItemContentPart>(result));
         Ok(())
     })
 }
@@ -2567,7 +2567,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part_label_and_chevron(out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::primitives::RibbonItemContentPart::LabelAndChevron;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::primitives::RibbonItemContentPart>(result));
         Ok(())
     })
 }
@@ -2578,7 +2578,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part_from_raw(value: i32, out
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::primitives::RibbonItemContentPart::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::primitives::RibbonItemContentPart>(result));
         Ok(())
     })
 }
@@ -2698,7 +2698,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_item_size(object: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::primitives::RibbonItemContent>(object)?;
         let result = ::ferroribbon::primitives::RibbonItemContent::item_size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -2856,7 +2856,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::primitives::RibbonItemContent>(object)?;
         let result = ::ferroribbon::primitives::RibbonItemContent::part(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::primitives::RibbonItemContentPart>(result));
         Ok(())
     })
 }
@@ -2914,7 +2914,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_items_panel_items_layout(object: Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::primitives::RibbonGroupItemsPanel>(object)?;
         let result = ::ferroribbon::primitives::RibbonGroupItemsPanel::items_layout(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupItemsLayout>(result));
         Ok(())
     })
 }
@@ -3228,7 +3228,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_layout_new(size: FerroHandle, metrics
         let size = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon_core::RibbonItemSize>(size)?;
         let metrics = ::ferroui_capi_base::opaque::optional_get_arc::<::ferroribbon::primitives::RibbonMetrics>(metrics)?;
         let result = ::ferroribbon::controls::RibbonItemLayout::new(size, metrics);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonItemLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonItemLayout>(result));
         Ok(())
     })
 }
@@ -3368,7 +3368,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_label_auto(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonSimplifiedLabel::Auto;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -3379,7 +3379,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_label_show(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonSimplifiedLabel::Show;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -3390,7 +3390,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_label_hide(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonSimplifiedLabel::Hide;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -3413,7 +3413,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_label_from_raw(value: i32, out:
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonSimplifiedLabel::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -3518,7 +3518,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_helper_get_id(item: FerroHandle, id: 
         let id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(id)?;
         let command_id = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroribbon_core::RibbonString>(command_id)?;
         let result = ::ferroribbon::controls::RibbonItemHelper::get_id(&item, id, command_id);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroribbon_core::RibbonString>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroribbon_core::RibbonString>(result));
         Ok(())
     })
 }
@@ -3745,7 +3745,7 @@ pub unsafe extern "C" fn ferro_ribbon_control_base_size(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonControlBase>(object)?;
         let result = ::ferroribbon::controls::RibbonControlBase::size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -3792,7 +3792,7 @@ pub unsafe extern "C" fn ferro_ribbon_control_base_current_size(object: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonControlBase>(object)?;
         let result = ::ferroribbon::controls::RibbonControlBase::current_size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -3954,7 +3954,7 @@ pub unsafe extern "C" fn ferro_ribbon_control_base_simplified_visibility(object:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonControlBase>(object)?;
         let result = ::ferroribbon::controls::RibbonControlBase::simplified_visibility(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -3977,7 +3977,7 @@ pub unsafe extern "C" fn ferro_ribbon_control_base_simplified_label(object: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonControlBase>(object)?;
         let result = ::ferroribbon::controls::RibbonControlBase::simplified_label(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -4067,7 +4067,7 @@ pub unsafe extern "C" fn ferro_ribbon_control_base_effective_size_definition(obj
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonControlBase>(object)?;
         let result = ::ferroribbon::controls::RibbonControlBase::effective_size_definition(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -4167,7 +4167,7 @@ pub unsafe extern "C" fn ferro_ribbon_screen_tip_service_extended_delay(out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonScreenTipService::extended_delay();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -4583,7 +4583,7 @@ pub unsafe extern "C" fn ferro_ribbon_button_size(object: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonButton>(object)?;
         let result = ::ferroribbon::controls::RibbonButton::size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -4630,7 +4630,7 @@ pub unsafe extern "C" fn ferro_ribbon_button_current_size(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonButton>(object)?;
         let result = ::ferroribbon::controls::RibbonButton::current_size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -4792,7 +4792,7 @@ pub unsafe extern "C" fn ferro_ribbon_button_simplified_visibility(object: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonButton>(object)?;
         let result = ::ferroribbon::controls::RibbonButton::simplified_visibility(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -4815,7 +4815,7 @@ pub unsafe extern "C" fn ferro_ribbon_button_simplified_label(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonButton>(object)?;
         let result = ::ferroribbon::controls::RibbonButton::simplified_label(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -4905,7 +4905,7 @@ pub unsafe extern "C" fn ferro_ribbon_button_effective_size_definition(object: F
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonButton>(object)?;
         let result = ::ferroribbon::controls::RibbonButton::effective_size_definition(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -5012,7 +5012,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_state(object: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonGroup>(object)?;
         let result = ::ferroribbon::controls::RibbonGroup::state(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonGroupState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonGroupState>(result));
         Ok(())
     })
 }
@@ -5070,7 +5070,7 @@ pub unsafe extern "C" fn ferro_ribbon_group_panel_presentation(object: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonGroup>(object)?;
         let result = ::ferroribbon::controls::RibbonGroup::panel_presentation(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }
@@ -5324,7 +5324,7 @@ pub unsafe extern "C" fn ferro_ribbon_panel_presentation_full(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonPanelPresentation::Full;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }
@@ -5335,7 +5335,7 @@ pub unsafe extern "C" fn ferro_ribbon_panel_presentation_buttons(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonPanelPresentation::Buttons;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }
@@ -5346,7 +5346,7 @@ pub unsafe extern "C" fn ferro_ribbon_panel_presentation_titles(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonPanelPresentation::Titles;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }
@@ -5357,7 +5357,7 @@ pub unsafe extern "C" fn ferro_ribbon_panel_presentation_from_raw(value: i32, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::controls::RibbonPanelPresentation::from_raw(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }
@@ -6686,7 +6686,7 @@ pub unsafe extern "C" fn ferro_ribbon_quick_access_position(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::Ribbon>(object)?;
         let result = ::ferroribbon::controls::Ribbon::quick_access_position(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
         Ok(())
     })
 }
@@ -6775,7 +6775,7 @@ pub unsafe extern "C" fn ferro_ribbon_default_quick_access_position(object: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::Ribbon>(object)?;
         let result = ::ferroribbon::controls::Ribbon::default_quick_access_position(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonQuickAccessPosition>(result));
         Ok(())
     })
 }
@@ -6953,7 +6953,7 @@ pub unsafe extern "C" fn ferro_ribbon_save_state_to_json(object: FerroHandle, ou
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonString>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonString>(result));
         Ok(())
     })
 }
@@ -7005,7 +7005,7 @@ pub unsafe extern "C" fn ferro_ribbon_next_minimize_state(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::Ribbon>(object)?;
         let result = ::ferroribbon::controls::Ribbon::next_minimize_state(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonVisibilityMode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonVisibilityMode>(result));
         Ok(())
     })
 }
@@ -7289,7 +7289,7 @@ pub unsafe extern "C" fn ferro_ribbon_toggle_button_size(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonToggleButton>(object)?;
         let result = ::ferroribbon::controls::RibbonToggleButton::size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -7336,7 +7336,7 @@ pub unsafe extern "C" fn ferro_ribbon_toggle_button_current_size(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonToggleButton>(object)?;
         let result = ::ferroribbon::controls::RibbonToggleButton::current_size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -7498,7 +7498,7 @@ pub unsafe extern "C" fn ferro_ribbon_toggle_button_simplified_visibility(object
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonToggleButton>(object)?;
         let result = ::ferroribbon::controls::RibbonToggleButton::simplified_visibility(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -7521,7 +7521,7 @@ pub unsafe extern "C" fn ferro_ribbon_toggle_button_simplified_label(object: Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonToggleButton>(object)?;
         let result = ::ferroribbon::controls::RibbonToggleButton::simplified_label(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -7611,7 +7611,7 @@ pub unsafe extern "C" fn ferro_ribbon_toggle_button_effective_size_definition(ob
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonToggleButton>(object)?;
         let result = ::ferroribbon::controls::RibbonToggleButton::effective_size_definition(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -7818,7 +7818,7 @@ pub unsafe extern "C" fn ferro_ribbon_check_box_size(object: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonCheckBox>(object)?;
         let result = ::ferroribbon::controls::RibbonCheckBox::size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -7865,7 +7865,7 @@ pub unsafe extern "C" fn ferro_ribbon_check_box_current_size(object: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonCheckBox>(object)?;
         let result = ::ferroribbon::controls::RibbonCheckBox::current_size(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonItemSize>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonItemSize>(result));
         Ok(())
     })
 }
@@ -8027,7 +8027,7 @@ pub unsafe extern "C" fn ferro_ribbon_check_box_simplified_visibility(object: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonCheckBox>(object)?;
         let result = ::ferroribbon::controls::RibbonCheckBox::simplified_visibility(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonSimplifiedVisibility>(result));
         Ok(())
     })
 }
@@ -8050,7 +8050,7 @@ pub unsafe extern "C" fn ferro_ribbon_check_box_simplified_label(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonCheckBox>(object)?;
         let result = ::ferroribbon::controls::RibbonCheckBox::simplified_label(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -8140,7 +8140,7 @@ pub unsafe extern "C" fn ferro_ribbon_check_box_effective_size_definition(object
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonCheckBox>(object)?;
         let result = ::ferroribbon::controls::RibbonCheckBox::effective_size_definition(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::layout::RibbonSizeDefinition>(result));
         Ok(())
     })
 }
@@ -8929,7 +8929,7 @@ pub unsafe extern "C" fn ferro_ribbon_input_base_label_visibility(object: FerroH
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonInputBase>(object)?;
         let result = ::ferroribbon::controls::RibbonInputBase::label_visibility(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::compat::Visibility>(result));
         Ok(())
     })
 }
@@ -8941,7 +8941,7 @@ pub unsafe extern "C" fn ferro_ribbon_input_base_icon_visibility(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonInputBase>(object)?;
         let result = ::ferroribbon::controls::RibbonInputBase::icon_visibility(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::compat::Visibility>(result));
         Ok(())
     })
 }
@@ -11059,7 +11059,7 @@ pub unsafe extern "C" fn ferro_ribbon_tool_bar_density(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonToolBar>(object)?;
         let result = ::ferroribbon::controls::RibbonToolBar::density(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon_core::RibbonDensity>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon_core::RibbonDensity>(result));
         Ok(())
     })
 }
@@ -12166,7 +12166,7 @@ pub unsafe extern "C" fn ferro_ribbon_title_bar_attach_to_window(object: FerroHa
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonTitleBarWindowState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonTitleBarWindowState>(result));
         Ok(())
     })
 }
@@ -12178,7 +12178,7 @@ pub unsafe extern "C" fn ferro_ribbon_title_bar_window_attachment_state(object: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::controls::RibbonTitleBar>(object)?;
         let result = ::ferroribbon::controls::RibbonTitleBar::window_attachment_state(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonTitleBarWindowState>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonTitleBarWindowState>(result));
         Ok(())
     })
 }
@@ -12997,7 +12997,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_resources_palette(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroribbon::theming::RibbonThemeResources>(object)?;
         let result = ::ferroribbon::theming::RibbonThemeResources::palette(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -13096,7 +13096,7 @@ pub unsafe extern "C" fn ferro_ribbon_theme_palette(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroribbon::theming::RibbonTheme::palette();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroribbon_core::theming::RibbonThemePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(result));
         Ok(())
     })
 }
@@ -13125,7 +13125,7 @@ pub extern "C" fn ferro_ribbon_theme_remove_changed(handler: FerroHandle) -> Fer
 #[no_mangle]
 pub extern "C" fn ferro_ribbon_theme_apply_palette(palette: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let palette = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroribbon_core::theming::RibbonThemePalette>(palette)?;
+        let palette = ::ferroui_capi_base::opaque::optional_get_rc_value::<::ferroribbon_core::theming::RibbonThemePalette>(palette)?;
         if let Err(error) = ::ferroribbon::theming::RibbonTheme::apply_palette(palette) {
             return Err(shim::failed_display(&error));
         }
@@ -13524,7 +13524,7 @@ pub unsafe extern "C" fn ferro_visibility_value_default(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::compat::Visibility>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::compat::Visibility>(result));
         Ok(())
     })
 }
@@ -13566,7 +13566,7 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part_value_default(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::primitives::RibbonItemContentPart>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::primitives::RibbonItemContentPart>(result));
         Ok(())
     })
 }
@@ -13608,7 +13608,7 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_label_value_default(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonSimplifiedLabel>(result));
         Ok(())
     })
 }
@@ -13650,7 +13650,7 @@ pub unsafe extern "C" fn ferro_ribbon_panel_presentation_value_default(out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroribbon::controls::RibbonPanelPresentation>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroribbon::controls::RibbonPanelPresentation>(result));
         Ok(())
     })
 }

@@ -1791,7 +1791,7 @@ pub unsafe extern "C" fn ferro_regex_new(pattern: *const c_char, pattern_length:
         let out = unsafe { shim::out(out) }?;
         let pattern = unsafe { shim::text(pattern, pattern_length) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::Regex::new(pattern, options.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::Regex>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::Regex>(result));
         Ok(())
     })
 }
@@ -1830,7 +1830,7 @@ pub unsafe extern "C" fn ferro_date_time_from_unix_ticks(ticks: i64, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::DateTime::from_unix_ticks(ticks);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
         Ok(())
     })
 }
@@ -1855,7 +1855,7 @@ pub unsafe extern "C" fn ferro_date_time_from_unix_milliseconds(milliseconds: i6
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
         Ok(())
     })
 }
@@ -1880,7 +1880,7 @@ pub unsafe extern "C" fn ferro_remote_protocol_date_time_utc_now(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::DateTime::utc_now();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
         Ok(())
     })
 }
@@ -2129,7 +2129,7 @@ pub unsafe extern "C" fn ferro_object_id_new(out: *mut FerroHandle) -> FerroStat
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::ObjectId::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }
@@ -2144,7 +2144,7 @@ pub unsafe extern "C" fn ferro_object_id_from_string(value: *const c_char, value
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }
@@ -2156,7 +2156,7 @@ pub unsafe extern "C" fn ferro_object_id_from_bytes(value: *const u8, value_coun
         let out = unsafe { shim::out(out) }?;
         let value = unsafe { shim::slice(value, value_count) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::ObjectId::from_bytes(value.to_vec());
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }
@@ -2167,7 +2167,7 @@ pub unsafe extern "C" fn ferro_object_id_empty(out: *mut FerroHandle) -> FerroSt
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::ObjectId::empty();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }
@@ -2178,7 +2178,7 @@ pub unsafe extern "C" fn ferro_object_id_new_object_id(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::ObjectId::new_object_id();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }
@@ -2190,7 +2190,7 @@ pub unsafe extern "C" fn ferro_object_id_try_parse(has_value: bool, value: *cons
         let out = unsafe { shim::out(out) }?;
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
         let result = ::ferroui_remote_protocol::metsys_bson::ObjectId::try_parse(value);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }
@@ -2361,7 +2361,7 @@ pub unsafe extern "C" fn ferro_type_helper_get_properties(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::metsys_bson::TypeHelper, _>(this, |receiver| {
             let result = ::ferroui_remote_protocol::metsys_bson::TypeHelper::get_properties(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::MagicProperty>))?;
             Ok(())
         })?;
         Ok(())
@@ -2479,7 +2479,18 @@ pub unsafe extern "C" fn ferro_helper_epoch(out: *mut FerroHandle) -> FerroStatu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::metsys_bson::Helper::EPOCH;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_remote_protocol::metsys_bson::Helper::EPOCH` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_helper_epoch_by_value(out: *mut crate::remote_protocol::FerroRemoteProtocolDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_remote_protocol::metsys_bson::Helper::EPOCH;
+        out.set(crate::remote_protocol::FerroRemoteProtocolDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -2575,7 +2586,7 @@ pub unsafe extern "C" fn ferro_exception_details_new(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::designer::ExceptionDetails::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::designer::ExceptionDetails>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::designer::ExceptionDetails>(result));
         Ok(())
     })
 }
@@ -3305,7 +3316,7 @@ pub unsafe extern "C" fn ferro_remote_protocol_date_time_value_default(out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::DateTime>(result));
         Ok(())
     })
 }
@@ -3358,7 +3369,7 @@ pub unsafe extern "C" fn ferro_object_id_value_default(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_remote_protocol::metsys_bson::ObjectId>(result));
         Ok(())
     })
 }

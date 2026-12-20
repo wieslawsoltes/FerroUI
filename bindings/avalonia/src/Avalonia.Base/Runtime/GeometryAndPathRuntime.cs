@@ -103,15 +103,6 @@ namespace Avalonia.Media.Immutable
 {
     public partial class ImmutableRadialGradientBrush
     {
-        public ImmutableRadialGradientBrush(RadialGradientBrush source)
-            : base(source)
-        {
-            Center = source.Center;
-            GradientOrigin = source.GradientOrigin;
-            RadiusX = source.RadiusX;
-            RadiusY = source.RadiusY;
-        }
-
         public ImmutableRadialGradientBrush(
             IReadOnlyList<ImmutableGradientStop> gradientStops,
             double opacity = 1d,
@@ -129,49 +120,8 @@ namespace Avalonia.Media.Immutable
             RadiusY = new RelativeScalar(radius, RelativeUnit.Relative);
         }
 
-        public ImmutableRadialGradientBrush(
-            IReadOnlyList<ImmutableGradientStop> gradientStops,
-            double opacity = 1d,
-            ImmutableTransform? transform = null,
-            RelativePoint? transformOrigin = default,
-            GradientSpreadMethod spreadMethod = GradientSpreadMethod.Pad,
-            RelativePoint? center = default,
-            RelativePoint? gradientOrigin = default,
-            RelativeScalar? radiusX = default,
-            RelativeScalar? radiusY = default)
-            : base(gradientStops, opacity, transform, transformOrigin, spreadMethod)
-        {
-            Center = center ?? RelativePoint.Center;
-            GradientOrigin = gradientOrigin ?? RelativePoint.Center;
-            RadiusX = radiusX ?? RelativeScalar.Middle;
-            RadiusY = radiusY ?? RelativeScalar.Middle;
-        }
-
-        public ImmutableRadialGradientBrush(
-            IReadOnlyList<ImmutableGradientStop> gradientStops,
-            double opacity,
-            ImmutableTransform? transform,
-            RelativePoint? transformOrigin,
-            GradientSpreadMethod spreadMethod,
-            RelativePoint? center,
-            RelativePoint? gradientOrigin,
-            RelativeScalar? radiusX,
-            RelativeScalar? radiusY,
-            ImmutableTransform? relativeTransform)
-            : base(gradientStops, opacity, transform, transformOrigin, spreadMethod, relativeTransform)
-        {
-            Center = center ?? RelativePoint.Center;
-            GradientOrigin = gradientOrigin ?? RelativePoint.Center;
-            RadiusX = radiusX ?? RelativeScalar.Middle;
-            RadiusY = radiusY ?? RelativeScalar.Middle;
-        }
-
         protected internal ImmutableRadialGradientBrush() : base((GradientBrush?)null) { }
 
-        public RelativePoint Center { get; }
-        public RelativePoint GradientOrigin { get; }
-        public RelativeScalar RadiusX { get; }
-        public RelativeScalar RadiusY { get; }
     }
 }
 

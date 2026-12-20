@@ -5,27 +5,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Layout
 {
-    public partial class EffectiveViewportChangedEventArgs
-    {
-        public EffectiveViewportChangedEventArgs(Rect effectiveViewport)
-        {
-            EffectiveViewport = effectiveViewport;
-        }
-
-        protected internal EffectiveViewportChangedEventArgs() { }
-
-        public Rect EffectiveViewport { get; }
-    }
-
-    public static partial class LayoutInformation
-    {
-        public static Rect? GetPreviousArrangeBounds(Layoutable control)
-            => control?.PreviousArrange;
-
-        public static Size? GetPreviousMeasureConstraint(Layoutable control)
-            => control?.PreviousMeasure;
-    }
-
     internal readonly struct MinMax
     {
         public double MinWidth { get; }
@@ -61,60 +40,10 @@ namespace Avalonia.Layout
     {
         public static double LayoutEpsilon { get; } = 0.00000153;
 
-        public static Size ApplyLayoutConstraints(Layoutable control, Size constraints)
-            => ApplyLayoutConstraints(new MinMax(control), constraints);
-
         internal static Size ApplyLayoutConstraints(MinMax minMax, Size constraints)
             => new(
                 Math.Max(minMax.MinWidth, Math.Min(minMax.MaxWidth, constraints.Width)),
                 Math.Max(minMax.MinHeight, Math.Min(minMax.MaxHeight, constraints.Height)));
-
-        public static Size MeasureChild(Layoutable? control, Size availableSize, Thickness padding, Thickness borderThickness)
-        {
-            if (IsParentLayoutRounded(control, out double scale))
-            {
-                padding = RoundLayoutThickness(padding, scale);
-                borderThickness = RoundLayoutThickness(borderThickness, scale);
-            }
-            var total = padding + borderThickness;
-            if (control != null)
-            {
-                control.Measure(availableSize.Deflate(total));
-                return control.DesiredSize.Inflate(total);
-            }
-            return new Size().Inflate(total);
-        }
-
-        public static Size MeasureChild(Layoutable? control, Size availableSize, Thickness padding)
-        {
-            if (IsParentLayoutRounded(control, out double scale))
-                padding = RoundLayoutThickness(padding, scale);
-            if (control != null)
-            {
-                control.Measure(availableSize.Deflate(padding));
-                return control.DesiredSize.Inflate(padding);
-            }
-            return new Size(padding.Left + padding.Right, padding.Bottom + padding.Top);
-        }
-
-        public static Size ArrangeChild(Layoutable? child, Size availableSize, Thickness padding, Thickness borderThickness)
-        {
-            if (IsParentLayoutRounded(child, out double scale))
-            {
-                padding = RoundLayoutThickness(padding, scale);
-                borderThickness = RoundLayoutThickness(borderThickness, scale);
-            }
-            child?.Arrange(new Rect(availableSize).Deflate(padding + borderThickness));
-            return availableSize;
-        }
-
-        public static Size ArrangeChild(Layoutable? child, Size availableSize, Thickness padding)
-        {
-            if (IsParentLayoutRounded(child, out double scale))
-                padding = RoundLayoutThickness(padding, scale);
-            child?.Arrange(new Rect(availableSize).Deflate(padding));
-            return availableSize;
-        }
 
         private static bool IsParentLayoutRounded(Layoutable? child, out double scale)
         {
@@ -126,70 +55,6 @@ namespace Avalonia.Layout
             }
             scale = GetLayoutScale(layoutableParent);
             return true;
-        }
-
-        public static void InvalidateSelfAndChildrenMeasure(Layoutable control)
-        {
-            if (control is null) return;
-            InnerInvalidateMeasure(control);
-            static void InnerInvalidateMeasure(Visual target)
-            {
-                if (target is Layoutable l)
-                    l.InvalidateMeasure();
-                var children = target.VisualChildren;
-                for (int i = 0; i < children.Count; i++)
-                    InnerInvalidateMeasure(children[i]);
-            }
-        }
-
-        public static double GetLayoutScale(Layoutable control)
-            => control?.GetLayoutRoot()?.LayoutScaling ?? 1.0;
-
-        public static Size RoundLayoutSizeUp(Size size, double dpiScale)
-        {
-            if (dpiScale == 1.0)
-                return new Size(Math.Ceiling(size.Width), Math.Ceiling(size.Height));
-            return new Size(
-                Math.Ceiling(RoundTo8Digits(size.Width) * dpiScale) / dpiScale,
-                Math.Ceiling(RoundTo8Digits(size.Height) * dpiScale) / dpiScale);
-        }
-
-        public static Thickness RoundLayoutThickness(Thickness thickness, double dpiScale)
-        {
-            if (dpiScale == 1.0)
-                return new Thickness(
-                    Math.Round(thickness.Left),
-                    Math.Round(thickness.Top),
-                    Math.Round(thickness.Right),
-                    Math.Round(thickness.Bottom));
-            return new Thickness(
-                Math.Round(thickness.Left * dpiScale) / dpiScale,
-                Math.Round(thickness.Top * dpiScale) / dpiScale,
-                Math.Round(thickness.Right * dpiScale) / dpiScale,
-                Math.Round(thickness.Bottom * dpiScale) / dpiScale);
-        }
-
-        public static Point RoundLayoutPoint(Point point, double dpiScale)
-        {
-            if (dpiScale == 1.0)
-                return new Point(Math.Round(point.X), Math.Round(point.Y));
-            return new Point(
-                Math.Round(point.X * dpiScale) / dpiScale,
-                Math.Round(point.Y * dpiScale) / dpiScale);
-        }
-
-        public static double RoundLayoutValue(double value, double dpiScale)
-        {
-            if (dpiScale == 1.0)
-                return Math.Round(value);
-            return Math.Round(value * dpiScale) / dpiScale;
-        }
-
-        public static double RoundLayoutValueUp(double value, double dpiScale)
-        {
-            if (dpiScale == 1.0)
-                return Math.Ceiling(value);
-            return Math.Ceiling(RoundTo8Digits(value) * dpiScale) / dpiScale;
         }
 
         private static double RoundTo8Digits(double value)

@@ -6705,3 +6705,4 @@
 6704	constructor ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs::new
 6705	method ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs::uri
 6706	method ferroui_controls::AppBuilder::with_system_font_source
+6707	static_method ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place

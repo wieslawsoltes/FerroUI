@@ -634,7 +634,7 @@ pub unsafe extern "C" fn ferro_task_handle_cargo_configuration(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::TaskHandle, _>(this, |receiver| {
             let result = ::ferroui_designer_project::TaskHandle::cargo_configuration(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_designer_project::CargoBuildConfiguration>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_designer_project::CargoBuildConfiguration>(result));
             Ok(())
         })?;
         Ok(())
@@ -648,7 +648,7 @@ pub unsafe extern "C" fn ferro_task_handle_poll(this: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_project::TaskHandle, _>(this, |receiver| {
             let result = ::ferroui_designer_project::TaskHandle::poll(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_project::TaskStatus>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_project::TaskStatus>(result));
             Ok(())
         })?;
         Ok(())
@@ -662,7 +662,7 @@ pub unsafe extern "C" fn ferro_task_handle_take_output(this: FerroHandle, buffer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_project::TaskHandle, _>(this, |receiver| {
             let result = ::ferroui_designer_project::TaskHandle::take_output(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_project::TaskOutput>))?;
             Ok(())
         })?;
         Ok(())
@@ -963,7 +963,7 @@ pub unsafe extern "C" fn ferro_rust_module_sources_target(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::target(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_designer_project::RustModuleSource>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_designer_project::RustModuleSource>(result));
             Ok(())
         })?;
         Ok(())
@@ -977,7 +977,7 @@ pub unsafe extern "C" fn ferro_rust_module_sources_active(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::active(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_designer_project::RustModuleSource>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_designer_project::RustModuleSource>(result));
             Ok(())
         })?;
         Ok(())
@@ -992,7 +992,7 @@ pub unsafe extern "C" fn ferro_rust_module_sources_source(this: FerroHandle, uri
         let uri = unsafe { shim::text(uri, uri_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::source(receiver, uri);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_project::RustModuleSource>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_project::RustModuleSource>(result));
             Ok(())
         })?;
         Ok(())

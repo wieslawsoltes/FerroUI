@@ -1235,7 +1235,7 @@ pub unsafe extern "C" fn ferro_xaml_source_info_new(line: i32, column: i32, has_
         let out = unsafe { shim::out(out) }?;
         let file_path = if has_file_path { Some(unsafe { shim::text(file_path, file_path_length) }?) } else { None };
         let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::new(line, column, file_path);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
         Ok(())
     })
 }
@@ -1247,7 +1247,7 @@ pub unsafe extern "C" fn ferro_xaml_source_info_with_source_revision(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(this)?;
         let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::with_source_revision(receiver, revision);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
         Ok(())
     })
 }
@@ -1355,7 +1355,7 @@ pub unsafe extern "C" fn ferro_xaml_source_info_get_xaml_source_info(obj: FerroH
         let out = unsafe { shim::out(out) }?;
         let obj = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::AnyValue>(obj)?;
         let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::get_xaml_source_info(&obj);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
         Ok(())
     })
 }
@@ -1367,7 +1367,7 @@ pub unsafe extern "C" fn ferro_xaml_source_info_for_object(object_: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let object_ = shim::object::<::ferroui_base::FerroObject>(object_)?;
         let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::for_object(&object_);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
         Ok(())
     })
 }
@@ -1380,7 +1380,7 @@ pub unsafe extern "C" fn ferro_xaml_source_info_get_xaml_source_info_for_key(dic
         let dictionary = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::controls::IResourceDictionary>(dictionary)?;
         let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::controls::ResourceKey>(key)?;
         let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::get_xaml_source_info_for_key(&dictionary, key);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo>(result));
         Ok(())
     })
 }
@@ -2153,7 +2153,7 @@ pub unsafe extern "C" fn ferro_x_bindings_diagnostics(this: FerroHandle, buffer:
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::markup_extensions::XBindings, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml::markup_extensions::XBindings::diagnostics(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml::markup_extensions::XBindDiagnostic>))?;
             Ok(())
         })?;
         Ok(())
@@ -2792,7 +2792,7 @@ pub unsafe extern "C" fn ferro_resource_include_source(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::styling::ResourceInclude, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml::styling::ResourceInclude::source(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::UriRef>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())
@@ -2885,7 +2885,7 @@ pub unsafe extern "C" fn ferro_style_include_source(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::styling::StyleInclude, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml::styling::StyleInclude::source(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::UriRef>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())
@@ -4352,7 +4352,7 @@ pub unsafe extern "C" fn ferro_runtime_xaml_diagnostic_new(id: *const c_char, id
         let id = unsafe { shim::text(id, id_length) }?;
         let title = unsafe { shim::text(title, title_length) }?;
         let result = ::ferroui_markup_xaml::RuntimeXamlDiagnostic::new(id, crate::markup_xaml::enums::runtime_xaml_diagnostic_severity_from(severity)?, title, has_line_number.then_some(line_number), has_line_position.then_some(line_position));
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml::RuntimeXamlDiagnostic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml::RuntimeXamlDiagnostic>(result));
         Ok(())
     })
 }

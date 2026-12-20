@@ -758,7 +758,7 @@ pub unsafe extern "C" fn ferro_themes_material_excluded_documents(buffer: *mut F
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_themes_material::excluded_documents();
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::ExcludedDocument>))?;
         Ok(())
     })
 }
@@ -1196,7 +1196,7 @@ pub unsafe extern "C" fn ferro_material_motion_scheme_spring(this: i32, role: i3
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::themes_material::enums::material_motion_scheme_from(this)?;
         let result = ::ferroui_themes_material::MaterialMotionScheme::spring(receiver, crate::themes_material::enums::material_motion_role_from(role)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSpringSpec>(result));
         Ok(())
     })
 }
@@ -1220,7 +1220,7 @@ pub unsafe extern "C" fn ferro_material_motion_scheme_duration(this: i32, role: 
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::themes_material::enums::material_motion_scheme_from(this)?;
         let result = ::ferroui_themes_material::MaterialMotionScheme::duration(receiver, crate::themes_material::enums::material_motion_role_from(role)?, reduced_motion);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -1255,7 +1255,7 @@ pub unsafe extern "C" fn ferro_material_spring_spec_new(damping_ratio: f64, stif
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_themes_material::MaterialSpringSpec::new(damping_ratio, stiffness);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringSpec>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSpringSpec>(result));
         Ok(())
     })
 }
@@ -1562,7 +1562,7 @@ pub unsafe extern "C" fn ferro_material_spring_easing_spring_spec(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialSpringEasing, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialSpringEasing::spring_spec(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSpringSpec>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSpringSpec>(result));
             Ok(())
         })?;
         Ok(())
@@ -2328,7 +2328,7 @@ pub unsafe extern "C" fn ferro_material_app_bar_fling_new(velocity: f64, out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_themes_material::MaterialAppBarFling::new(velocity);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialAppBarFling>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialAppBarFling>(result));
         Ok(())
     })
 }
@@ -3396,7 +3396,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_selected_date(object: FerroH
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::selected_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -3421,7 +3421,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_selected_start_date(object: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::selected_start_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -3446,7 +3446,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_selected_end_date(object: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::selected_end_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -3471,7 +3471,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_displayed_month(object: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::displayed_month(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -3653,7 +3653,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_today(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::today(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -4152,7 +4152,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_input_format(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDatePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialDatePicker::input_format(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialDateInputFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialDateInputFormat>(result));
         Ok(())
     })
 }
@@ -4322,7 +4322,7 @@ pub unsafe extern "C" fn ferro_material_date_cell_date(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDateCell>(object)?;
         let result = ::ferroui_themes_material::MaterialDateCell::date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -4385,7 +4385,7 @@ pub unsafe extern "C" fn ferro_material_date_month_view_month(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialDateMonthView>(object)?;
         let result = ::ferroui_themes_material::MaterialDateMonthView::month(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -4458,7 +4458,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_state_canonical_date(this: F
         let date = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::DateTime>(date)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialDatePickerState::canonical_date(receiver, date);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -4690,7 +4690,7 @@ pub unsafe extern "C" fn ferro_material_date_picker_state_month_at(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDatePickerState, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialDatePickerState::month_at(receiver, index);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -4718,7 +4718,7 @@ pub unsafe extern "C" fn ferro_material_date_input_format_for_culture(info: Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_base::utilities::DateTimeFormatInfo, _>(info, |info| {
             let result = ::ferroui_themes_material::MaterialDateInputFormat::for_culture(info);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialDateInputFormat>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialDateInputFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -4807,7 +4807,7 @@ pub unsafe extern "C" fn ferro_material_date_input_format_parse_digits(this: Fer
         let digits = unsafe { shim::text(digits, digits_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDateInputFormat, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialDateInputFormat::parse_digits(receiver, digits);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -4837,7 +4837,7 @@ pub unsafe extern "C" fn ferro_material_time_changed_event_args_old_time(this: F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialTimeChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialTimeChangedEventArgs::old_time(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -4865,7 +4865,7 @@ pub unsafe extern "C" fn ferro_material_time_changed_event_args_new_time(this: F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialTimeChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_themes_material::MaterialTimeChangedEventArgs::new_time(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -4927,7 +4927,7 @@ pub unsafe extern "C" fn ferro_material_time_picker_selected_time(object: FerroH
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialTimePicker>(object)?;
         let result = ::ferroui_themes_material::MaterialTimePicker::selected_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -6354,7 +6354,7 @@ pub unsafe extern "C" fn ferro_material_snackbar_message_new(message: *const c_c
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_themes_material::MaterialSnackbarMessage::new(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
         Ok(())
     })
 }
@@ -6367,7 +6367,7 @@ pub unsafe extern "C" fn ferro_material_snackbar_message_with_action(this: Ferro
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSnackbarMessage>(this)?;
         let label = unsafe { shim::text(label, label_length) }?;
         let result = ::ferroui_themes_material::MaterialSnackbarMessage::with_action(receiver, label);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
         Ok(())
     })
 }
@@ -6379,7 +6379,7 @@ pub unsafe extern "C" fn ferro_material_snackbar_message_with_duration(this: Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSnackbarMessage>(this)?;
         let result = ::ferroui_themes_material::MaterialSnackbarMessage::with_duration(receiver, crate::themes_material::enums::material_snackbar_duration_from(duration)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
         Ok(())
     })
 }
@@ -6391,7 +6391,7 @@ pub unsafe extern "C" fn ferro_material_snackbar_message_with_dismiss_action(thi
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSnackbarMessage>(this)?;
         let result = ::ferroui_themes_material::MaterialSnackbarMessage::with_dismiss_action(receiver, visible);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
         Ok(())
     })
 }
@@ -6403,7 +6403,7 @@ pub unsafe extern "C" fn ferro_material_snackbar_message_with_action_on_new_line
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_themes_material::MaterialSnackbarMessage>(this)?;
         let result = ::ferroui_themes_material::MaterialSnackbarMessage::with_action_on_new_line(receiver, value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_themes_material::MaterialSnackbarMessage>(result));
         Ok(())
     })
 }

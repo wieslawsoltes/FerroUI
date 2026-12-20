@@ -110,7 +110,7 @@ pub unsafe extern "C" fn ferro_default_service_provider_factory_new(options: cra
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dependency_injection::DefaultServiceProviderFactory::new(options.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dependency_injection::DefaultServiceProviderFactory>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dependency_injection::DefaultServiceProviderFactory>(result));
         Ok(())
     })
 }
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn ferro_service_collection_descriptors(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceCollection, _>(this, |receiver| {
             let result = ::ferroui_dependency_injection::ServiceCollection::descriptors(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_dependency_injection::ServiceDescriptor>))?;
             Ok(())
         })?;
         Ok(())
@@ -412,7 +412,7 @@ pub unsafe extern "C" fn ferro_service_descriptor_dependencies(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceDescriptor, _>(this, |receiver| {
             let result = ::ferroui_dependency_injection::ServiceDescriptor::dependencies(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_dependency_injection::Dependency>))?;
             Ok(())
         })?;
         Ok(())

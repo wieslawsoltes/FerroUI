@@ -68,17 +68,20 @@ internal sealed partial class AbiModel
                 case "method" or "static_method" or "constructor" or "trait_method" or "function" when item.TryGetProperty("signature", out var signature):
                     int cut = full.LastIndexOf("::", StringComparison.Ordinal);
                     var owner = full[..cut];
-                    var member = new AbiItem(kind, name, owner, full, Text(item, "c_function"), Text(signature, "receiver"),
-                        signature.TryGetProperty("params", out var ps) ? ps.EnumerateArray().Select(p => new AbiValue(Text(p, "name") ?? "", ShapeOf(p))).ToArray() : [],
+                    var member = new AbiItem(kind, Named(name), owner, full, Text(item, "c_function"), Text(signature, "receiver"),
+                        signature.TryGetProperty("params", out var ps) ? ps.EnumerateArray().Select(p => new AbiValue(Named(Text(p, "name") ?? ""), ShapeOf(p))).ToArray() : [],
                         signature.TryGetProperty("output", out var output) ? ShapeOf(output) : "unit", Text(item, "c_by_value"));
                     Add(member);
                     break;
                 case "assoc_const" when Text(item, "c_function") != null:
-                    Add(new AbiItem(kind, Snake(name), full[..full.LastIndexOf("::", StringComparison.Ordinal)], full, Text(item, "c_function"), null, [], ShapeOf(item)));
+                    Add(new AbiItem(kind, Snake(name), full[..full.LastIndexOf("::", StringComparison.Ordinal)], full, Text(item, "c_function"), null, [], ShapeOf(item), Text(item, "c_by_value")));
                     break;
             }
         }
     }
+
+    /// <summary>A name of Rust as the names of C# read: a number belongs to the word before it.</summary>
+    private static string Named(string name) => NumberPattern().Replace(name.TrimEnd('_'), "$1");
 
     private void Add(AbiItem item)
     {
@@ -98,7 +101,7 @@ internal sealed partial class AbiModel
     {
         text = Comments().Replace(text, "");
         foreach (Match m in StructPattern().Matches(text))
-            Structs[m.Groups[1].Value] = m.Groups[2].Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(static f => Split(f)).ToArray();
+            Structs[m.Groups[1].Value] = m.Groups[2].Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(static f => Split(f)).Select(static f => (f.Item1, Named(f.Item2))).ToArray();
         foreach (Match m in FunctionPattern().Matches(text))
         {
             var ps = m.Groups[2].Value.Trim();
@@ -147,5 +150,6 @@ internal sealed partial class AbiModel
     [GeneratedRegex(@"typedef struct (\w+) \{(.*?)\}", RegexOptions.Singleline)] private static partial Regex StructPattern();
     [GeneratedRegex(@"^\w[\w \*]*?\b(ferro_\w+)\s*\(([^;]*)\)\s*;", RegexOptions.Multiline)] private static partial Regex FunctionPattern();
     [GeneratedRegex(@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline)] private static partial Regex Comments();
+    [GeneratedRegex(@"_(\d)")] private static partial Regex NumberPattern();
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
 }

@@ -623,7 +623,7 @@ pub unsafe extern "C" fn ferro_i_vnc_server_session_framebuffer_update_request(t
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless_vnc::remote_viewing::vnc::server::IVncServerSession, _>(this, |receiver| {
             let result = ::ferroui_headless_vnc::remote_viewing::vnc::server::IVncServerSession::framebuffer_update_request(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest>(result));
             Ok(())
         })?;
         Ok(())
@@ -891,7 +891,7 @@ pub unsafe extern "C" fn ferro_event_id_new(id: i32, out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::logging::EventId::new(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::logging::EventId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::logging::EventId>(result));
         Ok(())
     })
 }
@@ -903,7 +903,7 @@ pub unsafe extern "C" fn ferro_event_id_with_name(id: i32, has_name: bool, name:
         let out = unsafe { shim::out(out) }?;
         let name = if has_name { Some(unsafe { shim::text(name, name_length) }?) } else { None };
         let result = ::ferroui_headless_vnc::remote_viewing::logging::EventId::with_name(id, name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::logging::EventId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::logging::EventId>(result));
         Ok(())
     })
 }
@@ -1006,7 +1006,7 @@ pub unsafe extern "C" fn ferro_key_changed_event_args_new(keysym: crate::headles
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::KeyChangedEventArgs::new(keysym.into_rust()?, pressed);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::KeyChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::KeyChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -3335,7 +3335,7 @@ pub unsafe extern "C" fn ferro_pointer_changed_event_args_new(x: i32, y: i32, pr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::PointerChangedEventArgs::new(x, y, pressed_buttons);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::PointerChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::PointerChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -3436,7 +3436,7 @@ pub unsafe extern "C" fn ferro_remote_clipboard_changed_event_args_new(contents:
         let out = unsafe { shim::out(out) }?;
         let contents = unsafe { shim::text(contents, contents_length) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::RemoteClipboardChangedEventArgs::new(contents.to_owned());
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::RemoteClipboardChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::RemoteClipboardChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -3461,7 +3461,7 @@ pub unsafe extern "C" fn ferro_creating_desktop_event_args_new(share_desktop: bo
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::server::CreatingDesktopEventArgs::new(share_desktop);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::server::CreatingDesktopEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::server::CreatingDesktopEventArgs>(result));
         Ok(())
     })
 }
@@ -3509,7 +3509,7 @@ pub unsafe extern "C" fn ferro_framebuffer_update_request_new(incremental: bool,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest::new(incremental, region.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest>(result));
         Ok(())
     })
 }
@@ -3823,7 +3823,7 @@ pub unsafe extern "C" fn ferro_vnc_server_session_framebuffer_update_request(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::server::VncServerSession, _>(this, |receiver| {
             let result = ::ferroui_headless_vnc::remote_viewing::vnc::server::VncServerSession::framebuffer_update_request(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::server::FramebufferUpdateRequest>(result));
             Ok(())
         })?;
         Ok(())
@@ -4027,7 +4027,7 @@ pub unsafe extern "C" fn ferro_vnc_server_session_client_pixel_format(this: Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::server::VncServerSession, _>(this, |receiver| {
             let result = ::ferroui_headless_vnc::remote_viewing::vnc::server::VncServerSession::client_pixel_format(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -5056,7 +5056,7 @@ pub unsafe extern "C" fn ferro_vnc_framebuffer_pixel_format(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::VncFramebuffer, _>(this, |receiver| {
             let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncFramebuffer::pixel_format(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -5094,7 +5094,7 @@ pub unsafe extern "C" fn ferro_vnc_password_challenge_new(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncPasswordChallenge::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::VncPasswordChallenge>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPasswordChallenge>(result));
         Ok(())
     })
 }
@@ -5105,7 +5105,7 @@ pub unsafe extern "C" fn ferro_vnc_pixel_format_rgb32(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::RGB32;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
         Ok(())
     })
 }
@@ -5116,7 +5116,7 @@ pub unsafe extern "C" fn ferro_vnc_pixel_format_new(bits_per_pixel: i32, bit_dep
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::new(bits_per_pixel, bit_depth, red_bits, red_shift, green_bits, green_shift, blue_bits, blue_shift, is_little_endian, is_palettized);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
         Ok(())
     })
 }
@@ -5127,7 +5127,7 @@ pub unsafe extern "C" fn ferro_headless_vnc_vnc_pixel_format_rgb32(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::rgb32();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
         Ok(())
     })
 }
@@ -5478,7 +5478,7 @@ pub unsafe extern "C" fn ferro_event_id_value_default(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::logging::EventId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::logging::EventId>(result));
         Ok(())
     })
 }
@@ -5520,7 +5520,7 @@ pub unsafe extern "C" fn ferro_vnc_pixel_format_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat>(result));
         Ok(())
     })
 }

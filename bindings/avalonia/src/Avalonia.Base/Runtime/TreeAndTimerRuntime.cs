@@ -21,10 +21,6 @@ namespace Avalonia.Threading
         private Timer? _timer;
         private readonly object _lock = new();
 
-        public DispatcherTimer() : this(DispatcherPriority.Background) { }
-
-        public DispatcherTimer(DispatcherPriority priority) : this(priority, Dispatcher.UIThread) { }
-
         public DispatcherTimer(DispatcherPriority priority, Dispatcher dispatcher)
         {
             _priority = priority;
@@ -36,9 +32,6 @@ namespace Avalonia.Threading
         {
             Interval = interval;
         }
-
-        public DispatcherTimer(TimeSpan interval, DispatcherPriority priority, EventHandler callback)
-            : this(interval, priority, Dispatcher.UIThread, callback) { }
 
         public DispatcherTimer(TimeSpan interval, DispatcherPriority priority, Dispatcher dispatcher, EventHandler callback)
             : this(interval, priority, dispatcher)
@@ -78,8 +71,6 @@ namespace Avalonia.Threading
                 else Stop();
             }
         }
-
-        public object? Tag { get; set; }
 
         public event EventHandler? Tick;
 
@@ -156,12 +147,6 @@ namespace Avalonia.LogicalTree
             Source = source ?? throw new ArgumentNullException(nameof(source));
             Parent = parent;
         }
-
-        protected internal LogicalTreeAttachmentEventArgs() { }
-
-        public ILogical? Parent { get; }
-        public ILogicalRoot Root { get; } = null!;
-        public ILogical Source { get; } = null!;
     }
 
     public static partial class LogicalExtensions
@@ -198,12 +183,6 @@ namespace Avalonia.LogicalTree
                 yield return cur;
                 cur = cur.LogicalParent;
             }
-        }
-
-        public static IEnumerable<ILogical> GetLogicalChildren(this ILogical logical)
-        {
-            if (logical is null) throw new ArgumentNullException(nameof(logical));
-            return logical.LogicalChildren;
         }
 
         public static IEnumerable<ILogical> GetLogicalDescendants(this ILogical logical)

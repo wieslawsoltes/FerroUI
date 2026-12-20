@@ -371,7 +371,7 @@ pub unsafe extern "C" fn ferro_ferro_test_isolation_attribute_new(isolation_leve
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless::FerroTestIsolationAttribute::new(crate::headless::enums::ferro_test_isolation_level_from(isolation_level)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless::FerroTestIsolationAttribute>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless::FerroTestIsolationAttribute>(result));
         Ok(())
     })
 }
@@ -502,7 +502,7 @@ pub unsafe extern "C" fn ferro_headless_frame_format(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessFrame, _>(this, |receiver| {
             let result = ::ferroui_headless::HeadlessFrame::format(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())

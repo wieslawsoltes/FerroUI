@@ -218,18 +218,14 @@ namespace Avalonia.Input
         private static bool Takes(Visual visual, bool enabledOnly)
             => visual is InputElement { IsVisible: true, IsHitTestVisible: true } input && (!enabledOnly || input.IsEffectivelyEnabled);
 
-        public static IEnumerable<IInputElement> GetInputElementsAt(this IInputElement element, Point p) => element.GetInputElementsAt(p, true);
-
         public static IEnumerable<IInputElement> GetInputElementsAt(this IInputElement element, Point p, bool enabledElementsOnly = true)
             => element is Visual visual ? visual.GetVisualsAt(p, hit => Takes(hit, enabledElementsOnly)).OfType<IInputElement>() : Array.Empty<IInputElement>();
 
         public static IEnumerable<GeometryHitTestResult> GetInputElementsAt(this IInputElement element, Geometry geometry, bool enabledElementsOnly = true)
             => element is Visual visual ? visual.GetVisualsAt(geometry, hit => Takes(hit, enabledElementsOnly)) : Array.Empty<GeometryHitTestResult>();
 
-        public static IInputElement? InputHitTest(this IInputElement element, Point p) => element.GetInputElementsAt(p, true).FirstOrDefault();
         public static IInputElement? InputHitTest(this IInputElement element, Point p, bool enabledElementsOnly = true) => element.GetInputElementsAt(p, enabledElementsOnly).FirstOrDefault();
         public static GeometryHitTestResult? InputHitTest(this IInputElement element, Geometry geometry, bool enabledElementsOnly = true) => element.GetInputElementsAt(geometry, enabledElementsOnly).FirstOrDefault();
-        public static IInputElement? InputHitTest(this IInputElement element, Point p, Func<Visual, bool> filter) => element.InputHitTest(p, filter, true);
 
         public static IInputElement? InputHitTest(this IInputElement element, Point p, Func<Visual, bool> filter, bool enabledElementsOnly = true)
             => element is Visual visual ? visual.GetVisualsAt(p, hit => Takes(hit, enabledElementsOnly) && filter(hit)).OfType<IInputElement>().FirstOrDefault() : null;
@@ -260,10 +256,6 @@ namespace Avalonia.LogicalTree
 
 namespace Avalonia.Platform.Storage
 {
-    public sealed partial class FilePickerFileType
-    {
-        public override string ToString() => Name;
-    }
 }
 
 namespace Avalonia.Media.Fonts

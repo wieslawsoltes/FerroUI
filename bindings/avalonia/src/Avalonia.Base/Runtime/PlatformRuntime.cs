@@ -16,8 +16,6 @@ namespace Avalonia.Input.Platform
 {
     public sealed partial class PlatformHotkeyConfiguration
     {
-        public PlatformHotkeyConfiguration() : this(KeyModifiers.Control) { }
-
         public PlatformHotkeyConfiguration(KeyModifiers commandModifiers, KeyModifiers selectionModifiers = KeyModifiers.Shift, KeyModifiers wholeWordTextActionModifiers = KeyModifiers.Control)
         {
             (CommandModifiers, SelectionModifiers, WholeWordTextActionModifiers) = (commandModifiers, selectionModifiers, wholeWordTextActionModifiers);
@@ -132,7 +130,6 @@ namespace Avalonia.Platform
         public virtual TimeSpan GetDoubleTapTime(PointerType type) => TimeSpan.FromMilliseconds(IsTouch(type) ? Values.TouchDoubleTapTime : Values.DoubleTapTime);
         public virtual TimeSpan HoldWaitDuration => TimeSpan.FromMilliseconds(Values.HoldTime);
         public PlatformHotkeyConfiguration HotkeyConfiguration => AvaloniaLocator.Current.GetService<PlatformHotkeyConfiguration>() ?? (s_hotkeys ??= new PlatformHotkeyConfiguration(Values, s_lines.Skip(1)));
-        public virtual string PreferredApplicationLanguage => Values.HoldTime > 0 && s_lines is [{ Length: > 0 } language, ..] ? language : System.Globalization.CultureInfo.InstalledUICulture.Name;
 
         public virtual PlatformColorValues GetColorValues()
         {

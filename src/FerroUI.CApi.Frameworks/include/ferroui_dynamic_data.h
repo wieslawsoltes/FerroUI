@@ -276,11 +276,23 @@ FerroStatus ferro_sorted_observable_collection_adaptor_with_options(FerroDynamic
 // ferro_last_error(). Any thread.
 FerroStatus ferro_page_request_default(FerroHandle* out);
 
+// The first page of 25 items (`PageRequest.Default`, `new PageRequest()`). Any thread.
+//
+// Calls `ferroui_dynamic_data::cache::PageRequest::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_page_request_default_by_value(FerroDynamicDataPageRequest* out);
+
 // The request of nothing (`PageRequest.Empty`). Any thread.
 //
 // Calls `ferroui_dynamic_data::cache::PageRequest::EMPTY`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_page_request_empty(FerroHandle* out);
+
+// The request of nothing (`PageRequest.Empty`). Any thread.
+//
+// Calls `ferroui_dynamic_data::cache::PageRequest::EMPTY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_page_request_empty_by_value(FerroDynamicDataPageRequest* out);
 
 // Calls `ferroui_dynamic_data::cache::PageRequest::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -396,6 +408,12 @@ FerroStatus ferro_sort_optimisations_has_flag(FerroHandle this, FerroHandle flag
 // Calls `ferroui_dynamic_data::cache::VirtualRequest::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_virtual_request_default(FerroHandle* out);
+
+// The first 25 items (`VirtualRequest.Default`, `new VirtualRequest()`). Any thread.
+//
+// Calls `ferroui_dynamic_data::cache::VirtualRequest::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_virtual_request_default_by_value(FerroDynamicDataVirtualRequest* out);
 
 // Calls `ferroui_dynamic_data::cache::VirtualRequest::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

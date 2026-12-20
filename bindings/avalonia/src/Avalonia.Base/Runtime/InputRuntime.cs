@@ -520,10 +520,6 @@ namespace Avalonia.Input
         protected internal Pointer() { }
 
         public IInputElement? Captured => _foreign ?? FerroElementBridge.PointerCaptured(Id) as IInputElement;
-        public int Id { get; }
-        public bool IsGestureRecognitionSkipped { get; set; }
-        public bool IsPrimary { get; }
-        public PointerType Type { get; }
 
         public static int GetNextFreeId() => System.Threading.Interlocked.Increment(ref s_nextFreePointerId);
 
@@ -546,8 +542,6 @@ namespace Avalonia.Input
             else _foreign = control;
             PlatformCapture(control);
         }
-
-        protected virtual void PlatformCapture(IInputElement? element) { }
 
         public void Dispose()
         {
@@ -580,16 +574,6 @@ namespace Avalonia.Input
         }
     }
 
-    public partial class PointerWheelEventArgs
-    {
-        public PointerWheelEventArgs(object source, IPointer pointer, Visual rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, Vector delta)
-            : base(InputElement.PointerWheelChangedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) => Delta = delta;
-
-        protected internal PointerWheelEventArgs() : base(InputElement.PointerWheelChangedEvent, null, null!, null, default, 0, default, default) { }
-
-        public Vector Delta { get; }
-    }
-
     public partial class TappedEventArgs
     {
         internal PointerEventArgs? LastPointerEventArgs { get; }
@@ -615,22 +599,17 @@ namespace Avalonia.Input
 
         protected internal HoldingRoutedEventArgs() { }
 
-        public HoldingState HoldingState { get; }
-        public PointerType PointerType { get; }
-        public Point Position { get; }
     }
 
     public partial class FocusChangingEventArgs
     {
         private bool _canceled;
 
-        public FocusChangingEventArgs(RoutedEvent routedEvent) : base(routedEvent) { }
         internal FocusChangingEventArgs(RoutedEvent routedEvent, IInputElement? newElement) : base(routedEvent) => NewFocusedElement = newElement!;
         protected internal FocusChangingEventArgs() { }
 
         public bool Canceled => _canceled;
         internal override bool IsCanceled => _canceled;
-        public IInputElement NewFocusedElement { get; } = null!;
         public bool TryCancel() => _canceled = Sequence != 0;
         public bool TrySetNewFocusedElement(IInputElement inputElement) => ReferenceEquals(inputElement, NewFocusedElement);
     }

@@ -812,7 +812,7 @@ pub unsafe extern "C" fn ferro_sorted_observable_collection_adaptor_new(refresh_
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor::new(shim::index(refresh_threshold)?, use_replace_for_updates, reset_on_first_time_load);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
         Ok(())
     })
 }
@@ -823,7 +823,7 @@ pub unsafe extern "C" fn ferro_sorted_observable_collection_adaptor_with_options
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor::with_options(options.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
         Ok(())
     })
 }
@@ -834,7 +834,18 @@ pub unsafe extern "C" fn ferro_page_request_default(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageRequest::DEFAULT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::DEFAULT` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataPageRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::DEFAULT;
+        out.set(crate::dynamic_data::FerroDynamicDataPageRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -845,7 +856,18 @@ pub unsafe extern "C" fn ferro_page_request_empty(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageRequest::EMPTY;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::EMPTY` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_empty_by_value(out: *mut crate::dynamic_data::FerroDynamicDataPageRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::EMPTY;
+        out.set(crate::dynamic_data::FerroDynamicDataPageRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -856,7 +878,7 @@ pub unsafe extern "C" fn ferro_page_request_new(page: i64, size: i64, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageRequest::new(shim::index(page)?, shim::index(size)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
         Ok(())
     })
 }
@@ -956,7 +978,7 @@ pub unsafe extern "C" fn ferro_page_response_new(page_size: i64, total_size: i64
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageResponse::new(shim::index(page_size)?, shim::index(total_size)?, shim::index(page)?, shim::index(pages)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageResponse>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageResponse>(result));
         Ok(())
     })
 }
@@ -1108,7 +1130,7 @@ pub unsafe extern "C" fn ferro_sort_optimisations_none(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::SortOptimisations::NONE;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -1119,7 +1141,7 @@ pub unsafe extern "C" fn ferro_sort_optimisations_compares_immutable_values_only
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::SortOptimisations::COMPARES_IMMUTABLE_VALUES_ONLY;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -1130,7 +1152,7 @@ pub unsafe extern "C" fn ferro_sort_optimisations_ignore_evaluates(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::SortOptimisations::IGNORE_EVALUATES;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -1166,7 +1188,18 @@ pub unsafe extern "C" fn ferro_virtual_request_default(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::VirtualRequest::DEFAULT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::DEFAULT` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataVirtualRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::VirtualRequest::DEFAULT;
+        out.set(crate::dynamic_data::FerroDynamicDataVirtualRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -1177,7 +1210,7 @@ pub unsafe extern "C" fn ferro_virtual_request_new(start_index: i64, size: i64, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::VirtualRequest::new(shim::index(start_index)?, shim::index(size)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
         Ok(())
     })
 }
@@ -1277,7 +1310,7 @@ pub unsafe extern "C" fn ferro_virtual_response_new(size: i64, start_index: i64,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::VirtualResponse::new(shim::index(size)?, shim::index(start_index)?, shim::index(total_size)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
         Ok(())
     })
 }
@@ -1403,7 +1436,7 @@ pub unsafe extern "C" fn ferro_transform_async_options_default(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::TransformAsyncOptions::DEFAULT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
         Ok(())
     })
 }
@@ -1414,7 +1447,7 @@ pub unsafe extern "C" fn ferro_transform_async_options_new(has_maximum_concurren
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::TransformAsyncOptions::new(if has_maximum_concurrency { Some(shim::index(maximum_concurrency)?) } else { None }, transform_on_refresh);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
         Ok(())
     })
 }
@@ -1641,7 +1674,7 @@ pub unsafe extern "C" fn ferro_page_request_value_default(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
         Ok(())
     })
 }
@@ -1719,7 +1752,7 @@ pub unsafe extern "C" fn ferro_page_response_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageResponse>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageResponse>(result));
         Ok(())
     })
 }
@@ -1772,7 +1805,7 @@ pub unsafe extern "C" fn ferro_sort_optimisations_value_default(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -1839,7 +1872,7 @@ pub unsafe extern "C" fn ferro_virtual_request_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
         Ok(())
     })
 }
@@ -1917,7 +1950,7 @@ pub unsafe extern "C" fn ferro_virtual_response_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
         Ok(())
     })
 }
@@ -1970,7 +2003,7 @@ pub unsafe extern "C" fn ferro_transform_async_options_value_default(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
         Ok(())
     })
 }

@@ -41,15 +41,45 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         catch (Exception e) when (e is NotPlain or BadImageFormatException or NotSupportedException or FileNotFoundException or TypeLoadException or IndexOutOfRangeException or InvalidOperationException) { return null; }
     }
 
+    /// <summary>The exception a method makes itself, when it makes one kind only and leaves the argument that is nothing aside.</summary>
+    public string? Exception(MethodBase method)
+    {
+        var (image, reader) = Open(method.DeclaringType!.Assembly);
+        var at = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken)).RelativeVirtualAddress;
+        if (at == 0) return null;
+        var bytes = image.GetMethodBody(at).GetILBytes() ?? [];
+        var made = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i + 5 < bytes.Length; i++)
+        {
+            // A constructor of another assembly, and the throw that follows it.
+            if (bytes[i] != 0x73 || bytes[i + 4] != 0x0A || bytes[i + 5] != 0x7A || (BitConverter.ToInt32(bytes, i + 1) & 0xFFFFFF) > reader.GetTableRowCount(TableIndex.MemberRef)) continue;
+            var parent = reader.GetMemberReference((MemberReferenceHandle)MetadataTokens.EntityHandle(BitConverter.ToInt32(bytes, i + 1))).Parent;
+            if (parent.Kind == HandleKind.TypeReference) made.Add(reader.GetString(reader.GetTypeReference((TypeReferenceHandle)parent).Name));
+        }
+        made.Remove("ArgumentNullException");
+        return made.Count == 1 ? made.First() : null;
+    }
+
+    private string? _chained;
+
+    /// <summary>The call of the other constructor a constructor begins with, and its body. What it sets are properties.</summary>
+    public (string Chained, string Body)? Constructor(ConstructorInfo c)
+    {
+        var body = Body(c);
+        return body == null ? null : (_chained ?? "", body);
+    }
+
     private List<string> Read(MethodBase method, out Value? result)
     {
+        _chained = null;
         if (method.IsAbstract || method.DeclaringType!.IsGenericType || method.IsGenericMethod || method.IsStatic && method.DeclaringType.IsValueType) throw new NotPlain();
         var (image, reader) = Open(method.DeclaringType.Assembly);
         var definition = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken));
         if (definition.RelativeVirtualAddress == 0) throw new NotPlain();
         var body = image.GetMethodBody(definition.RelativeVirtualAddress);
-        if (body.ExceptionRegions.Length > 0 || !body.LocalSignature.IsNil) throw new NotPlain();
+        if (body.ExceptionRegions.Length > 0) throw new NotPlain();
         var code = body.GetILReader();
+        var locals = new Dictionary<int, Value>();
         var stack = new Stack<Value>();
         var steps = new List<string>();
         var parameters = method.GetParameters();
@@ -63,6 +93,13 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x00: break;
                 case >= 0x02 and <= 0x05: stack.Push(Argument(op - 0x02)); break;
                 case 0x0E: stack.Push(Argument(code.ReadByte())); break;
+                // A value put aside, and asked for a default: `given ?? Default`.
+                case >= 0x0A and <= 0x0D: locals[op - 0x0A] = stack.Pop(); break;
+                case >= 0x06 and <= 0x09: stack.Push(locals.TryGetValue(op - 0x06, out var kept) ? kept : throw new NotPlain()); break;
+                case 0x12 or 0x0F:
+                    int place = code.ReadByte();
+                    stack.Push(Defaulted(op == 0x0F ? Argument(place) : locals.TryGetValue(place, out var asideValue) ? asideValue : throw new NotPlain(), op, place));
+                    break;
                 case 0x14: stack.Push(new("null", null)); break;
                 case >= 0x15 and <= 0x1E: stack.Push(Number(op - 0x16)); break;
                 case 0x1F: stack.Push(Number(code.ReadSByte())); break;
@@ -98,6 +135,25 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             }
         }
         throw new NotPlain();
+
+        // call HasValue; brtrue L; <default>; br M; L: load again; call GetValueOrDefault; M:
+        Value Defaulted(Value given, int load, int place)
+        {
+            if (given.Type is not { Name: "Nullable`1" } || code.ReadByte() != 0x28 || Name(code.ReadInt32()) != "get_HasValue" || code.ReadByte() != 0x2D) throw new NotPlain();
+            code.ReadSByte();
+            var other = code.ReadByte() switch
+            {
+                0x7E => Static(method, reader, code.ReadInt32()).Text,
+                0x28 when Method(method, reader, code.ReadInt32()) is { IsStatic: true, IsSpecialName: true, IsPublic: true } getter && getter.Name.StartsWith("get_", StringComparison.Ordinal) && Usable(getter.DeclaringType!) => $"{format(getter.DeclaringType!)}.{escape(getter.Name[4..])}",
+                _ => throw new NotPlain(),
+            };
+            if (code.ReadByte() != 0x2B) throw new NotPlain();
+            code.ReadSByte();
+            if (code.ReadByte() != load || code.ReadByte() != place || code.ReadByte() != 0x28 || Name(code.ReadInt32()) != "GetValueOrDefault") throw new NotPlain();
+            return new($"({given.Text} ?? {other})", given.Type.GetGenericArguments()[0]);
+        }
+
+        string Name(int token) => MetadataTokens.EntityHandle(token) is { Kind: HandleKind.MemberReference } handle ? reader.GetString(reader.GetMemberReference((MemberReferenceHandle)handle).Name) : "";
 
         Value Argument(int at)
         {
@@ -141,7 +197,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         if (called is ConstructorInfo)
         {
             // What the constructor of the base class takes is written by the one who writes the constructor.
-            if (!stack.Pop().IsThis || owner != from.DeclaringType!.BaseType || steps.Count > 0) throw new NotPlain();
+            if (from is not ConstructorInfo || !stack.Pop().IsThis || owner != from.DeclaringType!.BaseType && owner != from.DeclaringType || _chained != null) throw new NotPlain();
+            if (!(called.IsPublic || called.IsFamily || called.IsFamilyOrAssembly)) throw new NotPlain();
+            _chained = owner.FullName == "System.Object" ? "" : $" : {(owner == from.DeclaringType ? "this" : "base")}({given})";
             return;
         }
         bool mine = owner.IsAssignableFrom(from.DeclaringType);
@@ -200,6 +258,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     }
 
     // ---- Tokens ------------------------------------------------------------------------------------------------------------
+
+    /// <summary>A type of another assembly.</summary>
+    public Type? Find(Type from, string assembly, string name) => from.Module.Assembly.GetReferencedAssemblies().Any(a => a.Name == assembly) ? Names.Loaded?.LoadFromAssemblyName(assembly).GetType(name) : null;
 
     private static Type OwnerOf(MethodBase from, MetadataReader reader, EntityHandle handle) => new Names(from.Module.Assembly).Find(reader, handle) ?? throw new NotPlain();
     private static Type TypeOf(MethodBase from, MetadataReader reader, int token) => OwnerOf(from, reader, MetadataTokens.EntityHandle(token)) is { } t && Usable(t) ? t : throw new NotPlain();

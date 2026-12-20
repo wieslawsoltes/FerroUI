@@ -36,6 +36,21 @@ public static unsafe partial class FerroBound
         catch (FerroInteropException e) { throw new FormatException(e.Message); }
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void ThrowArgument(int status)
+    {
+        try { FerroNative.Check(status); }
+        catch (FerroInteropException e) { throw new ArgumentException(e.Message); }
+    }
+
+    /// <summary>What an object refuses to do in the state it is in.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void ThrowOperation(int status)
+    {
+        try { FerroNative.Check(status); }
+        catch (FerroInteropException e) { throw new InvalidOperationException(e.Message); }
+    }
+
     [ThreadStatic] private static CultureInfo? s_culture;
     [ThreadStatic] private static ulong s_cultureHandle;
 
@@ -170,13 +185,12 @@ public static unsafe partial class FerroBound
         _ => System.Linq.Enumerable.ToArray(items),
     };
 
-    /// <summary>The handles of the items of a list.</summary>
-    public static ulong[] Handles<T>(IEnumerable<T> items, Func<T, ulong> handle)
+    /// <summary>The one of the given values that a result is, when it is one.</summary>
+    public static T? Same<T>(T? made, params ReadOnlySpan<T?> given) where T : class
     {
-        ArgumentNullException.ThrowIfNull(items);
-        var handles = new System.Collections.Generic.List<ulong>();
-        foreach (var item in items) handles.Add(handle(item));
-        return handles.ToArray();
+        if (made is null) return null;
+        foreach (var one in given) if (made.Equals(one)) return one;
+        return made;
     }
 }
 

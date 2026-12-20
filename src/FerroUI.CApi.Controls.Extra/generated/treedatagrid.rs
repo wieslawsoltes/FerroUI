@@ -380,7 +380,7 @@ pub unsafe extern "C" fn ferro_treedatagrid_i_column_width(this: FerroHandle, ou
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::models::IColumn, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::models::IColumn::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -1781,7 +1781,7 @@ pub unsafe extern "C" fn ferro_i_untyped_cell_selection_selected_indexes(this: F
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::selection::IUntypedCellSelection, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::selection::IUntypedCellSelection::selected_indexes(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::CellIndex>))?;
             Ok(())
         })?;
         Ok(())
@@ -2947,7 +2947,7 @@ pub unsafe extern "C" fn ferro_drag_info_indexes(this: FerroHandle, buffer: *mut
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::models::DragInfo, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::models::DragInfo::indexes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())
@@ -3110,7 +3110,7 @@ pub unsafe extern "C" fn ferro_cell_column_base_width(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::CellColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::presentation::CellColumnBase::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -4933,7 +4933,7 @@ pub unsafe extern "C" fn ferro_presenter_items_change_reset(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_treedatagrid::primitives::PresenterItemsChange::reset();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_treedatagrid::primitives::PresenterItemsChange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_treedatagrid::primitives::PresenterItemsChange>(result));
         Ok(())
     })
 }
@@ -5683,7 +5683,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_template_parts(buffer: *mut FerroH
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls_treedatagrid::TreeDataGrid::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -6563,7 +6563,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_width(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -6696,7 +6696,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_min_width(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::min_width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -6749,7 +6749,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_max_width(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -7653,7 +7653,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_desel
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::deselected_indexes(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())
@@ -7667,7 +7667,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_selec
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::selected_indexes(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())
@@ -7681,7 +7681,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_desel
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::deselected_cell_indexes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::CellIndex>))?;
             Ok(())
         })?;
         Ok(())
@@ -7695,7 +7695,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_selec
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::selected_cell_indexes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::CellIndex>))?;
             Ok(())
         })?;
         Ok(())

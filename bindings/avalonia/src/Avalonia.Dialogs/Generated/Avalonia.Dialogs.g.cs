@@ -29,7 +29,7 @@ namespace Avalonia.Dialogs
         public void Cancel() { }
         public void Confirm() { }
     }
-    public static partial class ManagedFileDialogExtensions
+    public static unsafe partial class ManagedFileDialogExtensions
     {
         public static global::Avalonia.AppBuilder UseManagedSystemDialogs(this global::Avalonia.AppBuilder builder) { return default!; }
         public static global::Avalonia.AppBuilder UseManagedSystemDialogs<TWindow>(this global::Avalonia.AppBuilder builder) where TWindow : global::Avalonia.Controls.Window, new() { return default!; }
@@ -63,7 +63,7 @@ namespace Avalonia.Dialogs.Internal
     {
         public ChildFitter() { }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
-        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) => new global::Avalonia.Size(0d, 0d);
+        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
     }
     public partial class FileSizeStringConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -73,7 +73,7 @@ namespace Avalonia.Dialogs.Internal
     }
     public partial class ManagedFileChooserFilterViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
     {
-        public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter) { }
+        public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter) : this(filter, 0) { }
         public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter, int index) { }
         protected internal ManagedFileChooserFilterViewModel() { }
         public string Name { get; }
@@ -89,7 +89,7 @@ namespace Avalonia.Dialogs.Internal
     public partial class ManagedFileChooserItemViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
     {
         public ManagedFileChooserItemViewModel() { }
-        public ManagedFileChooserItemViewModel(global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem item) { }
+        public ManagedFileChooserItemViewModel(global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem item) : base() { this.ItemType = item.ItemType; this.Path = item.Path; this.DisplayName = item.DisplayName; }
         public string DisplayName { get; set; }
         public string IconKey { get => "Icon_File"; }
         public global::Avalonia.Dialogs.Internal.ManagedFileChooserItemType ItemType { get; set; }

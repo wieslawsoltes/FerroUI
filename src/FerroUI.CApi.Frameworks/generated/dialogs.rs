@@ -425,7 +425,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_get_all_items(this: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserSources, _>(this, |receiver| {
             let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::get_all_items(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
             Ok(())
         })?;
         Ok(())
@@ -439,7 +439,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_default_get_all_item
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserSources, _>(sources, |sources| {
             let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::default_get_all_items(sources);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
             Ok(())
         })?;
         Ok(())
@@ -452,7 +452,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_default_get_user_dir
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::default_get_user_directories();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
         Ok(())
     })
 }
@@ -463,7 +463,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_default_get_file_sys
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::default_get_file_system_roots();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
         Ok(())
     })
 }

@@ -390,10 +390,7 @@ namespace Avalonia.Controls.ApplicationLifetimes
         private int _exitCode;
         private bool _isShuttingDown;
 
-        public string[]? Args { get; set; }
-        public ShutdownMode ShutdownMode { get; set; }
         public IReadOnlyList<Window> Windows => _windows;
-        public Window? MainWindow { get; set; }
 
         /// <summary>The windows that are open, from before the application makes its first one.</summary>
         internal void HearWindows()
@@ -490,11 +487,6 @@ namespace Avalonia.Controls
             if (app is null) throw new ArgumentNullException(nameof(app));
             if (mainWindow is null) throw new ArgumentNullException(nameof(mainWindow));
             mainWindow.Show();
-        }
-
-        public static void Run(this Application app, System.Threading.CancellationToken token)
-        {
-            if (app is null) throw new ArgumentNullException(nameof(app));
         }
 
         public static void RunWithMainWindow<TWindow>(this Application app) where TWindow : Window, new()

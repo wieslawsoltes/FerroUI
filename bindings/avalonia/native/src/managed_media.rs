@@ -153,24 +153,24 @@ pub struct FerroBitmapInfo {
     pub alpha: i32,
 }
 
-/// The formats by their numbers in .NET.
+/// The formats in the order of `PixelFormatEnum`; `0` is none, so their numbers begin with one.
 const FORMATS: [PixelFormat; 16] = [
     PixelFormats::RGB565,
     PixelFormats::RGBA8888,
     PixelFormats::BGRA8888,
-    PixelFormats::RGB32,
-    PixelFormats::BGR24,
-    PixelFormats::BGR32,
-    PixelFormats::BGR555,
-    PixelFormats::BGR565,
     PixelFormats::BLACK_WHITE,
     PixelFormats::GRAY2,
     PixelFormats::GRAY4,
     PixelFormats::GRAY8,
     PixelFormats::GRAY16,
     PixelFormats::GRAY32_FLOAT,
-    PixelFormats::RGB24,
     PixelFormats::RGBA64,
+    PixelFormats::RGB24,
+    PixelFormats::RGB32,
+    PixelFormats::BGR24,
+    PixelFormats::BGR32,
+    PixelFormats::BGR555,
+    PixelFormats::BGR565,
 ];
 
 fn format_of(number: i32) -> Option<PixelFormat> {

@@ -33,7 +33,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     public List<string> Unbound { get; } = [];
 
     public SortedSet<string> Used { get; } = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Type> _structs = new(StringComparer.Ordinal);
+    /// <summary>The types that lie in memory as a struct of C does, of every assembly so far.</summary>
+    private static readonly Dictionary<string, Type> _structs = new(StringComparer.Ordinal);
     public string Why { get; private set; } = "";
 
     /// <summary>Types whose name in FerroUI is another one.</summary>
@@ -65,9 +66,17 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (type.Struct != null) return t.IsValueType ? (Form.Value, type) : (Form.None, type);
         if (type.ValueStruct != null && t.IsValueType) return (Form.Value, type with { Struct = type.ValueStruct });
         if (type.ValueStruct != null && table.Inline.Contains(t.FullName!)) return (Form.Inline, type with { Struct = type.ValueStruct });
+        if (IsPeer(t)) return type.Kind == "class" ? (Form.Element, type) : (Form.None, type);
         if (element) return type.Kind == "class" || type.Name == "FerroObject" ? (Form.Element, type) : (Form.None, type);
         if (type.Kind == "class") return (Form.Owned, type);
         return type.Kind is "struct" or "trait" && type.Handle != null || type.Kind == "enum" ? (Form.Owned, type) : (Form.None, type);
+    }
+
+    /// <summary>Whether a class is a peer of a control: its object in FerroUI is the peer FerroUI has for the control.</summary>
+    public static bool IsPeer(Type t)
+    {
+        for (var b = t; b != null; b = b.BaseType) if (b.FullName == "Avalonia.Automation.Peers.ControlAutomationPeer") return true;
+        return false;
     }
 
     private static bool IsElement(Type t)
@@ -93,7 +102,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         => body != null && index is [{ ParameterType.FullName: "System.Int32", Name: { } at }] && owner.GetProperty("Count") != null ? $"{{ if ((uint){Escape(at)} >= (uint)Count) throw new global::System.IndexOutOfRangeException();{body[1..]}" : body;
 
     public string? Setter(Type owner, PropertyInfo p)
-        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = value;" : Bind(owner, ["set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
+        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
 
     /// <summary>The fields of a struct with the C layout, in its order, with the types they have in C#.</summary>
     public IEnumerable<(string Name, string Type, string Snake)> Fields(Type owner)
@@ -103,7 +112,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         {
             var property = owner.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Select(static p => new { p.Name, p.PropertyType })
                 .Concat(owner.GetFields(BindingFlags.Public | BindingFlags.Instance).Select(static f => new { f.Name, PropertyType = f.FieldType })).FirstOrDefault(p => AbiModel.Snake(p.Name) == snake);
-            var cs = c == "bool" ? "bool" : property is { PropertyType: { IsEnum: true } e } ? e.GetEnumUnderlyingType().FullName == "System.Int32" ? format(e) : null : Plain.TryGetValue(c, out var number) ? number
+            var cs = c == "bool" ? "bool" : property is { PropertyType: { IsEnum: true } e } ? e.GetEnumUnderlyingType().FullName == "System.Int32" ? format(e) : "int" : Plain.TryGetValue(c, out var number) ? number
                 : property != null && FormOf(property.PropertyType) is (Form.Value, { } inner) && inner.Struct == c ? format(property.PropertyType) : null;
             yield return ((FormOf(owner).Form == Form.Inline ? "_held." : "") + (PublicField(owner, snake)?.Name ?? FieldName(snake)), cs ?? "", snake);
         }
@@ -139,6 +148,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine($"        private static readonly nint* s_table = FerroBound.Table({fingerprint}UL);");
         sb.AppendLine("        internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }");
         sb.AppendLine("        internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }");
+        sb.AppendLine("        internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }");
+        sb.AppendLine("        internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }");
         foreach (var name in used)
         {
             var ps = model.Functions[name];
@@ -204,6 +215,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// <summary>The type a parameter passes: <c>in</c> takes a value as well.</summary>
     private static Type Passed(ParameterInfo p) => p.ParameterType.IsByRef && p.IsIn && !p.IsOut ? p.ParameterType.GetElementType()! : p.ParameterType;
 
+    /// <summary>The exception the official code of a method throws itself, when it is one only.</summary>
+    public Func<MethodBase, string?>? Refuses { get; set; }
+
     public string? Method(Type owner, MethodInfo m)
     {
         if (m.IsGenericMethod) return No("generic method");
@@ -214,7 +228,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return "{ " + string.Join(" ", parts.Select(p => $"{Escape(p.Name!)} = this.{owner.GetProperties().First(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Name};")) + " }";
         var ps = m.GetParameters().Select(static p => (p.Name!, ParameterType: Passed(p), p.IsOut)).ToArray();
         var returns = m.ReturnType.FullName == "System.Void" ? null : m.ReturnType;
-        if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return body;
+        if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return Refuses?.Invoke(m) == "ArgumentException" ? body.Replace("CheckFormat(", "CheckArgument(", StringComparison.Ordinal) : body;
         // A static method that takes the instance: the original has both forms of some.
         var why = Why;
         if (m.IsStatic && ps.Length > 0 && ps[0].ParameterType == owner && !ps[0].IsOut
@@ -231,7 +245,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         // What only sets the fields is no call.
         if (HasLayout(owner) && Fields(owner).ToArray() is var fields && ps.Length == fields.Length && ps.All(p => fields.Any(f => f.Snake == AbiModel.Snake(p.Name!) && f.Type == format(p.ParameterType))))
             return "{ " + string.Join(" ", ps.Select(p => $"{(owner.IsValueType ? "this." : "")}{fields.First(f => f.Snake == AbiModel.Snake(p.Name!)).Name} = {Escape(p.Name!)};")) + " }";
-        return Bind(owner, [table.Members.GetValueOrDefault(key) ?? "new"], true, ps.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), owner, [""], isConstructor: true);
+        var body = Bind(owner, [table.Members.GetValueOrDefault(key) ?? "new"], true, ps.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), owner, [""], isConstructor: true);
+        return Refuses?.Invoke(c) == "ArgumentException" ? body?.Replace("FerroAbi.Check(", "FerroAbi.CheckArgument(", StringComparison.Ordinal) : body;
     }
 
     private static readonly Dictionary<string, string> Operators = new(StringComparer.Ordinal)
@@ -275,6 +290,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (from.ParameterType.GetMethods().FirstOrDefault(o => !o.IsStatic && o.GetParameters().Length == 0 && o.ReturnType == m.ReturnType) is { } made) return $"=> {Escape(from.Name!)}.{made.Name}();";
         return No("conversion");
     }
+
+    private static bool HasTypedEquals(Type owner) => owner.GetMethods().Any(m => m.Name == "Equals" && m.GetParameters() is [{ } one] && one.ParameterType == owner);
 
     /// <summary>What compares structs with the C layout: their fields.</summary>
     public string? Comparison(Type owner, MethodInfo m)
@@ -332,6 +349,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private string? Call(Type owner, Form form, AbiType type, AbiItem item, (string Name, Type Type, bool IsOut)[] parameters, Type? returns, bool isConstructor, string? instance)
     {
         if (!model.Functions.TryGetValue(item.Function!, out var declared)) return No("not in a header");
+        if (model.CrateOf[item.Function!] is not ("ferroui_capi" or "ferroui_capi_base" or "ferroui_capi_controls")) return No("not in the library");
         var c = new Queue<AbiParameter>(declared);
         var w = new Writer();
         if (item.Receiver != null)
@@ -345,7 +363,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
                 else if (form == Form.Inline) { w.Fixed.Add($"fixed ({LayoutOf(owner)}* __self = &_held)"); w.Arguments.Add("__self"); }
                 else { w.Fixed.Add($"fixed ({format(owner)}* __self = &this)"); w.Arguments.Add("__self"); }
             }
-            else if (self.Type == "FerroHandle") w.Arguments.Add("FerroHandle");
+            else if (self.Type == "FerroHandle")
+            {
+                var handle = instance != null ? $"FerroBound.NotNull({instance}).FerroHandle" : "FerroHandle";
+                w.Arguments.Add(form == Form.Element ? Sent(w, handle) : handle);
+                if (form == Form.Owned) w.After.Insert(0, instance != null ? $"global::System.GC.KeepAlive({instance}{(owner.IsValueType ? "._ferro" : "")});" : "global::System.GC.KeepAlive(_ferro);");
+            }
             else return No("receiver " + self.Type);
         }
         var taken = parameters.Where(static p => !p.IsOut).ToArray();
@@ -407,16 +430,20 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else
         {
             if (Out(w, c, returns, null) is not { } value) return null;
+            // A value that was given comes back as the object it was given as.
+            if (item.Receiver == null && !returns.IsValueType && IsOwned(returns) && parameters.Where(p => !p.IsOut && p.Type == returns).Select(static p => Escape(p.Name)).ToArray() is { Length: > 0 } given)
+                value = $"FerroBound.Same({value}, {string.Join(", ", given)})";
             last = $"return {value};";
         }
         if (c.Count > 0) return No("rest " + c.Peek().Type);
         if (item.Receiver != null && form == Form.Owned && type.Kind == "struct" && taken.Length == 0 && !w.Text && type.Fields.Contains(item.Name) && declared.All(static p => p.Type is not "FerroHandle*")) _leaves.Add(item.Function!);
         var sb = new StringBuilder("{ ");
+        if (item.Output.Contains("ElementNotEnabledError", StringComparison.Ordinal) || item.Output.Contains("AutomationError", StringComparison.Ordinal)) sb.Append("if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ");
         foreach (var s in w.Before) sb.Append(s).Append(' ');
         if (w.Text) sb.Append("int __status; ");
         foreach (var s in w.Fixed) sb.Append(s).Append(' ');
         var call = $"FerroAbi.{item.Function}({string.Join(", ", w.Arguments)})";
-        var check = item.Name.StartsWith("parse", StringComparison.Ordinal) || item.Output.Contains("FormatError", StringComparison.Ordinal) ? "CheckFormat" : "Check";
+        var check = item.Output.Contains("AutomationError", StringComparison.Ordinal) ? "CheckOperation" : item.Name.StartsWith("parse", StringComparison.Ordinal) || item.Output.Contains("FormatError", StringComparison.Ordinal) ? "CheckFormat" : "Check";
         if (w.Text) sb.Append($"do __status = {call}; while (__text.Grow(__status)); FerroAbi.{check}(__status);");
         else sb.Append($"FerroAbi.{check}({call});");
         foreach (var s in w.After) sb.Append(' ').Append(s);
@@ -460,7 +487,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (Nullable(t) != null && p.Type != "FerroHandle") return Fail("nullable in " + p.Type);
         if (p.Type == "const char*")
         {
-            if (t.FullName == "System.Uri") { t = typeof(string); e += shape.Contains("option<", StringComparison.Ordinal) ? "?.OriginalString" : ".OriginalString"; }
+            if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
             bool span = t.FullName?.StartsWith("System.ReadOnlySpan`1[[System.Char", StringComparison.Ordinal) == true;
             if (t.FullName != "System.String" && !span) return Fail($"text from {t.Name}");
             c.Dequeue();
@@ -514,7 +541,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (t.FullName == "System.Uri" && shape.Contains("UriRef", StringComparison.Ordinal))
         {
             var address = w.Name(e);
-            w.Before.Add($"using var {address} = FerroBound.Address.Of({e});"); w.Arguments.Add(address + ".Handle");
+            w.Before.Add($"using var {address} = FerroBound.Address.Of({(optional ? e : $"FerroBound.NotNull({e})")});"); w.Arguments.Add(address + ".Handle");
             return true;
         }
         if (table.Handles.TryGetValue((Nullable(t) ?? t).FullName ?? "", out var found)) { w.Arguments.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, found, e)); return true; }
@@ -539,13 +566,27 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             case Form.Interface: return Fail($"{t.Name} has no handle yet");
             case Form.Owned:
                 w.Arguments.Add(Nullable(t) != null ? $"({e}?.FerroHandle ?? 0)" : !t.IsValueType ? optional ? $"({e}?.FerroHandle ?? 0)" : $"FerroBound.NotNull({e}).FerroHandle" : $"{e}.FerroHandle");
+                // The finalizer releases the handle on a thread of its own.
+                w.After.Insert(0, t.IsValueType ? $"global::System.GC.KeepAlive({e}{(Nullable(t) != null ? "?" : "")}._ferro);" : $"global::System.GC.KeepAlive({e});");
                 return true;
             case Form.Element:
-                w.Arguments.Add(Nullable(t) != null ? $"{e}?.FerroHandle ?? 0" : optional && !t.IsValueType ? $"{e}?.FerroHandle ?? 0" : $"{e}.FerroHandle");
-                w.After.Insert(0, $"GC.KeepAlive({e});");
+                w.Arguments.Add(Sent(w, Nullable(t) != null || optional && !t.IsValueType ? $"{e}?.FerroHandle ?? 0" : $"{e}.FerroHandle"));
+                w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
                 return true;
             default: return Fail($"{Short(shape)} from {t.Name}");
         }
+    }
+
+    /// <summary>FerroUI has to have what .NET has set so far before it looks at an object. An object may be made when its handle is
+    /// asked for, so the handles come first.</summary>
+    private static string Sent(Writer w, string handle)
+    {
+        const string Flush = "global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending();";
+        var name = "__object" + w.Before.Count;
+        w.Before.Remove(Flush);
+        w.Before.Add($"ulong {name} = {handle};");
+        w.Before.Add(Flush);
+        return name;
     }
 
     /// <summary>Takes the result of the C function: the expression of it in C#.</summary>
@@ -604,7 +645,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (optional)
         {
             c.Dequeue(); w.Before.Add("byte __present;"); w.Arguments.Add("&__present");
-            value = inner != null ? $"__present != 0 ? {value} : null" : want.IsValueType ? $"__present != 0 ? {value} : default" : $"__present != 0 ? {value} : null!";
+            // No place in a list is -1.
+            value = inner != null ? $"__present != 0 ? {value} : null" : want.FullName == "System.Int32" ? $"__present != 0 ? {value} : -1" : want.IsValueType ? $"__present != 0 ? {value} : default" : $"__present != 0 ? {value} : null!";
         }
         return value;
     }

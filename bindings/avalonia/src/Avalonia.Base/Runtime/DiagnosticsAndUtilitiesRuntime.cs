@@ -31,11 +31,6 @@ namespace Avalonia.Diagnostics
             Property = null!;
         }
 
-        public AvaloniaProperty Property { get; }
-        public object? Value { get; }
-        public BindingPriority Priority { get; }
-        public string? Diagnostic { get; }
-        public bool IsOverriddenCurrentValue { get; }
     }
 
     public static partial class AvaloniaObjectExtensions
@@ -89,8 +84,6 @@ namespace Avalonia.Input
     public sealed partial class DataTransferItem
     {
         private readonly List<(DataFormat Format, Func<object?> Getter)> _entries = new();
-
-        public DataTransferItem() { }
 
         public IReadOnlyList<DataFormat> Formats => _entries.Select(e => e.Format).ToList();
 
@@ -202,40 +195,6 @@ namespace Avalonia.Input
 
 namespace Avalonia.Animation
 {
-    public partial struct IterationCount
-    {
-        public static IterationCount Infinite => new(0, IterationType.Infinite);
-
-        public IterationCount(ulong value) : this(value, IterationType.Many) { }
-
-        public IterationCount(ulong value, IterationType type)
-        {
-            Value = type == IterationType.Infinite ? 0 : value;
-            RepeatType = type;
-        }
-
-        public ulong Value { get; }
-        public IterationType RepeatType { get; }
-        public bool IsInfinite => RepeatType == IterationType.Infinite;
-
-        public static IterationCount Parse(string s)
-        {
-            if (s is null) throw new ArgumentNullException(nameof(s));
-            var trimmed = s.Trim();
-            if (trimmed.Equals("INFINITE", StringComparison.OrdinalIgnoreCase))
-                return Infinite;
-            if (ulong.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var val))
-                return new IterationCount(val);
-            throw new FormatException($"Invalid IterationCount: '{s}'");
-        }
-
-        public bool Equals(IterationCount other) => RepeatType == other.RepeatType && (IsInfinite || Value == other.Value);
-        public override bool Equals(object? o) => o is IterationCount ic && Equals(ic);
-        public override int GetHashCode() => IsInfinite ? (int)IterationType.Infinite : HashCode.Combine(Value, RepeatType);
-        public override string ToString() => IsInfinite ? "Infinite" : Value.ToString(CultureInfo.InvariantCulture);
-        public static bool operator ==(IterationCount a, IterationCount b) => a.Equals(b);
-        public static bool operator !=(IterationCount rc1, IterationCount rc2) => !rc1.Equals(rc2);
-    }
 }
 
 namespace Avalonia.Data.Core
@@ -259,8 +218,6 @@ namespace Avalonia.Data.Core
             PropertyType = typeof(object);
         }
 
-        public string Name { get; }
-        public Type PropertyType { get; }
         public bool CanGet => _getter != null;
         public bool CanSet => _setter != null;
 
@@ -291,7 +248,6 @@ namespace Avalonia.Data.Core
 
         protected internal ClrPropertyInfo() { Name = string.Empty; }
 
-        public string Name { get; }
         public Type PropertyType => typeof(TValue);
         public bool CanGet => _getter != null;
         public bool CanSet => _setter != null;
@@ -320,8 +276,6 @@ namespace Avalonia.Utilities
 {
     public partial class WeakEvent
     {
-        public WeakEvent() { }
-
         public static WeakEvent<TSender, TEventArgs> Register<TSender, TEventArgs>(
             Func<TSender, EventHandler<TEventArgs>, Action> subscribe)
             where TSender : class where TEventArgs : EventArgs
@@ -480,7 +434,6 @@ namespace Avalonia.Utilities
                     return () => s.PropertyChanged -= wrap;
                 });
 
-        public WeakEvents() { }
     }
 
     public static partial class WeakEventHandlerManager
@@ -593,9 +546,6 @@ namespace Avalonia.Logging
     {
         public static ILogSink? Sink { get; set; }
 
-        public static bool IsEnabled(LogEventLevel level, string area)
-            => Sink?.IsEnabled(level, area) == true;
-
         public static ParametrizedLogger? TryGet(LogEventLevel level, string area)
             => TryGet(level, area, out var logger) ? logger : null;
 
@@ -638,7 +588,6 @@ namespace Avalonia.Logging
         public bool Equals(ParametrizedLogger other) => ReferenceEquals(_sink, other._sink) && _level == other._level && _area == other._area;
         public override bool Equals(object? obj) => obj is ParametrizedLogger other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(_sink, _level, _area);
-        public override string ToString() => $"{_level}:{_area}";
         public static bool operator ==(ParametrizedLogger left, ParametrizedLogger right) => left.Equals(right);
         public static bool operator !=(ParametrizedLogger left, ParametrizedLogger right) => !left.Equals(right);
     }
@@ -758,14 +707,7 @@ namespace Avalonia.Metadata
 {
     public sealed partial class MarkupExtensionOptionAttribute
     {
-        public MarkupExtensionOptionAttribute(object value)
-        {
-            Value = value;
-        }
-
         internal MarkupExtensionOptionAttribute() { }
 
-        public int Priority { get; set; }
-        public object Value { get; } = null!;
     }
 }

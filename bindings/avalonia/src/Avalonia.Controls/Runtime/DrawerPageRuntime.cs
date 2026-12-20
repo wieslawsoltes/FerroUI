@@ -32,8 +32,6 @@ namespace Avalonia.Platform
             _cache = new Dictionary<TKey, TScreen>(screenKeyComparer ?? EqualityComparer<TKey>.Default);
         }
 
-        public Action? Changed { get; set; }
-
         public int ScreenCount => GetScreenCount();
 
         public IReadOnlyList<Screen> AllScreens
@@ -145,9 +143,7 @@ namespace Avalonia.Controls
     public partial class DrawerClosingEventArgs
     {
         internal override bool IsCanceled => Cancel;
-        public DrawerClosingEventArgs(RoutedEvent routedEvent) : base(routedEvent) { }
         protected internal DrawerClosingEventArgs() { }
-        public bool Cancel { get; set; }
     }
 
     public abstract partial class Page
@@ -408,7 +404,6 @@ namespace Avalonia.Controls
 
     public partial class ToolTip
     {
-
         public static int GetBetweenShowDelay(Control element) => element.GetValue(BetweenShowDelayProperty);
         public static void SetBetweenShowDelay(Control element, int value) => element.SetValue(BetweenShowDelayProperty, value);
         public static Primitives.PopupPositioning.CustomPopupPlacementCallback GetCustomPopupPlacementCallback(Control element) => element.GetValue(CustomPopupPlacementCallbackProperty);
@@ -452,7 +447,6 @@ namespace Avalonia.Controls
         public bool Equals(WindowTransparencyLevel other) => string.Equals(_name ?? "None", other._name ?? "None", StringComparison.Ordinal);
         public override bool Equals(object? obj) => obj is WindowTransparencyLevel other && Equals(other);
         public override int GetHashCode() => (_name ?? "None").GetHashCode(StringComparison.Ordinal);
-        public override string ToString() => _name ?? "None";
         public static bool operator ==(WindowTransparencyLevel left, WindowTransparencyLevel right) => left.Equals(right);
         public static bool operator !=(WindowTransparencyLevel left, WindowTransparencyLevel right) => !left.Equals(right);
     }

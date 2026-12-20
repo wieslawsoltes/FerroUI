@@ -688,7 +688,7 @@ pub unsafe extern "C" fn ferro_live_date_time_axis_interval(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
         let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::interval(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -768,7 +768,7 @@ pub unsafe extern "C" fn ferro_time_span_axis_interval(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::TimeSpanAxis>(object)?;
         let result = ::ferroui_controls_livecharts::TimeSpanAxis::interval(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -898,7 +898,7 @@ pub unsafe extern "C" fn ferro_live_chart_find_points(object: FerroHandle, posit
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let result = ::ferroui_controls_livecharts::LiveChart::find_points(&receiver, position.into_rust()?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::HitRegion>))?;
         Ok(())
     })
 }
@@ -1004,8 +1004,8 @@ pub unsafe extern "C" fn ferro_live_chart_axis_scales(object: FerroHandle, buffe
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let result = ::ferroui_controls_livecharts::LiveChart::axis_scales(&receiver);
         let tuple_result = result;
-        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::AxisScale>))?; }
+        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::AxisScale>))?; }
         Ok(())
     })
 }
@@ -1948,7 +1948,7 @@ pub unsafe extern "C" fn ferro_live_chart_sections(object: FerroHandle, buffer: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let result = ::ferroui_controls_livecharts::LiveChart::sections(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Section>))?;
         Ok(())
     })
 }
@@ -4345,7 +4345,7 @@ pub unsafe extern "C" fn ferro_heat_land_snapshot(object: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::HeatLand>(object)?;
         let result = ::ferroui_controls_livecharts::HeatLand::snapshot(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::HeatLand>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::HeatLand>(result));
         Ok(())
     })
 }
@@ -7108,7 +7108,7 @@ pub unsafe extern "C" fn ferro_date_time_axis_interval(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
         let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::interval(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -7238,7 +7238,7 @@ pub unsafe extern "C" fn ferro_chart_find_points(object: FerroHandle, position: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let result = ::ferroui_controls_livecharts::LiveChart::find_points(&receiver, position.into_rust()?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::HitRegion>))?;
         Ok(())
     })
 }
@@ -7344,8 +7344,8 @@ pub unsafe extern "C" fn ferro_chart_axis_scales(object: FerroHandle, buffer: *m
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let result = ::ferroui_controls_livecharts::LiveChart::axis_scales(&receiver);
         let tuple_result = result;
-        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::AxisScale>))?; }
+        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::AxisScale>))?; }
         Ok(())
     })
 }
@@ -7879,7 +7879,7 @@ pub unsafe extern "C" fn ferro_chart_sections(object: FerroHandle, buffer: *mut 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let result = ::ferroui_controls_livecharts::LiveChart::sections(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Section>))?;
         Ok(())
     })
 }

@@ -265,7 +265,7 @@ pub unsafe extern "C" fn ferro_simple_web_socket_receive_message(this: FerroHand
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage>(result));
             Ok(())
         })?;
         Ok(())

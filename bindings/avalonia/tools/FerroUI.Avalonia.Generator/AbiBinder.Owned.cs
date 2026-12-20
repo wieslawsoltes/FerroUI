@@ -24,8 +24,8 @@ internal sealed partial class AbiBinder
             yield return $"internal {name}(Held held) {{ _held = held; }}";
             yield break;
         }
-        yield return "private readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
-        yield return $"internal {name}(global::FerroUI.Avalonia.Interop.FerroOwned ferro) {{ _ferro = ferro; }}";
+        yield return "internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
+        yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
         if (!owner.IsValueType) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
         if (model.Members.GetValueOrDefault(FormOf(owner).Type!.Path)?.FirstOrDefault(static i => i.Name == "value_default" && i.Function != null) is not { } none) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
         Used.Add(none.Function!);
@@ -54,11 +54,13 @@ internal sealed partial class AbiBinder
             return $"=> {(m.Name == "op_Inequality" ? "!" : "")}{(owner.IsValueType ? $"{Escape(ps[0].Name!)}.Equals({Escape(ps[1].Name!)})" : $"object.Equals({Escape(ps[0].Name!)}, {Escape(ps[1].Name!)})")};";
         if (m.Name == "Equals" && ps is [{ } one])
         {
-            if (one.ParameterType.FullName == "System.Object") return $"=> {Escape(one.Name!)} is {format(owner)} other && Equals(other);";
-            if (one.ParameterType != owner || Find("value_equals") is not { } equals) return null;
+            bool any = one.ParameterType.FullName == "System.Object";
+            if (any && HasTypedEquals(owner)) return $"=> {Escape(one.Name!)} is {format(owner)} other && Equals(other);";
+            if (!any && one.ParameterType != owner || Find("value_equals") is not { } equals) return null;
             Used.Add(equals.Function!);
-            var other = Escape(one.Name!);
-            return $"{{ if ({(owner.IsValueType ? "" : $"{other} is null) return false; if (")}ReferenceEquals(_ferro, {other}._ferro)) return true; byte same; FerroAbi.Check(FerroAbi.{equals.Function}(FerroHandle, {other}.FerroHandle, &same)); return same != 0; }}";
+            var other = any ? "known" : Escape(one.Name!);
+            var missing = any ? $"{Escape(one.Name!)} is not {format(owner)} known" : owner.IsValueType ? null : $"{other} is null";
+            return $"{{ {(missing == null ? "" : $"if ({missing}) return false; ")}if (ReferenceEquals(_ferro, {other}._ferro)) return true; byte same; FerroAbi.Check(FerroAbi.{equals.Function}(FerroHandle, {other}.FerroHandle, &same)); global::System.GC.KeepAlive(_ferro); global::System.GC.KeepAlive({other}._ferro); return same != 0; }}";
         }
         if (m.Name != "GetHashCode" || ps.Length > 0) return null;
         if (Find("value_hash") is { } hash)
@@ -99,7 +101,7 @@ internal sealed partial class AbiBinder
     private string? Made(Type t, string handle)
     {
         if (table.Made.TryGetValue(t.FullName ?? "", out var made)) return string.Format(System.Globalization.CultureInfo.InvariantCulture, made, handle);
-        return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}(new global::FerroUI.Avalonia.Interop.FerroOwned({handle})))" : null;
+        return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
     }
 
     // ---- Lists -------------------------------------------------------------------------------------------------------------
@@ -143,7 +145,9 @@ internal sealed partial class AbiBinder
             return true;
         }
         if (bare != "FerroHandle" || !IsOwned(list.Item) || list.IsSpan && !t.IsArray) return Fail($"list of {list.Item.Name}");
-        w.Before.Add($"var {name} = FerroBound.Handles({e}, static item => item.FerroHandle);");
+        // The items stay alive until FerroUI has read their handles.
+        w.Before.Add($"var {name}_items = FerroBound.Items({e}).ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
+        w.After.Insert(0, $"global::System.GC.KeepAlive({name}_items);");
         w.Fixed.Add($"fixed (ulong* {name}_first = {name})");
         w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
         return true;

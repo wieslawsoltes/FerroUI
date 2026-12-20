@@ -12890,7 +12890,7 @@ pub unsafe extern "C" fn ferro_i_bindable_indexer_index_parameter_types(this: Fe
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::data::model::IBindableIndexer, _>(this, |receiver| {
             let result = ::ferroui_base::data::model::IBindableIndexer::index_parameter_types(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::data::core::ValueType>))?;
             Ok(())
         })?;
         Ok(())
@@ -13153,7 +13153,7 @@ pub unsafe extern "C" fn ferro_i_value_frame_diagnostic_values(this: FerroHandle
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::diagnostics::IValueFrameDiagnostic, _>(this, |receiver| {
             let result = ::ferroui_base::diagnostics::IValueFrameDiagnostic::values(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::diagnostics::ValueEntryDiagnostic>))?;
             Ok(())
         })?;
         Ok(())
@@ -13327,7 +13327,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_impl_provide_formats
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -13361,7 +13361,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_item_impl_provide_fo
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -13379,7 +13379,7 @@ pub unsafe extern "C" fn ferro_platform_data_transfer_impl_provide_formats(this:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -13413,7 +13413,7 @@ pub unsafe extern "C" fn ferro_platform_data_transfer_item_impl_provide_formats(
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -14070,7 +14070,7 @@ pub unsafe extern "C" fn ferro_text_input_method_editing_edit_state(this: FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::insert::<::ferroui_base::input::text_input::TextInputMethodState>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::input::text_input::TextInputMethodState>(result));
             Ok(())
         })?;
         Ok(())
@@ -14211,7 +14211,7 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_formats(this: FerroHandle, 
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::IAsyncDataTransfer::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -14229,7 +14229,7 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_try_formats(this: FerroHand
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -14244,7 +14244,7 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_item_formats(this: FerroHan
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem, _>(this, |receiver| {
             let result = ::ferroui_base::input::IAsyncDataTransferItem::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -14262,7 +14262,7 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_item_try_formats(this: Ferr
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -14452,7 +14452,7 @@ pub unsafe extern "C" fn ferro_i_data_transfer_formats(this: FerroHandle, buffer
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::IDataTransfer::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -14467,7 +14467,7 @@ pub unsafe extern "C" fn ferro_i_data_transfer_item_formats(this: FerroHandle, b
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IDataTransferItem, _>(this, |receiver| {
             let result = ::ferroui_base::input::IDataTransferItem::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -17513,7 +17513,7 @@ pub unsafe extern "C" fn ferro_i_font_collection_get(this: FerroHandle, index: i
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::fonts::IFontCollection, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::IFontCollection::get(receiver, shim::index(index)?);
-            out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
             Ok(())
         })?;
         Ok(())
@@ -17528,7 +17528,7 @@ pub unsafe extern "C" fn ferro_i_font_collection_font_families(this: FerroHandle
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::fonts::IFontCollection, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::IFontCollection::font_families(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>))?;
             Ok(())
         })?;
         Ok(())
@@ -18154,7 +18154,7 @@ pub unsafe extern "C" fn ferro_text_line_get_character_hit_from_distance(this: F
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLine::get_character_hit_from_distance(receiver, distance);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -18216,7 +18216,7 @@ pub unsafe extern "C" fn ferro_text_line_get_next_caret_character_hit(this: Ferr
         let character_hit = crate::opaque::clone_value::<::ferroui_base::media::CharacterHit>(character_hit)?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLine::get_next_caret_character_hit(receiver, character_hit);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -18247,7 +18247,7 @@ pub unsafe extern "C" fn ferro_text_line_get_previous_caret_character_hit(this: 
         let character_hit = crate::opaque::clone_value::<::ferroui_base::media::CharacterHit>(character_hit)?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLine::get_previous_caret_character_hit(receiver, character_hit);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -18278,7 +18278,7 @@ pub unsafe extern "C" fn ferro_text_line_get_backspace_caret_character_hit(this:
         let character_hit = crate::opaque::clone_value::<::ferroui_base::media::CharacterHit>(character_hit)?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLine::get_backspace_caret_character_hit(receiver, character_hit);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -18308,7 +18308,7 @@ pub unsafe extern "C" fn ferro_text_line_get_text_bounds(this: FerroHandle, firs
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLine::get_text_bounds(receiver, first_text_source_character_index, text_length);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::media::text_formatting::TextBounds>))?;
             Ok(())
         })?;
         Ok(())
@@ -18647,7 +18647,7 @@ pub unsafe extern "C" fn ferro_text_run_properties_typeface(this: FerroHandle, o
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextRunProperties::typeface(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::Typeface>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::Typeface>(result));
             Ok(())
         })?;
         Ok(())
@@ -18662,7 +18662,7 @@ pub unsafe extern "C" fn ferro_text_run_properties_requested_font_family(this: F
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextRunProperties::requested_font_family(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::FontFamily>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::FontFamily>(result));
             Ok(())
         })?;
         Ok(())
@@ -18928,7 +18928,7 @@ pub unsafe extern "C" fn ferro_i_platform_typeface_variation_settings(this: Ferr
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::IPlatformTypeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::IPlatformTypeface::variation_settings(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationSettings>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
             Ok(())
         })?;
         Ok(())
@@ -18961,7 +18961,7 @@ pub unsafe extern "C" fn ferro_i_platform_typeface_variation_design(this: FerroH
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::IPlatformTypeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::IPlatformTypeface::variation_design(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationDesign>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationDesign>(result));
             Ok(())
         })?;
         Ok(())
@@ -19482,7 +19482,7 @@ pub unsafe extern "C" fn ferro_i_platform_render_surface_text_rendering_paramete
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface, _>(this, |receiver| {
             let result = ::ferroui_base::platform::surfaces::IPlatformRenderSurface::text_rendering_parameters(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::surfaces::PlatformTextRenderingParameters>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::surfaces::PlatformTextRenderingParameters>(result));
             Ok(())
         })?;
         Ok(())
@@ -19570,7 +19570,7 @@ pub unsafe extern "C" fn ferro_i_readable_bitmap_impl_format(this: FerroHandle, 
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IReadableBitmapImpl, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IReadableBitmapImpl::format(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -20630,7 +20630,7 @@ pub unsafe extern "C" fn ferro_i_locked_framebuffer_format(this: FerroHandle, ou
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ILockedFramebuffer, _>(this, |receiver| {
             let result = ::ferroui_base::platform::ILockedFramebuffer::format(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -21103,7 +21103,7 @@ pub unsafe extern "C" fn ferro_i_platform_render_interface_default_pixel_format(
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IPlatformRenderInterface::default_pixel_format(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -22312,7 +22312,7 @@ pub unsafe extern "C" fn ferro_i_platform_settings_get_color_values(this: FerroH
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformSettings, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IPlatformSettings::get_color_values(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
             Ok(())
         })?;
         Ok(())
@@ -22516,7 +22516,7 @@ pub unsafe extern "C" fn ferro_i_asset_loader_get_assembly(this: FerroHandle, ur
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAssetLoader, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::utilities::UriRef, _>(uri, |uri| {
                 let result = ::ferroui_base::platform::IAssetLoader::get_assembly(receiver, uri, base_uri.as_ref());
-                out.set(crate::opaque::optional_insert::<::ferroui_base::platform::AssetAssembly>(result));
+                out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::AssetAssembly>(result));
                 Ok(())
             })?;
             Ok(())
@@ -23350,7 +23350,7 @@ pub unsafe extern "C" fn ferro_i_storage_item_path(this: FerroHandle, out: *mut 
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::storage::IStorageItem, _>(this, |receiver| {
             let result = ::ferroui_base::platform::storage::IStorageItem::path(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::UriRef>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())
@@ -23536,7 +23536,7 @@ pub unsafe extern "C" fn ferro_i_web_resource_loader_policy(this: FerroHandle, o
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IWebResourceLoader::policy(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourcePolicy>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourcePolicy>(result));
             Ok(())
         })?;
         Ok(())
@@ -23729,7 +23729,7 @@ pub unsafe extern "C" fn ferro_i_animation_instance_target_object(this: FerroHan
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::animations::IAnimationInstance, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::animations::IAnimationInstance::target_object(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -24069,7 +24069,7 @@ pub unsafe extern "C" fn ferro_i_composition_render_resource_get_for_compositor(
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::drawing::ICompositionRenderResource, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(c, |c| {
                 let result = ::ferroui_base::rendering::composition::drawing::ICompositionRenderResource::get_for_compositor(receiver, c);
-                out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
                 Ok(())
             })?;
             Ok(())
@@ -37010,7 +37010,7 @@ pub unsafe extern "C" fn ferro_i_server_composition_light_source(this: FerroHand
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerCompositionLight, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::IServerCompositionLight::source(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::LightSource>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::LightSource>(result));
             Ok(())
         })?;
         Ok(())
@@ -37360,7 +37360,7 @@ pub unsafe extern "C" fn ferro_base_drop_shadow_effect(shadow: FerroHandle, out:
         shim::ui()?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerDropShadow, _>(shadow, |shadow| {
             let result = ::ferroui_base::rendering::composition::server::drop_shadow_effect(shadow);
-            out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
             Ok(())
         })?;
         Ok(())
@@ -37391,7 +37391,7 @@ pub unsafe extern "C" fn ferro_base_drop_shadow_effect_in(shadow: FerroHandle, v
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerDropShadow, _>(shadow, |shadow| {
             crate::opaque::optional_with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(visual, |visual| {
                 let result = ::ferroui_base::rendering::composition::server::drop_shadow_effect_in(shadow, visual);
-                out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
                 Ok(())
             })?;
             Ok(())
@@ -38307,7 +38307,7 @@ pub unsafe extern "C" fn ferro_i_composition_object_server(this: FerroHandle, ou
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionObject, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::ICompositionObject::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -38322,7 +38322,7 @@ pub unsafe extern "C" fn ferro_i_composition_object_host_server(this: FerroHandl
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionObjectHost, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::ICompositionObjectHost::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -38441,7 +38441,7 @@ pub unsafe extern "C" fn ferro_i_compositor_serializable_try_get_server(this: Fe
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::ICompositorSerializable, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(c, |c| {
                 let result = ::ferroui_base::rendering::composition::ICompositorSerializable::try_get_server(receiver, c);
-                out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+                out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
                 Ok(())
             })?;
             Ok(())
@@ -40186,7 +40186,7 @@ pub unsafe extern "C" fn ferro_base_parse_decimal(text: *const c_char, text_leng
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
             Ok(())
         })?;
         Ok(())
@@ -40482,7 +40482,7 @@ pub unsafe extern "C" fn ferro_box_shadows_animator_interpolate_core(progress: f
         crate::opaque::with::<::ferroui_base::media::BoxShadows, _>(old_value, |old_value| {
             crate::opaque::with::<::ferroui_base::media::BoxShadows, _>(new_value, |new_value| {
                 let result = ::ferroui_base::animation::animators::BoxShadowsAnimator::interpolate_core(progress, old_value, new_value);
-                out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
                 Ok(())
             })?;
             Ok(())
@@ -40600,7 +40600,7 @@ pub unsafe extern "C" fn ferro_blur_effect_animator_interpolate_blur(progress: f
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::IBlurEffect, _>(old_value, |old_value| {
             crate::opaque::with_dyn::<dyn ::ferroui_base::media::IBlurEffect, _>(new_value, |new_value| {
                 let result = ::ferroui_base::animation::animators::BlurEffectAnimator::interpolate_blur(progress, old_value, new_value);
-                out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableBlurEffect>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableBlurEffect>(result));
                 Ok(())
             })?;
             Ok(())
@@ -40946,11 +40946,11 @@ pub unsafe extern "C" fn ferro_transform_operations_animator_new(out: *mut Ferro
 pub unsafe extern "C" fn ferro_transform_operations_animator_interpolate(this: FerroHandle, progress: f64, old_value: FerroHandle, new_value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let old_value = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(old_value)?;
-        let new_value = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(new_value)?;
+        let old_value = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(old_value)?;
+        let new_value = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(new_value)?;
         crate::opaque::with::<::ferroui_base::animation::animators::TransformOperationsAnimator, _>(this, |receiver| {
             let result = ::ferroui_base::animation::animators::TransformOperationsAnimator::interpolate(receiver, progress, &old_value, &new_value);
-            out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+            out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
             Ok(())
         })?;
         Ok(())
@@ -41088,7 +41088,7 @@ pub unsafe extern "C" fn ferro_back_ease_in_new(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::BackEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BackEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BackEaseIn>(result));
         Ok(())
     })
 }
@@ -41099,7 +41099,7 @@ pub unsafe extern "C" fn ferro_back_ease_in_out_new(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::BackEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BackEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BackEaseInOut>(result));
         Ok(())
     })
 }
@@ -41110,7 +41110,7 @@ pub unsafe extern "C" fn ferro_back_ease_out_new(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::BackEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BackEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BackEaseOut>(result));
         Ok(())
     })
 }
@@ -41121,7 +41121,7 @@ pub unsafe extern "C" fn ferro_bounce_ease_in_new(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::BounceEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BounceEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BounceEaseIn>(result));
         Ok(())
     })
 }
@@ -41132,7 +41132,7 @@ pub unsafe extern "C" fn ferro_bounce_ease_in_out_new(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::BounceEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BounceEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BounceEaseInOut>(result));
         Ok(())
     })
 }
@@ -41143,7 +41143,7 @@ pub unsafe extern "C" fn ferro_bounce_ease_out_new(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::BounceEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BounceEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BounceEaseOut>(result));
         Ok(())
     })
 }
@@ -41154,7 +41154,7 @@ pub unsafe extern "C" fn ferro_circular_ease_in_new(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::CircularEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CircularEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CircularEaseIn>(result));
         Ok(())
     })
 }
@@ -41165,7 +41165,7 @@ pub unsafe extern "C" fn ferro_circular_ease_in_out_new(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::CircularEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CircularEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CircularEaseInOut>(result));
         Ok(())
     })
 }
@@ -41176,7 +41176,7 @@ pub unsafe extern "C" fn ferro_circular_ease_out_new(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::CircularEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CircularEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CircularEaseOut>(result));
         Ok(())
     })
 }
@@ -41187,7 +41187,7 @@ pub unsafe extern "C" fn ferro_cubic_ease_in_new(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::CubicEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CubicEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CubicEaseIn>(result));
         Ok(())
     })
 }
@@ -41198,7 +41198,7 @@ pub unsafe extern "C" fn ferro_cubic_ease_in_out_new(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::CubicEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CubicEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CubicEaseInOut>(result));
         Ok(())
     })
 }
@@ -41209,7 +41209,7 @@ pub unsafe extern "C" fn ferro_cubic_ease_out_new(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::CubicEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CubicEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CubicEaseOut>(result));
         Ok(())
     })
 }
@@ -41220,7 +41220,7 @@ pub unsafe extern "C" fn ferro_elastic_ease_in_new(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::ElasticEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ElasticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ElasticEaseIn>(result));
         Ok(())
     })
 }
@@ -41231,7 +41231,7 @@ pub unsafe extern "C" fn ferro_elastic_ease_in_out_new(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::ElasticEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ElasticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ElasticEaseInOut>(result));
         Ok(())
     })
 }
@@ -41242,7 +41242,7 @@ pub unsafe extern "C" fn ferro_elastic_ease_out_new(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::ElasticEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ElasticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ElasticEaseOut>(result));
         Ok(())
     })
 }
@@ -41253,7 +41253,7 @@ pub unsafe extern "C" fn ferro_exponential_ease_in_new(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::ExponentialEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ExponentialEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ExponentialEaseIn>(result));
         Ok(())
     })
 }
@@ -41264,7 +41264,7 @@ pub unsafe extern "C" fn ferro_exponential_ease_in_out_new(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::ExponentialEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ExponentialEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ExponentialEaseInOut>(result));
         Ok(())
     })
 }
@@ -41275,7 +41275,7 @@ pub unsafe extern "C" fn ferro_exponential_ease_out_new(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::ExponentialEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ExponentialEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ExponentialEaseOut>(result));
         Ok(())
     })
 }
@@ -41286,7 +41286,7 @@ pub unsafe extern "C" fn ferro_linear_easing_new(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::LinearEasing::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::LinearEasing>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::LinearEasing>(result));
         Ok(())
     })
 }
@@ -41297,7 +41297,7 @@ pub unsafe extern "C" fn ferro_quadratic_ease_in_new(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuadraticEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuadraticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuadraticEaseIn>(result));
         Ok(())
     })
 }
@@ -41308,7 +41308,7 @@ pub unsafe extern "C" fn ferro_quadratic_ease_in_out_new(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuadraticEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuadraticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuadraticEaseInOut>(result));
         Ok(())
     })
 }
@@ -41319,7 +41319,7 @@ pub unsafe extern "C" fn ferro_quadratic_ease_out_new(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuadraticEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuadraticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuadraticEaseOut>(result));
         Ok(())
     })
 }
@@ -41330,7 +41330,7 @@ pub unsafe extern "C" fn ferro_quartic_ease_in_new(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuarticEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuarticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuarticEaseIn>(result));
         Ok(())
     })
 }
@@ -41341,7 +41341,7 @@ pub unsafe extern "C" fn ferro_quartic_ease_in_out_new(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuarticEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuarticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuarticEaseInOut>(result));
         Ok(())
     })
 }
@@ -41352,7 +41352,7 @@ pub unsafe extern "C" fn ferro_quartic_ease_out_new(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuarticEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuarticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuarticEaseOut>(result));
         Ok(())
     })
 }
@@ -41363,7 +41363,7 @@ pub unsafe extern "C" fn ferro_quintic_ease_in_new(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuinticEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuinticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuinticEaseIn>(result));
         Ok(())
     })
 }
@@ -41374,7 +41374,7 @@ pub unsafe extern "C" fn ferro_quintic_ease_in_out_new(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuinticEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuinticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuinticEaseInOut>(result));
         Ok(())
     })
 }
@@ -41385,7 +41385,7 @@ pub unsafe extern "C" fn ferro_quintic_ease_out_new(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::QuinticEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuinticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuinticEaseOut>(result));
         Ok(())
     })
 }
@@ -41396,7 +41396,7 @@ pub unsafe extern "C" fn ferro_sine_ease_in_new(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::SineEaseIn::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::SineEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::SineEaseIn>(result));
         Ok(())
     })
 }
@@ -41407,7 +41407,7 @@ pub unsafe extern "C" fn ferro_sine_ease_in_out_new(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::SineEaseInOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::SineEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::SineEaseInOut>(result));
         Ok(())
     })
 }
@@ -41418,7 +41418,7 @@ pub unsafe extern "C" fn ferro_sine_ease_out_new(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::easings::SineEaseOut::new();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::SineEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::SineEaseOut>(result));
         Ok(())
     })
 }
@@ -41949,7 +41949,7 @@ pub unsafe extern "C" fn ferro_animator_key_frame_cue(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::animation::AnimatorKeyFrame>(object)?;
         let result = ::ferroui_base::animation::AnimatorKeyFrame::cue(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::Cue>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::Cue>(result));
         Ok(())
     })
 }
@@ -42247,7 +42247,7 @@ pub unsafe extern "C" fn ferro_cross_fade_duration(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::animation::CrossFade, _>(this, |receiver| {
             let result = ::ferroui_base::animation::CrossFade::duration(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -42379,7 +42379,7 @@ pub unsafe extern "C" fn ferro_cue_new(value: f64, out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::Cue::new(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::Cue>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::Cue>(result));
         Ok(())
     })
 }
@@ -42401,7 +42401,7 @@ pub unsafe extern "C" fn ferro_cue_try_new(value: f64, out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::Cue::try_new(value);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::animation::Cue>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::animation::Cue>(result));
         Ok(())
     })
 }
@@ -42454,7 +42454,7 @@ pub unsafe extern "C" fn ferro_cue_parse(value: *const c_char, value_length_: i6
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::animation::Cue>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::Cue>(result));
         Ok(())
     })
 }
@@ -42506,7 +42506,18 @@ pub unsafe extern "C" fn ferro_iteration_count_infinite(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::IterationCount::INFINITE;
-        out.set(crate::opaque::insert::<::ferroui_base::animation::IterationCount>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::IterationCount>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::IterationCount::INFINITE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_iteration_count_infinite_by_value(out: *mut crate::FerroBaseIterationCount) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::animation::IterationCount::INFINITE;
+        out.set(crate::FerroBaseIterationCount::from_rust(&result));
         Ok(())
     })
 }
@@ -42517,7 +42528,7 @@ pub unsafe extern "C" fn ferro_iteration_count_new(value: u64, out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::IterationCount::new(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::IterationCount>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::IterationCount>(result));
         Ok(())
     })
 }
@@ -42539,7 +42550,7 @@ pub unsafe extern "C" fn ferro_iteration_count_with_type(value: u64, type_: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::IterationCount::with_type(value, crate::enums::iteration_type_from(type_)?);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::IterationCount>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::IterationCount>(result));
         Ok(())
     })
 }
@@ -42643,7 +42654,7 @@ pub unsafe extern "C" fn ferro_iteration_count_parse(s: *const c_char, s_length:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::animation::IterationCount>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::IterationCount>(result));
         Ok(())
     })
 }
@@ -42708,7 +42719,7 @@ pub unsafe extern "C" fn ferro_key_frame_key_time(object: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::animation::KeyFrame>(object)?;
         let result = ::ferroui_base::animation::KeyFrame::key_time(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -42753,7 +42764,7 @@ pub unsafe extern "C" fn ferro_key_frame_cue(object: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::animation::KeyFrame>(object)?;
         let result = ::ferroui_base::animation::KeyFrame::cue(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::Cue>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::Cue>(result));
         Ok(())
     })
 }
@@ -43024,7 +43035,7 @@ pub unsafe extern "C" fn ferro_timeline_duration_parse(s: *const c_char, s_lengt
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::animation::TimelineDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::TimelineDuration>(result));
         Ok(())
     })
 }
@@ -43039,7 +43050,7 @@ pub unsafe extern "C" fn ferro_repeat_behavior_parse(s: *const c_char, s_length:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::animation::RepeatBehavior>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::RepeatBehavior>(result));
         Ok(())
     })
 }
@@ -43158,7 +43169,7 @@ pub unsafe extern "C" fn ferro_page_slide_duration(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::animation::PageSlide, _>(this, |receiver| {
             let result = ::ferroui_base::animation::PageSlide::duration(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -43538,7 +43549,18 @@ pub unsafe extern "C" fn ferro_signed_duration_zero(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::ZERO;
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::SignedDuration::ZERO` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_signed_duration_zero_by_value(out: *mut crate::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::animation::SignedDuration::ZERO;
+        out.set(crate::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -43549,7 +43571,18 @@ pub unsafe extern "C" fn ferro_signed_duration_max_value(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::MAX_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::SignedDuration::MAX_VALUE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_signed_duration_max_value_by_value(out: *mut crate::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::animation::SignedDuration::MAX_VALUE;
+        out.set(crate::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -43560,7 +43593,18 @@ pub unsafe extern "C" fn ferro_signed_duration_min_value(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::MIN_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::SignedDuration::MIN_VALUE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_signed_duration_min_value_by_value(out: *mut crate::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::animation::SignedDuration::MIN_VALUE;
+        out.set(crate::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -43571,7 +43615,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_ticks(ticks: i64, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_ticks(ticks);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43593,7 +43637,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_seconds(value: f64, out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_seconds(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43615,7 +43659,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_milliseconds(value: f64, out
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_milliseconds(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43637,7 +43681,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_minutes(value: f64, out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_minutes(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43761,7 +43805,7 @@ pub unsafe extern "C" fn ferro_signed_duration_parse(s: *const c_char, s_length:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43787,7 +43831,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_hms(hours: i32, minutes: i32
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_hms(hours, minutes, seconds);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43809,7 +43853,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_dhms(days: i32, hours: i32, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_dhms(days, hours, minutes, seconds);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43831,7 +43875,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_dhms_milliseconds(days: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_dhms_milliseconds(days, hours, minutes, seconds, milliseconds);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43853,7 +43897,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_hours(value: f64, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_hours(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -43875,7 +43919,7 @@ pub unsafe extern "C" fn ferro_signed_duration_from_days(value: f64, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::SignedDuration::from_days(value);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44090,7 +44134,7 @@ pub unsafe extern "C" fn ferro_signed_duration_duration(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(this)?;
         let result = ::ferroui_base::animation::SignedDuration::duration(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44172,7 +44216,7 @@ pub unsafe extern "C" fn ferro_negative_duration_error_time_span(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::animation::NegativeDurationError, _>(this, |receiver| {
             let result = ::ferroui_base::animation::NegativeDurationError::time_span(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -44241,7 +44285,7 @@ pub unsafe extern "C" fn ferro_signed_duration_operator_add(this: FerroHandle, r
         let receiver = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(rhs)?;
         let result = ::std::ops::Add::add(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44266,7 +44310,7 @@ pub unsafe extern "C" fn ferro_signed_duration_operator_sub(this: FerroHandle, r
         let receiver = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(rhs)?;
         let result = ::std::ops::Sub::sub(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44290,7 +44334,7 @@ pub unsafe extern "C" fn ferro_signed_duration_operator_neg(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(this)?;
         let result = ::std::ops::Neg::neg(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44314,7 +44358,7 @@ pub unsafe extern "C" fn ferro_signed_duration_operator_mul_f64(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(this)?;
         let result = ::std::ops::Mul::mul(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44338,7 +44382,7 @@ pub unsafe extern "C" fn ferro_transition_base_duration(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::animation::TransitionBase>(object)?;
         let result = ::ferroui_base::animation::TransitionBase::duration(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -44383,7 +44427,7 @@ pub unsafe extern "C" fn ferro_transition_base_delay(object: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::animation::TransitionBase>(object)?;
         let result = ::ferroui_base::animation::TransitionBase::delay(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -45041,7 +45085,7 @@ pub unsafe extern "C" fn ferro_resource_dictionary_keys(object: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_base::controls::ResourceDictionary>(object)?;
         let result = ::ferroui_base::controls::ResourceDictionary::keys(&receiver);
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::controls::ResourceKey>))?;
         Ok(())
     })
 }
@@ -46633,7 +46677,7 @@ pub unsafe extern "C" fn ferro_target_type_converter_get_default_converter(out: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::data::core::TargetTypeConverter::get_default_converter();
-        out.set(crate::opaque::insert::<::ferroui_base::data::core::TargetTypeConverter>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::data::core::TargetTypeConverter>(result));
         Ok(())
     })
 }
@@ -46644,7 +46688,7 @@ pub unsafe extern "C" fn ferro_target_type_converter_get_reflection_converter(ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::data::core::TargetTypeConverter::get_reflection_converter();
-        out.set(crate::opaque::insert::<::ferroui_base::data::core::TargetTypeConverter>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::data::core::TargetTypeConverter>(result));
         Ok(())
     })
 }
@@ -47388,7 +47432,7 @@ pub unsafe extern "C" fn ferro_aggregate_error_inner_errors(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::data::AggregateError, _>(this, |receiver| {
             let result = ::ferroui_base::data::AggregateError::inner_errors(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::data::BindingError>))?;
             Ok(())
         })?;
         Ok(())
@@ -48086,7 +48130,7 @@ pub unsafe extern "C" fn ferro_aggregate_exception_inner_exceptions(this: FerroH
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::data::AggregateException, _>(this, |receiver| {
             let result = ::ferroui_base::data::AggregateException::inner_exceptions(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::data::DataValidationError>))?;
             Ok(())
         })?;
         Ok(())
@@ -48931,7 +48975,7 @@ pub unsafe extern "C" fn ferro_memory_diagnostics_snapshot(buffer: *mut FerroHan
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_base::diagnostics::MemoryDiagnostics::snapshot();
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::diagnostics::MemoryCounter>))?;
         Ok(())
     })
 }
@@ -48956,7 +49000,7 @@ pub unsafe extern "C" fn ferro_memory_diagnostics_visual_tree_counters(root: Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let root = shim::object::<::ferroui_base::Visual>(root)?;
         let result = ::ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, shim::index(top_classes)?);
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::diagnostics::MemoryCounter>))?;
         Ok(())
     })
 }
@@ -49106,7 +49150,7 @@ pub unsafe extern "C" fn ferro_rsx_source_info_location(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::diagnostics::RsxSourceInfo>(this)?;
         let result = ::ferroui_base::diagnostics::RsxSourceInfo::location(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::diagnostics::RsxSourceLocation>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::diagnostics::RsxSourceLocation>(result));
         Ok(())
     })
 }
@@ -49829,7 +49873,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_new(kind: i32, message: *const c_
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::new(crate::enums::clipboard_error_kind_from(kind)?, message);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49840,7 +49884,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_from_kind(kind: i32, out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::from_kind(crate::enums::clipboard_error_kind_from(kind)?);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49852,7 +49896,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_timeout(message: *const c_char, m
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::timeout(message);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49864,7 +49908,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_canceled(message: *const c_char, 
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::canceled(message);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49876,7 +49920,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_access_denied(message: *const c_c
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::access_denied(message);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49888,7 +49932,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_platform(code: i32, message: *con
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::platform(code, message);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49900,7 +49944,7 @@ pub unsafe extern "C" fn ferro_clipboard_error_other(message: *const c_char, mes
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::input::platform::ClipboardError::other(message);
-        out.set(crate::opaque::insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -49999,7 +50043,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_formats(this: FerroH
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::platform::PlatformAsyncDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::platform::PlatformAsyncDataTransfer::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50016,7 +50060,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_try_formats(this: Fe
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50058,7 +50102,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_item_formats(this: F
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::platform::PlatformAsyncDataTransferItem, _>(this, |receiver| {
             let result = ::ferroui_base::input::platform::PlatformAsyncDataTransferItem::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50075,7 +50119,7 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_item_try_formats(thi
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50119,7 +50163,7 @@ pub unsafe extern "C" fn ferro_platform_data_transfer_formats(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::platform::PlatformDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::platform::PlatformDataTransfer::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50136,7 +50180,7 @@ pub unsafe extern "C" fn ferro_platform_data_transfer_try_formats(this: FerroHan
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50178,7 +50222,7 @@ pub unsafe extern "C" fn ferro_platform_data_transfer_item_formats(this: FerroHa
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::platform::PlatformDataTransferItem, _>(this, |receiver| {
             let result = ::ferroui_base::input::platform::PlatformDataTransferItem::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50195,7 +50239,7 @@ pub unsafe extern "C" fn ferro_platform_data_transfer_item_try_formats(this: Fer
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -50650,7 +50694,7 @@ pub unsafe extern "C" fn ferro_raw_mouse_wheel_event_args_platform_delta(this: F
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::input::raw::RawMouseWheelEventArgs, _>(this, |receiver| {
             let result = ::ferroui_base::input::raw::RawMouseWheelEventArgs::platform_delta(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::input::PlatformWheelDelta>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::input::PlatformWheelDelta>(result));
             Ok(())
         })?;
         Ok(())
@@ -51221,7 +51265,7 @@ pub unsafe extern "C" fn ferro_text_input_method_connection_edit_state(this: Fer
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::insert::<::ferroui_base::input::text_input::TextInputMethodState>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::input::text_input::TextInputMethodState>(result));
             Ok(())
         })?;
         Ok(())
@@ -51249,7 +51293,7 @@ pub unsafe extern "C" fn ferro_text_input_method_commit_edit(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::input::text_input::TextInputMethodCommit, _>(this, |receiver| {
             let result = ::ferroui_base::input::text_input::TextInputMethodCommit::edit(receiver);
-            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::input::text_input::TextInputMethodEdit>(result));
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::input::text_input::TextInputMethodEdit>(result));
             Ok(())
         })?;
         Ok(())
@@ -51277,7 +51321,7 @@ pub unsafe extern "C" fn ferro_text_input_method_commit_surrounding_edit(this: F
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::input::text_input::TextInputMethodCommit, _>(this, |receiver| {
             let result = ::ferroui_base::input::text_input::TextInputMethodCommit::surrounding_edit(receiver);
-            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::input::text_input::TextInputMethodEdit>(result));
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::input::text_input::TextInputMethodEdit>(result));
             Ok(())
         })?;
         Ok(())
@@ -51434,7 +51478,7 @@ pub unsafe extern "C" fn ferro_text_input_method_edit_new(range: crate::FerroBas
         let out = unsafe { shim::out(out) }?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_base::input::text_input::TextInputMethodEdit::new(range.into_rust()?, text, selection.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::input::text_input::TextInputMethodEdit>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::text_input::TextInputMethodEdit>(result));
         Ok(())
     })
 }
@@ -52464,7 +52508,7 @@ pub unsafe extern "C" fn ferro_data_transfer_formats(this: FerroHandle, buffer: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::DataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::DataTransfer::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -52502,7 +52546,7 @@ pub unsafe extern "C" fn ferro_data_transfer_item_formats(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::input::DataTransferItem, _>(this, |receiver| {
             let result = ::ferroui_base::input::DataTransferItem::formats(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
             Ok(())
         })?;
         Ok(())
@@ -53486,7 +53530,7 @@ pub unsafe extern "C" fn ferro_input_element_get_input_elements_at_geometry(obje
         let receiver = shim::object::<::ferroui_base::input::InputElement>(object)?;
         let geometry = shim::object::<::ferroui_base::media::Geometry>(geometry)?;
         let result = ::ferroui_base::input::InputElement::get_input_elements_at_geometry(&receiver, &geometry, enabled_elements_only);
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::media::GeometryHitTestResult>))?;
         Ok(())
     })
 }
@@ -55371,7 +55415,7 @@ pub unsafe extern "C" fn ferro_event_pointer_event_args_get_intermediate_points(
         let argument1 = relative_to.as_deref();
         shim::event_args(|receiver: &::ferroui_base::input::PointerEventArgs| -> shim::Outcome<()> {
             let result = ::ferroui_base::input::PointerEventArgs::get_intermediate_points(receiver, argument1);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::input::PointerPoint>))?;
             Ok(())
         })??;
         Ok(())
@@ -55640,7 +55684,7 @@ pub unsafe extern "C" fn ferro_event_pointer_wheel_event_args_platform_delta(out
         let out = unsafe { shim::out(out) }?;
         shim::event_args(|receiver: &::ferroui_base::input::PointerWheelEventArgs| -> shim::Outcome<()> {
             let result = ::ferroui_base::input::PointerWheelEventArgs::platform_delta(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::input::PlatformWheelDelta>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::input::PlatformWheelDelta>(result));
             Ok(())
         })??;
         Ok(())
@@ -56003,7 +56047,7 @@ pub unsafe extern "C" fn ferro_platform_scrolling_standard(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::PlatformScrolling::STANDARD;
-        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformScrolling>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::PlatformScrolling>(result));
         Ok(())
     })
 }
@@ -56014,7 +56058,7 @@ pub unsafe extern "C" fn ferro_platform_scrolling_android(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::PlatformScrolling::ANDROID;
-        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformScrolling>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::PlatformScrolling>(result));
         Ok(())
     })
 }
@@ -56025,7 +56069,7 @@ pub unsafe extern "C" fn ferro_platform_scrolling_apple(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::PlatformScrolling::APPLE;
-        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformScrolling>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::PlatformScrolling>(result));
         Ok(())
     })
 }
@@ -56036,7 +56080,7 @@ pub unsafe extern "C" fn ferro_platform_scrolling_target(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::PlatformScrolling::TARGET;
-        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformScrolling>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::PlatformScrolling>(result));
         Ok(())
     })
 }
@@ -56047,7 +56091,7 @@ pub unsafe extern "C" fn ferro_platform_scrolling_current(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::PlatformScrolling::current();
-        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformScrolling>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::input::PlatformScrolling>(result));
         Ok(())
     })
 }
@@ -56865,7 +56909,7 @@ pub unsafe extern "C" fn ferro_layout_helper_measure_hold_with_border(control: F
         let out = unsafe { shim::out(out) }?;
         let control = shim::optional_object::<::ferroui_base::layout::Layoutable>(control)?;
         let result = ::ferroui_base::layout::LayoutHelper::measure_hold_with_border(control.as_deref(), padding.into_rust()?, border_thickness.into_rust()?);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57089,7 +57133,7 @@ pub unsafe extern "C" fn ferro_layout_manager_last_pass_timing(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::layout::LayoutManager, _>(this, |receiver| {
             let result = ::ferroui_base::layout::LayoutManager::last_pass_timing(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
             Ok(())
         })?;
         Ok(())
@@ -57456,7 +57500,7 @@ pub unsafe extern "C" fn ferro_layoutable_measure_hold(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::layout::Layoutable>(object)?;
         let result = ::ferroui_base::layout::Layoutable::measure_hold(&receiver);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57497,7 +57541,7 @@ pub unsafe extern "C" fn ferro_measure_hold_any(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::layout::MeasureHold::ANY;
-        out.set(crate::opaque::insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57508,7 +57552,7 @@ pub unsafe extern "C" fn ferro_measure_hold_exactly(size: crate::FerroBaseSize, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::layout::MeasureHold::exactly(size.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57535,7 +57579,7 @@ pub unsafe extern "C" fn ferro_measure_hold_intersect(this: FerroHandle, other: 
         let receiver = crate::opaque::clone_value::<::ferroui_base::layout::MeasureHold>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::layout::MeasureHold>(other)?;
         let result = ::ferroui_base::layout::MeasureHold::intersect(receiver, other);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57547,7 +57591,7 @@ pub unsafe extern "C" fn ferro_measure_hold_inflate(this: FerroHandle, width: f6
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::layout::MeasureHold>(this)?;
         let result = ::ferroui_base::layout::MeasureHold::inflate(receiver, width, height);
-        out.set(crate::opaque::insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57559,7 +57603,7 @@ pub unsafe extern "C" fn ferro_measure_hold_any_width(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::layout::MeasureHold>(this)?;
         let result = ::ferroui_base::layout::MeasureHold::any_width(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -57571,7 +57615,7 @@ pub unsafe extern "C" fn ferro_measure_hold_any_height(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::layout::MeasureHold>(this)?;
         let result = ::ferroui_base::layout::MeasureHold::any_height(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::layout::MeasureHold>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::layout::MeasureHold>(result));
         Ok(())
     })
 }
@@ -60075,7 +60119,7 @@ pub unsafe extern "C" fn ferro_convolve_matrix_new(kernel_width: u32, kernel_hei
         let out = unsafe { shim::out(out) }?;
         let elements = unsafe { shim::slice(elements, elements_count) }?;
         let result = ::ferroui_base::media::ConvolveMatrix::new(kernel_width, kernel_height, elements);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::media::ConvolveMatrix>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::ConvolveMatrix>(result));
         Ok(())
     })
 }
@@ -60214,7 +60258,7 @@ pub unsafe extern "C" fn ferro_pushed_state_none(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::PushedState::NONE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::PushedState>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::PushedState>(result));
         Ok(())
     })
 }
@@ -60225,7 +60269,7 @@ pub unsafe extern "C" fn ferro_immediate_pushed_state_none(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::ImmediatePushedState::NONE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::ImmediatePushedState>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmediatePushedState>(result));
         Ok(())
     })
 }
@@ -60580,7 +60624,7 @@ pub unsafe extern "C" fn ferro_known_color_none(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::NONE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60591,7 +60635,7 @@ pub unsafe extern "C" fn ferro_known_color_alice_blue(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ALICE_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60602,7 +60646,7 @@ pub unsafe extern "C" fn ferro_known_color_antique_white(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ANTIQUE_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60613,7 +60657,7 @@ pub unsafe extern "C" fn ferro_known_color_aqua(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::AQUA;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60624,7 +60668,7 @@ pub unsafe extern "C" fn ferro_known_color_aquamarine(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::AQUAMARINE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60635,7 +60679,7 @@ pub unsafe extern "C" fn ferro_known_color_azure(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::AZURE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60646,7 +60690,7 @@ pub unsafe extern "C" fn ferro_known_color_beige(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BEIGE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60657,7 +60701,7 @@ pub unsafe extern "C" fn ferro_known_color_bisque(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BISQUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60668,7 +60712,7 @@ pub unsafe extern "C" fn ferro_known_color_black(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BLACK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60679,7 +60723,7 @@ pub unsafe extern "C" fn ferro_known_color_blanched_almond(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BLANCHED_ALMOND;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60690,7 +60734,7 @@ pub unsafe extern "C" fn ferro_known_color_blue(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60701,7 +60745,7 @@ pub unsafe extern "C" fn ferro_known_color_blue_violet(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BLUE_VIOLET;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60712,7 +60756,7 @@ pub unsafe extern "C" fn ferro_known_color_brown(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BROWN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60723,7 +60767,7 @@ pub unsafe extern "C" fn ferro_known_color_burly_wood(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::BURLY_WOOD;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60734,7 +60778,7 @@ pub unsafe extern "C" fn ferro_known_color_cadet_blue(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CADET_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60745,7 +60789,7 @@ pub unsafe extern "C" fn ferro_known_color_chartreuse(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CHARTREUSE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60756,7 +60800,7 @@ pub unsafe extern "C" fn ferro_known_color_chocolate(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CHOCOLATE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60767,7 +60811,7 @@ pub unsafe extern "C" fn ferro_known_color_coral(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CORAL;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60778,7 +60822,7 @@ pub unsafe extern "C" fn ferro_known_color_cornflower_blue(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CORNFLOWER_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60789,7 +60833,7 @@ pub unsafe extern "C" fn ferro_known_color_cornsilk(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CORNSILK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60800,7 +60844,7 @@ pub unsafe extern "C" fn ferro_known_color_crimson(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CRIMSON;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60811,7 +60855,7 @@ pub unsafe extern "C" fn ferro_known_color_cyan(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::CYAN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60822,7 +60866,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_blue(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60833,7 +60877,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_cyan(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_CYAN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60844,7 +60888,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_goldenrod(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_GOLDENROD;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60855,7 +60899,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_gray(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60866,7 +60910,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_green(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60877,7 +60921,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_khaki(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_KHAKI;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60888,7 +60932,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_magenta(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_MAGENTA;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60899,7 +60943,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_olive_green(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_OLIVE_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60910,7 +60954,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_orange(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_ORANGE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60921,7 +60965,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_orchid(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_ORCHID;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60932,7 +60976,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_red(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_RED;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60943,7 +60987,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_salmon(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_SALMON;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60954,7 +60998,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_sea_green(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_SEA_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60965,7 +61009,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_slate_blue(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_SLATE_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60976,7 +61020,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_slate_gray(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_SLATE_GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60987,7 +61031,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_turquoise(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_TURQUOISE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -60998,7 +61042,7 @@ pub unsafe extern "C" fn ferro_known_color_dark_violet(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DARK_VIOLET;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61009,7 +61053,7 @@ pub unsafe extern "C" fn ferro_known_color_deep_pink(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DEEP_PINK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61020,7 +61064,7 @@ pub unsafe extern "C" fn ferro_known_color_deep_sky_blue(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DEEP_SKY_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61031,7 +61075,7 @@ pub unsafe extern "C" fn ferro_known_color_dim_gray(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DIM_GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61042,7 +61086,7 @@ pub unsafe extern "C" fn ferro_known_color_dodger_blue(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::DODGER_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61053,7 +61097,7 @@ pub unsafe extern "C" fn ferro_known_color_firebrick(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::FIREBRICK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61064,7 +61108,7 @@ pub unsafe extern "C" fn ferro_known_color_floral_white(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::FLORAL_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61075,7 +61119,7 @@ pub unsafe extern "C" fn ferro_known_color_forest_green(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::FOREST_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61086,7 +61130,7 @@ pub unsafe extern "C" fn ferro_known_color_fuchsia(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::FUCHSIA;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61097,7 +61141,7 @@ pub unsafe extern "C" fn ferro_known_color_gainsboro(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GAINSBORO;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61108,7 +61152,7 @@ pub unsafe extern "C" fn ferro_known_color_ghost_white(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GHOST_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61119,7 +61163,7 @@ pub unsafe extern "C" fn ferro_known_color_gold(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GOLD;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61130,7 +61174,7 @@ pub unsafe extern "C" fn ferro_known_color_goldenrod(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GOLDENROD;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61141,7 +61185,7 @@ pub unsafe extern "C" fn ferro_known_color_gray(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61152,7 +61196,7 @@ pub unsafe extern "C" fn ferro_known_color_green(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61163,7 +61207,7 @@ pub unsafe extern "C" fn ferro_known_color_green_yellow(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::GREEN_YELLOW;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61174,7 +61218,7 @@ pub unsafe extern "C" fn ferro_known_color_honeydew(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::HONEYDEW;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61185,7 +61229,7 @@ pub unsafe extern "C" fn ferro_known_color_hot_pink(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::HOT_PINK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61196,7 +61240,7 @@ pub unsafe extern "C" fn ferro_known_color_indian_red(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::INDIAN_RED;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61207,7 +61251,7 @@ pub unsafe extern "C" fn ferro_known_color_indigo(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::INDIGO;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61218,7 +61262,7 @@ pub unsafe extern "C" fn ferro_known_color_ivory(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::IVORY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61229,7 +61273,7 @@ pub unsafe extern "C" fn ferro_known_color_khaki(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::KHAKI;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61240,7 +61284,7 @@ pub unsafe extern "C" fn ferro_known_color_lavender(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LAVENDER;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61251,7 +61295,7 @@ pub unsafe extern "C" fn ferro_known_color_lavender_blush(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LAVENDER_BLUSH;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61262,7 +61306,7 @@ pub unsafe extern "C" fn ferro_known_color_lawn_green(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LAWN_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61273,7 +61317,7 @@ pub unsafe extern "C" fn ferro_known_color_lemon_chiffon(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LEMON_CHIFFON;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61284,7 +61328,7 @@ pub unsafe extern "C" fn ferro_known_color_light_blue(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61295,7 +61339,7 @@ pub unsafe extern "C" fn ferro_known_color_light_coral(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_CORAL;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61306,7 +61350,7 @@ pub unsafe extern "C" fn ferro_known_color_light_cyan(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_CYAN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61317,7 +61361,7 @@ pub unsafe extern "C" fn ferro_known_color_light_goldenrod_yellow(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_GOLDENROD_YELLOW;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61328,7 +61372,7 @@ pub unsafe extern "C" fn ferro_known_color_light_green(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61339,7 +61383,7 @@ pub unsafe extern "C" fn ferro_known_color_light_gray(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61350,7 +61394,7 @@ pub unsafe extern "C" fn ferro_known_color_light_pink(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_PINK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61361,7 +61405,7 @@ pub unsafe extern "C" fn ferro_known_color_light_salmon(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_SALMON;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61372,7 +61416,7 @@ pub unsafe extern "C" fn ferro_known_color_light_sea_green(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_SEA_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61383,7 +61427,7 @@ pub unsafe extern "C" fn ferro_known_color_light_sky_blue(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_SKY_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61394,7 +61438,7 @@ pub unsafe extern "C" fn ferro_known_color_light_slate_gray(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_SLATE_GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61405,7 +61449,7 @@ pub unsafe extern "C" fn ferro_known_color_light_steel_blue(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_STEEL_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61416,7 +61460,7 @@ pub unsafe extern "C" fn ferro_known_color_light_yellow(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIGHT_YELLOW;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61427,7 +61471,7 @@ pub unsafe extern "C" fn ferro_known_color_lime(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIME;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61438,7 +61482,7 @@ pub unsafe extern "C" fn ferro_known_color_lime_green(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LIME_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61449,7 +61493,7 @@ pub unsafe extern "C" fn ferro_known_color_linen(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::LINEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61460,7 +61504,7 @@ pub unsafe extern "C" fn ferro_known_color_magenta(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MAGENTA;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61471,7 +61515,7 @@ pub unsafe extern "C" fn ferro_known_color_maroon(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MAROON;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61482,7 +61526,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_aquamarine(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_AQUAMARINE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61493,7 +61537,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_blue(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61504,7 +61548,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_orchid(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_ORCHID;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61515,7 +61559,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_purple(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_PURPLE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61526,7 +61570,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_sea_green(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_SEA_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61537,7 +61581,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_slate_blue(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_SLATE_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61548,7 +61592,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_spring_green(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_SPRING_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61559,7 +61603,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_turquoise(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_TURQUOISE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61570,7 +61614,7 @@ pub unsafe extern "C" fn ferro_known_color_medium_violet_red(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MEDIUM_VIOLET_RED;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61581,7 +61625,7 @@ pub unsafe extern "C" fn ferro_known_color_midnight_blue(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MIDNIGHT_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61592,7 +61636,7 @@ pub unsafe extern "C" fn ferro_known_color_mint_cream(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MINT_CREAM;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61603,7 +61647,7 @@ pub unsafe extern "C" fn ferro_known_color_misty_rose(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MISTY_ROSE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61614,7 +61658,7 @@ pub unsafe extern "C" fn ferro_known_color_moccasin(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::MOCCASIN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61625,7 +61669,7 @@ pub unsafe extern "C" fn ferro_known_color_navajo_white(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::NAVAJO_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61636,7 +61680,7 @@ pub unsafe extern "C" fn ferro_known_color_navy(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::NAVY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61647,7 +61691,7 @@ pub unsafe extern "C" fn ferro_known_color_old_lace(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::OLD_LACE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61658,7 +61702,7 @@ pub unsafe extern "C" fn ferro_known_color_olive(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::OLIVE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61669,7 +61713,7 @@ pub unsafe extern "C" fn ferro_known_color_olive_drab(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::OLIVE_DRAB;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61680,7 +61724,7 @@ pub unsafe extern "C" fn ferro_known_color_orange(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ORANGE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61691,7 +61735,7 @@ pub unsafe extern "C" fn ferro_known_color_orange_red(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ORANGE_RED;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61702,7 +61746,7 @@ pub unsafe extern "C" fn ferro_known_color_orchid(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ORCHID;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61713,7 +61757,7 @@ pub unsafe extern "C" fn ferro_known_color_pale_goldenrod(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PALE_GOLDENROD;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61724,7 +61768,7 @@ pub unsafe extern "C" fn ferro_known_color_pale_green(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PALE_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61735,7 +61779,7 @@ pub unsafe extern "C" fn ferro_known_color_pale_turquoise(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PALE_TURQUOISE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61746,7 +61790,7 @@ pub unsafe extern "C" fn ferro_known_color_pale_violet_red(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PALE_VIOLET_RED;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61757,7 +61801,7 @@ pub unsafe extern "C" fn ferro_known_color_papaya_whip(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PAPAYA_WHIP;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61768,7 +61812,7 @@ pub unsafe extern "C" fn ferro_known_color_peach_puff(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PEACH_PUFF;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61779,7 +61823,7 @@ pub unsafe extern "C" fn ferro_known_color_peru(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PERU;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61790,7 +61834,7 @@ pub unsafe extern "C" fn ferro_known_color_pink(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PINK;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61801,7 +61845,7 @@ pub unsafe extern "C" fn ferro_known_color_plum(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PLUM;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61812,7 +61856,7 @@ pub unsafe extern "C" fn ferro_known_color_powder_blue(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::POWDER_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61823,7 +61867,7 @@ pub unsafe extern "C" fn ferro_known_color_purple(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::PURPLE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61834,7 +61878,7 @@ pub unsafe extern "C" fn ferro_known_color_red(out: *mut FerroHandle) -> FerroSt
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::RED;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61845,7 +61889,7 @@ pub unsafe extern "C" fn ferro_known_color_rosy_brown(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ROSY_BROWN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61856,7 +61900,7 @@ pub unsafe extern "C" fn ferro_known_color_royal_blue(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::ROYAL_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61867,7 +61911,7 @@ pub unsafe extern "C" fn ferro_known_color_saddle_brown(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SADDLE_BROWN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61878,7 +61922,7 @@ pub unsafe extern "C" fn ferro_known_color_salmon(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SALMON;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61889,7 +61933,7 @@ pub unsafe extern "C" fn ferro_known_color_sandy_brown(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SANDY_BROWN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61900,7 +61944,7 @@ pub unsafe extern "C" fn ferro_known_color_sea_green(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SEA_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61911,7 +61955,7 @@ pub unsafe extern "C" fn ferro_known_color_sea_shell(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SEA_SHELL;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61922,7 +61966,7 @@ pub unsafe extern "C" fn ferro_known_color_sienna(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SIENNA;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61933,7 +61977,7 @@ pub unsafe extern "C" fn ferro_known_color_silver(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SILVER;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61944,7 +61988,7 @@ pub unsafe extern "C" fn ferro_known_color_sky_blue(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SKY_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61955,7 +61999,7 @@ pub unsafe extern "C" fn ferro_known_color_slate_blue(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SLATE_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61966,7 +62010,7 @@ pub unsafe extern "C" fn ferro_known_color_slate_gray(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SLATE_GRAY;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61977,7 +62021,7 @@ pub unsafe extern "C" fn ferro_known_color_snow(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SNOW;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61988,7 +62032,7 @@ pub unsafe extern "C" fn ferro_known_color_spring_green(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::SPRING_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -61999,7 +62043,7 @@ pub unsafe extern "C" fn ferro_known_color_steel_blue(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::STEEL_BLUE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62010,7 +62054,7 @@ pub unsafe extern "C" fn ferro_known_color_tan(out: *mut FerroHandle) -> FerroSt
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::TAN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62021,7 +62065,7 @@ pub unsafe extern "C" fn ferro_known_color_teal(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::TEAL;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62032,7 +62076,7 @@ pub unsafe extern "C" fn ferro_known_color_thistle(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::THISTLE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62043,7 +62087,7 @@ pub unsafe extern "C" fn ferro_known_color_tomato(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::TOMATO;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62054,7 +62098,7 @@ pub unsafe extern "C" fn ferro_known_color_transparent(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::TRANSPARENT;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62065,7 +62109,7 @@ pub unsafe extern "C" fn ferro_known_color_turquoise(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::TURQUOISE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62076,7 +62120,7 @@ pub unsafe extern "C" fn ferro_known_color_violet(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::VIOLET;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62087,7 +62131,7 @@ pub unsafe extern "C" fn ferro_known_color_wheat(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::WHEAT;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62098,7 +62142,7 @@ pub unsafe extern "C" fn ferro_known_color_white(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62109,7 +62153,7 @@ pub unsafe extern "C" fn ferro_known_color_white_smoke(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::WHITE_SMOKE;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62120,7 +62164,7 @@ pub unsafe extern "C" fn ferro_known_color_yellow(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::YELLOW;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62131,7 +62175,7 @@ pub unsafe extern "C" fn ferro_known_color_yellow_green(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::KnownColor::YELLOW_GREEN;
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -62167,7 +62211,7 @@ pub unsafe extern "C" fn ferro_known_colors_get_known_color(s: *const c_char, s_
         let out = unsafe { shim::out(out) }?;
         let s = unsafe { shim::text(s, s_length) }?;
         let result = ::ferroui_base::media::KnownColors::get_known_color(s);
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -63012,7 +63056,7 @@ pub unsafe extern "C" fn ferro_shader_uniform_value_from_parameter(value: FerroH
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::EffectParameterValue, _>(value, |value| {
             let result = ::ferroui_base::media::effects::ShaderUniformValue::from_parameter(value);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::effects::ShaderUniformValue>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::effects::ShaderUniformValue>(result));
             Ok(())
         })?;
         Ok(())
@@ -63511,7 +63555,7 @@ pub unsafe extern "C" fn ferro_effect_image_pixels(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::effects::EffectImage, _>(this, |receiver| {
             let result = ::ferroui_base::media::effects::EffectImage::pixels(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::effects::EffectImagePixels>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::effects::EffectImagePixels>(result));
             Ok(())
         })?;
         Ok(())
@@ -63693,7 +63737,7 @@ pub unsafe extern "C" fn ferro_immutable_blur_effect_new(radius: f64, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::ImmutableBlurEffect::new(radius);
-        out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableBlurEffect>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableBlurEffect>(result));
         Ok(())
     })
 }
@@ -63741,7 +63785,7 @@ pub unsafe extern "C" fn ferro_immutable_drop_shadow_effect_new(offset_x: f64, o
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::ImmutableDropShadowEffect::new(offset_x, offset_y, blur_radius, color.into_rust()?, opacity);
-        out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
         Ok(())
     })
 }
@@ -63893,7 +63937,7 @@ pub unsafe extern "C" fn ferro_immutable_drop_shadow_direction_effect_new(direct
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::ImmutableDropShadowDirectionEffect::new(direction, shadow_depth, blur_radius, color.into_rust()?, opacity);
-        out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableDropShadowDirectionEffect>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableDropShadowDirectionEffect>(result));
         Ok(())
     })
 }
@@ -64216,7 +64260,7 @@ pub unsafe extern "C" fn ferro_glow_effect_drop_shadow(this: *const crate::Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_base::media::effects::library::GlowEffect::drop_shadow(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableDropShadowEffect>(result));
         Ok(())
     })
 }
@@ -64264,7 +64308,7 @@ pub unsafe extern "C" fn ferro_sharpen_effect_convolution(this: *const crate::Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_base::media::effects::library::SharpenEffect::convolution(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::media::ConvolveMatrix>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ConvolveMatrix>(result));
         Ok(())
     })
 }
@@ -64300,7 +64344,7 @@ pub unsafe extern "C" fn ferro_edge_detect_effect_convolution(this: *const crate
         let out = unsafe { shim::out(out) }?;
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_base::media::effects::library::EdgeDetectEffect::convolution(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::media::ConvolveMatrix>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ConvolveMatrix>(result));
         Ok(())
     })
 }
@@ -64509,7 +64553,7 @@ pub unsafe extern "C" fn ferro_async_image_options_with_decode_width(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
         let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_decode_width(receiver, width);
-        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
         Ok(())
     })
 }
@@ -64521,7 +64565,7 @@ pub unsafe extern "C" fn ferro_async_image_options_with_decode_height(this: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
         let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_decode_height(receiver, height);
-        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
         Ok(())
     })
 }
@@ -64533,7 +64577,7 @@ pub unsafe extern "C" fn ferro_async_image_options_with_cache_mode(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
         let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_cache_mode(receiver, crate::enums::resource_cache_mode_from(mode)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
         Ok(())
     })
 }
@@ -64545,7 +64589,7 @@ pub unsafe extern "C" fn ferro_async_image_options_with_credentials(this: FerroH
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
         let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_credentials(receiver, crate::enums::resource_credentials_from(credentials)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
         Ok(())
     })
 }
@@ -64557,7 +64601,7 @@ pub unsafe extern "C" fn ferro_async_image_options_with_priority(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
         let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_priority(receiver, crate::enums::resource_priority_from(priority)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
         Ok(())
     })
 }
@@ -64571,7 +64615,7 @@ pub unsafe extern "C" fn ferro_async_image_options_with_header(this: FerroHandle
         let name = unsafe { shim::text(name, name_length) }?;
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_header(receiver, name, value);
-        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
         Ok(())
     })
 }
@@ -64651,7 +64695,7 @@ pub unsafe extern "C" fn ferro_async_bitmap_image_error(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
             let result = ::ferroui_base::media::imaging::AsyncBitmapImage::error(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::WebResourceError>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::WebResourceError>(result));
             Ok(())
         })?;
         Ok(())
@@ -64679,7 +64723,7 @@ pub unsafe extern "C" fn ferro_async_bitmap_image_uri(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
             let result = ::ferroui_base::media::imaging::AsyncBitmapImage::uri(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::utilities::UriRef>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())
@@ -64797,7 +64841,7 @@ pub unsafe extern "C" fn ferro_bitmap_format(this: FerroHandle, out: *mut FerroH
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::imaging::Bitmap, _>(this, |receiver| {
             let result = ::ferroui_base::media::imaging::Bitmap::format(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -65102,7 +65146,7 @@ pub unsafe extern "C" fn ferro_writeable_bitmap_format(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::imaging::WriteableBitmap, _>(this, |receiver| {
             let result = ::ferroui_base::media::imaging::WriteableBitmap::format(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -65172,10 +65216,10 @@ pub unsafe extern "C" fn ferro_immutable_conic_gradient_brush_new(gradient_stops
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::immutable::ImmutableGradientStop>(h)).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let center = if has_center { Some(center.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableConicGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, center, angle, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableConicGradientBrush>(result));
         Ok(())
@@ -65188,10 +65232,10 @@ pub unsafe extern "C" fn ferro_immutable_conic_gradient_brush_new_by_value(gradi
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let center = if has_center { Some(center.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableConicGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, center, angle, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableConicGradientBrush>(result));
         Ok(())
@@ -65310,9 +65354,9 @@ pub unsafe extern "C" fn ferro_immutable_gradient_brush_new(gradient_stops: *con
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::immutable::ImmutableGradientStop>(h)).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableGradientBrush>(result));
         Ok(())
@@ -65325,9 +65369,9 @@ pub unsafe extern "C" fn ferro_immutable_gradient_brush_new_by_value(gradient_st
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableGradientBrush>(result));
         Ok(())
@@ -65422,7 +65466,7 @@ pub unsafe extern "C" fn ferro_immutable_gradient_stop_new(offset: f64, color: c
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::immutable::ImmutableGradientStop::new(offset, color.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableGradientStop>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::immutable::ImmutableGradientStop>(result));
         Ok(())
     })
 }
@@ -65496,11 +65540,11 @@ pub unsafe extern "C" fn ferro_immutable_linear_gradient_brush_new(gradient_stop
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::immutable::ImmutableGradientStop>(h)).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let start_point = if has_start_point { Some(start_point.into_rust()?) } else { None };
         let end_point = if has_end_point { Some(end_point.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableLinearGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, start_point, end_point, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableLinearGradientBrush>(result));
         Ok(())
@@ -65513,11 +65557,11 @@ pub unsafe extern "C" fn ferro_immutable_linear_gradient_brush_new_by_value(grad
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let start_point = if has_start_point { Some(start_point.into_rust()?) } else { None };
         let end_point = if has_end_point { Some(end_point.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableLinearGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, start_point, end_point, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableLinearGradientBrush>(result));
         Ok(())
@@ -65594,7 +65638,7 @@ pub unsafe extern "C" fn ferro_immutable_pen_new(brush: FerroHandle, thickness: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let brush = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IImmutableBrush>(brush)?;
-        let dash_style = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableDashStyle>(dash_style)?;
+        let dash_style = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(dash_style)?;
         let result = ::ferroui_base::media::immutable::ImmutablePen::new(brush, thickness, dash_style, crate::enums::pen_line_cap_from(line_cap)?, crate::enums::pen_line_join_from(line_join)?, miter_limit);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutablePen>(result));
         Ok(())
@@ -65714,13 +65758,13 @@ pub unsafe extern "C" fn ferro_immutable_radial_gradient_brush_new(gradient_stop
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::immutable::ImmutableGradientStop>(h)).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let center = if has_center { Some(center.into_rust()?) } else { None };
         let gradient_origin = if has_gradient_origin { Some(gradient_origin.into_rust()?) } else { None };
         let radius_x = if has_radius_x { Some(radius_x.into_rust()?) } else { None };
         let radius_y = if has_radius_y { Some(radius_y.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableRadialGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, center, gradient_origin, radius_x, radius_y, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableRadialGradientBrush>(result));
         Ok(())
@@ -65733,13 +65777,13 @@ pub unsafe extern "C" fn ferro_immutable_radial_gradient_brush_new_by_value(grad
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let center = if has_center { Some(center.into_rust()?) } else { None };
         let gradient_origin = if has_gradient_origin { Some(gradient_origin.into_rust()?) } else { None };
         let radius_x = if has_radius_x { Some(radius_x.into_rust()?) } else { None };
         let radius_y = if has_radius_y { Some(radius_y.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableRadialGradientBrush::new(&gradient_stops, opacity, transform, transform_origin, crate::enums::gradient_spread_method_from(spread_method)?, center, gradient_origin, radius_x, radius_y, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableRadialGradientBrush>(result));
         Ok(())
@@ -65752,7 +65796,7 @@ pub unsafe extern "C" fn ferro_immutable_radial_gradient_brush_with_radius(gradi
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::immutable::ImmutableGradientStop>(h)).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let center = if has_center { Some(center.into_rust()?) } else { None };
         let gradient_origin = if has_gradient_origin { Some(gradient_origin.into_rust()?) } else { None };
@@ -65768,7 +65812,7 @@ pub unsafe extern "C" fn ferro_immutable_radial_gradient_brush_with_radius_by_va
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let gradient_stops = unsafe { shim::slice(gradient_stops, gradient_stops_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let transform_origin = if has_transform_origin { Some(transform_origin.into_rust()?) } else { None };
         let center = if has_center { Some(center.into_rust()?) } else { None };
         let gradient_origin = if has_gradient_origin { Some(gradient_origin.into_rust()?) } else { None };
@@ -65897,8 +65941,8 @@ pub unsafe extern "C" fn ferro_immutable_solid_color_brush_with_opacity(color: c
 pub unsafe extern "C" fn ferro_immutable_solid_color_brush_with_transforms(color: crate::FerroBaseColor, opacity: f64, transform: FerroHandle, relative_transform: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableSolidColorBrush::with_transforms(color.into_rust()?, opacity, transform, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableSolidColorBrush>(result));
         Ok(())
@@ -66060,7 +66104,7 @@ pub unsafe extern "C" fn ferro_immutable_transform_new(matrix: crate::FerroBaseM
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::immutable::ImmutableTransform::new(matrix.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableTransform>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::immutable::ImmutableTransform>(result));
         Ok(())
     })
 }
@@ -66109,9 +66153,9 @@ pub unsafe extern "C" fn ferro_immutable_image_brush_new(source: FerroHandle, al
         let out = unsafe { shim::out(out) }?;
         let source = crate::opaque::optional_get_rc::<::ferroui_base::media::imaging::Bitmap>(source)?;
         let destination_rect = if has_destination_rect { Some(destination_rect.into_rust()?) } else { None };
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
         let source_rect = if has_source_rect { Some(source_rect.into_rust()?) } else { None };
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableImageBrush::new(source, crate::enums::alignment_x_from(alignment_x)?, crate::enums::alignment_y_from(alignment_y)?, destination_rect, opacity, transform, transform_origin.into_rust()?, source_rect, crate::enums::stretch_from(stretch)?, crate::enums::tile_mode_from(tile_mode)?, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableImageBrush>(result));
         Ok(())
@@ -66163,8 +66207,8 @@ pub unsafe extern "C" fn ferro_immutable_image_brush_source(this: FerroHandle, o
 pub unsafe extern "C" fn ferro_immutable_tile_brush_new(alignment_x: i32, alignment_y: i32, destination_rect: crate::FerroBaseRelativeRect, opacity: f64, transform: FerroHandle, transform_origin: crate::FerroBaseRelativePoint, source_rect: crate::FerroBaseRelativeRect, stretch: i32, tile_mode: i32, relative_transform: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
-        let relative_transform = crate::opaque::optional_get_rc::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
+        let transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(transform)?;
+        let relative_transform = crate::opaque::optional_get_rc_value::<::ferroui_base::media::immutable::ImmutableTransform>(relative_transform)?;
         let result = ::ferroui_base::media::immutable::ImmutableTileBrush::new(crate::enums::alignment_x_from(alignment_x)?, crate::enums::alignment_y_from(alignment_y)?, destination_rect.into_rust()?, opacity, transform, transform_origin.into_rust()?, source_rect.into_rust()?, crate::enums::stretch_from(stretch)?, crate::enums::tile_mode_from(tile_mode)?, relative_transform);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableTileBrush>(result));
         Ok(())
@@ -66758,7 +66802,7 @@ pub unsafe extern "C" fn ferro_transform_operations_identity(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::transformation::TransformOperations::identity();
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
         Ok(())
     })
 }
@@ -66784,7 +66828,7 @@ pub unsafe extern "C" fn ferro_transform_operations_operations(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
             let result = ::ferroui_base::media::transformation::TransformOperations::operations(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperation>))?;
             Ok(())
         })?;
         Ok(())
@@ -66829,7 +66873,7 @@ pub unsafe extern "C" fn ferro_transform_operations_parse(s: *const c_char, s_le
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
         Ok(())
     })
 }
@@ -66850,10 +66894,10 @@ pub unsafe extern "C" fn ferro_transform_operations_create_builder(capacity_: i6
 pub unsafe extern "C" fn ferro_transform_operations_interpolate(from: FerroHandle, to: FerroHandle, progress: f64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let from = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(from)?;
-        let to = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(to)?;
+        let from = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(from)?;
+        let to = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(to)?;
         let result = ::ferroui_base::media::transformation::TransformOperations::interpolate(&from, &to, progress);
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
         Ok(())
     })
 }
@@ -66973,7 +67017,7 @@ pub unsafe extern "C" fn ferro_transform_operations_builder_build(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::transformation::TransformOperationsBuilder>(this)?;
         let result = ::ferroui_base::media::transformation::TransformOperationsBuilder::build(receiver);
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
         Ok(())
     })
 }
@@ -66988,7 +67032,7 @@ pub unsafe extern "C" fn ferro_transform_parser_parse(s: *const c_char, s_length
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
         Ok(())
     })
 }
@@ -67238,7 +67282,7 @@ pub unsafe extern "C" fn ferro_box_shadows_new(shadow: crate::FerroBaseBoxShadow
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::BoxShadows::new(shadow.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
         Ok(())
     })
 }
@@ -67250,7 +67294,7 @@ pub unsafe extern "C" fn ferro_box_shadows_with_rest(first: crate::FerroBaseBoxS
         let out = unsafe { shim::out(out) }?;
         let rest = unsafe { shim::slice(rest, rest_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_base::media::BoxShadows::with_rest(first.into_rust()?, &rest);
-        out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
         Ok(())
     })
 }
@@ -67293,7 +67337,7 @@ pub unsafe extern "C" fn ferro_box_shadows_parse(s: *const c_char, s_length: i64
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
         Ok(())
     })
 }
@@ -67482,7 +67526,7 @@ pub unsafe extern "C" fn ferro_brush_extensions_dash_style_to_immutable(style: F
         let out = unsafe { shim::out(out) }?;
         let style = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::media::IDashStyle>(style)?;
         let result = ::ferroui_base::media::BrushExtensions::dash_style_to_immutable(&style);
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
         Ok(())
     })
 }
@@ -69125,7 +69169,7 @@ pub unsafe extern "C" fn ferro_dash_style_dash(out: *mut FerroHandle) -> FerroSt
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_base::media::DashStyle::dash();
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
         Ok(())
     })
 }
@@ -69137,7 +69181,7 @@ pub unsafe extern "C" fn ferro_dash_style_dot(out: *mut FerroHandle) -> FerroSta
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_base::media::DashStyle::dot();
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
         Ok(())
     })
 }
@@ -69149,7 +69193,7 @@ pub unsafe extern "C" fn ferro_dash_style_dash_dot(out: *mut FerroHandle) -> Fer
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_base::media::DashStyle::dash_dot();
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
         Ok(())
     })
 }
@@ -69161,7 +69205,7 @@ pub unsafe extern "C" fn ferro_dash_style_dash_dot_dot(out: *mut FerroHandle) ->
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_base::media::DashStyle::dash_dot_dot();
-        out.set(crate::opaque::insert_rc::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
         Ok(())
     })
 }
@@ -69212,7 +69256,7 @@ pub unsafe extern "C" fn ferro_dash_style_to_immutable(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::media::DashStyle>(object)?;
         let result = ::ferroui_base::media::DashStyle::to_immutable(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
         Ok(())
     })
 }
@@ -70607,7 +70651,7 @@ pub unsafe extern "C" fn ferro_path_command_record(path_data: *const c_char, pat
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::media::PathCommand>))?;
         Ok(())
     })
 }
@@ -71404,7 +71448,7 @@ pub unsafe extern "C" fn ferro_render_options_merge_with(this: FerroHandle, othe
         let other = crate::opaque::clone_value::<::ferroui_base::media::RenderOptions>(other)?;
         crate::opaque::with::<::ferroui_base::media::RenderOptions, _>(this, |receiver| {
             let result = ::ferroui_base::media::RenderOptions::merge_with(receiver, other);
-            out.set(crate::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -71906,7 +71950,7 @@ pub unsafe extern "C" fn ferro_transform_to_immutable(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_base::media::Transform>(object)?;
         let result = ::ferroui_base::media::Transform::to_immutable(&receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableTransform>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::immutable::ImmutableTransform>(result));
         Ok(())
     })
 }
@@ -71942,7 +71986,7 @@ pub unsafe extern "C" fn ferro_transform_extensions_to_immutable(transform: Ferr
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::ITransform, _>(transform, |transform| {
             let result = ::ferroui_base::media::TransformExtensions::to_immutable(transform);
-            out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableTransform>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::immutable::ImmutableTransform>(result));
             Ok(())
         })?;
         Ok(())
@@ -73194,7 +73238,7 @@ pub unsafe extern "C" fn ferro_immutable_experimental_acrylic_material_new(brush
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::IExperimentalAcrylicMaterial, _>(brush, |brush| {
             let result = ::ferroui_base::media::ImmutableExperimentalAcrylicMaterial::new(brush);
-            out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
             Ok(())
         })?;
         Ok(())
@@ -73771,7 +73815,7 @@ pub unsafe extern "C" fn ferro_family_name_collection_new(family_names: *const c
         let out = unsafe { shim::out(out) }?;
         let family_names = unsafe { shim::text(family_names, family_names_length) }?;
         let result = ::ferroui_base::media::fonts::FamilyNameCollection::new(family_names);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::FamilyNameCollection>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::FamilyNameCollection>(result));
         Ok(())
     })
 }
@@ -73907,7 +73951,7 @@ pub unsafe extern "C" fn ferro_font_collection_base_get(this: FerroHandle, index
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::fonts::FontCollectionBase, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::FontCollectionBase::get(receiver, shim::index(index)?);
-            out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
             Ok(())
         })?;
         Ok(())
@@ -73921,7 +73965,7 @@ pub unsafe extern "C" fn ferro_font_collection_base_font_families(this: FerroHan
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::fonts::FontCollectionBase, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::FontCollectionBase::font_families(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>))?;
             Ok(())
         })?;
         Ok(())
@@ -74092,7 +74136,7 @@ pub unsafe extern "C" fn ferro_font_family_key_new(source: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let source = crate::opaque::clone_value::<::ferroui_base::utilities::UriRef>(source)?;
         let result = ::ferroui_base::media::fonts::FontFamilyKey::new(source);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::FontFamilyKey>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::FontFamilyKey>(result));
         Ok(())
     })
 }
@@ -74105,7 +74149,7 @@ pub unsafe extern "C" fn ferro_font_family_key_with_base_uri(source: FerroHandle
         let source = crate::opaque::clone_value::<::ferroui_base::utilities::UriRef>(source)?;
         let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
         let result = ::ferroui_base::media::fonts::FontFamilyKey::with_base_uri(source, base_uri);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::FontFamilyKey>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::FontFamilyKey>(result));
         Ok(())
     })
 }
@@ -74117,7 +74161,7 @@ pub unsafe extern "C" fn ferro_font_family_key_source(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::fonts::FontFamilyKey, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::FontFamilyKey::source(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::utilities::UriRef>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())
@@ -74183,7 +74227,7 @@ pub unsafe extern "C" fn ferro_open_type_tag_new(value: u32, out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::OpenTypeTag::new(value);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
         Ok(())
     })
 }
@@ -74205,7 +74249,7 @@ pub unsafe extern "C" fn ferro_open_type_tag_from_chars(c1: u32, c2: u32, c3: u3
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::OpenTypeTag::from_chars(shim::character(c1)?, shim::character(c2)?, shim::character(c3)?, shim::character(c4)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
         Ok(())
     })
 }
@@ -74227,7 +74271,7 @@ pub unsafe extern "C" fn ferro_open_type_tag_from_bytes(c1: u8, c2: u8, c3: u8, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::OpenTypeTag::from_bytes(c1, c2, c3, c4);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
         Ok(())
     })
 }
@@ -74250,7 +74294,7 @@ pub unsafe extern "C" fn ferro_open_type_tag_parse(tag: *const c_char, tag_lengt
         let out = unsafe { shim::out(out) }?;
         let tag = unsafe { shim::text(tag, tag_length) }?;
         let result = ::ferroui_base::media::fonts::OpenTypeTag::parse(tag);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
         Ok(())
     })
 }
@@ -74378,7 +74422,7 @@ pub unsafe extern "C" fn ferro_decycler_exception_new(error_: i32, message: *con
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::media::fonts::tables::DecyclerException::new(crate::enums::decycler_error_from(error_)?, message);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::tables::DecyclerException>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::tables::DecyclerException>(result));
         Ok(())
     })
 }
@@ -74545,7 +74589,7 @@ pub unsafe extern "C" fn ferro_feature_list_table_features(this: FerroHandle, bu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::fonts::tables::FeatureListTable, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::tables::FeatureListTable::features(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>))?;
             Ok(())
         })?;
         Ok(())
@@ -74576,7 +74620,7 @@ pub unsafe extern "C" fn ferro_feature_list_table_load_gsub(font: FerroHandle, o
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::fonts::tables::FeatureListTable>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::fonts::tables::FeatureListTable>(result));
             Ok(())
         })?;
         Ok(())
@@ -74593,7 +74637,7 @@ pub unsafe extern "C" fn ferro_feature_list_table_load_gpos(font: FerroHandle, o
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::fonts::tables::FeatureListTable>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::fonts::tables::FeatureListTable>(result));
             Ok(())
         })?;
         Ok(())
@@ -74675,7 +74719,18 @@ pub unsafe extern "C" fn ferro_head_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::HeadTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::HeadTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_head_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::HeadTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -74723,7 +74778,7 @@ pub unsafe extern "C" fn ferro_head_table_try_load(font: FerroHandle, out: *mut 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::fonts::tables::HeadTable>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::fonts::tables::HeadTable>(result));
             Ok(())
         })?;
         Ok(())
@@ -74835,7 +74890,18 @@ pub unsafe extern "C" fn ferro_horizontal_header_table_tag(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::HorizontalHeaderTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::HorizontalHeaderTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_horizontal_header_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::HorizontalHeaderTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -74877,7 +74943,7 @@ pub unsafe extern "C" fn ferro_invalid_font_table_error_new(message: *const c_ch
         let message = unsafe { shim::text(message, message_length) }?;
         let table = unsafe { shim::text(table, table_length) }?;
         let result = ::ferroui_base::media::fonts::tables::InvalidFontTableError::new(message, table);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::tables::InvalidFontTableError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::tables::InvalidFontTableError>(result));
         Ok(())
     })
 }
@@ -75139,7 +75205,18 @@ pub unsafe extern "C" fn ferro_loca_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::LocaTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::LocaTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_loca_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::LocaTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -75193,7 +75270,18 @@ pub unsafe extern "C" fn ferro_maxp_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::MaxpTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::MaxpTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_maxp_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::MaxpTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -75232,7 +75320,18 @@ pub unsafe extern "C" fn ferro_meta_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::MetaTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::MetaTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_meta_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::MetaTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -75244,7 +75343,7 @@ pub unsafe extern "C" fn ferro_meta_table_try_load(font: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::IFontMemory, _>(font, |font| {
             let result = ::ferroui_base::media::fonts::tables::MetaTable::try_load(font);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::fonts::tables::MetaTable>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::fonts::tables::MetaTable>(result));
             Ok(())
         })?;
         Ok(())
@@ -75259,7 +75358,7 @@ pub unsafe extern "C" fn ferro_missing_font_table_error_new(message: *const c_ch
         let message = unsafe { shim::text(message, message_length) }?;
         let table = unsafe { shim::text(table, table_length) }?;
         let result = ::ferroui_base::media::fonts::tables::MissingFontTableError::new(message, table);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::tables::MissingFontTableError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::tables::MissingFontTableError>(result));
         Ok(())
     })
 }
@@ -75323,7 +75422,18 @@ pub unsafe extern "C" fn ferro_os2_table_tag(out: *mut FerroHandle) -> FerroStat
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::OS2Table::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::OS2Table::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_os2_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::OS2Table::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -75338,7 +75448,7 @@ pub unsafe extern "C" fn ferro_os2_table_try_load(font: FerroHandle, out: *mut F
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::optional_insert::<::ferroui_base::media::fonts::tables::OS2Table>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::fonts::tables::OS2Table>(result));
             Ok(())
         })?;
         Ok(())
@@ -75351,7 +75461,7 @@ pub unsafe extern "C" fn ferro_panose_new(b0: u8, b1: u8, b2: u8, b3: u8, b4: u8
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::Panose::new(b0, b1, b2, b3, b4, b5, b6, b7, b8, b9);
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::tables::Panose>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::tables::Panose>(result));
         Ok(())
     })
 }
@@ -76877,7 +76987,18 @@ pub unsafe extern "C" fn ferro_post_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::PostTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::PostTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_post_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::PostTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -76913,7 +77034,18 @@ pub unsafe extern "C" fn ferro_vertical_header_table_tag(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::VerticalHeaderTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::VerticalHeaderTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vertical_header_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::VerticalHeaderTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -77640,7 +77772,18 @@ pub unsafe extern "C" fn ferro_cmap_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::cmap::CmapTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::cmap::CmapTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cmap_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::cmap::CmapTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -77718,7 +77861,18 @@ pub unsafe extern "C" fn ferro_glyf_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::glyf::GlyfTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::glyf::GlyfTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyf_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::glyf::GlyfTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -77897,7 +78051,18 @@ pub unsafe extern "C" fn ferro_horizontal_metrics_table_tag(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_horizontal_metrics_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -77999,7 +78164,18 @@ pub unsafe extern "C" fn ferro_vertical_metrics_table_tag(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vertical_metrics_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -78188,7 +78364,18 @@ pub unsafe extern "C" fn ferro_name_table_tag(out: *mut FerroHandle) -> FerroSta
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::name::NameTable::TAG;
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::tables::name::NameTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_name_table_tag_by_value(out: *mut crate::FerroBaseOpenTypeTag) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::fonts::tables::name::NameTable::TAG;
+        out.set(crate::FerroBaseOpenTypeTag::from_rust(&result));
         Ok(())
     })
 }
@@ -78672,7 +78859,18 @@ pub unsafe extern "C" fn ferro_codepoint_replacement_codepoint(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::REPLACEMENT_CODEPOINT;
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::unicode::Codepoint::REPLACEMENT_CODEPOINT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_codepoint_replacement_codepoint_by_value(out: *mut crate::FerroBaseCodepoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::REPLACEMENT_CODEPOINT;
+        out.set(crate::FerroBaseCodepoint::from_rust(&result));
         Ok(())
     })
 }
@@ -78683,14 +78881,14 @@ pub unsafe extern "C" fn ferro_base_codepoint_replacement_codepoint(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::replacement_codepoint();
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_base::media::text_formatting::unicode::Codepoint::replacement_codepoint` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_codepoint_replacement_codepoint_by_value(out: *mut crate::FerroBaseCodepoint) -> FerroStatus {
+pub unsafe extern "C" fn ferro_base_codepoint_replacement_codepoint_by_value(out: *mut crate::FerroBaseCodepoint) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::replacement_codepoint();
@@ -78705,7 +78903,7 @@ pub unsafe extern "C" fn ferro_codepoint_new(value: u32, out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::new(value);
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
         Ok(())
     })
 }
@@ -79136,7 +79334,7 @@ pub unsafe extern "C" fn ferro_codepoint_try_get_paired_bracket(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(this)?;
         let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::try_get_paired_bracket(receiver);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
         Ok(())
     })
 }
@@ -79163,7 +79361,7 @@ pub unsafe extern "C" fn ferro_codepoint_read_at(text: *const u16, text_count: i
         let text = unsafe { shim::slice(text, text_count) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::Codepoint::read_at(text, shim::index(index)?);
         let tuple_result = result;
-        { let result = tuple_result.0; out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result)); }
+        { let result = tuple_result.0; out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result)); }
         { let result = tuple_result.1; out_.set(shim::count(result)); }
         Ok(())
     })
@@ -79258,7 +79456,7 @@ pub unsafe extern "C" fn ferro_grapheme_new(first_codepoint: FerroHandle, offset
         let out = unsafe { shim::out(out) }?;
         let first_codepoint = crate::opaque::clone_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(first_codepoint)?;
         let result = ::ferroui_base::media::text_formatting::unicode::Grapheme::new(first_codepoint, shim::index(offset)?, shim::index(length_)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Grapheme>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Grapheme>(result));
         Ok(())
     })
 }
@@ -79281,7 +79479,7 @@ pub unsafe extern "C" fn ferro_grapheme_first_codepoint(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::unicode::Grapheme, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::unicode::Grapheme::first_codepoint(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
             Ok(())
         })?;
         Ok(())
@@ -79380,7 +79578,7 @@ pub unsafe extern "C" fn ferro_base_line_break_new(position_measure: i64, positi
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::LineBreak::new(shim::index(position_measure)?, shim::index(position_wrap)?, required);
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::LineBreak>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::LineBreak>(result));
         Ok(())
     })
 }
@@ -79503,7 +79701,7 @@ pub unsafe extern "C" fn ferro_line_break_enumerator_first_required(text: *const
         let out = unsafe { shim::out(out) }?;
         let text = unsafe { shim::slice(text, text_count) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::LineBreakEnumerator::first_required(text);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::media::text_formatting::unicode::LineBreak>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::text_formatting::unicode::LineBreak>(result));
         Ok(())
     })
 }
@@ -79615,7 +79813,7 @@ pub unsafe extern "C" fn ferro_unicode_data_get_bi_di_paired_bracket(codepoint: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::UnicodeData::get_bi_di_paired_bracket(codepoint);
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
         Ok(())
     })
 }
@@ -80318,7 +80516,7 @@ pub unsafe extern "C" fn ferro_text_bounds_text_run_bounds(this: FerroHandle, bu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::TextBounds, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextBounds::text_run_bounds(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::media::text_formatting::TextRunBounds>))?;
             Ok(())
         })?;
         Ok(())
@@ -80949,7 +81147,7 @@ pub unsafe extern "C" fn ferro_text_layout_hit_test_point(this: FerroHandle, poi
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::TextLayout, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLayout::hit_test_point(receiver, point.into_rust()?);
-            out.set(crate::opaque::insert::<::ferroui_base::media::TextHitTestResult>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::TextHitTestResult>(result));
             Ok(())
         })?;
         Ok(())
@@ -81639,7 +81837,7 @@ pub unsafe extern "C" fn ferro_character_hit_new(first_character_index: i32, out
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::CharacterHit::new(first_character_index);
-        out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
         Ok(())
     })
 }
@@ -81661,7 +81859,7 @@ pub unsafe extern "C" fn ferro_character_hit_with_trailing_length(first_characte
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::CharacterHit::with_trailing_length(first_character_index, trailing_length);
-        out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
         Ok(())
     })
 }
@@ -81762,7 +81960,7 @@ pub unsafe extern "C" fn ferro_font_fallback_mapping_typeface(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::FontFallbackMapping, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontFallbackMapping::typeface(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::Typeface>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::Typeface>(result));
             Ok(())
         })?;
         Ok(())
@@ -81815,7 +82013,7 @@ pub unsafe extern "C" fn ferro_font_family_new(name: *const c_char, name_length:
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::media::FontFamily::new(name);
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -81828,7 +82026,7 @@ pub unsafe extern "C" fn ferro_font_family_with_base_uri(has_base_uri: bool, bas
         let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::media::FontFamily::with_base_uri(base_uri.as_ref(), name);
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -81839,7 +82037,7 @@ pub unsafe extern "C" fn ferro_font_family_default_family(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::FontFamily::default_family();
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -81865,7 +82063,7 @@ pub unsafe extern "C" fn ferro_font_family_family_names(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::FontFamily, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontFamily::family_names(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::fonts::FamilyNameCollection>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::fonts::FamilyNameCollection>(result));
             Ok(())
         })?;
         Ok(())
@@ -81879,7 +82077,7 @@ pub unsafe extern "C" fn ferro_font_family_key(this: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::FontFamily, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontFamily::key(receiver);
-            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::fonts::FontFamilyKey>(result));
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::media::fonts::FontFamilyKey>(result));
             Ok(())
         })?;
         Ok(())
@@ -81893,7 +82091,7 @@ pub unsafe extern "C" fn ferro_font_family_family_typefaces(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::FontFamily, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontFamily::family_typefaces(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::Typeface>))?;
             Ok(())
         })?;
         Ok(())
@@ -81907,7 +82105,7 @@ pub unsafe extern "C" fn ferro_font_family_with_automatic_optical_sizing(this: F
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::FontFamily>(this)?;
         let result = ::ferroui_base::media::FontFamily::with_automatic_optical_sizing(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -81939,7 +82137,7 @@ pub unsafe extern "C" fn ferro_font_family_parse(s: *const c_char, s_length: i64
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -81955,7 +82153,7 @@ pub unsafe extern "C" fn ferro_font_family_parse_with_base_uri(s: *const c_char,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -81981,7 +82179,7 @@ pub unsafe extern "C" fn ferro_font_feature_parse(s: *const c_char, s_length: i6
         let out = unsafe { shim::out(out) }?;
         let s = unsafe { shim::text(s, s_length) }?;
         let result = ::ferroui_base::media::FontFeature::parse(s);
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFeature>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFeature>(result));
         Ok(())
     })
 }
@@ -82074,7 +82272,7 @@ pub unsafe extern "C" fn ferro_font_manager_default_font_family(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::FontManager, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontManager::default_font_family(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::FontFamily>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::FontFamily>(result));
             Ok(())
         })?;
         Ok(())
@@ -82172,7 +82370,7 @@ pub unsafe extern "C" fn ferro_font_manager_get_family_typefaces(this: FerroHand
         crate::opaque::with::<::ferroui_base::media::FontManager, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::media::FontFamily, _>(font_family, |font_family| {
                 let result = ::ferroui_base::media::FontManager::get_family_typefaces(receiver, font_family);
-                buffer.set(result.into_iter().map(crate::opaque::insert))?;
+                buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::Typeface>))?;
                 Ok(())
             })?;
             Ok(())
@@ -82303,7 +82501,7 @@ pub unsafe extern "C" fn ferro_font_variation_design_axis(this: FerroHandle, tag
         let tag = crate::opaque::clone_value::<::ferroui_base::media::fonts::OpenTypeTag>(tag)?;
         crate::opaque::with::<::ferroui_base::media::FontVariationDesign, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontVariationDesign::axis(receiver, tag);
-            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::FontVariationAxis>(result));
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::media::FontVariationAxis>(result));
             Ok(())
         })?;
         Ok(())
@@ -82317,7 +82515,7 @@ pub unsafe extern "C" fn ferro_font_variation_design_axis_by_value(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::FontVariationDesign, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontVariationDesign::axis(receiver, tag.into_rust()?);
-            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::FontVariationAxis>(result));
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::media::FontVariationAxis>(result));
             Ok(())
         })?;
         Ok(())
@@ -82332,7 +82530,7 @@ pub unsafe extern "C" fn ferro_font_variation_design_clamp(this: FerroHandle, se
         crate::opaque::with::<::ferroui_base::media::FontVariationDesign, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::media::FontVariationSettings, _>(settings, |settings| {
                 let result = ::ferroui_base::media::FontVariationDesign::clamp(receiver, settings);
-                out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationSettings>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
                 Ok(())
             })?;
             Ok(())
@@ -82348,7 +82546,7 @@ pub unsafe extern "C" fn ferro_font_variation_new(tag: FerroHandle, value: f64, 
         let out = unsafe { shim::out(out) }?;
         let tag = crate::opaque::clone_value::<::ferroui_base::media::fonts::OpenTypeTag>(tag)?;
         let result = ::ferroui_base::media::FontVariation::new(tag, value);
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontVariation>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariation>(result));
         Ok(())
     })
 }
@@ -82396,7 +82594,7 @@ pub unsafe extern "C" fn ferro_font_variation_settings_empty(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::FontVariationSettings::empty();
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationSettings>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
         Ok(())
     })
 }
@@ -82408,7 +82606,19 @@ pub unsafe extern "C" fn ferro_font_variation_settings_new(variations: *const Fe
         let out = unsafe { shim::out(out) }?;
         let variations = unsafe { shim::slice(variations, variations_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::FontVariation>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_base::media::FontVariationSettings::new(variations);
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationSettings>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FontVariationSettings::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_variation_settings_new_by_value(variations: *const crate::FerroBaseFontVariation, variations_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let variations = unsafe { shim::slice(variations, variations_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::FontVariationSettings::new(variations);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
         Ok(())
     })
 }
@@ -82420,7 +82630,7 @@ pub unsafe extern "C" fn ferro_font_variation_settings_variations(this: FerroHan
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::FontVariationSettings, _>(this, |receiver| {
             let result = ::ferroui_base::media::FontVariationSettings::variations(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::media::FontVariation>))?;
             Ok(())
         })?;
         Ok(())
@@ -82494,7 +82704,7 @@ pub unsafe extern "C" fn ferro_font_variation_settings_interpolate(from: FerroHa
         crate::opaque::optional_with::<::ferroui_base::media::FontVariationSettings, _>(from, |from| {
             crate::opaque::optional_with::<::ferroui_base::media::FontVariationSettings, _>(to, |to| {
                 let result = ::ferroui_base::media::FontVariationSettings::interpolate(from, to, progress);
-                out.set(crate::opaque::optional_insert::<::ferroui_base::media::FontVariationSettings>(result));
+                out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::FontVariationSettings>(result));
                 Ok(())
             })?;
             Ok(())
@@ -82513,7 +82723,7 @@ pub unsafe extern "C" fn ferro_font_variation_settings_parse(s: *const c_char, s
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationSettings>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
         Ok(())
     })
 }
@@ -82773,7 +82983,7 @@ pub unsafe extern "C" fn ferro_glyph_drawing_options_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::GlyphDrawingOptions::DEFAULT;
-        out.set(crate::opaque::insert::<::ferroui_base::media::GlyphDrawingOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::GlyphDrawingOptions>(result));
         Ok(())
     })
 }
@@ -82784,7 +82994,7 @@ pub unsafe extern "C" fn ferro_glyph_drawing_options_new(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::GlyphDrawingOptions::new();
-        out.set(crate::opaque::insert::<::ferroui_base::media::GlyphDrawingOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::GlyphDrawingOptions>(result));
         Ok(())
     })
 }
@@ -82811,7 +83021,7 @@ pub unsafe extern "C" fn ferro_glyph_drawing_options_with_palette_index(this: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::GlyphDrawingOptions>(this)?;
         let result = ::ferroui_base::media::GlyphDrawingOptions::with_palette_index(receiver, has_value.then_some(value));
-        out.set(crate::opaque::insert::<::ferroui_base::media::GlyphDrawingOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::GlyphDrawingOptions>(result));
         Ok(())
     })
 }
@@ -82838,7 +83048,7 @@ pub unsafe extern "C" fn ferro_glyph_drawing_options_with_pixel_size(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::media::GlyphDrawingOptions>(this)?;
         let result = ::ferroui_base::media::GlyphDrawingOptions::with_pixel_size(receiver, has_value.then_some(value));
-        out.set(crate::opaque::insert::<::ferroui_base::media::GlyphDrawingOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::GlyphDrawingOptions>(result));
         Ok(())
     })
 }
@@ -83123,7 +83333,7 @@ pub unsafe extern "C" fn ferro_glyph_run_get_character_hit_from_distance(this: F
         crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphRun::get_character_hit_from_distance(receiver, distance);
             let tuple_result = result;
-            { let result = tuple_result.0; out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result)); }
+            { let result = tuple_result.0; out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result)); }
             { let result = tuple_result.1; out_.set(result); }
             Ok(())
         })?;
@@ -83156,7 +83366,7 @@ pub unsafe extern "C" fn ferro_glyph_run_get_next_caret_character_hit(this: Ferr
         let character_hit = crate::opaque::clone_value::<::ferroui_base::media::CharacterHit>(character_hit)?;
         crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphRun::get_next_caret_character_hit(receiver, character_hit);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -83185,7 +83395,7 @@ pub unsafe extern "C" fn ferro_glyph_run_get_previous_caret_character_hit(this: 
         let character_hit = crate::opaque::clone_value::<::ferroui_base::media::CharacterHit>(character_hit)?;
         crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphRun::get_previous_caret_character_hit(receiver, character_hit);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -83229,7 +83439,7 @@ pub unsafe extern "C" fn ferro_glyph_run_find_nearest_character_hit(this: FerroH
         crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphRun::find_nearest_character_hit(receiver, index);
             let tuple_result = result;
-            { let result = tuple_result.0; out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result)); }
+            { let result = tuple_result.0; out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result)); }
             { let result = tuple_result.1; out_.set(result); }
             Ok(())
         })?;
@@ -83468,7 +83678,7 @@ pub unsafe extern "C" fn ferro_glyph_typeface_supported_features(this: FerroHand
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::GlyphTypeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphTypeface::supported_features(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>))?;
             Ok(())
         })?;
         Ok(())
@@ -83496,7 +83706,7 @@ pub unsafe extern "C" fn ferro_glyph_typeface_supported_unicode_range(this: Ferr
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::GlyphTypeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphTypeface::supported_unicode_range(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::UnicodeRange>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::UnicodeRange>(result));
             Ok(())
         })?;
         Ok(())
@@ -83669,7 +83879,7 @@ pub unsafe extern "C" fn ferro_glyph_typeface_variation_axes(this: FerroHandle, 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::GlyphTypeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphTypeface::variation_axes(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::FontVariationAxis>))?;
             Ok(())
         })?;
         Ok(())
@@ -83683,7 +83893,7 @@ pub unsafe extern "C" fn ferro_glyph_typeface_named_instances(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::media::GlyphTypeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::GlyphTypeface::named_instances(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::FontVariationInstance>))?;
             Ok(())
         })?;
         Ok(())
@@ -83903,7 +84113,7 @@ pub unsafe extern "C" fn ferro_text_hit_test_result_new(character_hit: FerroHand
         let out = unsafe { shim::out(out) }?;
         let character_hit = crate::opaque::clone_value::<::ferroui_base::media::CharacterHit>(character_hit)?;
         let result = ::ferroui_base::media::TextHitTestResult::new(character_hit, text_position, is_inside, is_trailing);
-        out.set(crate::opaque::insert::<::ferroui_base::media::TextHitTestResult>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::TextHitTestResult>(result));
         Ok(())
     })
 }
@@ -83926,7 +84136,7 @@ pub unsafe extern "C" fn ferro_text_hit_test_result_character_hit(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::TextHitTestResult, _>(this, |receiver| {
             let result = ::ferroui_base::media::TextHitTestResult::character_hit(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
             Ok(())
         })?;
         Ok(())
@@ -84166,7 +84376,7 @@ pub unsafe extern "C" fn ferro_typeface_new(font_family: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         let font_family = crate::opaque::clone_value::<::ferroui_base::media::FontFamily>(font_family)?;
         let result = ::ferroui_base::media::Typeface::new(font_family);
-        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result));
         Ok(())
     })
 }
@@ -84178,7 +84388,7 @@ pub unsafe extern "C" fn ferro_typeface_with_style(font_family: FerroHandle, sty
         let out = unsafe { shim::out(out) }?;
         let font_family = crate::opaque::clone_value::<::ferroui_base::media::FontFamily>(font_family)?;
         let result = ::ferroui_base::media::Typeface::with_style(font_family, crate::enums::font_style_from(style)?, weight.into_rust()?, crate::enums::font_stretch_from(stretch)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result));
         Ok(())
     })
 }
@@ -84190,7 +84400,7 @@ pub unsafe extern "C" fn ferro_typeface_from_name(font_family_name: *const c_cha
         let out = unsafe { shim::out(out) }?;
         let font_family_name = unsafe { shim::text(font_family_name, font_family_name_length) }?;
         let result = ::ferroui_base::media::Typeface::from_name(font_family_name);
-        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result));
         Ok(())
     })
 }
@@ -84202,7 +84412,7 @@ pub unsafe extern "C" fn ferro_typeface_from_name_with_style(font_family_name: *
         let out = unsafe { shim::out(out) }?;
         let font_family_name = unsafe { shim::text(font_family_name, font_family_name_length) }?;
         let result = ::ferroui_base::media::Typeface::from_name_with_style(font_family_name, crate::enums::font_style_from(style)?, weight.into_rust()?, crate::enums::font_stretch_from(stretch)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result));
         Ok(())
     })
 }
@@ -84213,7 +84423,7 @@ pub unsafe extern "C" fn ferro_typeface_default_typeface(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::Typeface::default_typeface();
-        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result));
         Ok(())
     })
 }
@@ -84225,7 +84435,7 @@ pub unsafe extern "C" fn ferro_typeface_font_family(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::Typeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::Typeface::font_family(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::media::FontFamily>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::media::FontFamily>(result));
             Ok(())
         })?;
         Ok(())
@@ -84297,7 +84507,7 @@ pub unsafe extern "C" fn ferro_typeface_normalize(this: FerroHandle, out: *mut F
         crate::opaque::with::<::ferroui_base::media::Typeface, _>(this, |receiver| {
             let result = ::ferroui_base::media::Typeface::normalize(receiver);
             let tuple_result = result;
-            { let result = tuple_result.0; out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result)); }
+            { let result = tuple_result.0; out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result)); }
             { let result = tuple_result.1; buffer.set(&result)?; }
             Ok(())
         })?;
@@ -84311,7 +84521,7 @@ pub unsafe extern "C" fn ferro_unicode_range_new(start: i32, end: i32, out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::UnicodeRange::new(start, end);
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84323,7 +84533,7 @@ pub unsafe extern "C" fn ferro_unicode_range_from_segment(single: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let single = crate::opaque::clone_value::<::ferroui_base::media::UnicodeRangeSegment>(single)?;
         let result = ::ferroui_base::media::UnicodeRange::from_segment(single);
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84334,7 +84544,7 @@ pub unsafe extern "C" fn ferro_unicode_range_from_segment_by_value(single: crate
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::UnicodeRange::from_segment(single.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84346,7 +84556,7 @@ pub unsafe extern "C" fn ferro_unicode_range_from_segments(segments: *const Ferr
         let out = unsafe { shim::out(out) }?;
         let segments = unsafe { shim::slice(segments, segments_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::UnicodeRangeSegment>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_base::media::UnicodeRange::from_segments(segments);
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84358,7 +84568,7 @@ pub unsafe extern "C" fn ferro_unicode_range_from_segments_by_value(segments: *c
         let out = unsafe { shim::out(out) }?;
         let segments = unsafe { shim::slice(segments, segments_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_base::media::UnicodeRange::from_segments(segments);
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84369,7 +84579,7 @@ pub unsafe extern "C" fn ferro_unicode_range_default_range(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::UnicodeRange::default_range();
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84398,7 +84608,7 @@ pub unsafe extern "C" fn ferro_unicode_range_parse(s: *const c_char, s_length: i
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -84409,7 +84619,7 @@ pub unsafe extern "C" fn ferro_unicode_range_segment_new(start: i32, end: i32, o
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::UnicodeRangeSegment::new(start, end);
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRangeSegment>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRangeSegment>(result));
         Ok(())
     })
 }
@@ -84513,7 +84723,7 @@ pub unsafe extern "C" fn ferro_unicode_range_segment_parse(s: *const c_char, s_l
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRangeSegment>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRangeSegment>(result));
         Ok(())
     })
 }
@@ -85494,7 +85704,7 @@ pub unsafe extern "C" fn ferro_markup_delegate_invocation_list(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::metadata::MarkupDelegate, _>(this, |receiver| {
             let result = ::ferroui_base::metadata::MarkupDelegate::invocation_list(receiver);
-            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::metadata::MarkupDelegate>))?;
             Ok(())
         })?;
         Ok(())
@@ -85594,7 +85804,7 @@ pub unsafe extern "C" fn ferro_markup_constructor_parameter_attributes(this: Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::metadata::MarkupConstructor, _>(this, |receiver| {
             let result = ::ferroui_base::metadata::MarkupConstructor::parameter_attributes(receiver, shim::index(index)?);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::metadata::MarkupAttribute>))?;
             Ok(())
         })?;
         Ok(())
@@ -85711,7 +85921,7 @@ pub unsafe extern "C" fn ferro_markup_type_find_property_attributes(this: FerroH
         let name = unsafe { shim::text(name, name_length) }?;
         crate::opaque::with::<::ferroui_base::metadata::MarkupType, _>(this, |receiver| {
             let result = ::ferroui_base::metadata::MarkupType::find_property_attributes(receiver, name);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::metadata::MarkupAttribute>))?;
             Ok(())
         })?;
         Ok(())
@@ -88468,7 +88678,18 @@ pub unsafe extern "C" fn ferro_pixel_format_rgb565(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormat::RGB565;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormat::RGB565` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_format_rgb565_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormat::RGB565;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88479,7 +88700,18 @@ pub unsafe extern "C" fn ferro_pixel_format_rgba8888(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormat::RGBA8888;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormat::RGBA8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_format_rgba8888_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormat::RGBA8888;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88490,7 +88722,18 @@ pub unsafe extern "C" fn ferro_pixel_format_rgb32(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormat::RGB32;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormat::RGB32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_format_rgb32_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormat::RGB32;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88501,7 +88744,18 @@ pub unsafe extern "C" fn ferro_pixel_format_bgra8888(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormat::BGRA8888;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormat::BGRA8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_format_bgra8888_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormat::BGRA8888;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88512,7 +88766,7 @@ pub unsafe extern "C" fn ferro_pixel_format_new(format: i32, out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormat::new(crate::enums::pixel_format_enum_from(format)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
         Ok(())
     })
 }
@@ -88638,7 +88892,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_rgb565(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::RGB565;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::RGB565` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_rgb565_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::RGB565;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88649,7 +88914,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_rgba8888(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::RGBA8888;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::RGBA8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_rgba8888_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::RGBA8888;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88660,7 +88936,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_rgba64(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::RGBA64;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::RGBA64` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_rgba64_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::RGBA64;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88671,7 +88958,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_bgra8888(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::BGRA8888;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::BGRA8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_bgra8888_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::BGRA8888;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88682,7 +88980,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_black_white(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::BLACK_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::BLACK_WHITE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_black_white_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::BLACK_WHITE;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88693,7 +89002,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_gray2(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::GRAY2;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::GRAY2` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_gray2_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::GRAY2;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88704,7 +89024,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_gray4(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::GRAY4;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::GRAY4` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_gray4_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::GRAY4;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88715,7 +89046,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_gray8(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::GRAY8;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::GRAY8` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_gray8_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::GRAY8;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88726,7 +89068,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_gray16(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::GRAY16;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::GRAY16` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_gray16_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::GRAY16;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88737,7 +89090,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_gray32_float(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::GRAY32_FLOAT;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::GRAY32_FLOAT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_gray32_float_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::GRAY32_FLOAT;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88748,7 +89112,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_rgb24(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::RGB24;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::RGB24` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_rgb24_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::RGB24;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88759,7 +89134,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_rgb32(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::RGB32;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::RGB32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_rgb32_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::RGB32;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88770,7 +89156,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_bgr24(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::BGR24;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::BGR24` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_bgr24_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::BGR24;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88781,7 +89178,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_bgr32(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::BGR32;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::BGR32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_bgr32_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::BGR32;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88792,7 +89200,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_bgr555(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::BGR555;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::BGR555` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_bgr555_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::BGR555;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -88803,7 +89222,18 @@ pub unsafe extern "C" fn ferro_pixel_formats_bgr565(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PixelFormats::BGR565;
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PixelFormats::BGR565` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pixel_formats_bgr565_by_value(out: *mut crate::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PixelFormats::BGR565;
+        out.set(crate::FerroBasePixelFormat::from_rust(&result));
         Ok(())
     })
 }
@@ -89076,7 +89506,7 @@ pub unsafe extern "C" fn ferro_retained_framebuffer_format(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::platform::RetainedFramebuffer, _>(this, |receiver| {
             let result = ::ferroui_base::platform::RetainedFramebuffer::format(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
             Ok(())
         })?;
         Ok(())
@@ -89299,7 +89729,7 @@ pub unsafe extern "C" fn ferro_system_colors_new(window: crate::FerroBaseColor, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::SystemColors::new(window.into_rust()?, window_text.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89310,7 +89740,7 @@ pub unsafe extern "C" fn ferro_system_colors_high_contrast_black(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::SystemColors::high_contrast_black();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89321,7 +89751,7 @@ pub unsafe extern "C" fn ferro_system_colors_high_contrast_white(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::SystemColors::high_contrast_white();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89347,7 +89777,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_window(this: FerroHandle, valu
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_window(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89373,7 +89803,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_window_text(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_window_text(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89399,7 +89829,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_button_face(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_button_face(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89425,7 +89855,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_button_text(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_button_text(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89451,7 +89881,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_highlight(this: FerroHandle, v
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_highlight(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89477,7 +89907,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_highlight_text(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_highlight_text(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89503,7 +89933,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_hotlight(this: FerroHandle, va
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_hotlight(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89529,7 +89959,7 @@ pub unsafe extern "C" fn ferro_system_colors_with_gray_text(this: FerroHandle, v
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::SystemColors>(this)?;
         let result = ::ferroui_base::platform::SystemColors::with_gray_text(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
         Ok(())
     })
 }
@@ -89554,7 +89984,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_new(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::PlatformColorValues::new();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89580,7 +90010,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_theme_variant(this: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let result = ::ferroui_base::platform::PlatformColorValues::with_theme_variant(receiver, crate::enums::platform_theme_variant_from(value)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89606,7 +90036,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_contrast_preference(th
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let result = ::ferroui_base::platform::PlatformColorValues::with_contrast_preference(receiver, crate::enums::color_contrast_preference_from(value)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89632,7 +90062,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_accent_color1(this: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let result = ::ferroui_base::platform::PlatformColorValues::with_accent_color1(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89658,7 +90088,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_accent_color2(this: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let result = ::ferroui_base::platform::PlatformColorValues::with_accent_color2(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89684,7 +90114,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_accent_color3(this: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let result = ::ferroui_base::platform::PlatformColorValues::with_accent_color3(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89712,7 +90142,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_accent_shades(this: Fe
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
         let result = ::ferroui_base::platform::PlatformColorValues::with_accent_shades(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89724,7 +90154,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_system_colors(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::platform::PlatformColorValues, _>(this, |receiver| {
             let result = ::ferroui_base::platform::PlatformColorValues::system_colors(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::SystemColors>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::SystemColors>(result));
             Ok(())
         })?;
         Ok(())
@@ -89739,7 +90169,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_with_system_colors(this: Fe
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::PlatformColorValues>(this)?;
         let value = crate::opaque::optional_clone_value::<::ferroui_base::platform::SystemColors>(value)?;
         let result = ::ferroui_base::platform::PlatformColorValues::with_system_colors(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -89765,7 +90195,7 @@ pub unsafe extern "C" fn ferro_platform_handle_new(handle: i64, has_descriptor: 
         let out = unsafe { shim::out(out) }?;
         let descriptor = if has_descriptor { Some(unsafe { shim::text(descriptor, descriptor_length) }?) } else { None };
         let result = ::ferroui_base::platform::PlatformHandle::new(shim::signed_index(handle)?, descriptor);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformHandle>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformHandle>(result));
         Ok(())
     })
 }
@@ -89819,7 +90249,7 @@ pub unsafe extern "C" fn ferro_asset_loader_get_assembly(uri: FerroHandle, has_b
         let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
         crate::opaque::with::<::ferroui_base::utilities::UriRef, _>(uri, |uri| {
             let result = ::ferroui_base::platform::AssetLoader::get_assembly(uri, base_uri.as_ref());
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::AssetAssembly>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::AssetAssembly>(result));
             Ok(())
         })?;
         Ok(())
@@ -89867,7 +90297,7 @@ pub unsafe extern "C" fn ferro_asset_assembly_new(name: *const c_char, name_leng
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::platform::AssetAssembly::new(name);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::AssetAssembly>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::AssetAssembly>(result));
         Ok(())
     })
 }
@@ -89930,7 +90360,7 @@ pub unsafe extern "C" fn ferro_lighting_parameters_new(map: FerroHandle, materia
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::LightMap, _>(map, |map| {
             let result = ::ferroui_base::platform::LightingParameters::new(map, material.into_rust()?);
-            out.set(crate::opaque::insert::<::ferroui_base::platform::LightingParameters>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::LightingParameters>(result));
             Ok(())
         })?;
         Ok(())
@@ -90053,7 +90483,7 @@ pub unsafe extern "C" fn ferro_standard_runtime_platform_new(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::StandardRuntimePlatform::new();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::StandardRuntimePlatform>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::StandardRuntimePlatform>(result));
         Ok(())
     })
 }
@@ -90125,7 +90555,7 @@ pub unsafe extern "C" fn ferro_app_notification_button_new(content: *const c_cha
         let out = unsafe { shim::out(out) }?;
         let content = unsafe { shim::text(content, content_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationButton::new(content);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
         Ok(())
     })
 }
@@ -90139,7 +90569,7 @@ pub unsafe extern "C" fn ferro_app_notification_button_add_argument(this: FerroH
         let key = unsafe { shim::text(key, key_length) }?;
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationButton::add_argument(receiver, key, value);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
         Ok(())
     })
 }
@@ -90152,7 +90582,7 @@ pub unsafe extern "C" fn ferro_app_notification_button_set_input_id(this: FerroH
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_input_id(receiver, id);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
         Ok(())
     })
 }
@@ -90207,7 +90637,7 @@ pub unsafe extern "C" fn ferro_app_notification_combo_box_new(id: *const c_char,
         let out = unsafe { shim::out(out) }?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationComboBox::new(id);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
         Ok(())
     })
 }
@@ -90221,7 +90651,7 @@ pub unsafe extern "C" fn ferro_app_notification_combo_box_add_item(this: FerroHa
         let id = unsafe { shim::text(id, id_length) }?;
         let content = unsafe { shim::text(content, content_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationComboBox::add_item(receiver, id, content);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
         Ok(())
     })
 }
@@ -90234,7 +90664,7 @@ pub unsafe extern "C" fn ferro_app_notification_combo_box_set_selected_item(this
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(this)?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationComboBox::set_selected_item(receiver, id);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
         Ok(())
     })
 }
@@ -90247,7 +90677,7 @@ pub unsafe extern "C" fn ferro_app_notification_combo_box_set_title(this: FerroH
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(this)?;
         let title = unsafe { shim::text(title, title_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationComboBox::set_title(receiver, title);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(result));
         Ok(())
     })
 }
@@ -90305,7 +90735,7 @@ pub unsafe extern "C" fn ferro_app_notification_text_box_new(id: *const c_char, 
         let placeholder_text = unsafe { shim::text(placeholder_text, placeholder_text_length) }?;
         let title = unsafe { shim::text(title, title_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationTextBox::new(id, placeholder_text, title);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationTextBox>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationTextBox>(result));
         Ok(())
     })
 }
@@ -90358,7 +90788,7 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar_new(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationProgressBar::new();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
         Ok(())
     })
 }
@@ -90371,7 +90801,7 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar_set_title(this: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(this)?;
         let title = unsafe { shim::text(title, title_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationProgressBar::set_title(receiver, title);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
         Ok(())
     })
 }
@@ -90383,7 +90813,7 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar_set_value(this: Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationProgressBar::set_value(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
         Ok(())
     })
 }
@@ -90396,7 +90826,7 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar_set_value_string_ov
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(this)?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationProgressBar::set_value_string_override(receiver, text);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
         Ok(())
     })
 }
@@ -90409,7 +90839,7 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar_set_status(this: Fe
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(this)?;
         let status = unsafe { shim::text(status, status_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationProgressBar::set_status(receiver, status);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
         Ok(())
     })
 }
@@ -90605,7 +91035,7 @@ pub unsafe extern "C" fn ferro_app_notification_time_stamp(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotification::time_stamp(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -90691,7 +91121,7 @@ pub unsafe extern "C" fn ferro_app_notification_buttons(this: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotification::buttons(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationButton>))?;
             Ok(())
         })?;
         Ok(())
@@ -90705,7 +91135,7 @@ pub unsafe extern "C" fn ferro_app_notification_text_boxes(this: FerroHandle, bu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotification::text_boxes(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationTextBox>))?;
             Ok(())
         })?;
         Ok(())
@@ -90719,7 +91149,7 @@ pub unsafe extern "C" fn ferro_app_notification_combo_boxes(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotification::combo_boxes(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>))?;
             Ok(())
         })?;
         Ok(())
@@ -90733,7 +91163,7 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotification::progress_bar(receiver);
-            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
+            out.set(crate::opaque::optional_insert_cloned_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(result));
             Ok(())
         })?;
         Ok(())
@@ -90774,7 +91204,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_new(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::new();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90787,7 +91217,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_text(this: FerroHand
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_text(receiver, text);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90800,7 +91230,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_attribution_text(thi
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_attribution_text(receiver, text);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90813,7 +91243,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_app_logo_override(th
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let uri = unsafe { shim::text(uri, uri_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_app_logo_override(receiver, uri, crate::enums::app_notification_image_crop_from(crop)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90826,7 +91256,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_hero_image(this: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let uri = unsafe { shim::text(uri, uri_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_hero_image(receiver, uri);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90839,7 +91269,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_time_stamp(this: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_time_stamp(receiver, time);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90851,7 +91281,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_time_stamp_by_value(
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_time_stamp(receiver, time.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90863,7 +91293,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_audio_event(this: Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_audio_event(receiver, crate::enums::app_notification_sound_event_from(event)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90875,7 +91305,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_mute_audio(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::mute_audio(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90887,7 +91317,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_scenario(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_scenario(receiver, crate::enums::app_notification_scenario_from(scenario)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90901,7 +91331,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_argument(this: Ferro
         let key = unsafe { shim::text(key, key_length) }?;
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_argument(receiver, key, value);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90914,7 +91344,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_button(this: FerroHa
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let button = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(button)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_button(receiver, button);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90929,7 +91359,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_text_box(this: Ferro
         let placeholder_text = unsafe { shim::text(placeholder_text, placeholder_text_length) }?;
         let title = unsafe { shim::text(title, title_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_text_box(receiver, id, placeholder_text, title);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90942,7 +91372,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_combo_box(this: Ferr
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let combo_box = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationComboBox>(combo_box)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_combo_box(receiver, combo_box);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90955,7 +91385,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_progress_bar(this: F
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let progress_bar = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationProgressBar>(progress_bar)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_progress_bar(receiver, progress_bar);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90968,7 +91398,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_tag(this: FerroHandl
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let tag = unsafe { shim::text(tag, tag_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_tag(receiver, tag);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -90981,7 +91411,7 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_group(this: FerroHan
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let group = unsafe { shim::text(group, group_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_group(receiver, group);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
 }
@@ -91195,7 +91625,7 @@ pub unsafe extern "C" fn ferro_badge_notification_manager_current(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::notifications::BadgeNotificationManager::current();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::BadgeNotificationManager>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::notifications::BadgeNotificationManager>(result));
         Ok(())
     })
 }
@@ -91427,7 +91857,7 @@ pub unsafe extern "C" fn ferro_jump_list_item_invoked_event_args_new(arguments: 
         let out = unsafe { shim::out(out) }?;
         let arguments = unsafe { shim::text(arguments, arguments_length) }?;
         let result = ::ferroui_base::platform::jump_list::JumpListItemInvokedEventArgs::new(arguments);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::jump_list::JumpListItemInvokedEventArgs>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::jump_list::JumpListItemInvokedEventArgs>(result));
         Ok(())
     })
 }
@@ -91475,7 +91905,7 @@ pub unsafe extern "C" fn ferro_jump_list_items(this: FerroHandle, buffer: *mut F
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         crate::opaque::with::<::ferroui_base::platform::jump_list::JumpList, _>(this, |receiver| {
             let result = ::ferroui_base::platform::jump_list::JumpList::items(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::platform::jump_list::JumpListItem>))?;
             Ok(())
         })?;
         Ok(())
@@ -92199,7 +92629,7 @@ pub unsafe extern "C" fn ferro_web_resource_lease_payload(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
             let result = ::ferroui_base::platform::WebResourceLease::payload(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::platform::WebResourcePayload>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::platform::WebResourcePayload>(result));
             Ok(())
         })?;
         Ok(())
@@ -92480,7 +92910,7 @@ pub unsafe extern "C" fn ferro_data_uri_resource_provider_new(default_max_size: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::DataUriResourceProvider::new(shim::index(default_max_size)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::DataUriResourceProvider>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::DataUriResourceProvider>(result));
         Ok(())
     })
 }
@@ -92491,7 +92921,7 @@ pub unsafe extern "C" fn ferro_embedded_asset_resource_provider_new(default_max_
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::EmbeddedAssetResourceProvider::new(shim::index(default_max_size)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::EmbeddedAssetResourceProvider>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::EmbeddedAssetResourceProvider>(result));
         Ok(())
     })
 }
@@ -92502,7 +92932,7 @@ pub unsafe extern "C" fn ferro_local_file_resource_provider_new(default_max_size
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::platform::LocalFileResourceProvider::new(shim::index(default_max_size)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::LocalFileResourceProvider>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::LocalFileResourceProvider>(result));
         Ok(())
     })
 }
@@ -92514,7 +92944,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_new(uri: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let uri = crate::opaque::clone_value::<::ferroui_base::utilities::UriRef>(uri)?;
         let result = ::ferroui_base::platform::WebResourceRequest::new(uri);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92529,7 +92959,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_parse(uri: *const c_char, ur
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92542,7 +92972,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_base_uri(this: FerroHan
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
         let result = ::ferroui_base::platform::WebResourceRequest::with_base_uri(receiver, base_uri);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92554,7 +92984,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_destination(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_destination(receiver, crate::enums::resource_destination_from(destination)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92566,7 +92996,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_credentials(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_credentials(receiver, crate::enums::resource_credentials_from(credentials)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92578,7 +93008,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_cache_mode(this: FerroH
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_cache_mode(receiver, crate::enums::resource_cache_mode_from(cache_mode)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92590,7 +93020,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_priority(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_priority(receiver, crate::enums::resource_priority_from(priority)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92602,7 +93032,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_max_size(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_max_size(receiver, shim::index(max_size)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92614,7 +93044,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_timeout(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_timeout(receiver, shim::duration(timeout)?);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92628,7 +93058,7 @@ pub unsafe extern "C" fn ferro_web_resource_request_with_header(this: FerroHandl
         let name = unsafe { shim::text(name, name_length) }?;
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_base::platform::WebResourceRequest::with_header(receiver, name, value);
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourceRequest>(result));
         Ok(())
     })
 }
@@ -92699,7 +93129,7 @@ pub unsafe extern "C" fn ferro_web_resource_payload_with_etag(this: FerroHandle,
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePayload>(this)?;
         let etag = if has_etag { Some(unsafe { shim::text(etag, etag_length) }?) } else { None };
         let result = ::ferroui_base::platform::WebResourcePayload::with_etag(receiver, etag.map(str::to_owned));
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourcePayload>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourcePayload>(result));
         Ok(())
     })
 }
@@ -92712,7 +93142,7 @@ pub unsafe extern "C" fn ferro_web_resource_payload_with_last_modified(this: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePayload>(this)?;
         let last_modified = if has_last_modified { Some(unsafe { shim::text(last_modified, last_modified_length) }?) } else { None };
         let result = ::ferroui_base::platform::WebResourcePayload::with_last_modified(receiver, last_modified.map(str::to_owned));
-        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourcePayload>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::WebResourcePayload>(result));
         Ok(())
     })
 }
@@ -93404,7 +93834,7 @@ pub unsafe extern "C" fn ferro_frame_import_capabilities_select(this: FerroHandl
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::frames::PresentationSelection>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::frames::PresentationSelection>(result));
                 Ok(())
             })?;
             Ok(())
@@ -93420,7 +93850,7 @@ pub unsafe extern "C" fn ferro_frame_transfer_counters_snapshot(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::frames::FrameTransferCounters, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::frames::FrameTransferCounters::snapshot(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::frames::FrameTransferSnapshot>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::frames::FrameTransferSnapshot>(result));
             Ok(())
         })?;
         Ok(())
@@ -93712,7 +94142,7 @@ pub unsafe extern "C" fn ferro_animation_instance_base_target_object(this: Ferro
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::animations::AnimationInstanceBase, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::animations::AnimationInstanceBase::target_object(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -94193,7 +94623,7 @@ pub unsafe extern "C" fn ferro_linear_easing_function_new(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::LinearEasingFunction::new();
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::LinearEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::LinearEasingFunction>(result));
         Ok(())
     })
 }
@@ -94356,7 +94786,7 @@ pub unsafe extern "C" fn ferro_back_easing_function_new(mode: i32, amplitude: f3
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::BackEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?, amplitude);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::BackEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::BackEasingFunction>(result));
         Ok(())
     })
 }
@@ -94430,7 +94860,7 @@ pub unsafe extern "C" fn ferro_bounce_easing_function_new(mode: i32, bounces: i3
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::BounceEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?, bounces, bounciness);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::BounceEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::BounceEasingFunction>(result));
         Ok(())
     })
 }
@@ -94530,7 +94960,7 @@ pub unsafe extern "C" fn ferro_circle_easing_function_new(mode: i32, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::CircleEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::CircleEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::CircleEasingFunction>(result));
         Ok(())
     })
 }
@@ -94578,7 +95008,7 @@ pub unsafe extern "C" fn ferro_elastic_easing_function_new(mode: i32, oscillatio
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::ElasticEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?, oscillations, springiness);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::ElasticEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::ElasticEasingFunction>(result));
         Ok(())
     })
 }
@@ -94678,7 +95108,7 @@ pub unsafe extern "C" fn ferro_exponential_easing_function_new(mode: i32, expone
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::ExponentialEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?, exponent);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::ExponentialEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::ExponentialEasingFunction>(result));
         Ok(())
     })
 }
@@ -94752,7 +95182,7 @@ pub unsafe extern "C" fn ferro_power_easing_function_new(mode: i32, power: f32, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::PowerEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?, power);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::PowerEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::PowerEasingFunction>(result));
         Ok(())
     })
 }
@@ -94826,7 +95256,7 @@ pub unsafe extern "C" fn ferro_sine_easing_function_new(mode: i32, out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::animations::SineEasingFunction::new(crate::enums::composition_easing_function_mode_from(mode)?);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::animations::SineEasingFunction>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::animations::SineEasingFunction>(result));
         Ok(())
     })
 }
@@ -95043,7 +95473,7 @@ pub unsafe extern "C" fn ferro_compositor_create_linear_easing_function(this: Fe
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::Compositor::create_linear_easing_function(receiver);
-            out.set(crate::opaque::insert_rc::<::ferroui_base::rendering::composition::animations::LinearEasingFunction>(result));
+            out.set(crate::opaque::insert_rc_value::<::ferroui_base::rendering::composition::animations::LinearEasingFunction>(result));
             Ok(())
         })?;
         Ok(())
@@ -95852,7 +96282,7 @@ pub unsafe extern "C" fn ferro_composition_brush_server(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionBrush, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionBrush::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -97386,7 +97816,7 @@ pub unsafe extern "C" fn ferro_composition_render_data_server(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::drawing::CompositionRenderData, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::drawing::CompositionRenderData::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -97495,7 +97925,7 @@ pub unsafe extern "C" fn ferro_compositor_ref_countable_resource_value(this: Fer
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::drawing::CompositorRefCountableResource, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::drawing::CompositorRefCountableResource::value(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -97578,7 +98008,7 @@ pub unsafe extern "C" fn ferro_compositor_resource_holder_try_get_for_compositor
         crate::opaque::with::<::ferroui_base::rendering::composition::drawing::CompositorResourceHolder, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(compositor, |compositor| {
                 let result = ::ferroui_base::rendering::composition::drawing::CompositorResourceHolder::try_get_for_compositor(receiver, compositor);
-                out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+                out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
                 Ok(())
             })?;
             Ok(())
@@ -97595,7 +98025,7 @@ pub unsafe extern "C" fn ferro_compositor_resource_holder_get_for_compositor(thi
         crate::opaque::with::<::ferroui_base::rendering::composition::drawing::CompositorResourceHolder, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(compositor, |compositor| {
                 let result = ::ferroui_base::rendering::composition::drawing::CompositorResourceHolder::get_for_compositor(receiver, compositor);
-                out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
                 Ok(())
             })?;
             Ok(())
@@ -98818,7 +99248,7 @@ pub unsafe extern "C" fn ferro_composition_effect_source_parameter_new(name: *co
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::rendering::composition::CompositionEffectSourceParameter::new(name);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::CompositionEffectSourceParameter>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::CompositionEffectSourceParameter>(result));
         Ok(())
     })
 }
@@ -99441,7 +99871,7 @@ pub unsafe extern "C" fn ferro_expression_parse(expression: *const c_char, expre
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::Expression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::Expression>(result));
         Ok(())
     })
 }
@@ -99557,7 +99987,7 @@ pub unsafe extern "C" fn ferro_conditional_expression_new(condition: FerroHandle
         let true_part = crate::opaque::clone_value::<::ferroui_base::rendering::composition::expressions::Expression>(true_part)?;
         let false_part = crate::opaque::clone_value::<::ferroui_base::rendering::composition::expressions::Expression>(false_part)?;
         let result = ::ferroui_base::rendering::composition::expressions::ConditionalExpression::new(condition, true_part, false_part);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::ConditionalExpression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::ConditionalExpression>(result));
         Ok(())
     })
 }
@@ -99621,7 +100051,7 @@ pub unsafe extern "C" fn ferro_member_access_expression_new(target_: FerroHandle
         let target_ = crate::opaque::clone_value::<::ferroui_base::rendering::composition::expressions::Expression>(target_)?;
         let member = unsafe { shim::text(member, member_length) }?;
         let result = ::ferroui_base::rendering::composition::expressions::MemberAccessExpression::new(target_, member);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::MemberAccessExpression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::MemberAccessExpression>(result));
         Ok(())
     })
 }
@@ -99647,7 +100077,7 @@ pub unsafe extern "C" fn ferro_parameter_expression_new(name: *const c_char, nam
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::rendering::composition::expressions::ParameterExpression::new(name);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::ParameterExpression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::ParameterExpression>(result));
         Ok(())
     })
 }
@@ -99696,7 +100126,7 @@ pub unsafe extern "C" fn ferro_unary_expression_new(parameter: FerroHandle, expr
         let out = unsafe { shim::out(out) }?;
         let parameter = crate::opaque::clone_value::<::ferroui_base::rendering::composition::expressions::Expression>(parameter)?;
         let result = ::ferroui_base::rendering::composition::expressions::UnaryExpression::new(parameter, crate::enums::expression_type_from(expression_type)?);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::UnaryExpression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::UnaryExpression>(result));
         Ok(())
     })
 }
@@ -99723,7 +100153,7 @@ pub unsafe extern "C" fn ferro_binary_expression_new(left: FerroHandle, right: F
         let left = crate::opaque::clone_value::<::ferroui_base::rendering::composition::expressions::Expression>(left)?;
         let right = crate::opaque::clone_value::<::ferroui_base::rendering::composition::expressions::Expression>(right)?;
         let result = ::ferroui_base::rendering::composition::expressions::BinaryExpression::new(left, right, crate::enums::expression_type_from(expression_type)?);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::BinaryExpression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::BinaryExpression>(result));
         Ok(())
     })
 }
@@ -99749,7 +100179,7 @@ pub unsafe extern "C" fn ferro_expression_parse_error_new(message: *const c_char
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::rendering::composition::expressions::ExpressionParseError::new(message, position);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::ExpressionParseError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::ExpressionParseError>(result));
         Ok(())
     })
 }
@@ -99806,7 +100236,7 @@ pub unsafe extern "C" fn ferro_expression_parser_parse(s: *const c_char, s_lengt
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::expressions::Expression>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::expressions::Expression>(result));
         Ok(())
     })
 }
@@ -102293,7 +102723,7 @@ pub unsafe extern "C" fn ferro_composition_experimental_acrylic_visual_props_mat
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionExperimentalAcrylicVisualProps, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::generated::CompositionExperimentalAcrylicVisualProps::material(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
             Ok(())
         })?;
         Ok(())
@@ -102363,7 +102793,7 @@ pub unsafe extern "C" fn ferro_server_composition_experimental_acrylic_visual_pr
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionExperimentalAcrylicVisualProps, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::generated::ServerCompositionExperimentalAcrylicVisualProps::material(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
             Ok(())
         })?;
         Ok(())
@@ -109275,7 +109705,7 @@ pub unsafe extern "C" fn ferro_composition_target_props_last_layout_pass_timing(
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionTargetProps, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::generated::CompositionTargetProps::last_layout_pass_timing(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
             Ok(())
         })?;
         Ok(())
@@ -109491,7 +109921,7 @@ pub unsafe extern "C" fn ferro_server_composition_target_props_last_layout_pass_
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionTargetProps, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::generated::ServerCompositionTargetProps::last_layout_pass_timing(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
             Ok(())
         })?;
         Ok(())
@@ -110749,7 +111179,7 @@ pub unsafe extern "C" fn ferro_composition_visual_props_render_options(this: Fer
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::generated::CompositionVisualProps::render_options(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -111704,7 +112134,7 @@ pub unsafe extern "C" fn ferro_server_composition_visual_props_render_options(th
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::render_options(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -118990,7 +119420,7 @@ pub unsafe extern "C" fn ferro_light_map_factors(this: FerroHandle, rect: crate:
         let material = unsafe { shim::value(material) }?.into_rust()?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::LightMap, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::LightMap::factors(receiver, rect.into_rust()?, size.into_rust()?, &material);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::MultiplyLayerFactors>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::MultiplyLayerFactors>(result));
             Ok(())
         })?;
         Ok(())
@@ -119508,7 +119938,7 @@ pub unsafe extern "C" fn ferro_server_composition_target_last_layout_pass_timing
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionTarget, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositionTarget::last_layout_pass_timing(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
             Ok(())
         })?;
         Ok(())
@@ -120026,7 +120456,7 @@ pub unsafe extern "C" fn ferro_server_composition_visual_render_options(this: Fe
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositionVisual::render_options(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -120257,7 +120687,7 @@ pub unsafe extern "C" fn ferro_visual_readback_get_readback(this: FerroHandle, r
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::VisualReadback, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::VisualReadback::get_readback(receiver, reader_revision);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ReadbackData>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ReadbackData>(result));
             Ok(())
         })?;
         Ok(())
@@ -120299,7 +120729,7 @@ pub unsafe extern "C" fn ferro_server_composition_visual_get_readback(this: Ferr
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositionVisual::get_readback(receiver, reader_revision);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ReadbackData>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ReadbackData>(result));
             Ok(())
         })?;
         Ok(())
@@ -120990,7 +121420,7 @@ pub unsafe extern "C" fn ferro_server_drop_shadow_box_shadows_in(this: FerroHand
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerDropShadow, _>(this, |receiver| {
             crate::opaque::optional_with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(visual, |visual| {
                 let result = ::ferroui_base::rendering::composition::server::ServerDropShadow::box_shadows_in(receiver, visual);
-                out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+                out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
                 Ok(())
             })?;
             Ok(())
@@ -121006,7 +121436,7 @@ pub unsafe extern "C" fn ferro_server_drop_shadow_box_shadows(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerDropShadow, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerDropShadow::box_shadows(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
             Ok(())
         })?;
         Ok(())
@@ -122034,7 +122464,7 @@ pub unsafe extern "C" fn ferro_server_compositor_options(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositor, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositor::options(receiver);
-            out.set(crate::opaque::insert_cloned::<::ferroui_base::rendering::composition::CompositionOptions>(result));
+            out.set(crate::opaque::insert_cloned_value::<::ferroui_base::rendering::composition::CompositionOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -123189,7 +123619,7 @@ pub unsafe extern "C" fn ferro_composition_clip_server(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionClip, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionClip::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124188,7 +124618,7 @@ pub unsafe extern "C" fn ferro_composition_experimental_acrylic_visual_material(
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionExperimentalAcrylicVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionExperimentalAcrylicVisual::material(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
             Ok(())
         })?;
         Ok(())
@@ -124322,7 +124752,7 @@ pub unsafe extern "C" fn ferro_composition_geometry_server(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionGeometry, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionGeometry::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124454,7 +124884,7 @@ pub unsafe extern "C" fn ferro_visual_unordered_collection_server(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::VisualUnorderedCollection, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::VisualUnorderedCollection::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124577,7 +125007,7 @@ pub unsafe extern "C" fn ferro_composition_light_server(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionLight, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionLight::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124728,7 +125158,7 @@ pub unsafe extern "C" fn ferro_composition_gradient_stop_server(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionGradientStop, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionGradientStop::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124931,7 +125361,7 @@ pub unsafe extern "C" fn ferro_composition_object_server(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionObject, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionObject::server(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124945,7 +125375,7 @@ pub unsafe extern "C" fn ferro_composition_object_required_server(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionObject, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionObject::required_server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -124960,7 +125390,7 @@ pub unsafe extern "C" fn ferro_composition_object_try_get_server(this: FerroHand
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionObject, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(c, |c| {
                 let result = ::ferroui_base::rendering::composition::CompositionObject::try_get_server(receiver, c);
-                out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+                out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
                 Ok(())
             })?;
             Ok(())
@@ -125387,7 +125817,7 @@ pub unsafe extern "C" fn ferro_composition_shape_collection_server(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionShapeCollection, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionShapeCollection::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -125565,7 +125995,7 @@ pub unsafe extern "C" fn ferro_composition_shape_server(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionShape, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionShape::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -126415,7 +126845,7 @@ pub unsafe extern "C" fn ferro_composition_target_server(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionTarget, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionTarget::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -126548,7 +126978,7 @@ pub unsafe extern "C" fn ferro_composition_target_last_layout_pass_timing(this: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionTarget, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionTarget::last_layout_pass_timing(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
             Ok(())
         })?;
         Ok(())
@@ -126692,7 +127122,7 @@ pub unsafe extern "C" fn ferro_composition_view_box_server(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionViewBox, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionViewBox::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -126876,7 +127306,7 @@ pub unsafe extern "C" fn ferro_composition_visual_surface_server(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionVisualSurface, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionVisualSurface::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -127974,7 +128404,7 @@ pub unsafe extern "C" fn ferro_drop_shadow_server(this: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::DropShadow, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::DropShadow::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -128238,7 +128668,7 @@ pub unsafe extern "C" fn ferro_loaded_image_surface_server(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::LoadedImageSurface, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::LoadedImageSurface::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -128705,7 +129135,7 @@ pub unsafe extern "C" fn ferro_composition_visual_server(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionVisual::server(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::server::ServerObjectId>(result));
             Ok(())
         })?;
         Ok(())
@@ -128909,7 +129339,7 @@ pub unsafe extern "C" fn ferro_composition_visual_try_get_valid_readback(this: F
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::CompositionVisual::try_get_valid_readback(receiver);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::rendering::composition::server::ReadbackData>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::rendering::composition::server::ReadbackData>(result));
             Ok(())
         })?;
         Ok(())
@@ -130217,7 +130647,7 @@ pub unsafe extern "C" fn ferro_managed_hit_tester_new(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::ManagedHitTester::new();
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::ManagedHitTester>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::ManagedHitTester>(result));
         Ok(())
     })
 }
@@ -130605,7 +131035,7 @@ pub unsafe extern "C" fn ferro_layout_pass_timing_new(pass_counter: i32, elapsed
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::LayoutPassTiming::new(pass_counter, shim::duration(elapsed)?);
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
         Ok(())
     })
 }
@@ -130891,7 +131321,7 @@ pub unsafe extern "C" fn ferro_renderer_diagnostics_last_layout_pass_timing(this
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::rendering::RendererDiagnostics, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::RendererDiagnostics::last_layout_pass_timing(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
             Ok(())
         })?;
         Ok(())
@@ -133170,7 +133600,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::DEFAULT;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::DEFAULT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_default_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::DEFAULT;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133181,7 +133622,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_input(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::INPUT;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::INPUT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_input_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::INPUT;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133192,7 +133644,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_background(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::BACKGROUND;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::BACKGROUND` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_background_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::BACKGROUND;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133203,7 +133666,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_context_idle(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::CONTEXT_IDLE;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::CONTEXT_IDLE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_context_idle_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::CONTEXT_IDLE;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133214,7 +133688,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_application_idle(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::APPLICATION_IDLE;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::APPLICATION_IDLE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_application_idle_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::APPLICATION_IDLE;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133225,7 +133710,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_system_idle(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::SYSTEM_IDLE;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::SYSTEM_IDLE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_system_idle_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::SYSTEM_IDLE;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133236,7 +133732,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_inactive(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::INACTIVE;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::INACTIVE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_inactive_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::INACTIVE;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133247,7 +133754,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_invalid(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::INVALID;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::INVALID` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_invalid_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::INVALID;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133258,7 +133776,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_loaded(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::LOADED;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::LOADED` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_loaded_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::LOADED;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133269,7 +133798,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_ui_thread_render(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::UI_THREAD_RENDER;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::UI_THREAD_RENDER` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_ui_thread_render_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::UI_THREAD_RENDER;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133280,7 +133820,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_after_render(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::AFTER_RENDER;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::AFTER_RENDER` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_after_render_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::AFTER_RENDER;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133291,7 +133842,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_render(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::RENDER;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::RENDER` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_render_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::RENDER;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133302,7 +133864,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_before_render(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::BEFORE_RENDER;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::BEFORE_RENDER` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_before_render_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::BEFORE_RENDER;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133313,7 +133886,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_async_render_target_resize(ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::ASYNC_RENDER_TARGET_RESIZE;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::ASYNC_RENDER_TARGET_RESIZE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_async_render_target_resize_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::ASYNC_RENDER_TARGET_RESIZE;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133324,7 +133908,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_normal(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::NORMAL;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::NORMAL` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_normal_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::NORMAL;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133335,7 +133930,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_send(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::SEND;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::SEND` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_send_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::SEND;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133346,7 +133952,18 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_max_value(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::MAX_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::threading::DispatcherPriority::MAX_VALUE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dispatcher_priority_max_value_by_value(out: *mut crate::FerroBaseDispatcherPriority) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::threading::DispatcherPriority::MAX_VALUE;
+        out.set(crate::FerroBaseDispatcherPriority::from_rust(&result));
         Ok(())
     })
 }
@@ -133357,7 +133974,7 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_from_value(value: i32, out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::DispatcherPriority::from_value(value);
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
         Ok(())
     })
 }
@@ -133481,7 +134098,7 @@ pub unsafe extern "C" fn ferro_dispatcher_background_executor(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::Dispatcher::background_executor();
-        out.set(crate::opaque::insert::<::ferroui_system::task::BackgroundExecutor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_system::task::BackgroundExecutor>(result));
         Ok(())
     })
 }
@@ -133957,7 +134574,7 @@ pub unsafe extern "C" fn ferro_dispatcher_current_priority(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::threading::Dispatcher::current_priority();
-        out.set(crate::opaque::optional_insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
         Ok(())
     })
 }
@@ -133981,7 +134598,7 @@ pub unsafe extern "C" fn ferro_dispatcher_set_current_priority(priority: FerroHa
         let out = unsafe { shim::out(out) }?;
         let priority = crate::opaque::optional_clone_value::<::ferroui_base::threading::DispatcherPriority>(priority)?;
         let result = ::ferroui_base::threading::Dispatcher::set_current_priority(priority);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
         Ok(())
     })
 }
@@ -134272,7 +134889,7 @@ pub unsafe extern "C" fn ferro_math_utilities_clamp_decimal(val: FerroHandle, mi
         let min = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(min)?;
         let max = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(max)?;
         let result = ::ferroui_base::utilities::MathUtilities::clamp_decimal(val, min, max);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -134415,7 +135032,7 @@ pub unsafe extern "C" fn ferro_spring_solver_from_period(period_seconds: f64, ze
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::SpringSolver::from_period(period_seconds, zeta, initial_velocity);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::SpringSolver>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::SpringSolver>(result));
         Ok(())
     })
 }
@@ -134426,7 +135043,7 @@ pub unsafe extern "C" fn ferro_spring_solver_new(m: f64, k: f64, c: f64, initial
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::SpringSolver::new(m, k, c, initial_velocity);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::SpringSolver>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::SpringSolver>(result));
         Ok(())
     })
 }
@@ -134437,7 +135054,7 @@ pub unsafe extern "C" fn ferro_spring_solver_from_natural_frequency(wn: f64, zet
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::SpringSolver::from_natural_frequency(wn, zeta, initial_velocity);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::SpringSolver>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::SpringSolver>(result));
         Ok(())
     })
 }
@@ -134682,7 +135299,7 @@ pub unsafe extern "C" fn ferro_uri_ref_parse(text: *const c_char, text_length: i
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::UriRef>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::UriRef>(result));
         Ok(())
     })
 }
@@ -134756,7 +135373,7 @@ pub unsafe extern "C" fn ferro_uri_ref_without_fragment(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::utilities::UriRef, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::UriRef::without_fragment(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::UriRef>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())
@@ -134987,7 +135604,7 @@ pub unsafe extern "C" fn ferro_event_args_empty(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::EventArgs::EMPTY;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::EventArgs>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::EventArgs>(result));
         Ok(())
     })
 }
@@ -135044,7 +135661,7 @@ pub unsafe extern "C" fn ferro_culture_info_get_cultures(types: i32, buffer: *mu
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_base::utilities::CultureInfo::get_cultures(crate::enums::culture_types_from(types)?);
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::utilities::CultureInfo>))?;
         Ok(())
     })
 }
@@ -135170,7 +135787,7 @@ pub unsafe extern "C" fn ferro_culture_info_calendar(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::utilities::CultureInfo, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::CultureInfo::calendar(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::GregorianCalendar>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::GregorianCalendar>(result));
             Ok(())
         })?;
         Ok(())
@@ -135398,7 +136015,18 @@ pub unsafe extern "C" fn ferro_date_time_min_value(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::MIN_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::DateTime::MIN_VALUE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_date_time_min_value_by_value(out: *mut crate::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::utilities::DateTime::MIN_VALUE;
+        out.set(crate::FerroBaseDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -135409,7 +136037,18 @@ pub unsafe extern "C" fn ferro_date_time_max_value(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::MAX_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::DateTime::MAX_VALUE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_date_time_max_value_by_value(out: *mut crate::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::utilities::DateTime::MAX_VALUE;
+        out.set(crate::FerroBaseDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -135420,7 +136059,18 @@ pub unsafe extern "C" fn ferro_date_time_unix_epoch(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::UNIX_EPOCH;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::DateTime::UNIX_EPOCH` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_date_time_unix_epoch_by_value(out: *mut crate::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::utilities::DateTime::UNIX_EPOCH;
+        out.set(crate::FerroBaseDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -135431,7 +136081,7 @@ pub unsafe extern "C" fn ferro_date_time_new(year: i32, month: i32, day: i32, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::new(year, month, day);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135453,7 +136103,7 @@ pub unsafe extern "C" fn ferro_date_time_new_with_time(year: i32, month: i32, da
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::new_with_time(year, month, day, hour, minute, second);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135475,7 +136125,7 @@ pub unsafe extern "C" fn ferro_date_time_new_with_millisecond(year: i32, month: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::new_with_millisecond(year, month, day, hour, minute, second, millisecond);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135497,7 +136147,7 @@ pub unsafe extern "C" fn ferro_date_time_try_new(year: i32, month: i32, day: i32
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::try_new(year, month, day);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135520,7 +136170,7 @@ pub unsafe extern "C" fn ferro_date_time_try_new_with_time(year: i32, month: i32
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::try_new_with_time(year, month, day, hour, minute, second);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135543,7 +136193,7 @@ pub unsafe extern "C" fn ferro_date_time_from_ticks(ticks: i64, out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::from_ticks(ticks);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135565,7 +136215,7 @@ pub unsafe extern "C" fn ferro_date_time_from_ticks_kind(ticks: i64, kind: i32, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::from_ticks_kind(ticks, crate::enums::date_time_kind_from(kind)?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135587,7 +136237,7 @@ pub unsafe extern "C" fn ferro_date_time_try_from_ticks(ticks: i64, kind: i32, o
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::try_from_ticks(ticks, crate::enums::date_time_kind_from(kind)?);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135611,7 +136261,7 @@ pub unsafe extern "C" fn ferro_date_time_specify_kind(this: FerroHandle, kind: i
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::specify_kind(receiver, crate::enums::date_time_kind_from(kind)?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135634,7 +136284,7 @@ pub unsafe extern "C" fn ferro_date_time_utc_now(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::utc_now();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135656,7 +136306,7 @@ pub unsafe extern "C" fn ferro_date_time_now(out: *mut FerroHandle) -> FerroStat
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::now();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135678,7 +136328,7 @@ pub unsafe extern "C" fn ferro_date_time_today(out: *mut FerroHandle) -> FerroSt
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTime::today();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135749,7 +136399,7 @@ pub unsafe extern "C" fn ferro_date_time_date(this: FerroHandle, out: *mut Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::date(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -135773,7 +136423,7 @@ pub unsafe extern "C" fn ferro_date_time_time_of_day(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::time_of_day(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -136035,7 +136685,7 @@ pub unsafe extern "C" fn ferro_date_time_try_add_ticks(this: FerroHandle, ticks:
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::try_add_ticks(receiver, ticks);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136060,7 +136710,7 @@ pub unsafe extern "C" fn ferro_date_time_add_ticks(this: FerroHandle, ticks: i64
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::add_ticks(receiver, ticks);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136085,7 +136735,7 @@ pub unsafe extern "C" fn ferro_date_time_add(this: FerroHandle, value: FerroHand
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let value = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         let result = ::ferroui_base::utilities::DateTime::add(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136110,7 +136760,7 @@ pub unsafe extern "C" fn ferro_date_time_try_add(this: FerroHandle, value: Ferro
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let value = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         let result = ::ferroui_base::utilities::DateTime::try_add(receiver, value);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136136,7 +136786,7 @@ pub unsafe extern "C" fn ferro_date_time_subtract(this: FerroHandle, value: Ferr
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let value = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         let result = ::ferroui_base::utilities::DateTime::subtract(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136161,7 +136811,7 @@ pub unsafe extern "C" fn ferro_date_time_subtract_date_time(this: FerroHandle, o
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(other)?;
         let result = ::ferroui_base::utilities::DateTime::subtract_date_time(receiver, other);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -136185,7 +136835,7 @@ pub unsafe extern "C" fn ferro_date_time_try_add_days(this: FerroHandle, value: 
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::try_add_days(receiver, value);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136210,7 +136860,7 @@ pub unsafe extern "C" fn ferro_date_time_add_days(this: FerroHandle, value: f64,
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::add_days(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136234,7 +136884,7 @@ pub unsafe extern "C" fn ferro_date_time_try_add_months(this: FerroHandle, month
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::try_add_months(receiver, months);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136259,7 +136909,7 @@ pub unsafe extern "C" fn ferro_date_time_add_months(this: FerroHandle, months: i
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::add_months(receiver, months);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136283,7 +136933,7 @@ pub unsafe extern "C" fn ferro_date_time_try_add_years(this: FerroHandle, years:
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::try_add_years(receiver, years);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136308,7 +136958,7 @@ pub unsafe extern "C" fn ferro_date_time_add_years(this: FerroHandle, years: i32
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::add_years(receiver, years);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136381,7 +137031,7 @@ pub unsafe extern "C" fn ferro_date_time_to_universal_time(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::to_universal_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136405,7 +137055,7 @@ pub unsafe extern "C" fn ferro_date_time_to_local_time(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let result = ::ferroui_base::utilities::DateTime::to_local_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136456,7 +137106,7 @@ pub unsafe extern "C" fn ferro_date_time_operator_add_signed_duration(this: Ferr
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(rhs)?;
         let result = ::std::ops::Add::add(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136481,7 +137131,7 @@ pub unsafe extern "C" fn ferro_date_time_operator_sub_signed_duration(this: Ferr
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(rhs)?;
         let result = ::std::ops::Sub::sub(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -136506,7 +137156,7 @@ pub unsafe extern "C" fn ferro_date_time_operator_sub(this: FerroHandle, rhs: Fe
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(rhs)?;
         let result = ::std::ops::Sub::sub(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -136601,7 +137251,7 @@ pub unsafe extern "C" fn ferro_date_time_format_info_calendar(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::utilities::DateTimeFormatInfo, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::DateTimeFormatInfo::calendar(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::GregorianCalendar>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::GregorianCalendar>(result));
             Ok(())
         })?;
         Ok(())
@@ -137102,7 +137752,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_min_value(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::MIN_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137113,7 +137763,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_max_value(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::MAX_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137124,7 +137774,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_unix_epoch(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::UNIX_EPOCH;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137136,7 +137786,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_new(year: i32, month: i32, day: 
         let out = unsafe { shim::out(out) }?;
         let offset = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(offset)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::new(year, month, day, hour, minute, second, offset);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137147,7 +137797,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_new_by_value(year: i32, month: i
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::new(year, month, day, hour, minute, second, offset.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137159,7 +137809,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_try_new(year: i32, month: i32, d
         let out = unsafe { shim::out(out) }?;
         let offset = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(offset)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::try_new(year, month, day, hour, minute, second, offset);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137170,7 +137820,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_try_new_by_value(year: i32, mont
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::try_new(year, month, day, hour, minute, second, offset.into_rust()?);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137182,7 +137832,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_from_ticks(ticks: i64, offset: F
         let out = unsafe { shim::out(out) }?;
         let offset = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(offset)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::from_ticks(ticks, offset);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137193,7 +137843,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_from_ticks_by_value(ticks: i64, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::from_ticks(ticks, offset.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137205,7 +137855,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_from_date_time(date_time: FerroH
         let out = unsafe { shim::out(out) }?;
         let date_time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(date_time)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::from_date_time(date_time);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137216,7 +137866,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_from_date_time_by_value(date_tim
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::from_date_time(date_time.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137229,7 +137879,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_from_date_time_offset(date_time:
         let date_time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(date_time)?;
         let offset = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(offset)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::from_date_time_offset(date_time, offset);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137240,7 +137890,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_from_date_time_offset_by_value(d
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::from_date_time_offset(date_time.into_rust()?, offset.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137251,7 +137901,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_now(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::now();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137262,7 +137912,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_utc_now(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::DateTimeOffset::utc_now();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137274,7 +137924,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_offset(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::offset(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -137298,7 +137948,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_date_time(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::date_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -137322,7 +137972,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_utc_date_time(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::utc_date_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -137346,7 +137996,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_local_date_time(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::local_date_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -137370,7 +138020,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_date(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::date(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -137394,7 +138044,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_time_of_day(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::time_of_day(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -137551,7 +138201,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_add(this: FerroHandle, value: Fe
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let value = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::add(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137563,7 +138213,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_add_by_value(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::add(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137576,7 +138226,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_subtract(this: FerroHandle, valu
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let value = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::subtract(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137588,7 +138238,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_subtract_by_value(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::subtract(receiver, value.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137601,7 +138251,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_subtract_date_time_offset(this: 
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(other)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::subtract_date_time_offset(receiver, other);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -137626,7 +138276,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_add_days(this: FerroHandle, valu
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::add_days(receiver, value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137638,7 +138288,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_add_months(this: FerroHandle, mo
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::add_months(receiver, months);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137650,7 +138300,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_add_years(this: FerroHandle, yea
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::add_years(receiver, years);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137663,7 +138313,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_to_offset(this: FerroHandle, off
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let offset = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(offset)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::to_offset(receiver, offset);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137675,7 +138325,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_to_offset_by_value(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::to_offset(receiver, offset.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137687,7 +138337,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_to_local_time(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::to_local_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137699,7 +138349,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_to_universal_time(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::ferroui_base::utilities::DateTimeOffset::to_universal_time(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137764,7 +138414,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_operator_add_signed_duration(thi
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(rhs)?;
         let result = ::std::ops::Add::add(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137776,7 +138426,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_operator_add_signed_duration_by_
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::std::ops::Add::add(receiver, rhs.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137789,7 +138439,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_operator_sub_signed_duration(thi
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(rhs)?;
         let result = ::std::ops::Sub::sub(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137801,7 +138451,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_operator_sub_signed_duration_by_
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -137814,7 +138464,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_operator_sub(this: FerroHandle, 
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(this)?;
         let rhs = crate::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(rhs)?;
         let result = ::std::ops::Sub::sub(receiver, rhs);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -137922,7 +138572,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_new(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::GregorianCalendar::new();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::GregorianCalendar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::GregorianCalendar>(result));
         Ok(())
     })
 }
@@ -137934,7 +138584,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_min_supported_date_time(this: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::min_supported_date_time(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -137962,7 +138612,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_max_supported_date_time(this: 
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::max_supported_date_time(receiver);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -137991,7 +138641,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_try_add_days(this: FerroHandle
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::try_add_days(receiver, time, days);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -138021,7 +138671,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_add_days(this: FerroHandle, ti
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::add_days(receiver, time, days);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -138050,7 +138700,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_try_add_months(this: FerroHand
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::try_add_months(receiver, time, months);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -138080,7 +138730,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_add_months(this: FerroHandle, 
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::add_months(receiver, time, months);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -138109,7 +138759,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_try_add_years(this: FerroHandl
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::try_add_years(receiver, time, years);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -138139,7 +138789,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_add_years(this: FerroHandle, t
         let time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(time)?;
         crate::opaque::with::<::ferroui_base::utilities::GregorianCalendar, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::GregorianCalendar::add_years(receiver, time, years);
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -138334,7 +138984,18 @@ pub unsafe extern "C" fn ferro_time_zone_info_max_offset(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::TimeZoneInfo::MAX_OFFSET;
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::TimeZoneInfo::MAX_OFFSET` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_time_zone_info_max_offset_by_value(out: *mut crate::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::utilities::TimeZoneInfo::MAX_OFFSET;
+        out.set(crate::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -138346,7 +139007,7 @@ pub unsafe extern "C" fn ferro_time_zone_info_get_local_utc_offset(utc_time: Fer
         let out = unsafe { shim::out(out) }?;
         let utc_time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(utc_time)?;
         let result = ::ferroui_base::utilities::TimeZoneInfo::get_local_utc_offset(utc_time);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -138369,7 +139030,7 @@ pub unsafe extern "C" fn ferro_time_zone_info_get_utc_offset_of_local_time(local
         let out = unsafe { shim::out(out) }?;
         let local_time = crate::opaque::clone_value::<::ferroui_base::utilities::DateTime>(local_time)?;
         let result = ::ferroui_base::utilities::TimeZoneInfo::get_utc_offset_of_local_time(local_time);
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -138391,7 +139052,7 @@ pub unsafe extern "C" fn ferro_decimal_zero(out: *mut FerroHandle) -> FerroStatu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::ZERO;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138402,7 +139063,7 @@ pub unsafe extern "C" fn ferro_decimal_one(out: *mut FerroHandle) -> FerroStatus
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::ONE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138413,7 +139074,7 @@ pub unsafe extern "C" fn ferro_decimal_max_value(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::MAX_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138424,7 +139085,7 @@ pub unsafe extern "C" fn ferro_decimal_min_value(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::MIN_VALUE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138479,7 +139140,7 @@ pub unsafe extern "C" fn ferro_decimal_max(this: FerroHandle, other: FerroHandle
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(other)?;
         let result = ::ferroui_base::utilities::Decimal::max(receiver, other);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138492,7 +139153,7 @@ pub unsafe extern "C" fn ferro_decimal_min(this: FerroHandle, other: FerroHandle
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(other)?;
         let result = ::ferroui_base::utilities::Decimal::min(receiver, other);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138505,7 +139166,7 @@ pub unsafe extern "C" fn ferro_decimal_checked_add(this: FerroHandle, other: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(other)?;
         let result = ::ferroui_base::utilities::Decimal::checked_add(receiver, other);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138518,7 +139179,7 @@ pub unsafe extern "C" fn ferro_decimal_checked_sub(this: FerroHandle, other: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(other)?;
         let result = ::ferroui_base::utilities::Decimal::checked_sub(receiver, other);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138531,7 +139192,7 @@ pub unsafe extern "C" fn ferro_decimal_checked_mul(this: FerroHandle, other: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(other)?;
         let result = ::ferroui_base::utilities::Decimal::checked_mul(receiver, other);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138544,7 +139205,7 @@ pub unsafe extern "C" fn ferro_decimal_checked_div(this: FerroHandle, other: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(other)?;
         let result = ::ferroui_base::utilities::Decimal::checked_div(receiver, other);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138583,7 +139244,7 @@ pub unsafe extern "C" fn ferro_decimal_from_f64(value: f64, out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::from_f64(value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138594,7 +139255,7 @@ pub unsafe extern "C" fn ferro_decimal_from_f32(value: f32, out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::from_f32(value);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138605,7 +139266,7 @@ pub unsafe extern "C" fn ferro_decimal_try_from_f32(value: f32, out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::try_from_f32(value);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138616,7 +139277,7 @@ pub unsafe extern "C" fn ferro_decimal_try_from_f64(value: f64, out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::Decimal::try_from_f64(value);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138631,7 +139292,7 @@ pub unsafe extern "C" fn ferro_decimal_parse(s: *const c_char, s_length: i64, ou
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138643,7 +139304,7 @@ pub unsafe extern "C" fn ferro_decimal_try_parse(s: *const c_char, s_length: i64
         let out = unsafe { shim::out(out) }?;
         let s = unsafe { shim::text(s, s_length) }?;
         let result = ::ferroui_base::utilities::Decimal::try_parse(s);
-        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138659,7 +139320,7 @@ pub unsafe extern "C" fn ferro_decimal_parse_with(s: *const c_char, s_length: i6
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+            out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
             Ok(())
         })?;
         Ok(())
@@ -138674,7 +139335,7 @@ pub unsafe extern "C" fn ferro_decimal_try_parse_with(s: *const c_char, s_length
         let s = unsafe { shim::text(s, s_length) }?;
         crate::opaque::optional_with::<::ferroui_base::utilities::NumberFormatInfo, _>(provider, |provider| {
             let result = ::ferroui_base::utilities::Decimal::try_parse_with(s, crate::enums::number_styles_from(styles)?, provider);
-            out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
             Ok(())
         })?;
         Ok(())
@@ -138740,7 +139401,7 @@ pub unsafe extern "C" fn ferro_decimal_operator_neg(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::Decimal>(this)?;
         let result = ::std::ops::Neg::neg(receiver);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -138946,7 +139607,7 @@ pub unsafe extern "C" fn ferro_visual_get_visuals_at_geometry(object: FerroHandl
         let receiver = shim::object::<::ferroui_base::Visual>(object)?;
         let geometry = shim::object::<::ferroui_base::media::Geometry>(geometry)?;
         let result = ::ferroui_base::Visual::get_visuals_at_geometry(&receiver, &geometry);
-        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::media::GeometryHitTestResult>))?;
         Ok(())
     })
 }
@@ -139257,7 +139918,7 @@ pub unsafe extern "C" fn ferro_ferro_internal_error_new(message: *const c_char, 
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_base::FerroInternalError::new(message);
-        out.set(crate::opaque::insert::<::ferroui_base::FerroInternalError>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::FerroInternalError>(result));
         Ok(())
     })
 }
@@ -141160,7 +141821,7 @@ pub unsafe extern "C" fn ferro_type_not_found_new(name: *const c_char, name_leng
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::TypeNotFound::new(name);
-        out.set(crate::opaque::insert::<::ferroui_base::TypeNotFound>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::TypeNotFound>(result));
         Ok(())
     })
 }
@@ -142412,7 +143073,7 @@ pub unsafe extern "C" fn ferro_back_ease_in_value_default(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BackEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BackEaseIn>(result));
         Ok(())
     })
 }
@@ -142440,7 +143101,7 @@ pub unsafe extern "C" fn ferro_back_ease_in_out_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BackEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BackEaseInOut>(result));
         Ok(())
     })
 }
@@ -142468,7 +143129,7 @@ pub unsafe extern "C" fn ferro_back_ease_out_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BackEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BackEaseOut>(result));
         Ok(())
     })
 }
@@ -142496,7 +143157,7 @@ pub unsafe extern "C" fn ferro_bounce_ease_in_value_default(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BounceEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BounceEaseIn>(result));
         Ok(())
     })
 }
@@ -142524,7 +143185,7 @@ pub unsafe extern "C" fn ferro_bounce_ease_in_out_value_default(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BounceEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BounceEaseInOut>(result));
         Ok(())
     })
 }
@@ -142552,7 +143213,7 @@ pub unsafe extern "C" fn ferro_bounce_ease_out_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::BounceEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::BounceEaseOut>(result));
         Ok(())
     })
 }
@@ -142580,7 +143241,7 @@ pub unsafe extern "C" fn ferro_circular_ease_in_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CircularEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CircularEaseIn>(result));
         Ok(())
     })
 }
@@ -142608,7 +143269,7 @@ pub unsafe extern "C" fn ferro_circular_ease_in_out_value_default(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CircularEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CircularEaseInOut>(result));
         Ok(())
     })
 }
@@ -142636,7 +143297,7 @@ pub unsafe extern "C" fn ferro_circular_ease_out_value_default(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CircularEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CircularEaseOut>(result));
         Ok(())
     })
 }
@@ -142664,7 +143325,7 @@ pub unsafe extern "C" fn ferro_cubic_ease_in_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CubicEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CubicEaseIn>(result));
         Ok(())
     })
 }
@@ -142692,7 +143353,7 @@ pub unsafe extern "C" fn ferro_cubic_ease_in_out_value_default(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CubicEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CubicEaseInOut>(result));
         Ok(())
     })
 }
@@ -142720,7 +143381,7 @@ pub unsafe extern "C" fn ferro_cubic_ease_out_value_default(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::CubicEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::CubicEaseOut>(result));
         Ok(())
     })
 }
@@ -142748,7 +143409,7 @@ pub unsafe extern "C" fn ferro_elastic_ease_in_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ElasticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ElasticEaseIn>(result));
         Ok(())
     })
 }
@@ -142776,7 +143437,7 @@ pub unsafe extern "C" fn ferro_elastic_ease_in_out_value_default(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ElasticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ElasticEaseInOut>(result));
         Ok(())
     })
 }
@@ -142804,7 +143465,7 @@ pub unsafe extern "C" fn ferro_elastic_ease_out_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ElasticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ElasticEaseOut>(result));
         Ok(())
     })
 }
@@ -142832,7 +143493,7 @@ pub unsafe extern "C" fn ferro_exponential_ease_in_value_default(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ExponentialEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ExponentialEaseIn>(result));
         Ok(())
     })
 }
@@ -142860,7 +143521,7 @@ pub unsafe extern "C" fn ferro_exponential_ease_in_out_value_default(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ExponentialEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ExponentialEaseInOut>(result));
         Ok(())
     })
 }
@@ -142888,7 +143549,7 @@ pub unsafe extern "C" fn ferro_exponential_ease_out_value_default(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::ExponentialEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::ExponentialEaseOut>(result));
         Ok(())
     })
 }
@@ -142916,7 +143577,7 @@ pub unsafe extern "C" fn ferro_linear_easing_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::LinearEasing>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::LinearEasing>(result));
         Ok(())
     })
 }
@@ -142944,7 +143605,7 @@ pub unsafe extern "C" fn ferro_quadratic_ease_in_value_default(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuadraticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuadraticEaseIn>(result));
         Ok(())
     })
 }
@@ -142972,7 +143633,7 @@ pub unsafe extern "C" fn ferro_quadratic_ease_in_out_value_default(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuadraticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuadraticEaseInOut>(result));
         Ok(())
     })
 }
@@ -143000,7 +143661,7 @@ pub unsafe extern "C" fn ferro_quadratic_ease_out_value_default(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuadraticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuadraticEaseOut>(result));
         Ok(())
     })
 }
@@ -143028,7 +143689,7 @@ pub unsafe extern "C" fn ferro_quartic_ease_in_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuarticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuarticEaseIn>(result));
         Ok(())
     })
 }
@@ -143056,7 +143717,7 @@ pub unsafe extern "C" fn ferro_quartic_ease_in_out_value_default(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuarticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuarticEaseInOut>(result));
         Ok(())
     })
 }
@@ -143084,7 +143745,7 @@ pub unsafe extern "C" fn ferro_quartic_ease_out_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuarticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuarticEaseOut>(result));
         Ok(())
     })
 }
@@ -143112,7 +143773,7 @@ pub unsafe extern "C" fn ferro_quintic_ease_in_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuinticEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuinticEaseIn>(result));
         Ok(())
     })
 }
@@ -143140,7 +143801,7 @@ pub unsafe extern "C" fn ferro_quintic_ease_in_out_value_default(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuinticEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuinticEaseInOut>(result));
         Ok(())
     })
 }
@@ -143168,7 +143829,7 @@ pub unsafe extern "C" fn ferro_quintic_ease_out_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::QuinticEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::QuinticEaseOut>(result));
         Ok(())
     })
 }
@@ -143196,7 +143857,7 @@ pub unsafe extern "C" fn ferro_sine_ease_in_value_default(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::SineEaseIn>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::SineEaseIn>(result));
         Ok(())
     })
 }
@@ -143224,7 +143885,7 @@ pub unsafe extern "C" fn ferro_sine_ease_in_out_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::SineEaseInOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::SineEaseInOut>(result));
         Ok(())
     })
 }
@@ -143252,7 +143913,7 @@ pub unsafe extern "C" fn ferro_sine_ease_out_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::easings::SineEaseOut>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::easings::SineEaseOut>(result));
         Ok(())
     })
 }
@@ -143293,7 +143954,7 @@ pub unsafe extern "C" fn ferro_cue_value_default(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::Cue>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::Cue>(result));
         Ok(())
     })
 }
@@ -143371,7 +144032,7 @@ pub unsafe extern "C" fn ferro_iteration_count_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::IterationCount>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::IterationCount>(result));
         Ok(())
     })
 }
@@ -143477,7 +144138,7 @@ pub unsafe extern "C" fn ferro_signed_duration_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -143834,7 +144495,7 @@ pub unsafe extern "C" fn ferro_known_color_value_default(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::KnownColor>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::KnownColor>(result));
         Ok(())
     })
 }
@@ -143955,7 +144616,7 @@ pub unsafe extern "C" fn ferro_box_shadows_value_default(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
         Ok(())
     })
 }
@@ -144025,7 +144686,7 @@ pub unsafe extern "C" fn ferro_render_options_value_default(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
         Ok(())
     })
 }
@@ -144098,7 +144759,7 @@ pub unsafe extern "C" fn ferro_immutable_experimental_acrylic_material_value_def
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::ImmutableExperimentalAcrylicMaterial>(result));
         Ok(())
     })
 }
@@ -144227,7 +144888,7 @@ pub unsafe extern "C" fn ferro_open_type_tag_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::OpenTypeTag>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::OpenTypeTag>(result));
         Ok(())
     })
 }
@@ -144280,7 +144941,7 @@ pub unsafe extern "C" fn ferro_panose_value_default(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::fonts::tables::Panose>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::fonts::tables::Panose>(result));
         Ok(())
     })
 }
@@ -144347,7 +145008,7 @@ pub unsafe extern "C" fn ferro_codepoint_value_default(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::Codepoint>(result));
         Ok(())
     })
 }
@@ -144425,7 +145086,7 @@ pub unsafe extern "C" fn ferro_base_line_break_value_default(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::unicode::LineBreak>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::text_formatting::unicode::LineBreak>(result));
         Ok(())
     })
 }
@@ -144531,7 +145192,7 @@ pub unsafe extern "C" fn ferro_character_hit_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
         Ok(())
     })
 }
@@ -144584,7 +145245,7 @@ pub unsafe extern "C" fn ferro_font_family_value_default(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -144626,7 +145287,7 @@ pub unsafe extern "C" fn ferro_font_feature_value_default(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontFeature>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontFeature>(result));
         Ok(())
     })
 }
@@ -144741,7 +145402,7 @@ pub unsafe extern "C" fn ferro_font_variation_settings_value_default(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::FontVariationSettings>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::FontVariationSettings>(result));
         Ok(())
     })
 }
@@ -144783,7 +145444,7 @@ pub unsafe extern "C" fn ferro_glyph_drawing_options_value_default(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::GlyphDrawingOptions>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::GlyphDrawingOptions>(result));
         Ok(())
     })
 }
@@ -144850,7 +145511,7 @@ pub unsafe extern "C" fn ferro_text_hit_test_result_value_default(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::TextHitTestResult>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::TextHitTestResult>(result));
         Ok(())
     })
 }
@@ -144903,7 +145564,7 @@ pub unsafe extern "C" fn ferro_typeface_value_default(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::Typeface>(result));
         Ok(())
     })
 }
@@ -144945,7 +145606,7 @@ pub unsafe extern "C" fn ferro_unicode_range_value_default(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::media::UnicodeRange>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::UnicodeRange>(result));
         Ok(())
     })
 }
@@ -145099,7 +145760,7 @@ pub unsafe extern "C" fn ferro_platform_graphics_external_image_properties_value
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
         Ok(())
     })
 }
@@ -145141,7 +145802,7 @@ pub unsafe extern "C" fn ferro_platform_graphics_external_image_dma_buf_properti
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformGraphicsExternalImageDmaBufProperties>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformGraphicsExternalImageDmaBufProperties>(result));
         Ok(())
     })
 }
@@ -145214,7 +145875,7 @@ pub unsafe extern "C" fn ferro_platform_color_values_value_default(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -145318,7 +145979,7 @@ pub unsafe extern "C" fn ferro_composition_effect_source_parameter_value_default
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::CompositionEffectSourceParameter>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::composition::CompositionEffectSourceParameter>(result));
         Ok(())
     })
 }
@@ -145422,7 +146083,7 @@ pub unsafe extern "C" fn ferro_layout_pass_timing_value_default(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::rendering::LayoutPassTiming>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::rendering::LayoutPassTiming>(result));
         Ok(())
     })
 }
@@ -145604,7 +146265,7 @@ pub unsafe extern "C" fn ferro_dispatcher_priority_value_default(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::threading::DispatcherPriority>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::threading::DispatcherPriority>(result));
         Ok(())
     })
 }
@@ -145716,7 +146377,7 @@ pub unsafe extern "C" fn ferro_event_args_value_default(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::EventArgs>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::EventArgs>(result));
         Ok(())
     })
 }
@@ -145814,7 +146475,7 @@ pub unsafe extern "C" fn ferro_date_time_value_default(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -145867,7 +146528,7 @@ pub unsafe extern "C" fn ferro_date_time_offset_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -145909,7 +146570,7 @@ pub unsafe extern "C" fn ferro_gregorian_calendar_value_default(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::GregorianCalendar>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::GregorianCalendar>(result));
         Ok(())
     })
 }
@@ -145951,7 +146612,7 @@ pub unsafe extern "C" fn ferro_decimal_value_default(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -149778,7 +150439,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_none(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::NONE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149789,7 +150450,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_leading_white(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_LEADING_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149800,7 +150461,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_trailing_white(out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_TRAILING_WHITE;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149811,7 +150472,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_leading_sign(out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_LEADING_SIGN;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149822,7 +150483,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_trailing_sign(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_TRAILING_SIGN;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149833,7 +150494,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_decimal_point(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_DECIMAL_POINT;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149844,7 +150505,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_thousands(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_THOUSANDS;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149855,7 +150516,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_exponent(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_EXPONENT;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149866,7 +150527,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_allow_hex_specifier(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::ALLOW_HEX_SPECIFIER;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149877,7 +150538,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_integer(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::INTEGER;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149888,7 +150549,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_number(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::NUMBER;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149899,7 +150560,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_float(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::FLOAT;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149910,7 +150571,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_float_thousands(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::FLOAT_THOUSANDS;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149921,7 +150582,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_hex_number(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::HEX_NUMBER;
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }
@@ -149959,7 +150620,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_union(this: FerroHandle, other
         let receiver = crate::opaque::clone_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(this)?;
         let other = crate::opaque::clone_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(other)?;
         let result = ::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags::union(receiver, other);
-        out.set(crate::opaque::insert::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
+        out.set(crate::opaque::insert_value::<::ferroui_base::utilities::span_string_tokenizer::span_helpers::NumberParseFlags>(result));
         Ok(())
     })
 }

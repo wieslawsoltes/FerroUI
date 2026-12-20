@@ -2080,7 +2080,7 @@ pub unsafe extern "C" fn ferro_properties_view_items(this: FerroHandle, buffer: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::view_models::PropertiesView, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::view_models::PropertiesView::items(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_diagnostics::diagnostics::view_models::PropertyViewModelRef>))?;
             Ok(())
         })?;
         Ok(())
@@ -3138,7 +3138,7 @@ pub unsafe extern "C" fn ferro_hot_key_description_new(gesture: *const c_char, g
         let brief_description = unsafe { shim::text(brief_description, brief_description_length) }?;
         let detailed_description = if has_detailed_description { Some(unsafe { shim::text(detailed_description, detailed_description_length) }?) } else { None };
         let result = ::ferroui_diagnostics::diagnostics::view_models::HotKeyDescription::new(gesture, brief_description, detailed_description.map(str::to_owned));
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_diagnostics::diagnostics::view_models::HotKeyDescription>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_diagnostics::diagnostics::view_models::HotKeyDescription>(result));
         Ok(())
     })
 }
@@ -3993,7 +3993,7 @@ pub unsafe extern "C" fn ferro_main_view_model_registered_pages(buffer: *mut Fer
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_diagnostics::diagnostics::view_models::MainViewModel::registered_pages();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_diagnostics::diagnostics::view_models::DevToolsPage>))?;
         Ok(())
     })
 }
@@ -4019,7 +4019,7 @@ pub unsafe extern "C" fn ferro_main_view_model_extension_pages(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::view_models::MainViewModel, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::view_models::MainViewModel::extension_pages(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_diagnostics::diagnostics::view_models::DevToolsPage>))?;
             Ok(())
         })?;
         Ok(())
@@ -4771,7 +4771,7 @@ pub unsafe extern "C" fn ferro_tree_node_kind(this: FerroHandle, out: *mut Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::view_models::TreeNode, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::view_models::TreeNode::kind(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_diagnostics::diagnostics::view_models::TreeNodeKind>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_diagnostics::diagnostics::view_models::TreeNodeKind>(result));
             Ok(())
         })?;
         Ok(())
@@ -5308,7 +5308,7 @@ pub unsafe extern "C" fn ferro_value_frame_view_model_setters(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::view_models::ValueFrameViewModel, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::view_models::ValueFrameViewModel::setters(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_diagnostics::diagnostics::view_models::SetterViewModelRef>))?;
             Ok(())
         })?;
         Ok(())

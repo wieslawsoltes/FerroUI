@@ -210,7 +210,7 @@ internal static class Program
             var asm = mlc.LoadFromAssemblyPath(dllPath);
             var fwds = ReadForwardedTypes(dllPath);
             var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable);
-            if (abi != null) emitter.Binder = new AbiBinder(abi, emitter.FormatType, bindTable);
+            if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = emitter.EmitAssemblyTypes(asm);

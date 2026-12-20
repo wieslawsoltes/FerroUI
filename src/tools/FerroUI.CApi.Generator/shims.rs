@@ -16,7 +16,7 @@ use crate::code::ident_name;
 use crate::items::{ApiItem, Status};
 use crate::json::Json;
 use crate::shape::{ClassUse, Shape};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use syn::{Fields, Item};
 
@@ -1846,6 +1846,8 @@ struct Types {
     enums: BTreeMap<String, (String, String, String)>,
     /// path -> (owner area or "system", derives Clone): opaque structs and data enumerations (#2099).
     opaques: BTreeMap<String, (String, bool)>,
+    /// Opaque types that do not change and hold plain data only ([`values_of_no_thread`]).
+    any_thread: BTreeSet<String>,
     /// path -> owner area or "system": concrete object-safe public traits (#2099).
     interfaces: BTreeMap<String, String>,
 }
@@ -2136,6 +2138,7 @@ impl<'a> Generator<'a> {
                 | Shape::Option(inner)
                 | Shape::Slice(inner)
                 | Shape::Vec(inner)
+                | Shape::Iter(inner)
                 | Shape::Result(inner, _) => holds(inner, types),
                 Shape::Tuple(items) => items.iter().any(|item| holds(item, types)),
                 _ => false,
@@ -3346,7 +3349,7 @@ impl<'a> Generator<'a> {
             Mirror(String, String),
             Enum(String),
             Class,
-            Opaque { is_clone: bool },
+            Opaque { is_clone: bool, path: String },
         }
         let moved = ty.trim_start().starts_with("Vec<");
         let kind = match item {
@@ -3362,7 +3365,7 @@ impl<'a> Generator<'a> {
                     if !moved && !is_clone {
                         return Err(format!("borrowed sequence of non-Clone {path}"));
                     }
-                    SeqItem::Opaque { is_clone }
+                    SeqItem::Opaque { is_clone, path: path.clone() }
                 }
             }
             Shape::DataEnum(path) => {
@@ -3370,7 +3373,7 @@ impl<'a> Generator<'a> {
                 if !moved && !is_clone {
                     return Err(format!("borrowed sequence of non-Clone {path}"));
                 }
-                SeqItem::Opaque { is_clone }
+                SeqItem::Opaque { is_clone, path: path.clone() }
             }
             Shape::Enum(path) => {
                 let (_, to) = self.enum_conversion(path, area)?;
@@ -3444,13 +3447,13 @@ impl<'a> Generator<'a> {
             SeqItem::Class => format!(
                 "let handles: Vec<FerroHandle> = result.iter().map(shim::handle).collect::<shim::Outcome<Vec<_>>>()?; {buffer}.copy(&handles)?;"
             ),
-            SeqItem::Opaque { is_clone } => {
+            SeqItem::Opaque { is_clone, path } => {
                 if moved {
-                    format!("{buffer}.set(result.into_iter().map({opaque}::insert))?;")
+                    format!("{buffer}.set(result.into_iter().map({opaque}::insert::<::{path}>))?;")
                 } else {
                     debug_assert!(*is_clone);
                     format!(
-                        "{buffer}.set(result.iter().cloned().map({opaque}::insert))?;"
+                        "{buffer}.set(result.iter().cloned().map({opaque}::insert::<::{path}>))?;"
                     )
                 }
             }
@@ -4317,6 +4320,7 @@ pub fn generate(
         }
     }
     let mut types = collect_types(workspace, values, hand_written);
+    types.any_thread = values_of_no_thread(workspace, items, &types);
     (types.by_value, types.access) = by_value_structs(workspace, items, &types, hand_written);
     // The argument types of the routed events of the areas.
     let mut event_args = HashSet::new();
@@ -4386,7 +4390,16 @@ pub fn generate(
                     generator.plan_const(item, position, area, &mut used_names)
                 });
                 match planned {
-                    Ok(shim) => shims.push(shim),
+                    Ok(shim) => {
+                        shims.push(shim);
+                        // A small struct by value too.
+                        if matches!(&item.const_type, Some((_, Shape::Struct(path))) if generator.types.by_value.contains_key(path)) {
+                            let before = generator.plan_form.replace(PlanForm::Value);
+                            let by_value = generator.plan_const(item, position, area, &mut used_names);
+                            generator.plan_form.set(before);
+                            shims.extend(by_value);
+                        }
+                    }
                     Err(why) => not_generated.push((position, why)),
                 }
                 continue;
@@ -5009,6 +5022,7 @@ fn collect_types(
         access: HashMap::new(),
         enums,
         opaques,
+        any_thread: BTreeSet::new(),
         interfaces,
     }
 }
@@ -5025,6 +5039,119 @@ fn has_public_fields(workspace: &Workspace, path: &str) -> bool {
                 )
         })
     })
+}
+
+impl Types {
+    /// The lines of a function with the values that belong to no thread in the table of the process.
+    fn in_table(&self, body: Vec<String>) -> Vec<String> {
+        const FUNCTIONS: [&str; 8] = [
+            "insert", "optional_insert", "insert_cloned", "optional_insert_cloned", "insert_rc",
+            "optional_insert_rc", "get_rc", "optional_get_rc",
+        ];
+        let name = |line: &str, at: usize| {
+            let start = line[..at].rfind("::").map_or(0, |end| end + 2);
+            let end = line[at + 5..].find('>').map(|end| at + 5 + end)?;
+            (FUNCTIONS.contains(&&line[start..at]) && self.any_thread.contains(&line[at + 5..end])).then_some(at)
+        };
+        body.into_iter()
+            .map(|mut line| {
+                let places: Vec<usize> = line.match_indices("::<::").filter_map(|(at, _)| name(&line, at)).collect();
+                for at in places.into_iter().rev() {
+                    line.insert_str(at, "_value");
+                }
+                line
+            })
+            .collect()
+    }
+}
+
+/// The types of the workspace by their name, with the crate each is in.
+type Declared<'a> = HashMap<&'a str, Vec<(usize, &'a Item)>>;
+
+/// The opaque types whose values belong to no thread: they can be copied, no method changes them,
+/// and their fields are plain data down to the last. The table they are put in takes `Send + Sync`
+/// values only, so a wrong one does not compile.
+fn values_of_no_thread(workspace: &Workspace, items: &[Vec<(i64, ApiItem)>], types: &Types) -> BTreeSet<String> {
+    let mut declared = Declared::new();
+    let mut by_path = Vec::new();
+    for (krate, api) in workspace.crates.iter().enumerate() {
+        for def in &api.defs {
+            if let Some(item @ (Item::Struct(_) | Item::Enum(_))) = api.code.modules[def.module].items.get(def.item) {
+                declared.entry(def.name.as_str()).or_default().push((krate, item));
+                by_path.push((def.path(), (krate, item)));
+            }
+        }
+    }
+    let changed: HashSet<&str> = items
+        .iter()
+        .flatten()
+        .filter(|(_, item)| item.signature.as_ref().is_some_and(|signature| signature.receiver == Receiver::Exclusive))
+        .filter_map(|(_, item)| item.parent.as_deref())
+        .collect();
+    by_path
+        .into_iter()
+        .filter(|(path, item)| {
+            types.opaques.get(*path).is_some_and(|(_, is_clone)| *is_clone)
+                && !changed.contains(path)
+                && is_plain_data(*item, &declared, &mut Vec::new())
+        })
+        .map(|(path, _)| path.to_string())
+        .collect()
+}
+
+/// Whether a type holds numbers, text, lists of them and other such types only.
+fn is_plain_data<'a>((krate, item): (usize, &'a Item), declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
+    const PLAIN: [&str; 26] = [
+        "Arc", "Box", "Option", "String", "Vec", "Url", "Duration", "bool", "char", "str", "f32", "f64", "i8",
+        "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "std", "url",
+    ];
+    fn is_plain<'a>(ty: &syn::Type, krate: usize, declared: &Declared<'a>, above: &mut Vec<&'a Item>) -> bool {
+        match ty {
+            syn::Type::Array(array) => is_plain(&array.elem, krate, declared, above),
+            syn::Type::Slice(slice) => is_plain(&slice.elem, krate, declared, above),
+            syn::Type::Tuple(tuple) => tuple.elems.iter().all(|one| is_plain(one, krate, declared, above)),
+            syn::Type::Path(path) if path.qself.is_none() => {
+                let Some(last) = path.path.segments.last() else {
+                    return false;
+                };
+                let name = last.ident.to_string();
+                let inner = match &last.arguments {
+                    syn::PathArguments::None => true,
+                    syn::PathArguments::AngleBracketed(given) => given.args.iter().all(|one| {
+                        matches!(one, syn::GenericArgument::Type(ty) if is_plain(ty, krate, declared, above))
+                    }),
+                    syn::PathArguments::Parenthesized(_) => false,
+                };
+                // Two types of one name in other crates: which one is meant is not known here.
+                let known = declared.get(name.as_str()).map_or(&[][..], Vec::as_slice);
+                let mut own = known.iter().filter(|(of, _)| *of == krate);
+                inner
+                    && (PLAIN.contains(&name.as_str())
+                        || match (own.next(), own.next(), known) {
+                            (Some(one), None, _) | (None, None, [one]) => is_plain_data(*one, declared, above),
+                            _ => false,
+                        })
+            }
+            _ => false,
+        }
+    }
+    if above.iter().any(|known| std::ptr::eq(*known, item)) {
+        return true;
+    }
+    above.push(item);
+    let plain = match item {
+        Item::Struct(declaration) => {
+            declaration.generics.params.is_empty()
+                && declaration.fields.iter().all(|field| is_plain(&field.ty, krate, declared, above))
+        }
+        Item::Enum(declaration) => {
+            declaration.generics.params.is_empty()
+                && declaration.variants.iter().flat_map(|variant| &variant.fields).all(|field| is_plain(&field.ty, krate, declared, above))
+        }
+        _ => false,
+    };
+    above.pop();
+    plain
 }
 
 /// The small structs that cross by value although they are no C structs of the first functions:
@@ -5366,9 +5493,11 @@ impl Generator<'_> {
             return Err("constant produced no out-parameters".to_string());
         }
         let area_c = area_c_name(area.name);
+        let by_value = self.plan_form.get() == PlanForm::Value;
+        let suffix = if by_value { "_by_value" } else { "" };
         let base_name = match (item.kind, &parent_name) {
-            ("const", _) => format!("ferro_{area_c}_{}", snake(&item.name)),
-            (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
+            ("const", _) => format!("ferro_{area_c}_{}{suffix}", snake(&item.name)),
+            (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
             _ => return Err("constant without a name".to_string()),
         };
         if self.hand_written.contains(&base_name) {
@@ -5413,12 +5542,12 @@ impl Generator<'_> {
             item: position,
             c_name,
             params: out.params,
-            body,
+            body: self.types.in_table(body),
             doc,
             rust_path: item.path.clone(),
             is_unsafe,
             fails_without_arguments: true,
-            form: PlanForm::Default,
+            form: if by_value { PlanForm::Value } else { PlanForm::Default },
             thread: "Any thread.",
         })
     }
@@ -6082,7 +6211,7 @@ impl Generator<'_> {
             item: position,
             c_name,
             params,
-            body,
+            body: self.types.in_table(body),
             doc: String::new(),
             rust_path: item.path.clone(),
             is_unsafe: true,
@@ -6563,7 +6692,7 @@ impl Generator<'_> {
             item: position,
             c_name,
             params,
-            body,
+            body: self.types.in_table(body),
             // The documentation of the item is in the reference documentation (#2106), not in the
             // committed header: an edit of a doc comment does not change the generated ABI.
             doc: String::new(),

@@ -830,7 +830,7 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_new(origin: crate::media3
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_media3d::RayHitTestParameters::new(origin.into_rust()?, direction.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media3d::RayHitTestParameters>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media3d::RayHitTestParameters>(result));
         Ok(())
     })
 }

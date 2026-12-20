@@ -52,7 +52,7 @@ internal sealed partial class ShimEmitter
         if (!DerivesFrom(owner, "System.ComponentModel.TypeConverter") || !owner.Name.EndsWith("Converter", System.StringComparison.Ordinal)) return null;
         var name = owner.Name[..^"Converter".Length];
         if (name.EndsWith("Type", System.StringComparison.Ordinal)) name = name[..^"Type".Length];
-        var made = _table.Converters.GetValueOrDefault(owner.FullName!) is { } other ? owner.Assembly.GetType(other) : owner.Assembly.GetTypes().Where(t => t.Name == name && t.IsPublic).OrderByDescending(t => t.Namespace == owner.Namespace).FirstOrDefault();
+        var made = _table.Converters.GetValueOrDefault(owner.FullName!) is { } other ? owner.Assembly.GetType(other) ?? _plain.Find(owner, "Avalonia.Base", other) : owner.Assembly.GetTypes().Where(t => t.Name == name && t.IsPublic).OrderByDescending(t => t.Namespace == owner.Namespace).FirstOrDefault();
         var parse = made?.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(static p => p.Name == "Parse" && p.GetParameters() is [{ ParameterType.FullName: "System.String" }, ..]).OrderBy(static p => p.GetParameters().Length)
             .FirstOrDefault(static p => p.GetParameters().Skip(1).All(static a => a.ParameterType.FullName is "System.Globalization.CultureInfo" or "System.IFormatProvider"));
         if (parse == null) return null;
@@ -67,4 +67,10 @@ internal sealed partial class ShimEmitter
     private static bool IsToken(System.Type t)
         => t is { IsClass: true, IsSealed: true, IsAbstract: false, IsGenericType: false } && t.BaseType?.FullName == "System.Object" && t.GetConstructors().Length == 0
             && t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).All(static m => m.MemberType == MemberTypes.Constructor);
+
+    /// <summary>The operators of a type that has an order.</summary>
+    private static string? Order(System.Type owner, MethodInfo m)
+        => m.Name is "op_LessThan" or "op_GreaterThan" or "op_LessThanOrEqual" or "op_GreaterThanOrEqual" && m.GetParameters() is [var a, var b] && a.ParameterType == owner && b.ParameterType == owner
+            && owner.GetMethods().Any(o => o.Name == "CompareTo" && o.GetParameters() is [var other] && other.ParameterType == owner)
+            ? $"=> {Esc(a.Name!)}.CompareTo({Esc(b.Name!)}) {Operators[m.Name]} 0;" : null;
 }

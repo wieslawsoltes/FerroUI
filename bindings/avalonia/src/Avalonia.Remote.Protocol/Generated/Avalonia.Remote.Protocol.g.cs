@@ -9,7 +9,7 @@ namespace Avalonia.Remote.Protocol
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)4)]
     public sealed partial class AvaloniaRemoteMessageGuidAttribute : global::System.Attribute
     {
-        public AvaloniaRemoteMessageGuidAttribute(string guid) { }
+        public AvaloniaRemoteMessageGuidAttribute(string guid) : base() { this.Guid = global::System.Guid.Parse(guid); }
         protected internal AvaloniaRemoteMessageGuidAttribute() { }
         public global::System.Guid Guid { get; }
     }
@@ -616,7 +616,7 @@ namespace Avalonia.Remote.Protocol.Viewport
 
 namespace Metsys.Bson
 {
-    public static partial class Helper
+    public static unsafe partial class Helper
     {
         public static readonly global::System.DateTime Epoch = default!;
     }
@@ -628,7 +628,7 @@ namespace Metsys.Bson
 
 namespace Metsys.Bson.Configuration
 {
-    public static partial class ExpressionHelper
+    public static unsafe partial class ExpressionHelper
     {
         public static global::System.Linq.Expressions.MemberExpression GetMemberExpression<T, TValue>(this global::System.Linq.Expressions.Expression<global::System.Func<T, TValue>> expression) { return default!; }
         public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) { return default!; }

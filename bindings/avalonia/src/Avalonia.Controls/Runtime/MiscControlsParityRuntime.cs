@@ -10,6 +10,8 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using System.Linq;
+using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls
 {
@@ -164,17 +166,6 @@ namespace Avalonia.Controls
             });
         }
 
-        public static string? GetAppId(Window obj)
-        {
-            if (obj is null) throw new ArgumentNullException(nameof(obj));
-            return obj.GetValue(AppIdProperty);
-        }
-
-        public static void SetAppId(Window obj, string? value)
-        {
-            if (obj is null) throw new ArgumentNullException(nameof(obj));
-            obj.SetValue(AppIdProperty, value!);
-        }
     }
 
     /// <summary>FerroUI makes room for the input pane.</summary>
@@ -196,35 +187,10 @@ namespace Avalonia.Controls.Platform
 {
     public abstract partial class InputPaneBase
     {
-        protected InputPaneBase() { }
-        public virtual Rect OccludedRect { get; protected set; }
-        public virtual InputPaneState State { get; protected set; }
         public event EventHandler<InputPaneStateEventArgs>? StateChanged;
         protected void OnStateChanged(InputPaneStateEventArgs eventArgs) => StateChanged?.Invoke(this, eventArgs);
     }
 
-    public sealed partial class InputPaneStateEventArgs
-    {
-        public InputPaneStateEventArgs(InputPaneState newState, Rect? startRect, Rect endRect)
-            : this(newState, startRect, endRect, TimeSpan.Zero, null!) { }
-
-        public InputPaneStateEventArgs(InputPaneState newState, Rect? startRect, Rect endRect, TimeSpan animationDuration, IEasing easing)
-        {
-            NewState = newState;
-            StartRect = startRect;
-            EndRect = endRect;
-            AnimationDuration = animationDuration;
-            Easing = easing;
-        }
-
-        internal InputPaneStateEventArgs() { }
-
-        public TimeSpan AnimationDuration { get; }
-        public IEasing Easing { get; } = null!;
-        public Rect EndRect { get; }
-        public InputPaneState NewState { get; }
-        public Rect? StartRect { get; }
-    }
 }
 
 namespace Avalonia.Controls.Utils
@@ -493,167 +459,21 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls.Primitives.PopupPositioning
 {
-    public partial class ManagedPopupPositionerScreenInfo
-    {
-        public ManagedPopupPositionerScreenInfo(Rect bounds, Rect workingArea)
-        {
-            Bounds = bounds;
-            WorkingArea = workingArea;
-        }
-
-        protected internal ManagedPopupPositionerScreenInfo() { }
-
-        public Rect Bounds { get; }
-        public Rect WorkingArea { get; }
-    }
-
-    public partial class ManagedPopupPositioner
+    /// <summary>Places a popup of .NET where FerroUI places its own.</summary>
+    public unsafe partial class ManagedPopupPositioner
     {
         private readonly IManagedPopupPositionerPopup? _popup;
-
-        public ManagedPopupPositioner(IManagedPopupPositionerPopup popup)
-        {
-            _popup = popup;
-        }
-
-        protected internal ManagedPopupPositioner() { }
-
-        private static Point GetAnchorPoint(Rect anchorRect, PopupAnchor edge)
-        {
-            double x = (edge & PopupAnchor.HorizontalMask) switch
-            {
-                PopupAnchor.Left => anchorRect.X,
-                PopupAnchor.Right => anchorRect.Right,
-                _ => anchorRect.X + anchorRect.Width / 2.0,
-            };
-            double y = (edge & PopupAnchor.VerticalMask) switch
-            {
-                PopupAnchor.Top => anchorRect.Y,
-                PopupAnchor.Bottom => anchorRect.Bottom,
-                _ => anchorRect.Y + anchorRect.Height / 2.0,
-            };
-            return new Point(x, y);
-        }
-
-        private const PopupGravity HorizontalGravityMask = PopupGravity.Left | PopupGravity.Right;
-        private const PopupGravity VerticalGravityMask = PopupGravity.Top | PopupGravity.Bottom;
-
-        private static Point Gravitate(Point anchorPoint, Size size, PopupGravity gravity)
-        {
-            double x = (gravity & HorizontalGravityMask) switch
-            {
-                PopupGravity.Left => anchorPoint.X - size.Width,
-                PopupGravity.Right => anchorPoint.X,
-                _ => anchorPoint.X - size.Width / 2.0,
-            };
-            double y = (gravity & VerticalGravityMask) switch
-            {
-                PopupGravity.Top => anchorPoint.Y - size.Height,
-                PopupGravity.Bottom => anchorPoint.Y,
-                _ => anchorPoint.Y - size.Height / 2.0,
-            };
-            return new Point(x, y);
-        }
+        public ManagedPopupPositioner(IManagedPopupPositionerPopup popup) => _popup = popup;
 
         public void Update(PopupPositionerParameters parameters)
         {
-            if (_popup == null) return;
-
-            var anchorRect = parameters.AnchorRectangle;
-            var size = parameters.Size;
-            var anchorPoint = GetAnchorPoint(anchorRect, parameters.Anchor);
-            var pos = Gravitate(anchorPoint, size, parameters.Gravity) + parameters.Offset;
-            var geo = new Rect(pos, size);
-
-            Rect bounds = default;
-            var screens = _popup.Screens;
-            if (screens != null && screens.Count > 0)
-            {
-                ManagedPopupPositionerScreenInfo? matched = null;
-                for (int i = 0; i < screens.Count; i++)
-                {
-                    var s = screens[i];
-                    if (anchorPoint.X >= s.Bounds.X && anchorPoint.X < s.Bounds.Right &&
-                        anchorPoint.Y >= s.Bounds.Y && anchorPoint.Y < s.Bounds.Bottom)
-                    {
-                        matched = s;
-                        break;
-                    }
-                }
-                if (matched == null)
-                {
-                    for (int i = 0; i < screens.Count; i++)
-                    {
-                        if (screens[i].Bounds.Contains(anchorPoint))
-                        {
-                            matched = screens[i];
-                            break;
-                        }
-                    }
-                }
-                matched ??= screens[0];
-                bounds = matched.WorkingArea.Width > 0 && matched.WorkingArea.Height > 0 ? matched.WorkingArea : matched.Bounds;
-            }
-            else
-            {
-                bounds = _popup.ParentClientAreaScreenGeometry;
-            }
-
-            if (bounds.Width > 0 && bounds.Height > 0)
-            {
-                var adj = parameters.ConstraintAdjustment;
-                if (adj.HasFlag(PopupPositionerConstraintAdjustment.FlipX))
-                {
-                    if (geo.X < bounds.X || geo.Right > bounds.Right)
-                    {
-                        var flippedAnchor = parameters.Anchor ^ ((parameters.Anchor & PopupAnchor.HorizontalMask) != 0 ? PopupAnchor.HorizontalMask : 0);
-                        var flippedGravity = parameters.Gravity ^ ((parameters.Gravity & HorizontalGravityMask) != 0 ? HorizontalGravityMask : 0);
-                        var altPt = GetAnchorPoint(anchorRect, flippedAnchor);
-                        var altX = Gravitate(altPt, size, flippedGravity).X + parameters.Offset.X;
-                        if (altX >= bounds.X && altX + size.Width <= bounds.Right)
-                            geo = new Rect(altX, geo.Y, geo.Width, geo.Height);
-                    }
-                }
-                if (adj.HasFlag(PopupPositionerConstraintAdjustment.FlipY))
-                {
-                    if (geo.Y < bounds.Y || geo.Bottom > bounds.Bottom)
-                    {
-                        var flippedAnchor = parameters.Anchor ^ ((parameters.Anchor & PopupAnchor.VerticalMask) != 0 ? PopupAnchor.VerticalMask : 0);
-                        var flippedGravity = parameters.Gravity ^ ((parameters.Gravity & VerticalGravityMask) != 0 ? VerticalGravityMask : 0);
-                        var altPt = GetAnchorPoint(anchorRect, flippedAnchor);
-                        var altY = Gravitate(altPt, size, flippedGravity).Y + parameters.Offset.Y;
-                        if (altY >= bounds.Y && altY + size.Height <= bounds.Bottom)
-                            geo = new Rect(geo.X, altY, geo.Width, geo.Height);
-                    }
-                }
-                if (adj.HasFlag(PopupPositionerConstraintAdjustment.SlideX))
-                {
-                    double x = geo.X;
-                    if (x + geo.Width > bounds.Right) x = bounds.Right - geo.Width;
-                    if (x < bounds.X) x = bounds.X;
-                    geo = new Rect(x, geo.Y, geo.Width, geo.Height);
-                }
-                if (adj.HasFlag(PopupPositionerConstraintAdjustment.SlideY))
-                {
-                    double y = geo.Y;
-                    if (y + geo.Height > bounds.Bottom) y = bounds.Bottom - geo.Height;
-                    if (y < bounds.Y) y = bounds.Y;
-                    geo = new Rect(geo.X, y, geo.Width, geo.Height);
-                }
-                if (adj.HasFlag(PopupPositionerConstraintAdjustment.ResizeX))
-                {
-                    double w = Math.Min(geo.Width, bounds.Width);
-                    geo = new Rect(geo.X, geo.Y, w, geo.Height);
-                }
-                if (adj.HasFlag(PopupPositionerConstraintAdjustment.ResizeY))
-                {
-                    double h = Math.Min(geo.Height, bounds.Height);
-                    geo = new Rect(geo.X, geo.Y, geo.Width, h);
-                }
-            }
-
-            double scale = _popup.Scaling > 0 ? _popup.Scaling : 1.0;
-            _popup.MoveAndResize(new Point(geo.X * scale, geo.Y * scale), geo.Size);
+            if (_popup is null) return;
+            var screens = _popup.Screens?.Select(static screen => screen._held).ToArray() ?? [];
+            Rect place;
+            fixed (ManagedPopupPositionerScreenInfo.Held* first = screens)
+                FerroAbi.Check(FerroAbi.ferro_managed_popup_positioner_place_by_value(parameters.Size, parameters.Deflate, parameters.AnchorRectangle, (int)parameters.Anchor, (int)parameters.Gravity,
+                    (int)parameters.ConstraintAdjustment, parameters.Offset, _popup.ParentClientAreaScreenGeometry, _popup.Scaling, first, screens.Length, &place));
+            _popup.MoveAndResize(place.Position, place.Size);
         }
     }
 }

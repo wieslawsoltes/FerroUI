@@ -511,7 +511,7 @@ pub unsafe extern "C" fn ferro_vello_take_summary(out: *mut FerroHandle) -> Ferr
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_vello::perf::take_summary();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::perf::Summary>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::perf::Summary>(result));
         Ok(())
     })
 }
@@ -884,7 +884,7 @@ pub unsafe extern "C" fn ferro_summary_phase(this: FerroHandle, phase: i32, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_vello::perf::Summary, _>(this, |receiver| {
             let result = ::ferroui_vello::perf::Summary::phase(receiver, crate::vello::enums::phase_from(phase)?);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::perf::PhaseTotal>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::perf::PhaseTotal>(result));
             Ok(())
         })?;
         Ok(())
@@ -1034,7 +1034,7 @@ pub unsafe extern "C" fn ferro_vello_drawing_context_impl_render_options(this: F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_vello::DrawingContextImpl, _>(this, |receiver| {
             let result = ::ferroui_vello::DrawingContextImpl::render_options(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::RenderOptions>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -1537,7 +1537,7 @@ pub unsafe extern "C" fn ferro_vello_options_new(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vello::VelloOptions::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::VelloOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::VelloOptions>(result));
         Ok(())
     })
 }
@@ -1548,7 +1548,7 @@ pub unsafe extern "C" fn ferro_vello_options_with_rendering_mode(mode: i32, out:
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vello::VelloOptions::with_rendering_mode(crate::vello::enums::vello_rendering_mode_from(mode)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::VelloOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::VelloOptions>(result));
         Ok(())
     })
 }
@@ -1607,7 +1607,7 @@ pub unsafe extern "C" fn ferro_vello_platform_options(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vello::VelloPlatform::options();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_vello::VelloOptions>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_vello::VelloOptions>(result));
         Ok(())
     })
 }

@@ -35,7 +35,6 @@ namespace Avalonia.Utilities
 
 namespace Avalonia.Animation
 {
-
     public sealed partial class KeySpline
     {
         public KeySpline(double x1, double y1, double x2, double y2) => (ControlPointX1, ControlPointY1, ControlPointX2, ControlPointY2) = (x1, y1, x2, y2);
@@ -53,7 +52,6 @@ namespace Avalonia.Animation
 
 namespace Avalonia.Animation.Easings
 {
-
     public abstract partial class Easing
     {
         public static Easing Parse(string e)
@@ -115,7 +113,6 @@ namespace Avalonia.Data
 
 namespace Avalonia.Media
 {
-
     public abstract partial class Transform
     {
         public static Transform Parse(string s) => new MatrixTransform(Matrix.Parse(s));

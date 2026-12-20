@@ -370,11 +370,23 @@ FerroStatus ferro_grid_length_pixels_by_value(double value, FerroTreedatagridCor
 // ferro_last_error(). Any thread.
 FerroStatus ferro_treedatagrid_core_grid_length_star(FerroHandle* out);
 
+// `1*`. Any thread.
+//
+// Calls `ferroui_treedatagrid_core::GridLength::STAR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_treedatagrid_core_grid_length_star_by_value(FerroTreedatagridCoreGridLength* out);
+
 // `Auto`. Any thread.
 //
 // Calls `ferroui_treedatagrid_core::GridLength::AUTO`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_treedatagrid_core_grid_length_auto(FerroHandle* out);
+
+// `Auto`. Any thread.
+//
+// Calls `ferroui_treedatagrid_core::GridLength::AUTO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_treedatagrid_core_grid_length_auto_by_value(FerroTreedatagridCoreGridLength* out);
 
 // Calls `ferroui_treedatagrid_core::GridLength::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -1012,6 +1012,12 @@ FerroStatus ferro_list_helper_create_dictionary(FerroHandle dictionary_type, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_helper_epoch(FerroHandle* out);
 
+// The first of January 1970, 00:00:00 UTC. Any thread.
+//
+// Calls `ferroui_remote_protocol::metsys_bson::Helper::EPOCH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_helper_epoch_by_value(FerroRemoteProtocolDateTime* out);
+
 // Calls `ferroui_remote_protocol::metsys_bson::BsonError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bson_error_new(FerroHandle* out);

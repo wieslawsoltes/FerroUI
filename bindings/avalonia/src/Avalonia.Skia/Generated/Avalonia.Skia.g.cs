@@ -6,7 +6,7 @@
 
 namespace Avalonia
 {
-    public static partial class SkiaApplicationExtensions
+    public static unsafe partial class SkiaApplicationExtensions
     {
     }
     public partial class SkiaOptions
@@ -63,25 +63,29 @@ namespace Avalonia.Skia
          global::SkiaSharp.SKSurface Surface { get; }
          void Blit(global::SkiaSharp.SKCanvas canvas);
     }
-    public static partial class SkiaPlatform
+    public static unsafe partial class SkiaPlatform
     {
+        public static void Initialize() { global::Avalonia.Skia.SkiaPlatform.Initialize(new global::Avalonia.SkiaOptions()); }
     }
-    public static partial class SkiaSharpExtensions
+    public static unsafe partial class SkiaSharpExtensions
     {
     }
 }
 
 namespace Avalonia.Skia.Helpers
 {
-    public static partial class DrawingContextHelper
+    public static unsafe partial class DrawingContextHelper
     {
+        public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual) => global::Avalonia.Skia.Helpers.DrawingContextHelper.RenderAsync(canvas, visual, visual.Bounds, global::Avalonia.Skia.SkiaPlatform.DefaultDpi);
     }
-    public static partial class ImageSavingHelper
+    public static unsafe partial class ImageSavingHelper
     {
+        public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, fileName, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
         public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
+        public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, stream, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
         public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
     }
-    public static partial class PixelFormatHelper
+    public static unsafe partial class PixelFormatHelper
     {
     }
 }

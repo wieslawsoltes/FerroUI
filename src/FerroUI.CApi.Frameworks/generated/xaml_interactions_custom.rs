@@ -6059,7 +6059,7 @@ pub unsafe extern "C" fn ferro_fade_in_behavior_initial_delay(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::FadeInBehavior::initial_delay(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -6104,7 +6104,7 @@ pub unsafe extern "C" fn ferro_fade_in_behavior_duration(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::FadeInBehavior::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -10499,7 +10499,7 @@ pub unsafe extern "C" fn ferro_fluid_move_behavior_duration(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FluidMoveBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::FluidMoveBehavior::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }

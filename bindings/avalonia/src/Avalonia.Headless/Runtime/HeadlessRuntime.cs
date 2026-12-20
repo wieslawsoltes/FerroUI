@@ -12,19 +12,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Headless
 {
-    public partial class AvaloniaHeadlessPlatformOptions
-    {
-        public AvaloniaHeadlessPlatformOptions() { }
-        public int Fps { get; set; } = 60;
-        public PixelFormat FrameBufferFormat { get; set; } = PixelFormats.Bgra8888;
-        public bool OverlayPopups { get; set; }
-        public bool ShouldRenderOnUIThread { get; set; } = true;
-        public bool SupportsWindowPositioning { get; set; } = true;
-        public bool UseHeadlessDrawing { get; set; } = true;
-        public bool UseLogicalDesktopCoordinates { get; set; }
-        public bool? UseSharedMouseDevice { get; set; }
-    }
-
     public static partial class AvaloniaHeadlessPlatform
     {
         internal static AvaloniaHeadlessPlatformOptions ActiveOptions { get; set; } = new();
@@ -180,32 +167,20 @@ namespace Avalonia.Headless
 #pragma warning disable CS0628
     public sealed partial class AvaloniaTestApplicationAttribute
     {
-        public AvaloniaTestApplicationAttribute(Type appBuilderEntryPointType)
-        {
-            AppBuilderEntryPointType = appBuilderEntryPointType;
-        }
-
         protected internal AvaloniaTestApplicationAttribute()
         {
             AppBuilderEntryPointType = typeof(Application);
         }
 
-        public Type AppBuilderEntryPointType { get; }
     }
 
     public sealed partial class AvaloniaTestIsolationAttribute
     {
-        public AvaloniaTestIsolationAttribute(AvaloniaTestIsolationLevel isolationLevel)
-        {
-            IsolationLevel = isolationLevel;
-        }
-
         protected internal AvaloniaTestIsolationAttribute()
         {
             IsolationLevel = AvaloniaTestIsolationLevel.PerAssembly;
         }
 
-        public AvaloniaTestIsolationLevel IsolationLevel { get; }
     }
 
     public sealed partial class HeadlessUnitTestSession
@@ -330,9 +305,6 @@ namespace Avalonia.Headless
                 return s_sharedSession;
             }
         }
-
-        public static HeadlessUnitTestSession StartNew(Type entryPointType)
-            => StartNew(entryPointType, AvaloniaTestIsolationLevel.PerAssembly);
 
         public static HeadlessUnitTestSession StartNew(Type entryPointType, AvaloniaTestIsolationLevel isolationLevel)
         {

@@ -53,7 +53,9 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_sorted_observable_collection_adaptor_new(0, false, false, std::ptr::null_mut()) } < 0, "ferro_sorted_observable_collection_adaptor_new");
     assert!(unsafe { ferro_sorted_observable_collection_adaptor_with_options(zeroed(), std::ptr::null_mut()) } < 0, "ferro_sorted_observable_collection_adaptor_with_options");
     assert!(unsafe { ferro_page_request_default(std::ptr::null_mut()) } < 0, "ferro_page_request_default");
+    assert!(unsafe { ferro_page_request_default_by_value(std::ptr::null_mut()) } < 0, "ferro_page_request_default_by_value");
     assert!(unsafe { ferro_page_request_empty(std::ptr::null_mut()) } < 0, "ferro_page_request_empty");
+    assert!(unsafe { ferro_page_request_empty_by_value(std::ptr::null_mut()) } < 0, "ferro_page_request_empty_by_value");
     assert!(unsafe { ferro_page_request_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_page_request_new");
     assert!(unsafe { ferro_page_request_new_by_value(0, 0, std::ptr::null_mut()) } < 0, "ferro_page_request_new_by_value");
     assert!(unsafe { ferro_page_request_page(0, std::ptr::null_mut()) } < 0, "ferro_page_request_page");
@@ -79,12 +81,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_sort_optimisations_ignore_evaluates(std::ptr::null_mut()) } < 0, "ferro_sort_optimisations_ignore_evaluates");
     assert!(unsafe { ferro_sort_optimisations_bits(0, std::ptr::null_mut()) } < 0, "ferro_sort_optimisations_bits");
     assert!(unsafe { ferro_sort_optimisations_has_flag(0, 0, std::ptr::null_mut()) } < 0, "ferro_sort_optimisations_has_flag");
-    assert!(unsafe { ferro_virtual_request_default(std::ptr::null_mut()) } < 0, "ferro_virtual_request_default");
-    assert!(unsafe { ferro_virtual_request_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_virtual_request_default(std::ptr::null_mut()) } < 0, "ferro_virtual_request_default");
+    assert!(unsafe { ferro_virtual_request_default_by_value(std::ptr::null_mut()) } < 0, "ferro_virtual_request_default_by_value");
+    assert!(unsafe { ferro_virtual_request_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_new");
     assert!(unsafe { ferro_virtual_request_new_by_value(0, 0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_new_by_value");
     assert!(unsafe { ferro_virtual_request_size(0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_size");
     assert!(unsafe { ferro_virtual_request_size_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_virtual_request_size_by_value");
@@ -147,6 +150,10 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_virtual_response_value_default_by_value(std::ptr::null_mut()) } < 0, "ferro_virtual_response_value_default_by_value");
     assert!(unsafe { ferro_transform_async_options_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_transform_async_options_value_equals");
     assert!(unsafe { ferro_transform_async_options_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_transform_async_options_value_hash");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_transform_async_options_value_default(std::ptr::null_mut()) } < 0, "ferro_transform_async_options_value_default");
 }
 

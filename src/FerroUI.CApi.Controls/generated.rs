@@ -7444,7 +7444,7 @@ pub unsafe extern "C" fn ferro_i_top_level_impl_acrylic_compensation_levels(this
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::ITopLevelImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::ITopLevelImpl::acrylic_compensation_levels(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AcrylicPlatformCompensationLevels>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::AcrylicPlatformCompensationLevels>(result));
             Ok(())
         })?;
         Ok(())
@@ -8475,7 +8475,7 @@ pub unsafe extern "C" fn ferro_i_managed_popup_positioner_popup_screens(this: Fe
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::primitives::popup_positioning::IManagedPopupPositionerPopup, _>(this, |receiver| {
             let result = ::ferroui_controls::primitives::popup_positioning::IManagedPopupPositionerPopup::screens(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::primitives::popup_positioning::ManagedPopupPositionerScreenInfo>))?;
             Ok(())
         })?;
         Ok(())
@@ -11773,7 +11773,7 @@ pub unsafe extern "C" fn ferro_double_key_frame_key_time(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::DoubleKeyFrame>(object)?;
         let result = ::ferroui_controls::animation::DoubleKeyFrame::key_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -12018,7 +12018,7 @@ pub unsafe extern "C" fn ferro_color_key_frame_key_time(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::ColorKeyFrame>(object)?;
         let result = ::ferroui_controls::animation::ColorKeyFrame::key_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -12263,7 +12263,7 @@ pub unsafe extern "C" fn ferro_point_key_frame_key_time(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::PointKeyFrame>(object)?;
         let result = ::ferroui_controls::animation::PointKeyFrame::key_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -12508,7 +12508,7 @@ pub unsafe extern "C" fn ferro_object_key_frame_key_time(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::ObjectKeyFrame>(object)?;
         let result = ::ferroui_controls::animation::ObjectKeyFrame::key_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -12816,7 +12816,7 @@ pub unsafe extern "C" fn ferro_storyboard_get_current_time(object: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::Storyboard>(object)?;
         let result = ::ferroui_controls::animation::Storyboard::get_current_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -12840,7 +12840,7 @@ pub unsafe extern "C" fn ferro_timeline_begin_time(object: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::Timeline>(object)?;
         let result = ::ferroui_controls::animation::Timeline::begin_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -12887,7 +12887,7 @@ pub unsafe extern "C" fn ferro_timeline_duration(object: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::Timeline>(object)?;
         let result = ::ferroui_controls::animation::Timeline::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::TimelineDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::TimelineDuration>(result));
         Ok(())
     })
 }
@@ -12932,7 +12932,7 @@ pub unsafe extern "C" fn ferro_timeline_repeat_behavior(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::Timeline>(object)?;
         let result = ::ferroui_controls::animation::Timeline::repeat_behavior(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::RepeatBehavior>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::RepeatBehavior>(result));
         Ok(())
     })
 }
@@ -12999,7 +12999,7 @@ pub unsafe extern "C" fn ferro_timeline_timing(object: FerroHandle, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::animation::Timeline>(object)?;
         let result = ::ferroui_controls::animation::Timeline::timing(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::TimelineTiming>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::TimelineTiming>(result));
         Ok(())
     })
 }
@@ -14292,7 +14292,7 @@ pub unsafe extern "C" fn ferro_activated_event_args_as_protocol_activated(this: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::application_lifetimes::ActivatedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::application_lifetimes::ActivatedEventArgs::as_protocol_activated(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs>(result));
             Ok(())
         })?;
         Ok(())
@@ -14371,7 +14371,7 @@ pub unsafe extern "C" fn ferro_protocol_activated_event_args_new(uri: *const c_c
         let out = unsafe { shim::out(out) }?;
         let uri = shim::parsed(unsafe { shim::text(uri, uri_length) }?)?;
         let result = ::ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs::new(uri);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::application_lifetimes::ProtocolActivatedEventArgs>(result));
         Ok(())
     })
 }
@@ -14661,7 +14661,7 @@ pub unsafe extern "C" fn ferro_automation_error_element_not_enabled(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::automation::AutomationError::element_not_enabled();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::AutomationError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::AutomationError>(result));
         Ok(())
     })
 }
@@ -14672,7 +14672,7 @@ pub unsafe extern "C" fn ferro_automation_error_invalid_operation(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::automation::AutomationError::invalid_operation();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::AutomationError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::AutomationError>(result));
         Ok(())
     })
 }
@@ -14684,7 +14684,7 @@ pub unsafe extern "C" fn ferro_automation_error_invalid_operation_with(message: 
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_controls::automation::AutomationError::invalid_operation_with(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::AutomationError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::AutomationError>(result));
         Ok(())
     })
 }
@@ -14696,7 +14696,7 @@ pub unsafe extern "C" fn ferro_automation_error_argument_out_of_range(param_name
         let out = unsafe { shim::out(out) }?;
         let param_name = unsafe { shim::text(param_name, param_name_length) }?;
         let result = ::ferroui_controls::automation::AutomationError::argument_out_of_range(param_name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::AutomationError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::AutomationError>(result));
         Ok(())
     })
 }
@@ -14707,7 +14707,7 @@ pub unsafe extern "C" fn ferro_automation_error_not_supported(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::automation::AutomationError::not_supported();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::AutomationError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::AutomationError>(result));
         Ok(())
     })
 }
@@ -15331,7 +15331,7 @@ pub unsafe extern "C" fn ferro_element_not_enabled_error_new(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::automation::ElementNotEnabledError::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::ElementNotEnabledError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::ElementNotEnabledError>(result));
         Ok(())
     })
 }
@@ -15343,7 +15343,7 @@ pub unsafe extern "C" fn ferro_element_not_enabled_error_with_message(message: *
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_controls::automation::ElementNotEnabledError::with_message(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::automation::ElementNotEnabledError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::automation::ElementNotEnabledError>(result));
         Ok(())
     })
 }
@@ -22166,7 +22166,7 @@ pub unsafe extern "C" fn ferro_safe_area_changed_args_new(safe_are_padding: ::fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::platform::SafeAreaChangedArgs::new(safe_are_padding.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::SafeAreaChangedArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::platform::SafeAreaChangedArgs>(result));
         Ok(())
     })
 }
@@ -22215,7 +22215,7 @@ pub unsafe extern "C" fn ferro_platform_action_sheet_item_new(text: *const c_cha
         let out = unsafe { shim::out(out) }?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_controls::platform::PlatformActionSheetItem::new(text);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::PlatformActionSheetItem>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::platform::PlatformActionSheetItem>(result));
         Ok(())
     })
 }
@@ -23274,7 +23274,7 @@ pub unsafe extern "C" fn ferro_content_presenter_box_shadow(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::presenters::ContentPresenter>(object)?;
         let result = ::ferroui_controls::presenters::ContentPresenter::box_shadow(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
         Ok(())
     })
 }
@@ -23320,7 +23320,7 @@ pub unsafe extern "C" fn ferro_content_presenter_font_family(object: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::presenters::ContentPresenter>(object)?;
         let result = ::ferroui_controls::presenters::ContentPresenter::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -24173,7 +24173,7 @@ pub unsafe extern "C" fn ferro_text_presenter_font_family(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::presenters::TextPresenter>(object)?;
         let result = ::ferroui_controls::presenters::TextPresenter::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -24693,7 +24693,7 @@ pub unsafe extern "C" fn ferro_text_presenter_get_next_character_hit(object: Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::presenters::TextPresenter>(object)?;
         let result = ::ferroui_controls::presenters::TextPresenter::get_next_character_hit(&receiver, ::ferroui_capi_base::enums::logical_direction_from(direction)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::CharacterHit>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::CharacterHit>(result));
         Ok(())
     })
 }
@@ -24774,7 +24774,7 @@ pub unsafe extern "C" fn ferro_headered_content_control_template_parts(buffer: *
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::primitives::HeaderedContentControl::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -25054,6 +25054,30 @@ pub unsafe extern "C" fn ferro_managed_popup_positioner_new(popup: FerroHandle, 
         let popup = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::primitives::popup_positioning::IManagedPopupPositionerPopup>(popup)?;
         let result = ::ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::new(popup);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_popup_positioner_place(size: ::ferroui_capi_base::FerroBaseSize, deflate: ::ferroui_capi_base::FerroBaseThickness, anchor_rectangle: ::ferroui_capi_base::FerroBaseRect, anchor: i32, gravity: i32, constraint_adjustment: i32, offset: ::ferroui_capi_base::FerroBasePoint, parent_client_area_screen_geometry: ::ferroui_capi_base::FerroBaseRect, scaling: f64, screens: *const FerroHandle, screens_count: i64, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let screens = unsafe { shim::slice(screens, screens_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::primitives::popup_positioning::ManagedPopupPositionerScreenInfo>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place(size.into_rust()?, deflate.into_rust()?, anchor_rectangle.into_rust()?, crate::enums::popup_anchor_from(anchor)?, crate::enums::popup_gravity_from(gravity)?, crate::enums::popup_positioner_constraint_adjustment_from(constraint_adjustment)?, offset.into_rust()?, parent_client_area_screen_geometry.into_rust()?, scaling, &screens);
+        out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_popup_positioner_place_by_value(size: ::ferroui_capi_base::FerroBaseSize, deflate: ::ferroui_capi_base::FerroBaseThickness, anchor_rectangle: ::ferroui_capi_base::FerroBaseRect, anchor: i32, gravity: i32, constraint_adjustment: i32, offset: ::ferroui_capi_base::FerroBasePoint, parent_client_area_screen_geometry: ::ferroui_capi_base::FerroBaseRect, scaling: f64, screens: *const crate::FerroControlsManagedPopupPositionerScreenInfo, screens_count: i64, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let screens = unsafe { shim::slice(screens, screens_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place(size.into_rust()?, deflate.into_rust()?, anchor_rectangle.into_rust()?, crate::enums::popup_anchor_from(anchor)?, crate::enums::popup_gravity_from(gravity)?, crate::enums::popup_positioner_constraint_adjustment_from(constraint_adjustment)?, offset.into_rust()?, parent_client_area_screen_geometry.into_rust()?, scaling, &screens);
+        out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
         Ok(())
     })
 }
@@ -26613,7 +26637,7 @@ pub unsafe extern "C" fn ferro_templated_control_font_family(object: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
         let result = ::ferroui_controls::primitives::TemplatedControl::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -27898,7 +27922,7 @@ pub unsafe extern "C" fn ferro_scroll_event_args_new(event_type: i32, new_value:
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::primitives::ScrollEventArgs::new(crate::enums::scroll_event_type_from(event_type)?, new_value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::primitives::ScrollEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::primitives::ScrollEventArgs>(result));
         Ok(())
     })
 }
@@ -27937,7 +27961,7 @@ pub unsafe extern "C" fn ferro_scroll_bar_template_parts(buffer: *mut FerroHandl
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::primitives::ScrollBar::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -28952,7 +28976,7 @@ pub unsafe extern "C" fn ferro_headered_items_control_template_parts(buffer: *mu
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::primitives::HeaderedItemsControl::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -29010,7 +29034,7 @@ pub unsafe extern "C" fn ferro_headered_selecting_items_control_template_parts(b
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::primitives::HeaderedSelectingItemsControl::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -32120,7 +32144,7 @@ pub unsafe extern "C" fn ferro_acrylic_platform_compensation_levels_new(transpar
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::AcrylicPlatformCompensationLevels::new(transparent, blurred, acrylic);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AcrylicPlatformCompensationLevels>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::AcrylicPlatformCompensationLevels>(result));
         Ok(())
     })
 }
@@ -32345,7 +32369,7 @@ pub unsafe extern "C" fn ferro_border_box_shadow(object: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::Border>(object)?;
         let result = ::ferroui_controls::Border::box_shadow(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::BoxShadows>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::BoxShadows>(result));
         Ok(())
     })
 }
@@ -32605,7 +32629,7 @@ pub unsafe extern "C" fn ferro_column_definition_width(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::ColumnDefinition>(object)?;
         let result = ::ferroui_controls::ColumnDefinition::width(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -32701,7 +32725,7 @@ pub unsafe extern "C" fn ferro_content_control_template_parts(buffer: *mut Ferro
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::ContentControl::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -33497,7 +33521,18 @@ pub unsafe extern "C" fn ferro_grid_length_auto(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::AUTO;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::GridLength::AUTO` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_grid_length_auto_by_value(out: *mut crate::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls::GridLength::AUTO;
+        out.set(crate::FerroControlsGridLength::from_rust(&result));
         Ok(())
     })
 }
@@ -33508,7 +33543,18 @@ pub unsafe extern "C" fn ferro_grid_length_star(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::STAR;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::GridLength::STAR` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_grid_length_star_by_value(out: *mut crate::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls::GridLength::STAR;
+        out.set(crate::FerroControlsGridLength::from_rust(&result));
         Ok(())
     })
 }
@@ -33519,7 +33565,7 @@ pub unsafe extern "C" fn ferro_grid_length_from_pixels(value: f64, out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::from_pixels(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -33541,7 +33587,7 @@ pub unsafe extern "C" fn ferro_grid_length_new(value: f64, type_: i32, out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::new(value, crate::enums::grid_unit_type_from(type_)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -33563,14 +33609,14 @@ pub unsafe extern "C" fn ferro_controls_grid_length_auto(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::auto();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_controls::GridLength::auto` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_grid_length_auto_by_value(out: *mut crate::FerroControlsGridLength) -> FerroStatus {
+pub unsafe extern "C" fn ferro_controls_grid_length_auto_by_value(out: *mut crate::FerroControlsGridLength) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::auto();
@@ -33585,14 +33631,14 @@ pub unsafe extern "C" fn ferro_controls_grid_length_star(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::star();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_controls::GridLength::star` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_grid_length_star_by_value(out: *mut crate::FerroControlsGridLength) -> FerroStatus {
+pub unsafe extern "C" fn ferro_controls_grid_length_star_by_value(out: *mut crate::FerroControlsGridLength) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::GridLength::star();
@@ -33741,7 +33787,7 @@ pub unsafe extern "C" fn ferro_grid_length_parse(s: *const c_char, s_length: i64
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -33771,7 +33817,7 @@ pub unsafe extern "C" fn ferro_grid_length_parse_lengths(s: *const c_char, s_len
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>))?;
         Ok(())
     })
 }
@@ -33961,7 +34007,7 @@ pub unsafe extern "C" fn ferro_pixel_point_event_args_new(point: ::ferroui_capi_
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::PixelPointEventArgs::new(point.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::PixelPointEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::PixelPointEventArgs>(result));
         Ok(())
     })
 }
@@ -34559,7 +34605,7 @@ pub unsafe extern "C" fn ferro_row_definition_height(object: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::RowDefinition>(object)?;
         let result = ::ferroui_controls::RowDefinition::height(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -34861,7 +34907,7 @@ pub unsafe extern "C" fn ferro_top_level_template_parts(buffer: *mut FerroHandle
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::TopLevel::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -36820,7 +36866,7 @@ pub unsafe extern "C" fn ferro_button_spinner_template_parts(buffer: *mut FerroH
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::ButtonSpinner::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -36992,7 +37038,7 @@ pub unsafe extern "C" fn ferro_split_button_template_parts(buffer: *mut FerroHan
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::SplitButton::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -37595,7 +37641,7 @@ pub unsafe extern "C" fn ferro_hyperlink_button_navigate_uri(object: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::HyperlinkButton>(object)?;
         let result = ::ferroui_controls::HyperlinkButton::navigate_uri(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::UriRef>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::UriRef>(result));
         Ok(())
     })
 }
@@ -37676,7 +37722,7 @@ pub unsafe extern "C" fn ferro_menu_item_template_parts(buffer: *mut FerroHandle
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::MenuItem::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -38120,7 +38166,7 @@ pub unsafe extern "C" fn ferro_native_menu_bar_template_parts(buffer: *mut Ferro
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::NativeMenuBar::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -39253,7 +39299,7 @@ pub unsafe extern "C" fn ferro_progress_bar_template_parts(buffer: *mut FerroHan
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::ProgressBar::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -39456,7 +39502,7 @@ pub unsafe extern "C" fn ferro_slider_template_parts(buffer: *mut FerroHandle, c
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::Slider::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -40750,7 +40796,7 @@ pub unsafe extern "C" fn ferro_scroll_viewer_template_parts(buffer: *mut FerroHa
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::ScrollViewer::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -42437,7 +42483,7 @@ pub unsafe extern "C" fn ferro_font_icon_source_font_family(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::FontIconSource>(object)?;
         let result = ::ferroui_controls::FontIconSource::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -43849,7 +43895,7 @@ pub unsafe extern "C" fn ferro_grid_view_item_template_settings(object: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::GridViewItem>(object)?;
         let result = ::ferroui_controls::GridViewItem::template_settings(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridViewItemTemplateSettings>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridViewItemTemplateSettings>(result));
         Ok(())
     })
 }
@@ -44432,7 +44478,7 @@ pub unsafe extern "C" fn ferro_list_view_item_template_settings(object: FerroHan
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::ListViewItem>(object)?;
         let result = ::ferroui_controls::ListViewItem::template_settings(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::ListViewItemTemplateSettings>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::ListViewItemTemplateSettings>(result));
         Ok(())
     })
 }
@@ -44467,7 +44513,7 @@ pub unsafe extern "C" fn ferro_item_index_range_new(first_index: i32, length_: u
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::ItemIndexRange::new(first_index, length_);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::ItemIndexRange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::ItemIndexRange>(result));
         Ok(())
     })
 }
@@ -45089,7 +45135,7 @@ pub unsafe extern "C" fn ferro_list_view_base_selected_ranges(object: FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls::ListViewBase>(object)?;
         let result = ::ferroui_controls::ListViewBase::selected_ranges(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::ItemIndexRange>))?;
         Ok(())
     })
 }
@@ -48255,7 +48301,7 @@ pub unsafe extern "C" fn ferro_navigation_failed_event_args_exception(this: Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::navigation::NavigationFailedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::navigation::NavigationFailedEventArgs::exception(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_controls::navigation::NavigationError>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_controls::navigation::NavigationError>(result));
             Ok(())
         })?;
         Ok(())
@@ -53548,7 +53594,7 @@ pub unsafe extern "C" fn ferro_text_element_font_family(object: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
         let result = ::ferroui_controls::documents::TextElement::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -53705,7 +53751,7 @@ pub unsafe extern "C" fn ferro_text_element_get_font_family(control: FerroHandle
         shim::ui()?;
         let control = shim::object::<::ferroui_controls::Control>(control)?;
         let result = ::ferroui_controls::documents::TextElement::get_font_family(&control);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -53923,7 +53969,7 @@ pub unsafe extern "C" fn ferro_text_highlight_merge_regions(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlightMerge, _>(this, |receiver| {
             let result = ::ferroui_controls::documents::TextHighlightMerge::regions(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TextHighlightRegion>))?;
             Ok(())
         })?;
         Ok(())
@@ -53937,7 +53983,7 @@ pub unsafe extern "C" fn ferro_text_highlight_merge_into_regions(this: FerroHand
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::documents::TextHighlightMerge>(this)?;
         let result = ::ferroui_controls::documents::TextHighlightMerge::into_regions(receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TextHighlightRegion>))?;
         Ok(())
     })
 }
@@ -54331,7 +54377,7 @@ pub unsafe extern "C" fn ferro_text_range_collection_to_vec(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextRangeCollection, _>(this, |receiver| {
             let result = ::ferroui_controls::documents::TextRangeCollection::to_vec(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TextHighlightRange>))?;
             Ok(())
         })?;
         Ok(())
@@ -54559,7 +54605,7 @@ pub unsafe extern "C" fn ferro_text_highlighter_collection_merged_regions(this: 
         let default_background = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IBrush>(default_background)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlighterCollection, _>(this, |receiver| {
             let result = ::ferroui_controls::documents::TextHighlighterCollection::merged_regions(receiver, shim::index(content_length)?, default_foreground, default_background);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TextHighlightRegion>))?;
             Ok(())
         })?;
         Ok(())
@@ -55798,7 +55844,7 @@ pub unsafe extern "C" fn ferro_typography_format_from_object(element: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let element = shim::object::<::ferroui_base::FerroObject>(element)?;
         let result = ::ferroui_controls::documents::TypographyFormat::from_object(&element);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TypographyFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::documents::TypographyFormat>(result));
         Ok(())
     })
 }
@@ -55810,7 +55856,7 @@ pub unsafe extern "C" fn ferro_typography_format_effective(element: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let element = shim::object::<::ferroui_base::FerroObject>(element)?;
         let result = ::ferroui_controls::documents::TypographyFormat::effective(&element);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TypographyFormat>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::documents::TypographyFormat>(result));
         Ok(())
     })
 }
@@ -55851,7 +55897,7 @@ pub unsafe extern "C" fn ferro_typography_format_overlay(this: FerroHandle, patc
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TypographyFormat, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TypographyFormat, _>(patch, |patch| {
                 let result = ::ferroui_controls::documents::TypographyFormat::overlay(receiver, patch);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TypographyFormat>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::documents::TypographyFormat>(result));
                 Ok(())
             })?;
             Ok(())
@@ -56201,7 +56247,7 @@ pub unsafe extern "C" fn ferro_text_block_font_family(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
         let result = ::ferroui_controls::TextBlock::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -57485,7 +57531,7 @@ pub unsafe extern "C" fn ferro_rich_text_block_font_family(object: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
         let result = ::ferroui_controls::RichTextBlock::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -59543,7 +59589,7 @@ pub unsafe extern "C" fn ferro_rich_edit_text_field_story_project_visible(this: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::rich_text::FieldStoryOffset>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::rich_text::FieldStoryOffset>(result));
             Ok(())
         })?;
         Ok(())
@@ -60420,7 +60466,7 @@ pub unsafe extern "C" fn ferro_field_story_offset_new(value: i64, out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::rich_text::FieldStoryOffset::new(shim::index(value)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::rich_text::FieldStoryOffset>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::rich_text::FieldStoryOffset>(result));
         Ok(())
     })
 }
@@ -60823,7 +60869,7 @@ pub unsafe extern "C" fn ferro_rich_edit_box_template_parts(buffer: *mut FerroHa
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::RichEditBox::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -64352,7 +64398,7 @@ pub unsafe extern "C" fn ferro_index_range_from_index(index: i32, out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::selection::IndexRange::from_index(index);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::selection::IndexRange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::selection::IndexRange>(result));
         Ok(())
     })
 }
@@ -64374,7 +64420,7 @@ pub unsafe extern "C" fn ferro_index_range_new(begin: i32, end: i32, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::selection::IndexRange::new(begin, end);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::selection::IndexRange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::selection::IndexRange>(result));
         Ok(())
     })
 }
@@ -64503,8 +64549,8 @@ pub unsafe extern "C" fn ferro_index_range_split(this: FerroHandle, split_index:
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::selection::IndexRange, _>(this, |receiver| {
             let result = ::ferroui_controls::selection::IndexRange::split(receiver, split_index);
             let tuple_result = result;
-            { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::selection::IndexRange>(result)); }
-            { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::selection::IndexRange>(result)); }
+            { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::selection::IndexRange>(result)); }
+            { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls::selection::IndexRange>(result)); }
             Ok(())
         })?;
         Ok(())
@@ -64707,7 +64753,7 @@ pub unsafe extern "C" fn ferro_selection_model_indexes_changed_event_args_new(st
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::selection::SelectionModelIndexesChangedEventArgs::new(start_index, delta);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::selection::SelectionModelIndexesChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::selection::SelectionModelIndexesChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -64833,7 +64879,7 @@ pub unsafe extern "C" fn ferro_combo_box_template_parts(buffer: *mut FerroHandle
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::ComboBox::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -65982,7 +66028,7 @@ pub unsafe extern "C" fn ferro_list_box_template_parts(buffer: *mut FerroHandle,
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::ListBox::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -66758,7 +66804,7 @@ pub unsafe extern "C" fn ferro_tab_control_template_parts(buffer: *mut FerroHand
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::TabControl::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -67219,7 +67265,7 @@ pub unsafe extern "C" fn ferro_tree_view_item_template_parts(buffer: *mut FerroH
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls::TreeViewItem::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -67809,7 +67855,7 @@ pub unsafe extern "C" fn ferro_numeric_up_down_large_change(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::NumericUpDown>(object)?;
         let result = ::ferroui_controls::NumericUpDown::large_change(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -67900,7 +67946,7 @@ pub unsafe extern "C" fn ferro_numeric_up_down_increment(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::NumericUpDown>(object)?;
         let result = ::ferroui_controls::NumericUpDown::increment(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -67945,7 +67991,7 @@ pub unsafe extern "C" fn ferro_numeric_up_down_maximum(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::NumericUpDown>(object)?;
         let result = ::ferroui_controls::NumericUpDown::maximum(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -67968,7 +68014,7 @@ pub unsafe extern "C" fn ferro_numeric_up_down_minimum(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::NumericUpDown>(object)?;
         let result = ::ferroui_controls::NumericUpDown::minimum(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -68060,7 +68106,7 @@ pub unsafe extern "C" fn ferro_numeric_up_down_value(object: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::NumericUpDown>(object)?;
         let result = ::ferroui_controls::NumericUpDown::value(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
         Ok(())
     })
 }
@@ -68242,7 +68288,7 @@ pub unsafe extern "C" fn ferro_event_numeric_up_down_value_changed_event_args_ol
         let out = unsafe { shim::out(out) }?;
         shim::event_args(|receiver: &::ferroui_controls::NumericUpDownValueChangedEventArgs| -> shim::Outcome<()> {
             let result = ::ferroui_controls::NumericUpDownValueChangedEventArgs::old_value(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
             Ok(())
         })??;
         Ok(())
@@ -68256,7 +68302,7 @@ pub unsafe extern "C" fn ferro_event_numeric_up_down_value_changed_event_args_ne
         let out = unsafe { shim::out(out) }?;
         shim::event_args(|receiver: &::ferroui_controls::NumericUpDownValueChangedEventArgs| -> shim::Outcome<()> {
             let result = ::ferroui_controls::NumericUpDownValueChangedEventArgs::new_value(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::Decimal>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::Decimal>(result));
             Ok(())
         })??;
         Ok(())
@@ -68484,7 +68530,7 @@ pub unsafe extern "C" fn ferro_split_view_template_settings_pane_column_grid_len
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::primitives::SplitViewTemplateSettings>(object)?;
         let result = ::ferroui_controls::primitives::SplitViewTemplateSettings::pane_column_grid_length(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -68520,7 +68566,7 @@ pub unsafe extern "C" fn ferro_split_view_template_settings_pane_row_grid_length
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::primitives::SplitViewTemplateSettings>(object)?;
         let result = ::ferroui_controls::primitives::SplitViewTemplateSettings::pane_row_grid_length(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -70270,7 +70316,7 @@ pub unsafe extern "C" fn ferro_flex_get_basis(layoutable: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         let layoutable = shim::object::<::ferroui_base::layout::Layoutable>(layoutable)?;
         let result = ::ferroui_controls::Flex::get_basis(&layoutable);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
         Ok(())
     })
 }
@@ -70358,7 +70404,18 @@ pub unsafe extern "C" fn ferro_flex_basis_auto(out: *mut FerroHandle) -> FerroSt
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::FlexBasis::AUTO;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::FlexBasis::AUTO` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_flex_basis_auto_by_value(out: *mut crate::FerroControlsFlexBasis) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls::FlexBasis::AUTO;
+        out.set(crate::FerroControlsFlexBasis::from_rust(&result));
         Ok(())
     })
 }
@@ -70369,7 +70426,7 @@ pub unsafe extern "C" fn ferro_flex_basis_new(value: f64, kind: i32, out: *mut F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::FlexBasis::new(value, crate::enums::flex_basis_kind_from(kind)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
         Ok(())
     })
 }
@@ -70391,7 +70448,7 @@ pub unsafe extern "C" fn ferro_flex_basis_absolute(value: f64, out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::FlexBasis::absolute(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
         Ok(())
     })
 }
@@ -70465,14 +70522,14 @@ pub unsafe extern "C" fn ferro_controls_flex_basis_auto(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::FlexBasis::auto();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_controls::FlexBasis::auto` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_flex_basis_auto_by_value(out: *mut crate::FerroControlsFlexBasis) -> FerroStatus {
+pub unsafe extern "C" fn ferro_controls_flex_basis_auto_by_value(out: *mut crate::FerroControlsFlexBasis) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::FlexBasis::auto();
@@ -70569,7 +70626,7 @@ pub unsafe extern "C" fn ferro_flex_basis_parse(str: *const c_char, str_length: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
         Ok(())
     })
 }
@@ -71015,7 +71072,7 @@ pub unsafe extern "C" fn ferro_calendar_date_changed_event_args_removed_date(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::CalendarDateChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::CalendarDateChangedEventArgs::removed_date(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -71044,7 +71101,7 @@ pub unsafe extern "C" fn ferro_calendar_date_changed_event_args_added_date(this:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::CalendarDateChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::CalendarDateChangedEventArgs::added_date(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -71380,7 +71437,7 @@ pub unsafe extern "C" fn ferro_calendar_selected_date(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
         let result = ::ferroui_controls::Calendar::selected_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -71439,7 +71496,7 @@ pub unsafe extern "C" fn ferro_calendar_display_date(object: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
         let result = ::ferroui_controls::Calendar::display_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -71484,7 +71541,7 @@ pub unsafe extern "C" fn ferro_calendar_display_date_start(object: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
         let result = ::ferroui_controls::Calendar::display_date_start(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -71543,7 +71600,7 @@ pub unsafe extern "C" fn ferro_calendar_display_date_end(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
         let result = ::ferroui_controls::Calendar::display_date_end(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -71926,7 +71983,7 @@ pub unsafe extern "C" fn ferro_calendar_date_range_start(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::CalendarDateRange, _>(this, |receiver| {
             let result = ::ferroui_controls::CalendarDateRange::start(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -71954,7 +72011,7 @@ pub unsafe extern "C" fn ferro_calendar_date_range_end(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::CalendarDateRange, _>(this, |receiver| {
             let result = ::ferroui_controls::CalendarDateRange::end(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -72205,7 +72262,7 @@ pub unsafe extern "C" fn ferro_selected_dates_collection_get(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::primitives::SelectedDatesCollection, _>(this, |receiver| {
             let result = ::ferroui_controls::primitives::SelectedDatesCollection::get(receiver, shim::index(index)?);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
             Ok(())
         })?;
         Ok(())
@@ -72233,7 +72290,7 @@ pub unsafe extern "C" fn ferro_selected_dates_collection_to_vec(this: FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::primitives::SelectedDatesCollection, _>(this, |receiver| {
             let result = ::ferroui_controls::primitives::SelectedDatesCollection::to_vec(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>))?;
             Ok(())
         })?;
         Ok(())
@@ -72499,7 +72556,7 @@ pub unsafe extern "C" fn ferro_calendar_date_picker_display_date(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::CalendarDatePicker>(object)?;
         let result = ::ferroui_controls::CalendarDatePicker::display_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -72544,7 +72601,7 @@ pub unsafe extern "C" fn ferro_calendar_date_picker_display_date_start(object: F
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::CalendarDatePicker>(object)?;
         let result = ::ferroui_controls::CalendarDatePicker::display_date_start(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -72591,7 +72648,7 @@ pub unsafe extern "C" fn ferro_calendar_date_picker_display_date_end(object: Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::CalendarDatePicker>(object)?;
         let result = ::ferroui_controls::CalendarDatePicker::display_date_end(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -72704,7 +72761,7 @@ pub unsafe extern "C" fn ferro_calendar_date_picker_selected_date(object: FerroH
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::CalendarDatePicker>(object)?;
         let result = ::ferroui_controls::CalendarDatePicker::selected_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTime>(result));
         Ok(())
     })
 }
@@ -73173,7 +73230,7 @@ pub unsafe extern "C" fn ferro_date_picker_max_year(object: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::DatePicker>(object)?;
         let result = ::ferroui_controls::DatePicker::max_year(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -73196,7 +73253,7 @@ pub unsafe extern "C" fn ferro_date_picker_min_year(object: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::DatePicker>(object)?;
         let result = ::ferroui_controls::DatePicker::min_year(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -73309,7 +73366,7 @@ pub unsafe extern "C" fn ferro_date_picker_selected_date(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::DatePicker>(object)?;
         let result = ::ferroui_controls::DatePicker::selected_date(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -73354,7 +73411,7 @@ pub unsafe extern "C" fn ferro_date_picker_presenter_date(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::DatePickerPresenter>(object)?;
         let result = ::ferroui_controls::DatePickerPresenter::date(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -73422,7 +73479,7 @@ pub unsafe extern "C" fn ferro_date_picker_presenter_max_year(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::DatePickerPresenter>(object)?;
         let result = ::ferroui_controls::DatePickerPresenter::max_year(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -73445,7 +73502,7 @@ pub unsafe extern "C" fn ferro_date_picker_presenter_min_year(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::DatePickerPresenter>(object)?;
         let result = ::ferroui_controls::DatePickerPresenter::min_year(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -73559,7 +73616,7 @@ pub unsafe extern "C" fn ferro_date_picker_selected_value_changed_event_args_new
         let old_date = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::DateTimeOffset>(old_date)?;
         let new_date = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::utilities::DateTimeOffset>(new_date)?;
         let result = ::ferroui_controls::DatePickerSelectedValueChangedEventArgs::new(old_date, new_date);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::DatePickerSelectedValueChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::DatePickerSelectedValueChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -73571,7 +73628,7 @@ pub unsafe extern "C" fn ferro_date_picker_selected_value_changed_event_args_new
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::DatePickerSelectedValueChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::DatePickerSelectedValueChangedEventArgs::new_date(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
             Ok(())
         })?;
         Ok(())
@@ -73585,7 +73642,7 @@ pub unsafe extern "C" fn ferro_date_picker_selected_value_changed_event_args_old
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::DatePickerSelectedValueChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::DatePickerSelectedValueChangedEventArgs::old_date(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
             Ok(())
         })?;
         Ok(())
@@ -74153,7 +74210,7 @@ pub unsafe extern "C" fn ferro_time_picker_selected_time(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::TimePicker>(object)?;
         let result = ::ferroui_controls::TimePicker::selected_time(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -74311,7 +74368,7 @@ pub unsafe extern "C" fn ferro_time_picker_presenter_time(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::TimePickerPresenter>(object)?;
         let result = ::ferroui_controls::TimePickerPresenter::time(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -74357,7 +74414,7 @@ pub unsafe extern "C" fn ferro_time_picker_selected_value_changed_event_args_new
         let old = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::animation::SignedDuration>(old)?;
         let new_t = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::animation::SignedDuration>(new_t)?;
         let result = ::ferroui_controls::TimePickerSelectedValueChangedEventArgs::new(old, new_t);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::TimePickerSelectedValueChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::TimePickerSelectedValueChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -74370,7 +74427,7 @@ pub unsafe extern "C" fn ferro_time_picker_selected_value_changed_event_args_new
         let old = if has_old { Some(old.into_rust()?) } else { None };
         let new_t = if has_new_t { Some(new_t.into_rust()?) } else { None };
         let result = ::ferroui_controls::TimePickerSelectedValueChangedEventArgs::new(old, new_t);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::TimePickerSelectedValueChangedEventArgs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::TimePickerSelectedValueChangedEventArgs>(result));
         Ok(())
     })
 }
@@ -74382,7 +74439,7 @@ pub unsafe extern "C" fn ferro_time_picker_selected_value_changed_event_args_old
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::TimePickerSelectedValueChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::TimePickerSelectedValueChangedEventArgs::old_time(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -74411,7 +74468,7 @@ pub unsafe extern "C" fn ferro_time_picker_selected_value_changed_event_args_new
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::TimePickerSelectedValueChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::TimePickerSelectedValueChangedEventArgs::new_time(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::animation::SignedDuration>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::animation::SignedDuration>(result));
             Ok(())
         })?;
         Ok(())
@@ -77435,7 +77492,7 @@ pub unsafe extern "C" fn ferro_table_view_column_width(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::TableViewColumn>(object)?;
         let result = ::ferroui_controls::TableViewColumn::width(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -78619,7 +78676,7 @@ pub unsafe extern "C" fn ferro_visual_state_group_inspect_state_setters(object: 
         let receiver = shim::object::<::ferroui_controls::VisualStateGroup>(object)?;
         let state = shim::object::<::ferroui_controls::VisualState>(state)?;
         let result = ::ferroui_controls::VisualStateGroup::inspect_state_setters(&receiver, &state);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::visual_state::VisualStateSetterInspection>))?;
         Ok(())
     })
 }
@@ -78779,7 +78836,7 @@ pub unsafe extern "C" fn ferro_visual_transition_generated_duration(object: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::VisualTransition>(object)?;
         let result = ::ferroui_controls::VisualTransition::generated_duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -79065,7 +79122,7 @@ pub unsafe extern "C" fn ferro_acrylic_platform_compensation_levels_value_defaul
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AcrylicPlatformCompensationLevels>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::AcrylicPlatformCompensationLevels>(result));
         Ok(())
     })
 }
@@ -79199,7 +79256,7 @@ pub unsafe extern "C" fn ferro_grid_length_value_default(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
         Ok(())
     })
 }
@@ -79409,7 +79466,7 @@ pub unsafe extern "C" fn ferro_item_index_range_value_default(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::ItemIndexRange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::ItemIndexRange>(result));
         Ok(())
     })
 }
@@ -79841,7 +79898,7 @@ pub unsafe extern "C" fn ferro_flex_basis_value_default(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::FlexBasis>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::FlexBasis>(result));
         Ok(())
     })
 }

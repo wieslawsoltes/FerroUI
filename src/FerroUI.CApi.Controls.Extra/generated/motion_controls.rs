@@ -68,7 +68,7 @@ pub unsafe extern "C" fn ferro_motion_controls_scalar_transition_duration(object
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_motion::ScalarTransition>(object)?;
         let result = ::ferroui_controls_motion::ScalarTransition::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
@@ -125,7 +125,7 @@ pub unsafe extern "C" fn ferro_motion_controls_vector3_transition_duration(objec
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
         let result = ::ferroui_controls_motion::Vector3Transition::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }

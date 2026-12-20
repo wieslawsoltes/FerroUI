@@ -364,7 +364,7 @@ pub unsafe extern "C" fn ferro_i_column_width(this: FerroHandle, out: *mut Ferro
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_treedatagrid_core::models::IColumn, _>(this, |receiver| {
             let result = ::ferroui_treedatagrid_core::models::IColumn::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -640,8 +640,8 @@ pub unsafe extern "C" fn ferro_i_untyped_value_column_layout_options(this: Ferro
             let tuple_result = result;
             { let result = tuple_result.0; match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), } }
             { let result = tuple_result.1; match result { Some(result) => { present_.set(true); out_.set(result); } None => present_.set(false), } }
-            { let result = tuple_result.2; out__.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result)); }
-            { let result = tuple_result.3; out___.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_treedatagrid_core::GridLength>(result)); }
+            { let result = tuple_result.2; out__.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result)); }
+            { let result = tuple_result.3; out___.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_treedatagrid_core::GridLength>(result)); }
             Ok(())
         })?;
         Ok(())
@@ -744,7 +744,7 @@ pub unsafe extern "C" fn ferro_i_row_height(this: FerroHandle, out: *mut FerroHa
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_treedatagrid_core::models::IRow, _>(this, |receiver| {
             let result = ::ferroui_treedatagrid_core::models::IRow::height(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
             Ok(())
         })?;
         Ok(())
@@ -1263,7 +1263,7 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_new(value: f64, uni
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_treedatagrid_core::GridLength::new(value, crate::treedatagrid_core::enums::grid_unit_type_from(unit)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
         Ok(())
     })
 }
@@ -1285,7 +1285,7 @@ pub unsafe extern "C" fn ferro_grid_length_pixels(value: f64, out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_treedatagrid_core::GridLength::pixels(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
         Ok(())
     })
 }
@@ -1307,7 +1307,18 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_star(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_treedatagrid_core::GridLength::STAR;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_treedatagrid_core::GridLength::STAR` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_star_by_value(out: *mut crate::treedatagrid_core::FerroTreedatagridCoreGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_treedatagrid_core::GridLength::STAR;
+        out.set(crate::treedatagrid_core::FerroTreedatagridCoreGridLength::from_rust(&result));
         Ok(())
     })
 }
@@ -1318,7 +1329,18 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_auto(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_treedatagrid_core::GridLength::AUTO;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_treedatagrid_core::GridLength::AUTO` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_auto_by_value(out: *mut crate::treedatagrid_core::FerroTreedatagridCoreGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_treedatagrid_core::GridLength::AUTO;
+        out.set(crate::treedatagrid_core::FerroTreedatagridCoreGridLength::from_rust(&result));
         Ok(())
     })
 }
@@ -1460,7 +1482,7 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_parse(text: *const 
         let out = unsafe { shim::out(out) }?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_treedatagrid_core::GridLength::parse(text);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
         Ok(())
     })
 }
@@ -1484,7 +1506,7 @@ pub unsafe extern "C" fn ferro_grid_length_try_parse(text: *const c_char, text_l
         let out = unsafe { shim::out(out) }?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_treedatagrid_core::GridLength::try_parse(text);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_treedatagrid_core::GridLength>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_treedatagrid_core::GridLength>(result));
         Ok(())
     })
 }
@@ -1862,7 +1884,7 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_index_range_from_index(index: i
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_treedatagrid_core::selection::IndexRange::from_index(index);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::selection::IndexRange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::selection::IndexRange>(result));
         Ok(())
     })
 }
@@ -1884,7 +1906,7 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_index_range_new(begin: i32, end
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_treedatagrid_core::selection::IndexRange::new(begin, end);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::selection::IndexRange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::selection::IndexRange>(result));
         Ok(())
     })
 }
@@ -2013,8 +2035,8 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_index_range_split(this: FerroHa
         ::ferroui_capi_base::opaque::with::<::ferroui_treedatagrid_core::selection::IndexRange, _>(this, |receiver| {
             let result = ::ferroui_treedatagrid_core::selection::IndexRange::split(receiver, split_index);
             let tuple_result = result;
-            { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::selection::IndexRange>(result)); }
-            { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_treedatagrid_core::selection::IndexRange>(result)); }
+            { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_treedatagrid_core::selection::IndexRange>(result)); }
+            { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_treedatagrid_core::selection::IndexRange>(result)); }
             Ok(())
         })?;
         Ok(())
@@ -2411,7 +2433,7 @@ pub unsafe extern "C" fn ferro_index_ranges_to_vec(this: FerroHandle, buffer: *m
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_treedatagrid_core::selection::IndexRanges, _>(this, |receiver| {
             let result = ::ferroui_treedatagrid_core::selection::IndexRanges::to_vec(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())

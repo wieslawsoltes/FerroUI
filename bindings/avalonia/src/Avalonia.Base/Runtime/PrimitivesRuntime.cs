@@ -12,61 +12,54 @@ namespace Avalonia.Data
     public readonly partial struct Optional<T>
     {
         private readonly T _value;
-        private readonly bool _hasValue;
 
         public Optional(T value)
         {
             _value = value;
-            _hasValue = true;
+            HasValue = true;
         }
 
         public static Optional<T> Empty => default;
-        public bool HasValue => _hasValue;
-        public T Value => _hasValue ? _value : throw new InvalidOperationException("Optional has no value.");
+        public T Value => HasValue ? _value : throw new InvalidOperationException("Optional has no value.");
 
-        public T GetValueOrDefault() => _hasValue ? _value : default!;
-        public T GetValueOrDefault(T defaultValue) => _hasValue ? _value : defaultValue;
-        public TResult GetValueOrDefault<TResult>() => _hasValue && _value is TResult r ? r : default!;
-        public TResult GetValueOrDefault<TResult>(TResult defaultValue) => _hasValue && _value is TResult r ? r : defaultValue;
-        public Optional<object?> ToObject() => _hasValue ? new Optional<object?>(_value) : default;
-        public bool Equals(Optional<T> other) => _hasValue == other._hasValue && (!_hasValue || EqualityComparer<T>.Default.Equals(_value, other._value));
+        public T GetValueOrDefault() => HasValue ? _value : default!;
+        public T GetValueOrDefault(T defaultValue) => HasValue ? _value : defaultValue;
+        public TResult GetValueOrDefault<TResult>() => HasValue && _value is TResult r ? r : default!;
+        public TResult GetValueOrDefault<TResult>(TResult defaultValue) => HasValue && _value is TResult r ? r : defaultValue;
+        public Optional<object?> ToObject() => HasValue ? new Optional<object?>(_value) : default;
+        public bool Equals(Optional<T> other) => HasValue == other.HasValue && (!HasValue || EqualityComparer<T>.Default.Equals(_value, other._value));
         public override bool Equals(object? obj) => obj is Optional<T> o && Equals(o);
-        public override int GetHashCode() => _hasValue ? HashCode.Combine(true, _value) : 0;
-        public override string ToString() => _hasValue ? (_value?.ToString() ?? "(null)") : "(empty)";
+        public override string ToString() => HasValue ? (_value?.ToString() ?? "(null)") : "(empty)";
 
         public static implicit operator Optional<T>(T value) => new(value);
         public static bool operator ==(Optional<T> x, Optional<T> y) => x.Equals(y);
         public static bool operator !=(Optional<T> x, Optional<T> y) => !x.Equals(y);
+        public override int GetHashCode() => HasValue ? HashCode.Combine(true, _value) : 0;
     }
 
     public readonly partial struct BindingValue<T>
     {
         private readonly T _value;
-        private readonly BindingValueType _type;
-        private readonly Exception? _error;
 
         public BindingValue(T value)
         {
             _value = value;
-            _type = BindingValueType.Value;
-            _error = null;
+            Type = BindingValueType.Value;
         }
 
         private BindingValue(BindingValueType type, T value, Exception? error)
         {
-            _type = type;
+            Type = type;
             _value = value;
-            _error = error;
+            Error = error;
         }
 
         public static BindingValue<T> Unset => new(BindingValueType.UnsetValue, default!, null);
         public static BindingValue<T> DoNothing => new(BindingValueType.DoNothing, default!, null);
 
-        public BindingValueType Type => _type;
-        public bool HasValue => _type.HasFlag(BindingValueType.HasValue);
-        public bool HasError => _type.HasFlag(BindingValueType.HasError);
+        public bool HasValue => Type.HasFlag(BindingValueType.HasValue);
+        public bool HasError => Type.HasFlag(BindingValueType.HasError);
         public T Value => HasValue ? _value : throw new InvalidOperationException("BindingValue has no value.");
-        public Exception? Error => _error;
 
         public static BindingValue<T> BindingError(Exception e) => new(BindingValueType.BindingError, default!, e);
         public static BindingValue<T> BindingError(Exception e, T fallbackValue) => new(BindingValueType.BindingErrorWithFallback, fallbackValue, e);
@@ -100,12 +93,12 @@ namespace Avalonia.Data
         public TResult GetValueOrDefault<TResult>() => HasValue && _value is TResult r ? r : default!;
         public TResult GetValueOrDefault<TResult>(TResult defaultValue) => HasValue && _value is TResult r ? r : defaultValue;
         public Optional<T> ToOptional() => HasValue ? new Optional<T>(_value) : default;
-        public object? ToUntyped() => _type == BindingValueType.UnsetValue ? AvaloniaProperty.UnsetValue : _type == BindingValueType.DoNothing ? BindingOperations.DoNothing : _value;
-        public BindingValue<T> WithValue(T value) => new(_type | BindingValueType.HasValue, value, _error);
-        public bool Equals(BindingValue<T> other) => _type == other._type && EqualityComparer<T>.Default.Equals(_value, other._value) && Equals(_error, other._error);
+        public object? ToUntyped() => Type == BindingValueType.UnsetValue ? AvaloniaProperty.UnsetValue : Type == BindingValueType.DoNothing ? BindingOperations.DoNothing : _value;
+        public BindingValue<T> WithValue(T value) => new(Type | BindingValueType.HasValue, value, Error);
+        public bool Equals(BindingValue<T> other) => Type == other.Type && EqualityComparer<T>.Default.Equals(_value, other._value) && Equals(Error, other.Error);
         public override bool Equals(object? obj) => obj is BindingValue<T> o && Equals(o);
-        public override int GetHashCode() => HashCode.Combine(_type, _value, _error);
-        public override string ToString() => HasValue ? (_value?.ToString() ?? "(null)") : _type.ToString();
+        public override int GetHashCode() => HashCode.Combine(Type, _value, Error);
+        public override string ToString() => HasValue ? (_value?.ToString() ?? "(null)") : Type.ToString();
 
         public static implicit operator BindingValue<T>(T value) => new(value);
         public static bool operator ==(BindingValue<T> left, BindingValue<T> right) => left.Equals(right);
@@ -115,12 +108,6 @@ namespace Avalonia.Data
 
 namespace Avalonia
 {
-    public sealed partial class UnsetValueType
-    {
-        internal static readonly UnsetValueType Instance = new();
-        public override string ToString() => "(unset)";
-    }
-
 }
 
 namespace Avalonia.Media
@@ -158,7 +145,7 @@ namespace Avalonia.Media
             {
                 if (_nativeName != null) return _nativeName;
                 bool isFinal = true;
-                var (source, names) = (Key?.Source.OriginalString, FamilyNames.ToString());
+                var (source, names) = (Key is { } key ? Uri.UnescapeDataString(key.Source.OriginalString) : null, FamilyNames.ToString());
                 if (source != null)
                     names = !source.StartsWith(FontManager.CompositeFontScheme, StringComparison.Ordinal) ? Fonts.AssetFonts.CollectionOf(source, Key!.BaseUri, ref isFinal) is { } collection ? collection + "#" + names : names
                         : string.Join(", ", source[(FontManager.CompositeFontScheme.Length + 1)..].Split(',', StringSplitOptions.TrimEntries).Select(name =>
@@ -186,19 +173,18 @@ namespace Avalonia.Media.Immutable
             _color = color;
             _opacity = opacity;
         }
-        public ImmutableSolidColorBrush(uint color) : this(Color.FromUInt32(color)) { }
         public ImmutableSolidColorBrush(ISolidColorBrush source) : this(source.Color, source.Opacity) { }
 
         public Color Color => _color;
         public double Opacity => _opacity;
         public override string ToString() => _color.ToString();
-        public override bool Equals(object? obj) => obj is ImmutableSolidColorBrush b && _color == b._color && _opacity.Equals(b._opacity);
-        public override int GetHashCode() => HashCode.Combine(_color, _opacity);
     }
 }
 
 namespace Avalonia
 {
+    public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }
+
     internal static class FerroTypeConverter
     {
         public static object? Convert(object? value, Type targetType)

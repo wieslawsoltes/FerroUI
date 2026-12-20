@@ -13511,6 +13511,12 @@ FerroStatus ferro_cue_equals_f64_by_value(const FerroBaseCue* this, double other
 // ferro_last_error(). Any thread.
 FerroStatus ferro_iteration_count_infinite(FerroHandle* out);
 
+// An instance that makes the animation loop forever. Any thread.
+//
+// Calls `ferroui_base::animation::IterationCount::INFINITE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_iteration_count_infinite_by_value(FerroBaseIterationCount* out);
+
 // Calls `ferroui_base::animation::IterationCount::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_iteration_count_new(uint64_t value, FerroHandle* out);
@@ -13855,17 +13861,35 @@ FerroStatus ferro_signed_duration_ticks_per_day(int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_signed_duration_zero(FerroHandle* out);
 
+// The zero interval. Any thread.
+//
+// Calls `ferroui_base::animation::SignedDuration::ZERO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_zero_by_value(FerroBaseSignedDuration* out);
+
 // The largest interval. Any thread.
 //
 // Calls `ferroui_base::animation::SignedDuration::MAX_VALUE`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_signed_duration_max_value(FerroHandle* out);
 
+// The largest interval. Any thread.
+//
+// Calls `ferroui_base::animation::SignedDuration::MAX_VALUE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_max_value_by_value(FerroBaseSignedDuration* out);
+
 // The smallest (most negative) interval. Any thread.
 //
 // Calls `ferroui_base::animation::SignedDuration::MIN_VALUE`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_signed_duration_min_value(FerroHandle* out);
+
+// The smallest (most negative) interval. Any thread.
+//
+// Calls `ferroui_base::animation::SignedDuration::MIN_VALUE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_min_value_by_value(FerroBaseSignedDuration* out);
 
 // Calls `ferroui_base::animation::SignedDuration::from_ticks`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -24850,6 +24874,12 @@ FerroStatus ferro_head_table_table_name(char* buffer, int64_t capacity, int64_t*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_head_table_tag(FerroHandle* out);
 
+// Returns the constant `ferroui_base::media::fonts::tables::HeadTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::HeadTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_head_table_tag_by_value(FerroBaseOpenTypeTag* out);
+
 // The smallest representable timestamp (0001-01-01T00:00:00). Any thread.
 //
 // Calls `ferroui_base::media::fonts::tables::HeadTable::DATE_TIME_MIN_TICKS`. Returns FERRO_OK, or a negative status with the message in
@@ -24931,6 +24961,12 @@ FerroStatus ferro_horizontal_header_table_table_name(char* buffer, int64_t capac
 // Calls `ferroui_base::media::fonts::tables::HorizontalHeaderTable::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_horizontal_header_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::HorizontalHeaderTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::HorizontalHeaderTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_horizontal_header_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::HorizontalHeaderTable::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25076,6 +25112,12 @@ FerroStatus ferro_loca_table_table_name(char* buffer, int64_t capacity, int64_t*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_loca_table_tag(FerroHandle* out);
 
+// Returns the constant `ferroui_base::media::fonts::tables::LocaTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::LocaTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_loca_table_tag_by_value(FerroBaseOpenTypeTag* out);
+
 // Calls `ferroui_base::media::fonts::tables::LocaTable::glyph_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_loca_table_glyph_count(FerroHandle this, int32_t* out);
@@ -25096,6 +25138,12 @@ FerroStatus ferro_maxp_table_table_name(char* buffer, int64_t capacity, int64_t*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_maxp_table_tag(FerroHandle* out);
 
+// Returns the constant `ferroui_base::media::fonts::tables::MaxpTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::MaxpTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_maxp_table_tag_by_value(FerroBaseOpenTypeTag* out);
+
 // Calls `ferroui_base::media::fonts::tables::MaxpTable::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_maxp_table_load(FerroHandle font, FerroBaseMaxpTable* out);
@@ -25111,6 +25159,12 @@ FerroStatus ferro_meta_table_table_name(char* buffer, int64_t capacity, int64_t*
 // Calls `ferroui_base::media::fonts::tables::MetaTable::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_meta_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::MetaTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::MetaTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_meta_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::MetaTable::try_load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25143,6 +25197,12 @@ FerroStatus ferro_os2_table_table_name(char* buffer, int64_t capacity, int64_t* 
 // Calls `ferroui_base::media::fonts::tables::OS2Table::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_os2_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::OS2Table::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::OS2Table::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_os2_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::OS2Table::try_load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25948,6 +26008,12 @@ FerroStatus ferro_post_table_table_name(char* buffer, int64_t capacity, int64_t*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_post_table_tag(FerroHandle* out);
 
+// Returns the constant `ferroui_base::media::fonts::tables::PostTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::PostTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_post_table_tag_by_value(FerroBaseOpenTypeTag* out);
+
 // Calls `ferroui_base::media::fonts::tables::PostTable::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_post_table_load(FerroHandle font, FerroBasePostTable* out);
@@ -25963,6 +26029,12 @@ FerroStatus ferro_vertical_header_table_table_name(char* buffer, int64_t capacit
 // Calls `ferroui_base::media::fonts::tables::VerticalHeaderTable::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vertical_header_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::VerticalHeaderTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::VerticalHeaderTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vertical_header_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::VerticalHeaderTable::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26266,6 +26338,12 @@ FerroStatus ferro_cmap_table_table_name(char* buffer, int64_t capacity, int64_t*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cmap_table_tag(FerroHandle* out);
 
+// Returns the constant `ferroui_base::media::fonts::tables::cmap::CmapTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::cmap::CmapTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cmap_table_tag_by_value(FerroBaseOpenTypeTag* out);
+
 // Calls `ferroui_base::media::fonts::tables::cmap::CmapTable::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cmap_table_load(FerroHandle font, FerroHandle* out);
@@ -26293,6 +26371,12 @@ FerroStatus ferro_glyf_table_table_name(char* buffer, int64_t capacity, int64_t*
 // Calls `ferroui_base::media::fonts::tables::glyf::GlyfTable::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_glyf_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::glyf::GlyfTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::glyf::GlyfTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_glyf_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::glyf::GlyfTable::glyph_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26356,6 +26440,12 @@ FerroStatus ferro_horizontal_metrics_table_tag_name(char* buffer, int64_t capaci
 // ferro_last_error(). Any thread.
 FerroStatus ferro_horizontal_metrics_table_tag(FerroHandle* out);
 
+// Returns the constant `ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_horizontal_metrics_table_tag_by_value(FerroBaseOpenTypeTag* out);
+
 // Calls `ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_horizontal_metrics_table_load(FerroHandle font, uint16_t number_of_h_metrics, int32_t glyph_count, FerroHandle* out);
@@ -26387,6 +26477,12 @@ FerroStatus ferro_vertical_metrics_table_tag_name(char* buffer, int64_t capacity
 // Calls `ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vertical_metrics_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vertical_metrics_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::metrics::VerticalMetricsTable::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26443,6 +26539,12 @@ FerroStatus ferro_name_table_table_name(char* buffer, int64_t capacity, int64_t*
 // Calls `ferroui_base::media::fonts::tables::name::NameTable::TAG`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_name_table_tag(FerroHandle* out);
+
+// Returns the constant `ferroui_base::media::fonts::tables::name::NameTable::TAG` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::media::fonts::tables::name::NameTable::TAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_name_table_tag_by_value(FerroBaseOpenTypeTag* out);
 
 // Calls `ferroui_base::media::fonts::tables::name::NameTable::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26602,13 +26704,19 @@ FerroStatus ferro_bidi_paired_bracket_type_from_u32(uint32_t value, int32_t* out
 // ferro_last_error(). Any thread.
 FerroStatus ferro_codepoint_replacement_codepoint(FerroHandle* out);
 
+// The replacement codepoint that is used for non supported values. Any thread.
+//
+// Calls `ferroui_base::media::text_formatting::unicode::Codepoint::REPLACEMENT_CODEPOINT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_codepoint_replacement_codepoint_by_value(FerroBaseCodepoint* out);
+
 // Calls `ferroui_base::media::text_formatting::unicode::Codepoint::replacement_codepoint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_base_codepoint_replacement_codepoint(FerroHandle* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::Codepoint::replacement_codepoint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_codepoint_replacement_codepoint_by_value(FerroBaseCodepoint* out);
+FerroStatus ferro_base_codepoint_replacement_codepoint_by_value(FerroBaseCodepoint* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::Codepoint::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -27798,6 +27906,10 @@ FerroStatus ferro_font_variation_settings_empty(FerroHandle* out);
 // Calls `ferroui_base::media::FontVariationSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_variation_settings_new(const FerroHandle* variations, int64_t variations_count, FerroHandle* out);
+
+// Calls `ferroui_base::media::FontVariationSettings::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_variation_settings_new_by_value(const FerroBaseFontVariation* variations, int64_t variations_count, FerroHandle* out);
 
 // Calls `ferroui_base::media::FontVariationSettings::variations`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -29869,11 +29981,23 @@ FerroStatus ferro_ltrb_pixel_rect_from_rect_unscaled(FerroBaseLtrbRect rect, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_format_rgb565(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormat::RGB565` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormat::RGB565`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_format_rgb565_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormat::RGBA8888` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormat::RGBA8888`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_format_rgba8888(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormat::RGBA8888` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormat::RGBA8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_format_rgba8888_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormat::RGB32` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -29881,11 +30005,23 @@ FerroStatus ferro_pixel_format_rgba8888(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_format_rgb32(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormat::RGB32` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormat::RGB32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_format_rgb32_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormat::BGRA8888` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormat::BGRA8888`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_format_bgra8888(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormat::BGRA8888` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormat::BGRA8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_format_bgra8888_by_value(FerroBasePixelFormat* out);
 
 // Calls `ferroui_base::platform::PixelFormat::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -29933,11 +30069,23 @@ FerroStatus ferro_pixel_format_to_string_by_value(const FerroBasePixelFormat* th
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_rgb565(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::RGB565` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::RGB565`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_rgb565_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::RGBA8888` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::RGBA8888`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_rgba8888(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::RGBA8888` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::RGBA8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_rgba8888_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::RGBA64` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -29945,11 +30093,23 @@ FerroStatus ferro_pixel_formats_rgba8888(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_rgba64(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::RGBA64` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::RGBA64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_rgba64_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::BGRA8888` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::BGRA8888`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_bgra8888(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::BGRA8888` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::BGRA8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_bgra8888_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::BLACK_WHITE` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -29957,11 +30117,23 @@ FerroStatus ferro_pixel_formats_bgra8888(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_black_white(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::BLACK_WHITE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::BLACK_WHITE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_black_white_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::GRAY2` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::GRAY2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_gray2(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::GRAY2` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::GRAY2`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_gray2_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::GRAY4` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -29969,11 +30141,23 @@ FerroStatus ferro_pixel_formats_gray2(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_gray4(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::GRAY4` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::GRAY4`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_gray4_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::GRAY8` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::GRAY8`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_gray8(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::GRAY8` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::GRAY8`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_gray8_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::GRAY16` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -29981,11 +30165,23 @@ FerroStatus ferro_pixel_formats_gray8(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_gray16(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::GRAY16` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::GRAY16`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_gray16_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::GRAY32_FLOAT` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::GRAY32_FLOAT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_gray32_float(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::GRAY32_FLOAT` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::GRAY32_FLOAT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_gray32_float_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::RGB24` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -29993,11 +30189,23 @@ FerroStatus ferro_pixel_formats_gray32_float(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_rgb24(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::RGB24` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::RGB24`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_rgb24_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::RGB32` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::RGB32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_rgb32(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::RGB32` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::RGB32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_rgb32_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::BGR24` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -30005,11 +30213,23 @@ FerroStatus ferro_pixel_formats_rgb32(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_bgr24(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::BGR24` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::BGR24`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_bgr24_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::BGR32` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::BGR32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_bgr32(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::BGR32` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::BGR32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_bgr32_by_value(FerroBasePixelFormat* out);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::BGR555` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -30017,11 +30237,23 @@ FerroStatus ferro_pixel_formats_bgr32(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_bgr555(FerroHandle* out);
 
+// Returns the constant `ferroui_base::platform::PixelFormats::BGR555` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::BGR555`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_bgr555_by_value(FerroBasePixelFormat* out);
+
 // Returns the constant `ferroui_base::platform::PixelFormats::BGR565` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PixelFormats::BGR565`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_formats_bgr565(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::PixelFormats::BGR565` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::PixelFormats::BGR565`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_formats_bgr565_by_value(FerroBasePixelFormat* out);
 
 // The DRM_FORMAT_MOD_INVALID modifier. Any thread.
 //
@@ -43113,11 +43345,23 @@ FerroStatus ferro_dispatcher_priority_value_by_value(const FerroBaseDispatcherPr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_default(FerroHandle* out);
 
+// The lowest foreground dispatcher priority. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_default_by_value(FerroBaseDispatcherPriority* out);
+
 // The job will be processed with the same priority as input. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::INPUT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_input(FerroHandle* out);
+
+// The job will be processed with the same priority as input. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::INPUT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_input_by_value(FerroBaseDispatcherPriority* out);
 
 // The job will be processed after other non-idle operations have completed. Any thread.
 //
@@ -43125,11 +43369,23 @@ FerroStatus ferro_dispatcher_priority_input(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_background(FerroHandle* out);
 
+// The job will be processed after other non-idle operations have completed. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::BACKGROUND`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_background_by_value(FerroBaseDispatcherPriority* out);
+
 // The job will be processed after background operations have completed. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::CONTEXT_IDLE`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_context_idle(FerroHandle* out);
+
+// The job will be processed after background operations have completed. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::CONTEXT_IDLE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_context_idle_by_value(FerroBaseDispatcherPriority* out);
 
 // The job will be processed when the application is idle. Any thread.
 //
@@ -43137,11 +43393,23 @@ FerroStatus ferro_dispatcher_priority_context_idle(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_application_idle(FerroHandle* out);
 
+// The job will be processed when the application is idle. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::APPLICATION_IDLE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_application_idle_by_value(FerroBaseDispatcherPriority* out);
+
 // The job will be processed when the system is idle. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::SYSTEM_IDLE`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_system_idle(FerroHandle* out);
+
+// The job will be processed when the system is idle. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::SYSTEM_IDLE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_system_idle_by_value(FerroBaseDispatcherPriority* out);
 
 // A dispatcher priority for jobs that shouldn't be executed yet. Any thread.
 //
@@ -43149,11 +43417,23 @@ FerroStatus ferro_dispatcher_priority_system_idle(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_inactive(FerroHandle* out);
 
+// A dispatcher priority for jobs that shouldn't be executed yet. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::INACTIVE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_inactive_by_value(FerroBaseDispatcherPriority* out);
+
 // Used internally in dispatcher code. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::INVALID`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_invalid(FerroHandle* out);
+
+// Used internally in dispatcher code. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::INVALID`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_invalid_by_value(FerroBaseDispatcherPriority* out);
 
 // The job will be processed after layout and render but before input. Any thread.
 //
@@ -43161,12 +43441,25 @@ FerroStatus ferro_dispatcher_priority_invalid(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_loaded(FerroHandle* out);
 
+// The job will be processed after layout and render but before input. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::LOADED`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_loaded_by_value(FerroBaseDispatcherPriority* out);
+
 // A special priority for platforms with a UI render timer or for forced
 // full rasterization requests. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::UI_THREAD_RENDER`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_ui_thread_render(FerroHandle* out);
+
+// A special priority for platforms with a UI render timer or for forced
+// full rasterization requests. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::UI_THREAD_RENDER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_ui_thread_render_by_value(FerroBaseDispatcherPriority* out);
 
 // A special priority to synchronize native control host positions,
 // IME, etc. Renderer results have to be reported before any user code
@@ -43176,11 +43469,25 @@ FerroStatus ferro_dispatcher_priority_ui_thread_render(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_after_render(FerroHandle* out);
 
+// A special priority to synchronize native control host positions,
+// IME, etc. Renderer results have to be reported before any user code
+// and most of the system input callbacks. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::AFTER_RENDER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_after_render_by_value(FerroBaseDispatcherPriority* out);
+
 // The job will be processed with the same priority as render. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::RENDER`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_render(FerroHandle* out);
+
+// The job will be processed with the same priority as render. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::RENDER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_render_by_value(FerroBaseDispatcherPriority* out);
 
 // A special platform hook for jobs to be executed before the normal
 // render cycle. Any thread.
@@ -43189,6 +43496,13 @@ FerroStatus ferro_dispatcher_priority_render(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_before_render(FerroHandle* out);
 
+// A special platform hook for jobs to be executed before the normal
+// render cycle. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::BEFORE_RENDER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_before_render_by_value(FerroBaseDispatcherPriority* out);
+
 // A special priority for platforms that resize the render target in
 // asynchronous-commit mode. Any thread.
 //
@@ -43196,11 +43510,24 @@ FerroStatus ferro_dispatcher_priority_before_render(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_async_render_target_resize(FerroHandle* out);
 
+// A special priority for platforms that resize the render target in
+// asynchronous-commit mode. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::ASYNC_RENDER_TARGET_RESIZE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_async_render_target_resize_by_value(FerroBaseDispatcherPriority* out);
+
 // The job will be processed with normal priority. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::NORMAL`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_normal(FerroHandle* out);
+
+// The job will be processed with normal priority. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::NORMAL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_normal_by_value(FerroBaseDispatcherPriority* out);
 
 // The job will be processed before other asynchronous operations. Any thread.
 //
@@ -43208,11 +43535,23 @@ FerroStatus ferro_dispatcher_priority_normal(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_send(FerroHandle* out);
 
+// The job will be processed before other asynchronous operations. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::SEND`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_send_by_value(FerroBaseDispatcherPriority* out);
+
 // Maximum possible priority. Any thread.
 //
 // Calls `ferroui_base::threading::DispatcherPriority::MAX_VALUE`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_max_value(FerroHandle* out);
+
+// Maximum possible priority. Any thread.
+//
+// Calls `ferroui_base::threading::DispatcherPriority::MAX_VALUE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_max_value_by_value(FerroBaseDispatcherPriority* out);
 
 // Calls `ferroui_base::threading::DispatcherPriority::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -43862,17 +44201,35 @@ FerroStatus ferro_culture_info_compare_info(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_min_value(FerroHandle* out);
 
+// The smallest value, 0001-01-01T00:00:00. Any thread.
+//
+// Calls `ferroui_base::utilities::DateTime::MIN_VALUE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_min_value_by_value(FerroBaseDateTime* out);
+
 // The largest value, 9999-12-31T23:59:59.9999999. Any thread.
 //
 // Calls `ferroui_base::utilities::DateTime::MAX_VALUE`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_max_value(FerroHandle* out);
 
+// The largest value, 9999-12-31T23:59:59.9999999. Any thread.
+//
+// Calls `ferroui_base::utilities::DateTime::MAX_VALUE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_max_value_by_value(FerroBaseDateTime* out);
+
 // 1970-01-01T00:00:00 UTC. Any thread.
 //
 // Calls `ferroui_base::utilities::DateTime::UNIX_EPOCH`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_unix_epoch(FerroHandle* out);
+
+// 1970-01-01T00:00:00 UTC. Any thread.
+//
+// Calls `ferroui_base::utilities::DateTime::UNIX_EPOCH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_unix_epoch_by_value(FerroBaseDateTime* out);
 
 // Calls `ferroui_base::utilities::DateTime::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -44821,6 +45178,12 @@ FerroStatus ferro_text_info_with_list_separator(FerroHandle this, const char* va
 // Calls `ferroui_base::utilities::TimeZoneInfo::MAX_OFFSET`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_time_zone_info_max_offset(FerroHandle* out);
+
+// The largest offset from UTC, 14 hours (in either direction). Any thread.
+//
+// Calls `ferroui_base::utilities::TimeZoneInfo::MAX_OFFSET`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_time_zone_info_max_offset_by_value(FerroBaseSignedDuration* out);
 
 // Calls `ferroui_base::utilities::TimeZoneInfo::get_local_utc_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -8050,6 +8050,14 @@ FerroStatus ferro_managed_popup_positioner_screen_info_working_area_by_value(con
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_popup_positioner_new(FerroHandle popup, FerroHandle* out);
 
+// Calls `ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_popup_positioner_place(FerroBaseSize size, FerroBaseThickness deflate, FerroBaseRect anchor_rectangle, int32_t anchor, int32_t gravity, int32_t constraint_adjustment, FerroBasePoint offset, FerroBaseRect parent_client_area_screen_geometry, double scaling, const FerroHandle* screens, int64_t screens_count, FerroBaseRect* out);
+
+// Calls `ferroui_controls::primitives::popup_positioning::ManagedPopupPositioner::place`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_popup_positioner_place_by_value(FerroBaseSize size, FerroBaseThickness deflate, FerroBaseRect anchor_rectangle, int32_t anchor, int32_t gravity, int32_t constraint_adjustment, FerroBasePoint offset, FerroBaseRect parent_client_area_screen_geometry, double scaling, const FerroControlsManagedPopupPositionerScreenInfo* screens, int64_t screens_count, FerroBaseRect* out);
+
 // Calls `ferroui_controls::primitives::popup_positioning::PopupPositionRequest::target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_popup_position_request_target(FerroHandle this, FerroHandle* out);
@@ -10867,11 +10875,24 @@ FerroStatus ferro_grid_set_row_definitions(FerroHandle object, FerroHandle value
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grid_length_auto(FerroHandle* out);
 
+// A length that indicates that a row or column should auto-size to fit
+// its content. Any thread.
+//
+// Calls `ferroui_controls::GridLength::AUTO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_grid_length_auto_by_value(FerroControlsGridLength* out);
+
 // A length that indicates that a row or column should fill its content. Any thread.
 //
 // Calls `ferroui_controls::GridLength::STAR`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grid_length_star(FerroHandle* out);
+
+// A length that indicates that a row or column should fill its content. Any thread.
+//
+// Calls `ferroui_controls::GridLength::STAR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_grid_length_star_by_value(FerroControlsGridLength* out);
 
 // Calls `ferroui_controls::GridLength::from_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -10895,7 +10916,7 @@ FerroStatus ferro_controls_grid_length_auto(FerroHandle* out);
 
 // Calls `ferroui_controls::GridLength::auto`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_grid_length_auto_by_value(FerroControlsGridLength* out);
+FerroStatus ferro_controls_grid_length_auto_by_value(FerroControlsGridLength* out);
 
 // Calls `ferroui_controls::GridLength::star`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -10903,7 +10924,7 @@ FerroStatus ferro_controls_grid_length_star(FerroHandle* out);
 
 // Calls `ferroui_controls::GridLength::star`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_grid_length_star_by_value(FerroControlsGridLength* out);
+FerroStatus ferro_controls_grid_length_star_by_value(FerroControlsGridLength* out);
 
 // Calls `ferroui_controls::GridLength::grid_unit_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -23139,6 +23160,13 @@ FerroStatus ferro_flex_set_grow(FerroHandle layoutable, double value);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_basis_auto(FerroHandle* out);
 
+// A basis that represents the "auto" value, which means the size of the
+// flex item is determined by its content or other factors. Any thread.
+//
+// Calls `ferroui_controls::FlexBasis::AUTO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_flex_basis_auto_by_value(FerroControlsFlexBasis* out);
+
 // Calls `ferroui_controls::FlexBasis::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_basis_new(double value, int32_t kind, FerroHandle* out);
@@ -23177,7 +23205,7 @@ FerroStatus ferro_controls_flex_basis_auto(FerroHandle* out);
 
 // Calls `ferroui_controls::FlexBasis::auto`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_flex_basis_auto_by_value(FerroControlsFlexBasis* out);
+FerroStatus ferro_controls_flex_basis_auto_by_value(FerroControlsFlexBasis* out);
 
 // Calls `ferroui_controls::FlexBasis::is_auto`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

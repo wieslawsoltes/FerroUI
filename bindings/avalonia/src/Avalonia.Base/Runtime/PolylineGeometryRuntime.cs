@@ -10,15 +10,6 @@ namespace Avalonia.Media
 
 namespace Avalonia.Animation
 {
-    public partial class PageSlide
-    {
-        public PageSlide(TimeSpan duration, SlideAxis orientation = SlideAxis.Horizontal)
-        {
-            Duration = duration;
-            Orientation = orientation;
-        }
-    }
-
     internal static class PageTransitions
     {
         /// <summary>Gives a property of FerroUI the transition it has of the same kind. One an application makes itself runs in .NET only.</summary>
@@ -64,26 +55,6 @@ namespace Avalonia.Data
         }
 
         private sealed class EmptyDisposable : IDisposable { public void Dispose() { } }
-
-        public IndexerDescriptor WithMode(BindingMode mode)
-            => new()
-            {
-                Mode = mode,
-                Priority = Priority,
-                Property = Property,
-                Source = Source,
-                SourceObservable = SourceObservable,
-            };
-
-        public IndexerDescriptor WithPriority(BindingPriority priority)
-            => new()
-            {
-                Mode = Mode,
-                Priority = priority,
-                Property = Property,
-                Source = Source,
-                SourceObservable = SourceObservable,
-            };
 
         public static IndexerDescriptor operator !(IndexerDescriptor binding)
             => binding.WithMode(BindingMode.TwoWay);

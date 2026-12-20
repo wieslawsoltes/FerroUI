@@ -49,8 +49,6 @@ namespace Avalonia.Controls.Converters
 
     public partial class CornerRadiusFilterConverter
     {
-        public CornerRadiusFilterConverter() => Scale = 1;
-
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
             if (value is not CornerRadius radius) return value;
@@ -114,7 +112,6 @@ namespace Avalonia.Controls.Converters
         };
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
-        public static string ToPlatformString(KeyGesture gesture) => gesture.ToString("p", null);
     }
 
     public partial class StringFormatConverter

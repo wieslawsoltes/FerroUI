@@ -25,13 +25,10 @@ namespace Avalonia.Platform
         }
 
         public static void SetDefaultAssembly(Assembly assembly) => Current.SetDefaultAssembly(assembly);
-        public static bool Exists(Uri uri, Uri? baseUri = null) => Current.Exists(uri, baseUri);
         public static Stream Open(Uri uri, Uri? baseUri = null) => Current.Open(uri, baseUri);
         public static (Stream stream, Assembly assembly) OpenAndGetAssembly(Uri uri, Uri? baseUri = null) => Current.OpenAndGetAssembly(uri, baseUri);
         public static Assembly? GetAssembly(Uri uri, Uri? baseUri = null) => Current.GetAssembly(uri, baseUri);
         public static IEnumerable<Uri> GetAssets(Uri uri, Uri? baseUri) => Current.GetAssets(uri, baseUri);
-        public static void InvalidateAssemblyCache() => Current.InvalidateAssemblyCache();
-        public static void InvalidateAssemblyCache(string name) => Current.InvalidateAssemblyCache(name);
     }
 
     /// <summary>The assets of the assemblies: what the build packs into one resource, and the resources of their own.</summary>

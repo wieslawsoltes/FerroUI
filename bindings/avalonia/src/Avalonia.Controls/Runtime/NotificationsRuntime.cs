@@ -97,8 +97,6 @@ namespace Avalonia.Controls.Selection
 {
     public static partial class SelectionModelExtensions
     {
-        public static IDisposable BatchUpdate(this ISelectionModel model) => new BatchUpdateOperation(model);
-
         public partial struct BatchUpdateOperation
         {
             private ISelectionModel? _owner;

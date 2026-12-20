@@ -37,11 +37,6 @@ namespace Avalonia.Input
         protected internal SwipeGestureEventArgs()
             : base(InputElement.SwipeGestureEvent) { }
 
-        public Vector Delta { get; }
-        public int Id { get; }
-        public SwipeDirection SwipeDirection { get; }
-        public Vector Velocity { get; }
-
         private static SwipeDirection ComputeDirection(Vector delta)
         {
             if (Math.Abs(delta.X) >= Math.Abs(delta.Y))
@@ -52,18 +47,9 @@ namespace Avalonia.Input
 
     public partial class SwipeGestureEndedEventArgs
     {
-        public SwipeGestureEndedEventArgs(int id, Vector velocity)
-            : base(InputElement.SwipeGestureEndedEvent)
-        {
-            Id = id;
-            Velocity = velocity;
-        }
-
         protected internal SwipeGestureEndedEventArgs()
             : base(InputElement.SwipeGestureEndedEvent) { }
 
-        public int Id { get; }
-        public Vector Velocity { get; }
     }
 }
 
@@ -294,5 +280,18 @@ namespace Avalonia.Input.GestureRecognizers
 
 namespace Avalonia.Media.TextFormatting.Unicode
 {
+    public ref partial struct CodepointEnumerator
+    {
+        private ReadOnlySpan<char> _text;
+        public CodepointEnumerator(ReadOnlySpan<char> text) => _text = text;
 
+        public bool MoveNext(out Codepoint codepoint)
+        {
+            codepoint = default;
+            if (_text.IsEmpty) return false;
+            codepoint = Codepoint.ReadAt(_text, 0, out int count);
+            _text = _text[count..];
+            return true;
+        }
+    }
 }

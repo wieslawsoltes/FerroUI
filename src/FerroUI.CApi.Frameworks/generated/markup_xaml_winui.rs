@@ -153,7 +153,7 @@ pub unsafe extern "C" fn ferro_win_ui_xaml_namespace_mapping_new(source: *const 
         let source = unsafe { shim::text(source, source_length) }?;
         let target_ = unsafe { shim::text(target_, target_length) }?;
         let result = ::ferroui_markup_xaml_winui::WinUIXamlNamespaceMapping::new(source, target_);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_winui::WinUIXamlNamespaceMapping>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_winui::WinUIXamlNamespaceMapping>(result));
         Ok(())
     })
 }
@@ -168,7 +168,7 @@ pub unsafe extern "C" fn ferro_win_ui_xaml_type_mapping_new(source_namespace: *c
         let target_namespace = unsafe { shim::text(target_namespace, target_namespace_length) }?;
         let target_name = unsafe { shim::text(target_name, target_name_length) }?;
         let result = ::ferroui_markup_xaml_winui::WinUIXamlTypeMapping::new(source_namespace, source_name, target_namespace, target_name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_winui::WinUIXamlTypeMapping>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_winui::WinUIXamlTypeMapping>(result));
         Ok(())
     })
 }
@@ -183,7 +183,7 @@ pub unsafe extern "C" fn ferro_win_ui_xaml_member_mapping_new(source_namespace: 
         let source_member = unsafe { shim::text(source_member, source_member_length) }?;
         let target_member = unsafe { shim::text(target_member, target_member_length) }?;
         let result = ::ferroui_markup_xaml_winui::WinUIXamlMemberMapping::new(source_namespace, source_type, source_member, target_member);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_winui::WinUIXamlMemberMapping>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_winui::WinUIXamlMemberMapping>(result));
         Ok(())
     })
 }
@@ -194,7 +194,7 @@ pub unsafe extern "C" fn ferro_win_ui_xaml_options_new(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_markup_xaml_winui::WinUIXamlOptions::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_winui::WinUIXamlOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_winui::WinUIXamlOptions>(result));
         Ok(())
     })
 }
@@ -205,7 +205,7 @@ pub unsafe extern "C" fn ferro_win_ui_xaml_options_for_winui_theme(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_markup_xaml_winui::WinUIXamlOptions::for_winui_theme();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_winui::WinUIXamlOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_winui::WinUIXamlOptions>(result));
         Ok(())
     })
 }

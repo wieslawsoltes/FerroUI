@@ -30,7 +30,6 @@ namespace Avalonia.Utilities
             => ReferenceEquals(_source, other._source) && _isValid == other._isValid && EqualityComparer<T?>.Default.Equals(_result, other._result);
         public override readonly bool Equals(object? obj) => obj is SynchronousCompletionAsyncResult<T> other && Equals(other);
         public override readonly int GetHashCode() => HashCode.Combine(_source, _result, _isValid);
-        public override readonly string ToString() => _result?.ToString() ?? string.Empty;
         public static bool operator ==(SynchronousCompletionAsyncResult<T> left, SynchronousCompletionAsyncResult<T> right) => left.Equals(right);
         public static bool operator !=(SynchronousCompletionAsyncResult<T> left, SynchronousCompletionAsyncResult<T> right) => !left.Equals(right);
     }

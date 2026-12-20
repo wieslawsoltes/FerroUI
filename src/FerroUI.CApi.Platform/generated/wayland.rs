@@ -1169,7 +1169,7 @@ pub unsafe extern "C" fn ferro_wayland_screen_handle_new(id: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::screens::WaylandOutputId>(id)?;
         let result = ::ferroui_wayland::screens::WaylandScreenHandle::new(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandScreenHandle>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandScreenHandle>(result));
         Ok(())
     })
 }
@@ -1181,7 +1181,7 @@ pub unsafe extern "C" fn ferro_wayland_screen_handle_id(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandScreenHandle, _>(this, |receiver| {
             let result = ::ferroui_wayland::screens::WaylandScreenHandle::id(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputId>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputId>(result));
             Ok(())
         })?;
         Ok(())
@@ -1194,7 +1194,7 @@ pub unsafe extern "C" fn ferro_wayland_output_id_new(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::screens::WaylandOutputId::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputId>(result));
         Ok(())
     })
 }
@@ -1206,7 +1206,7 @@ pub unsafe extern "C" fn ferro_wayland_outputs_snapshot_new(outputs: *const Ferr
         let out = unsafe { shim::out(out) }?;
         let outputs = unsafe { shim::slice(outputs, outputs_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::screens::WaylandOutputSnapshot>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_wayland::screens::WaylandOutputsSnapshot::new(outputs);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputsSnapshot>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputsSnapshot>(result));
         Ok(())
     })
 }
@@ -1496,7 +1496,7 @@ pub unsafe extern "C" fn ferro_w_surface_id_new(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::server::persistent::w_surface::WSurfaceId::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
         Ok(())
     })
 }
@@ -1614,7 +1614,7 @@ pub unsafe extern "C" fn ferro_wayland_dmabuf_feedback_tranches(this: FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::WaylandDmabufFeedback, _>(this, |receiver| {
             let result = ::ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::WaylandDmabufFeedback::tranches(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::DmabufTranche>))?;
             Ok(())
         })?;
         Ok(())
@@ -2005,7 +2005,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_new(message: *const c_char, m
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::new(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2016,7 +2016,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_poll(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::poll();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2028,7 +2028,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_network(message: *const c_cha
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::network(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2040,7 +2040,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_flush(message: *const c_char,
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::flush(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2051,7 +2051,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_flush_errno(errno: i32, out: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::flush_errno(errno);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2063,7 +2063,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_read(message: *const c_char, 
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::read(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2074,7 +2074,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_read_errno(errno: i32, out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::read_errno(errno);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2085,7 +2085,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_protocol_error(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::protocol_error();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2097,7 +2097,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_protocol_error_with_code(erro
         let out = unsafe { shim::out(out) }?;
         let error_message = unsafe { shim::text(error_message, error_message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::protocol_error_with_code(error_code, error_message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2109,7 +2109,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_kind(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::FerroWaylandError, _>(this, |receiver| {
             let result = ::ferroui_wayland::FerroWaylandError::kind(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_wayland::ferro_wayland_exception::FerroWaylandErrorKind>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_wayland::ferro_wayland_exception::FerroWaylandErrorKind>(result));
             Ok(())
         })?;
         Ok(())
@@ -2191,7 +2191,7 @@ pub unsafe extern "C" fn ferro_wayland_platform_options_for_worker(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::WaylandPlatformOptions, _>(this, |receiver| {
             let result = ::ferroui_wayland::WaylandPlatformOptions::for_worker(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::wayland_platform_options::WaylandWorkerOptions>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::wayland_platform_options::WaylandWorkerOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -2344,7 +2344,7 @@ pub unsafe extern "C" fn ferro_wayland_output_id_value_default(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputId>(result));
         Ok(())
     })
 }
@@ -2386,7 +2386,7 @@ pub unsafe extern "C" fn ferro_w_surface_id_value_default(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
         Ok(())
     })
 }

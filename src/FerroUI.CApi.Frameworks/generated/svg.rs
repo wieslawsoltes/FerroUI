@@ -241,7 +241,7 @@ pub unsafe extern "C" fn ferro_svg_image_extension_source(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_svg::SvgImageExtension, _>(this, |receiver| {
             let result = ::ferroui_svg::SvgImageExtension::source(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::UriRef>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())

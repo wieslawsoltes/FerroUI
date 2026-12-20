@@ -35,9 +35,6 @@ namespace Avalonia.Media.Imaging
         public Bitmap(string fileName) : this(Encoded(File.ReadAllBytes(fileName))) { }
         public Bitmap(Stream stream) : this(Encoded(ReadAll(stream))) { }
 
-        public Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
-            : this(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: false)) { }
-
         private protected static byte[] ReadAll(Stream stream)
         {
             ArgumentNullException.ThrowIfNull(stream);
@@ -55,7 +52,7 @@ namespace Avalonia.Media.Imaging
         private protected static Func<ulong> Pixels(PixelFormat? format, AlphaFormat? alphaFormat, nint data, PixelSize size, Vector dpi, int stride, bool writeable)
         {
             if (data != 0 && format is { } known && stride < (known.BitsPerPixel * size.Width + 7) / 8) throw new ArgumentOutOfRangeException(nameof(stride));
-            ulong Make(byte* pixels) => FerroImports.BitmapCreate(format?._id ?? 0, (int)(alphaFormat ?? Platform.AlphaFormat.Premul), pixels, size.Width, size.Height, dpi.X, dpi.Y, stride, writeable);
+            ulong Make(byte* pixels) => FerroImports.BitmapCreate((format is { } wanted ? System.Runtime.CompilerServices.Unsafe.BitCast<PixelFormat, int>(wanted) + 1 : 0), (int)(alphaFormat ?? Platform.AlphaFormat.Premul), pixels, size.Width, size.Height, dpi.X, dpi.Y, stride, writeable);
             if (data == 0 || Dispatcher.UIThread.CheckAccess()) return () => Make((byte*)data);
             // The caller's memory lives through the constructor only.
             var copy = new ReadOnlySpan<byte>((byte*)data, checked(stride * size.Height)).ToArray();
@@ -105,7 +102,7 @@ namespace Avalonia.Media.Imaging
         public PixelSize PixelSize => new(Info.Width, Info.Height);
         public Vector Dpi => new(Info.DpiX, Info.DpiY);
         public Size Size => PixelSize.ToSizeWithDpi(Dpi);
-        public virtual PixelFormat? Format => Info.Format == 0 ? null : PixelFormats.Of(Info.Format);
+        public virtual PixelFormat? Format => Info.Format == 0 ? null : System.Runtime.CompilerServices.Unsafe.BitCast<int, PixelFormat>(Info.Format - 1);
         public virtual AlphaFormat? AlphaFormat => Info.Format == 0 ? null : (AlphaFormat)Info.Alpha;
 
         public static Bitmap DecodeToWidth(Stream stream, int width, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
@@ -117,17 +114,8 @@ namespace Avalonia.Media.Imaging
         public Bitmap CreateScaledBitmap(PixelSize destinationSize, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
             => new(() => FerroImports.BitmapScale(FerroHandle, destinationSize.Width, destinationSize.Height, (int)interpolationMode));
 
-        public virtual void CopyPixels(PixelRect sourceRect, nint buffer, int bufferSize, int stride)
-            => FerroImports.BitmapCopy(FerroHandle, sourceRect.X, sourceRect.Y, sourceRect.Width, sourceRect.Height, (byte*)buffer, bufferSize, stride);
-
         public void CopyPixels(ILockedFramebuffer buffer)
             => CopyPixels(new PixelRect(PixelSize), buffer.Address, buffer.RowBytes * buffer.Size.Height, buffer.RowBytes);
-
-        public void Save(string fileName, int? quality = null)
-        {
-            using var file = File.Create(fileName);
-            Save(file, quality);
-        }
 
         public void Save(Stream stream, int? quality = null) => Encode(stream, -1);
 
@@ -160,6 +148,12 @@ namespace Avalonia.Media.Imaging
             GC.SuppressFinalize(handle);
             FerroHandleRegistry.ScheduleRelease(handle.Value, 0);
         }
+
+        public Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
+            : this(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: false)) { }
+
+        public virtual void CopyPixels(PixelRect sourceRect, nint buffer, int bufferSize, int stride)
+            => FerroImports.BitmapCopy(FerroHandle, sourceRect.X, sourceRect.Y, sourceRect.Width, sourceRect.Height, (byte*)buffer, bufferSize, stride);
     }
 
     /// <summary>The bytes FerroUI hands over in a call. Nothing may be thrown through it: they are collected first.</summary>
@@ -192,9 +186,6 @@ namespace Avalonia.Media.Imaging
         public WriteableBitmap(PixelSize size, Vector dpi, PixelFormat? format = null, AlphaFormat? alphaFormat = null)
             : base(Pixels(format, alphaFormat, 0, size, dpi, 0, writeable: true)) { }
 
-        public WriteableBitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
-            : base(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: true)) { }
-
         public static WriteableBitmap Decode(Stream stream) => new(Encoded(ReadAll(stream), writeable: true));
         public static WriteableBitmap DecodeToWidth(Stream stream, int width, BitmapInterpolationMode interpolationMode = BitmapInterpolationMode.HighQuality)
             => new(Encoded(ReadAll(stream), width: width, mode: interpolationMode, writeable: true));
@@ -216,12 +207,14 @@ namespace Avalonia.Media.Imaging
             if (Dispatcher.UIThread.CheckAccess()) FerroImports.BufferRelease(token);
             else Dispatcher.UIThread.Invoke(() => Unlock(token));
         }
+
+        public WriteableBitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
+            : base(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: true)) { }
     }
 
     /// <summary>A bitmap that is drawn into.</summary>
     public partial class RenderTargetBitmap
     {
-        public RenderTargetBitmap(PixelSize pixelSize) : this(pixelSize, new Vector(96, 96)) { }
         public RenderTargetBitmap(PixelSize pixelSize, Vector dpi) : base(() => FerroImports.TargetCreate(pixelSize.Width, pixelSize.Height, dpi.X, dpi.Y)) { }
 
         public void Render(Visual visual)
@@ -230,7 +223,6 @@ namespace Avalonia.Media.Imaging
             FerroImports.TargetRender(FerroHandle, visual.FerroHandle);
         }
 
-        public DrawingContext CreateDrawingContext() => CreateDrawingContext(clear: true);
         public DrawingContext CreateDrawingContext(bool clear) => new FerroDrawingContext(FerroImports.TargetDraw(FerroHandle, clear), isOwn: true);
 
         public override void Dispose()
@@ -274,13 +266,6 @@ namespace Avalonia.Platform
 
         public LockedFramebuffer(nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, Action onDispose)
             => (Address, Size, RowBytes, Dpi, Format, AlphaFormat, _onDispose) = (address, size, rowBytes, dpi, format, alphaFormat, onDispose);
-
-        public nint Address { get; }
-        public PixelSize Size { get; }
-        public int RowBytes { get; }
-        public Vector Dpi { get; }
-        public PixelFormat Format { get; }
-        public AlphaFormat AlphaFormat { get; }
 
         public void Dispose() => System.Threading.Interlocked.Exchange(ref _onDispose, null)?.Invoke();
     }

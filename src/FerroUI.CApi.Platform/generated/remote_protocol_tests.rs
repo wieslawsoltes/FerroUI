@@ -130,6 +130,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_list_helper_get_dictionary_value_type(0, std::ptr::null_mut()) } < 0, "ferro_list_helper_get_dictionary_value_type");
     assert!(unsafe { ferro_list_helper_create_dictionary(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_list_helper_create_dictionary");
     assert!(unsafe { ferro_helper_epoch(std::ptr::null_mut()) } < 0, "ferro_helper_epoch");
+    assert!(unsafe { ferro_helper_epoch_by_value(std::ptr::null_mut()) } < 0, "ferro_helper_epoch_by_value");
     assert!(unsafe { ferro_bson_error_new(std::ptr::null_mut()) } < 0, "ferro_bson_error_new");
     assert!(unsafe { ferro_bson_error_with_message(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_bson_error_with_message");
     assert!(unsafe { ferro_bson_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_bson_error_message");
@@ -148,11 +149,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_task_completion_source_new(std::ptr::null_mut()) } < 0, "ferro_task_completion_source_new");
     assert!(unsafe { ferro_task_completion_source_task(0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_task");
     assert!(unsafe { ferro_task_completion_source_try_set_result(0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_try_set_result");
-    assert!(unsafe { ferro_task_completion_source_try_set_exception(0, 0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_try_set_exception");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_task_completion_source_try_set_exception(0, 0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_try_set_exception");
     assert!(ferro_disposable_server_dispose(0) < 0, "ferro_disposable_server_dispose");
     assert!(unsafe { ferro_transport_connection_wrapper_new(0, std::ptr::null_mut()) } < 0, "ferro_transport_connection_wrapper_new");
     assert!(unsafe { ferro_pixel_format_max_value(std::ptr::null_mut()) } < 0, "ferro_pixel_format_max_value");

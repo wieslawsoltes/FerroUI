@@ -965,7 +965,7 @@ pub unsafe extern "C" fn ferro_unhandled_error_new(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::UnhandledError::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::UnhandledError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::UnhandledError>(result));
         Ok(())
     })
 }
@@ -977,7 +977,7 @@ pub unsafe extern "C" fn ferro_unhandled_error_with_message(message: *const c_ch
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_reactiveui::UnhandledError::with_message(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::UnhandledError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::UnhandledError>(result));
         Ok(())
     })
 }
@@ -1645,7 +1645,7 @@ pub unsafe extern "C" fn ferro_inpc_observable_for_property_new(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::INPCObservableForProperty::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::INPCObservableForProperty>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::INPCObservableForProperty>(result));
         Ok(())
     })
 }
@@ -1671,7 +1671,7 @@ pub unsafe extern "C" fn ferro_poco_observable_for_property_new(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::POCOObservableForProperty::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::POCOObservableForProperty>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::POCOObservableForProperty>(result));
         Ok(())
     })
 }
@@ -1760,7 +1760,7 @@ pub unsafe extern "C" fn ferro_view_contract_new(contract: *const c_char, contra
         let out = unsafe { shim::out(out) }?;
         let contract = unsafe { shim::text(contract, contract_length) }?;
         let result = ::ferroui_reactiveui::ViewContract::new(contract);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewContract>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewContract>(result));
         Ok(())
     })
 }
@@ -1796,7 +1796,7 @@ pub unsafe extern "C" fn ferro_view_locator_not_found_error_new(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
         Ok(())
     })
 }
@@ -1808,7 +1808,7 @@ pub unsafe extern "C" fn ferro_view_locator_not_found_error_with_message(message
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::with_message(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
         Ok(())
     })
 }
@@ -1862,7 +1862,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_new(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1875,7 +1875,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_with_contract(this: Fer
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewRegistrationOptions>(this)?;
         let contract = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewContract>(contract)?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::with_contract(receiver, contract);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1887,7 +1887,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_with_single_instance(th
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewRegistrationOptions>(this)?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::with_single_instance(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1899,7 +1899,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_with_exclude(this: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewRegistrationOptions>(this)?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::with_exclude(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1945,7 +1945,7 @@ pub unsafe extern "C" fn ferro_can_activate_view_fetcher_new(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::CanActivateViewFetcher::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::CanActivateViewFetcher>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::CanActivateViewFetcher>(result));
         Ok(())
     })
 }
@@ -2074,7 +2074,7 @@ pub unsafe extern "C" fn ferro_dummy_suspension_driver_new(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::DummySuspensionDriver::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::DummySuspensionDriver>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::DummySuspensionDriver>(result));
         Ok(())
     })
 }
@@ -2473,7 +2473,7 @@ pub unsafe extern "C" fn ferro_exclude_from_view_registration_value_default(out:
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ExcludeFromViewRegistration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ExcludeFromViewRegistration>(result));
         Ok(())
     })
 }
@@ -2515,7 +2515,7 @@ pub unsafe extern "C" fn ferro_single_instance_view_value_default(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::SingleInstanceView>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::SingleInstanceView>(result));
         Ok(())
     })
 }

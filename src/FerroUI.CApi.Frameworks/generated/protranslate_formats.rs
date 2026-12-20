@@ -209,7 +209,7 @@ pub unsafe extern "C" fn ferro_translation_catalog_validate(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_formats::TranslationCatalog, _>(this, |receiver| {
             let result = ::ferroui_protranslate_formats::TranslationCatalog::validate(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_formats::TranslationFormatDiagnostic>))?;
             Ok(())
         })?;
         Ok(())

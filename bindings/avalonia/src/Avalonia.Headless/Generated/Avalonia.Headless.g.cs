@@ -6,22 +6,35 @@
 
 namespace Avalonia.Headless
 {
-    public static partial class AvaloniaHeadlessPlatform
+    public static unsafe partial class AvaloniaHeadlessPlatform
     {
     }
-    public static partial class AvaloniaHeadlessPlatformExtensions
+    public static unsafe partial class AvaloniaHeadlessPlatformExtensions
     {
     }
     public partial class AvaloniaHeadlessPlatformOptions
     {
+        public AvaloniaHeadlessPlatformOptions() { }
+        public int Fps { get; set; } = 60;
+        public global::Avalonia.Platform.PixelFormat FrameBufferFormat { get; set; } = global::Avalonia.Platform.PixelFormat.Rgba8888;
+        public bool OverlayPopups { get; set; } = true;
+        public bool ShouldRenderOnUIThread { get; set; } = true;
+        public bool SupportsWindowPositioning { get; set; } = true;
+        public bool UseHeadlessDrawing { get; set; } = true;
+        public bool UseLogicalDesktopCoordinates { get; set; }
+        public global::System.Nullable<bool> UseSharedMouseDevice { get; set; }
     }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1, AllowMultiple = false)]
     public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute
     {
+        public AvaloniaTestApplicationAttribute(global::System.Type appBuilderEntryPointType) : base() { this.AppBuilderEntryPointType = appBuilderEntryPointType; }
+        public global::System.Type AppBuilderEntryPointType { get; }
     }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1)]
     public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
     {
+        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) : base() { this.IsolationLevel = isolationLevel; }
+        public global::Avalonia.Headless.AvaloniaTestIsolationLevel IsolationLevel { get; }
     }
     public enum AvaloniaTestIsolationLevel : int
     {
@@ -30,8 +43,9 @@ namespace Avalonia.Headless
     }
     public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
     {
+        public static global::Avalonia.Headless.HeadlessUnitTestSession StartNew(global::System.Type entryPointType) => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(entryPointType, (global::Avalonia.Headless.AvaloniaTestIsolationLevel)1);
     }
-    public static partial class HeadlessWindowExtensions
+    public static unsafe partial class HeadlessWindowExtensions
     {
     }
     public partial interface IHeadlessTouchPointer : global::System.IDisposable

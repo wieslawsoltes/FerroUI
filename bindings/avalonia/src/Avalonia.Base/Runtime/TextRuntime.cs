@@ -203,13 +203,10 @@ namespace Avalonia.Media.TextFormatting
     public abstract partial class TextRun
     {
         public const int DefaultTextSourceLength = 1;
-        public virtual int Length => DefaultTextSourceLength;
     }
 
     public partial class TextCharacters
     {
-        public TextCharacters(string text, TextRunProperties textRunProperties) : this(text.AsMemory(), textRunProperties) { }
-
         public TextCharacters(ReadOnlyMemory<char> text, TextRunProperties textRunProperties)
         {
             if (textRunProperties.FontRenderingEmSize <= 0) throw new ArgumentOutOfRangeException(nameof(textRunProperties), textRunProperties.FontRenderingEmSize, "The size of the font must be positive.");
@@ -217,14 +214,10 @@ namespace Avalonia.Media.TextFormatting
         }
 
         public override int Length => Text.Length;
-        public override ReadOnlyMemory<char> Text { get; }
-        public override TextRunProperties Properties { get; }
     }
 
     public abstract partial class TextRunProperties
     {
-        public virtual BaselineAlignment BaselineAlignment => BaselineAlignment.Baseline;
-
         public bool Equals(TextRunProperties? other)
             => other is not null && (ReferenceEquals(this, other) || Typeface.Equals(other.Typeface) && FontRenderingEmSize == other.FontRenderingEmSize
                 && Equals(TextDecorations, other.TextDecorations) && Equals(ForegroundBrush, other.ForegroundBrush) && Equals(BackgroundBrush, other.BackgroundBrush)
@@ -236,27 +229,22 @@ namespace Avalonia.Media.TextFormatting
         public static bool operator !=(TextRunProperties? left, TextRunProperties? right) => !Equals(left, right);
     }
 
-    public sealed partial class GenericTextParagraphProperties
-    {
-        public GenericTextParagraphProperties(TextParagraphProperties textParagraphProperties)
-            : this(textParagraphProperties.FlowDirection, textParagraphProperties.TextAlignment, textParagraphProperties.FirstLineInParagraph, textParagraphProperties.AlwaysCollapsible,
-                textParagraphProperties.DefaultTextRunProperties, textParagraphProperties.TextWrapping, textParagraphProperties.LineHeight, textParagraphProperties.Indent, textParagraphProperties.LetterSpacing) { }
-    }
-
     public abstract partial class TextFormatter
     {
-        private sealed class Formatter : TextFormatter;
+        private sealed class Formatter : TextFormatter
+        {
+            public override TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak = null)
+            {
+                using var description = new TextDescription();
+                var text = new FerroText { First = firstTextSourceIndex, Style = description.StyleOf(paragraphProperties.DefaultTextRunProperties), MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity };
+                TextDescription.SetParagraph(ref text, paragraphProperties);
+                description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
+                unsafe { return description.Send(text, t => FerroImports.TextCreate(0, t)) is { } line ? new NativeTextLine(line, textSource, paragraphProperties) : null; }
+            }
+        }
 
         public static TextFormatter Current { get; } = new Formatter();
 
-        public virtual TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak = null)
-        {
-            using var description = new TextDescription();
-            var text = new FerroText { First = firstTextSourceIndex, Style = description.StyleOf(paragraphProperties.DefaultTextRunProperties), MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity };
-            TextDescription.SetParagraph(ref text, paragraphProperties);
-            description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
-            unsafe { return description.Send(text, t => FerroImports.TextCreate(0, t)) is { } line ? new NativeTextLine(line, textSource, paragraphProperties) : null; }
-        }
     }
 
     /// <summary>A line of text, which FerroUI has.</summary>
@@ -359,9 +347,6 @@ namespace Avalonia.Media.TextFormatting
         internal TextBounds(Rect rectangle, FlowDirection flowDirection, IList<TextRunBounds> textRunBounds)
             => (Rectangle, FlowDirection, TextRunBounds) = (rectangle, flowDirection, textRunBounds);
 
-        public Rect Rectangle { get; } = default;
-        public FlowDirection FlowDirection { get; }
-        public IList<TextRunBounds> TextRunBounds { get; } = null!;
     }
 
     public readonly partial struct TextRunBounds
@@ -369,26 +354,6 @@ namespace Avalonia.Media.TextFormatting
         internal TextRunBounds(Rect rectangle, int textSourceCharacterIndex, int length, TextRun textRun)
             => (Rectangle, TextSourceCharacterIndex, Length, TextRun) = (rectangle, textSourceCharacterIndex, length, textRun);
 
-        public Rect Rectangle { get; }
-        public int TextSourceCharacterIndex { get; }
-        public int Length { get; }
-        public TextRun TextRun { get; }
-    }
-
-    public sealed partial class TextTrailingCharacterEllipsis
-    {
-        public TextTrailingCharacterEllipsis(string ellipsis, double width, TextRunProperties textRunProperties, FlowDirection flowDirection)
-            => (Width, FlowDirection, Symbol) = (width, flowDirection, new TextCharacters(ellipsis, textRunProperties));
-
-        public override TextRun Symbol { get; } = null!;
-    }
-
-    public sealed partial class TextTrailingWordEllipsis
-    {
-        public TextTrailingWordEllipsis(string ellipsis, double width, TextRunProperties textRunProperties, FlowDirection flowDirection)
-            => (Width, FlowDirection, Symbol) = (width, flowDirection, new TextCharacters(ellipsis, textRunProperties));
-
-        public override TextRun Symbol { get; } = null!;
     }
 
     public unsafe partial class TextLayout
@@ -430,19 +395,11 @@ namespace Avalonia.Media.TextFormatting
             _metrics = _text.Metrics;
         }
 
-        public TextLayout(ITextSource textSource, TextParagraphProperties paragraphProperties, TextTrimming? textTrimming, double maxWidth, double maxHeight, int maxLines)
-            : this(textSource, paragraphProperties, textTrimming, maxWidth, maxHeight, maxLines, null) { }
-
         public TextLayout(string? text, Typeface typeface, double fontSize = 12, IBrush? foreground = null, TextAlignment textAlignment = TextAlignment.Left, TextWrapping textWrapping = TextWrapping.NoWrap,
             TextTrimming? textTrimming = null, TextDecorationCollection? textDecorations = null, FlowDirection flowDirection = FlowDirection.LeftToRight, double maxWidth = double.PositiveInfinity,
             double maxHeight = double.PositiveInfinity, double lineHeight = double.NaN, double letterSpacing = 0, int maxLines = 0, FontFeatureCollection? fontFeatures = null,
             IReadOnlyList<ValueSpan<TextRunProperties>>? textStyleOverrides = null, TextRunCache? textRunCache = null)
             : this(new GenericTextRunProperties(typeface, fontSize, textDecorations, foreground, fontFeatures: fontFeatures), text ?? "", textAlignment, textWrapping, textTrimming, flowDirection, maxWidth, maxHeight, lineHeight, letterSpacing, maxLines, textStyleOverrides) { }
-
-        public TextLayout(string? text, Typeface typeface, double fontSize, IBrush? foreground, TextAlignment textAlignment, TextWrapping textWrapping, TextTrimming? textTrimming,
-            TextDecorationCollection? textDecorations, FlowDirection flowDirection, double maxWidth, double maxHeight, double lineHeight, double letterSpacing, int maxLines, FontFeatureCollection? fontFeatures,
-            IReadOnlyList<ValueSpan<TextRunProperties>>? textStyleOverrides)
-            : this(text, typeface, fontSize, foreground, textAlignment, textWrapping, textTrimming, textDecorations, flowDirection, maxWidth, maxHeight, lineHeight, letterSpacing, maxLines, fontFeatures, textStyleOverrides, null) { }
 
         private TextLayout(TextRunProperties look, string text, TextAlignment alignment, TextWrapping wrapping, TextTrimming? trimming, FlowDirection flow, double maxWidth, double maxHeight,
             double lineHeight, double letterSpacing, int maxLines, IReadOnlyList<ValueSpan<TextRunProperties>>? parts)
@@ -628,7 +585,6 @@ namespace Avalonia.Media
             FontSimulations = (FontSimulations)_info.Simulations;
         }
 
-        public string FamilyName { get; } = "";
         public string TypographicFamilyName => FamilyName;
         public int GlyphCount => _info.GlyphCount;
         public FontWeight Weight => (FontWeight)_info.Weight;

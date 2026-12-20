@@ -418,7 +418,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_font_style(value: *const c_c
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontStyleDescriptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontStyleDescriptor>(result));
         Ok(())
     })
 }
@@ -566,7 +566,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_metric_override(value: *cons
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::MetricOverride>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::MetricOverride>(result));
         Ok(())
     })
 }
@@ -582,7 +582,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_script_override(value: *cons
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::MetricOverride>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::MetricOverride>(result));
         Ok(())
     })
 }
@@ -614,7 +614,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_base_palette(value: *const c
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::BasePalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::BasePalette>(result));
         Ok(())
     })
 }
@@ -630,7 +630,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_src(value: *const c_char, va
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontSource>))?;
         Ok(())
     })
 }
@@ -659,7 +659,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_font_palettes(text: *const c
         shim::ui()?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_fonts_web_core::css::parse_font_palettes(text);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontPaletteValues>))?;
         Ok(())
     })
 }
@@ -672,7 +672,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_stylesheet(text: *const c_ch
         shim::ui()?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_fonts_web_core::css::parse_stylesheet(text);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontFaceDescriptors>))?;
         Ok(())
     })
 }
@@ -688,7 +688,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_parse_unicode_range(value: *const 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::UnicodeRangeSet>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::UnicodeRangeSet>(result));
         Ok(())
     })
 }
@@ -786,7 +786,7 @@ pub unsafe extern "C" fn ferro_fonts_web_core_read_patch_maps(font: *const u8, f
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::ift::PatchMap>))?;
         Ok(())
     })
 }
@@ -1163,7 +1163,7 @@ pub unsafe extern "C" fn ferro_font_techs_none(out: *mut FerroHandle) -> FerroSt
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_fonts_web_core::css::FontTechs::NONE;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontTechs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontTechs>(result));
         Ok(())
     })
 }
@@ -1175,7 +1175,7 @@ pub unsafe extern "C" fn ferro_font_techs_with(this: FerroHandle, tech: i32, out
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_fonts_web_core::css::FontTechs>(this)?;
         let result = ::ferroui_fonts_web_core::css::FontTechs::with(receiver, crate::fonts_web_core::enums::font_tech_from(tech)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontTechs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontTechs>(result));
         Ok(())
     })
 }
@@ -1486,7 +1486,7 @@ pub unsafe extern "C" fn ferro_font_face_set_state_take_events(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_fonts_web_core::loading::FontFaceSetState, _>(this, |receiver| {
             let result = ::ferroui_fonts_web_core::loading::FontFaceSetState::take_events(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::loading::FontFaceSetEvent>))?;
             Ok(())
         })?;
         Ok(())
@@ -1713,7 +1713,7 @@ pub unsafe extern "C" fn ferro_font_techs_value_default(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web_core::css::FontTechs>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web_core::css::FontTechs>(result));
         Ok(())
     })
 }

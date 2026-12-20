@@ -1000,7 +1000,7 @@ pub unsafe extern "C" fn ferro_i_system_settings_colors(this: FerroHandle, out: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::platform_settings::ISystemSettings, _>(this, |receiver| {
             let result = ::ferroui_ios::platform_settings::ISystemSettings::colors(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::platform_settings::SystemColors>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_ios::platform_settings::SystemColors>(result));
             Ok(())
         })?;
         Ok(())
@@ -1015,7 +1015,7 @@ pub unsafe extern "C" fn ferro_ios_color_values(colors: FerroHandle, out: *mut F
         shim::ui()?;
         let colors = ::ferroui_capi_base::opaque::clone_value::<::ferroui_ios::platform_settings::SystemColors>(colors)?;
         let result = ::ferroui_ios::platform_settings::color_values(colors);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }

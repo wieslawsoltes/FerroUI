@@ -45,48 +45,13 @@ namespace Avalonia.Utilities
 
 namespace Avalonia.Media.Fonts
 {
-
     public readonly partial struct FontCollectionKey
     {
-        public FontCollectionKey(FontStyle Style, FontWeight Weight, FontStretch Stretch)
-        {
-            this.Style = Style;
-            this.Weight = Weight;
-            this.Stretch = Stretch;
-        }
-
-        public FontStyle Style { get; init; }
-        public FontWeight Weight { get; init; }
-        public FontStretch Stretch { get; init; }
-
-        public void Deconstruct(out FontStyle Style, out FontWeight Weight, out FontStretch Stretch)
-        {
-            Style = this.Style;
-            Weight = this.Weight;
-            Stretch = this.Stretch;
-        }
-
-        public int CompareTo(FontCollectionKey other)
-        {
-            int c = Weight.CompareTo(other.Weight);
-            if (c != 0) return c;
-            c = Style.CompareTo(other.Style);
-            if (c != 0) return c;
-            return Stretch.CompareTo(other.Stretch);
-        }
-
         public int CompareTo(object? obj) => obj is FontCollectionKey other ? CompareTo(other) : 1;
-        public bool Equals(FontCollectionKey other) => Style == other.Style && Weight == other.Weight && Stretch == other.Stretch;
-        public override bool Equals(object? obj) => obj is FontCollectionKey other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Style, Weight, Stretch);
-        public override string ToString() => $"FontCollectionKey {{ Style = {Style}, Weight = {Weight}, Stretch = {Stretch} }}";
-        public static bool operator ==(FontCollectionKey left, FontCollectionKey right) => left.Equals(right);
-        public static bool operator !=(FontCollectionKey left, FontCollectionKey right) => !left.Equals(right);
-        public static bool operator <(FontCollectionKey left, FontCollectionKey right) => left.CompareTo(right) < 0;
-        public static bool operator <=(FontCollectionKey left, FontCollectionKey right) => left.CompareTo(right) <= 0;
-        public static bool operator >(FontCollectionKey left, FontCollectionKey right) => left.CompareTo(right) > 0;
-        public static bool operator >=(FontCollectionKey left, FontCollectionKey right) => left.CompareTo(right) >= 0;
+        public int CompareTo(FontCollectionKey other) => (Weight, Style, Stretch).CompareTo((other.Weight, other.Style, other.Stretch));
     }
+
+
 }
 
 namespace Avalonia.Media
@@ -95,9 +60,6 @@ namespace Avalonia.Media
     public readonly partial struct FontVariationInstance
     {
         public IReadOnlyDictionary<OpenTypeTag, float> Coordinates { get; }
-        public int Index { get; }
-        public string Name { get; }
-        public int? PostScriptNameId { get; }
 
         internal FontVariationInstance(int index, string name, IReadOnlyDictionary<OpenTypeTag, float> coordinates, int? postScriptNameId)
         {
@@ -137,11 +99,6 @@ namespace Avalonia.Media
             : this(string.IsNullOrEmpty(fontFamilyName) ? FontFamily.Default : new FontFamily(fontFamilyName), style, weight, stretch, fontVariations) { }
 
         public static Typeface Default { get; } = new(FontFamily.Default);
-        public FontFamily FontFamily { get; }
-        public FontStyle Style { get; }
-        public FontWeight Weight { get; }
-        public FontStretch Stretch { get; }
-        public FontVariationSettings? FontVariations { get; }
         public GlyphTypeface GlyphTypeface
         {
             get
@@ -149,25 +106,6 @@ namespace Avalonia.Media
                 if (FontManager.Current.TryGetGlyphTypeface(this, out var gt))
                     return gt;
                 throw new InvalidOperationException($"Could not create glyphTypeface for {FontFamily?.Name}");
-            }
-        }
-
-        public bool Equals(Typeface other)
-            => FontFamily == other.FontFamily && Style == other.Style && Weight == other.Weight &&
-               Stretch == other.Stretch && Equals(FontVariations, other.FontVariations);
-
-        public override bool Equals(object? obj) => obj is Typeface tf && Equals(tf);
-
-        public override int GetHashCode()
-        {
-            unchecked
-            {
-                var hashCode = FontFamily != null ? FontFamily.GetHashCode() : 0;
-                hashCode = (hashCode * 397) ^ (int)Style;
-                hashCode = (hashCode * 397) ^ (int)Weight;
-                hashCode = (hashCode * 397) ^ (int)Stretch;
-                hashCode = (hashCode * 397) ^ (FontVariations?.GetHashCode() ?? 0);
-                return hashCode;
             }
         }
 
@@ -235,6 +173,25 @@ namespace Avalonia.Media
             word = text.AsSpan(wordIndex, index - wordIndex);
             return word.Length > 0;
         }
+
+        public bool Equals(Typeface other)
+            => FontFamily == other.FontFamily && Style == other.Style && Weight == other.Weight &&
+               Stretch == other.Stretch && Equals(FontVariations, other.FontVariations);
+
+        public override bool Equals(object? obj) => obj is Typeface tf && Equals(tf);
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                var hashCode = FontFamily != null ? FontFamily.GetHashCode() : 0;
+                hashCode = (hashCode * 397) ^ (int)Style;
+                hashCode = (hashCode * 397) ^ (int)Weight;
+                hashCode = (hashCode * 397) ^ (int)Stretch;
+                hashCode = (hashCode * 397) ^ (FontVariations?.GetHashCode() ?? 0);
+                return hashCode;
+            }
+        }
     }
 
 }
@@ -279,11 +236,6 @@ namespace Avalonia.Input.Platform
 
         public static KeyGestureFormatInfo Invariant { get; } = new();
 
-        public string Meta { get; }
-        public string Ctrl { get; }
-        public string Alt { get; }
-        public string Shift { get; }
-
         public object? GetFormat(Type? formatType) => formatType == typeof(KeyGestureFormatInfo) ? this : null;
 
         public static KeyGestureFormatInfo GetInstance(IFormatProvider? formatProvider)
@@ -327,9 +279,6 @@ namespace Avalonia.Input
             Identifier = identifier;
         }
 
-        public DataFormatKind Kind { get; }
-        public string Identifier { get; }
-
         public static DataFormat<string> Text { get; } = CreateUniversalFormat<string>("Text");
         public static DataFormat<Bitmap> Bitmap { get; } = CreateUniversalFormat<Bitmap>("Bitmap");
         public static DataFormat<IStorageItem> File { get; } = CreateUniversalFormat<IStorageItem>("File");
@@ -352,7 +301,6 @@ namespace Avalonia.Input
             return Kind == other.Kind && Identifier == other.Identifier;
         }
 
-        public override bool Equals(object? obj) => Equals(obj as DataFormat);
         public override int GetHashCode() => unchecked(((int)Kind * 397) ^ Identifier.GetHashCode());
         public static bool operator ==(DataFormat? left, DataFormat? right) => Equals(left, right);
         public static bool operator !=(DataFormat? left, DataFormat? right) => !Equals(left, right);

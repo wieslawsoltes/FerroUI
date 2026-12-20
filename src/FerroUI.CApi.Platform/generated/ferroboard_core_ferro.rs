@@ -357,7 +357,7 @@ pub unsafe extern "C" fn ferro_layout_authors_list_get(this: FerroHandle, index:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -465,7 +465,7 @@ pub unsafe extern "C" fn ferro_string_read_only_list_get(this: FerroHandle, inde
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -541,7 +541,7 @@ pub unsafe extern "C" fn ferro_popup_label_pair_key(this: FerroHandle, out: *mut
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core_ferro::popup_dictionary_metadata::PopupLabelPair, _>(this, |receiver| {
             let result = ::ferroboard_core_ferro::popup_dictionary_metadata::PopupLabelPair::key(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())

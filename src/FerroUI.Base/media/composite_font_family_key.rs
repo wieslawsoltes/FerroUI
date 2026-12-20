@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::media::fonts::FontFamilyKey;
 use crate::utilities::UriRef;
@@ -15,7 +15,7 @@ pub(crate) struct CompositeFontFamilyKey;
 impl CompositeFontFamilyKey {
     pub fn new(source: url::Url, keys: Vec<FontFamilyKey>) -> FontFamilyKey {
         let mut key = FontFamilyKey::new(UriRef::from(source));
-        key.keys = Some(Rc::from(keys));
+        key.keys = Some(Arc::from(keys));
         key
     }
 

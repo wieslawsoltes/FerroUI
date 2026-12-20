@@ -790,7 +790,7 @@ pub unsafe extern "C" fn ferro_color_previewer_template_parts(buffer: *mut Ferro
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls_color_picker::primitives::ColorPreviewer::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -1122,7 +1122,7 @@ pub unsafe extern "C" fn ferro_color_spectrum_template_parts(buffer: *mut FerroH
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls_color_picker::primitives::ColorSpectrum::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -1398,7 +1398,7 @@ pub unsafe extern "C" fn ferro_color_view_template_parts(buffer: *mut FerroHandl
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls_color_picker::ColorView::TEMPLATE_PARTS;
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }

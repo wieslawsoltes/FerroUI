@@ -39,7 +39,7 @@ namespace Avalonia.OpenGL
         public nint GetStringNative(int v) { return default!; }
         public nint GetStringiNative(int v, int v1) { return default!; }
     }
-    public static partial class GlConsts
+    public static unsafe partial class GlConsts
     {
         public const int GL_ACTIVE_TEXTURE = 34016;
         public const int GL_ARRAY_BUFFER = 34962;
@@ -137,7 +137,7 @@ namespace Avalonia.OpenGL
     {
         public partial class GlContextInfo
         {
-            public GlContextInfo(global::Avalonia.OpenGL.GlVersion version, global::System.Collections.Generic.HashSet<string> extensions) { Version = version; Extensions = extensions; }
+            public GlContextInfo(global::Avalonia.OpenGL.GlVersion version, global::System.Collections.Generic.HashSet<string> extensions) { this.Version = version; this.Extensions = extensions; }
             protected internal GlContextInfo() { }
             public global::System.Collections.Generic.HashSet<string> Extensions { get; }
             public global::Avalonia.OpenGL.GlVersion Version { get; }
@@ -351,7 +351,7 @@ namespace Avalonia.OpenGL
     {
          global::Avalonia.OpenGL.IGlContext CreateContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion> versions);
     }
-    public static partial class OpenGlCompositionInterop
+    public static unsafe partial class OpenGlCompositionInterop
     {
         public static global::System.Threading.Tasks.ValueTask<global::Avalonia.OpenGL.ICompositionGlContext> TryCreateCompatibleGlContextAsync(this global::Avalonia.Rendering.Composition.Compositor compositor, global::Avalonia.OpenGL.CompositionGlContextOptions options = null) { return default!; }
     }
@@ -372,7 +372,7 @@ namespace Avalonia.OpenGL.Controls
     {
         public OpenGlControlBase() { }
         protected global::Avalonia.OpenGL.GlVersion GlVersion { get => default!; }
-        public void InvalidateVisual() { this.RequestNextFrameRendering(); }
+        public void InvalidateVisual() { }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected virtual void OnOpenGlDeinit(global::Avalonia.OpenGL.GlInterface gl) { }
@@ -387,7 +387,7 @@ namespace Avalonia.OpenGL.Controls
 namespace Avalonia.OpenGL.Egl
 {
     public delegate global::System.Nullable<nint> EglConfigProbeCallback(global::Avalonia.OpenGL.Egl.EglInterface egl, nint display, nint[] configs);
-    public static partial class EglConsts
+    public static unsafe partial class EglConsts
     {
         public const int EGL_ALPHA_SIZE = 12321;
         public const int EGL_BACK_BUFFER = 12420;
@@ -675,7 +675,7 @@ namespace Avalonia.OpenGL.Egl
     }
     public abstract partial class EglPlatformImageSurfaceRenderTargetBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
-        protected EglPlatformImageSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { }
+        protected EglPlatformImageSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { this.Context = context; }
         protected internal EglPlatformImageSurfaceRenderTargetBase() { }
         protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
         public virtual bool IsCorrupted { get => this.Context.IsLost; }
@@ -688,7 +688,7 @@ namespace Avalonia.OpenGL.Egl
     }
     public abstract partial class EglPlatformSurfaceRenderTargetBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
-        protected EglPlatformSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { }
+        protected EglPlatformSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { this.Context = context; }
         protected internal EglPlatformSurfaceRenderTargetBase() { }
         protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
         public virtual bool IsCorrupted { get => default!; }

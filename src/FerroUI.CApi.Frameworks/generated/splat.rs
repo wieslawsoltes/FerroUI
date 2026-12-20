@@ -942,7 +942,7 @@ pub unsafe extern "C" fn ferro_mode_run(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_splat::Mode::RUN;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_splat::Mode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_splat::Mode>(result));
         Ok(())
     })
 }
@@ -953,7 +953,7 @@ pub unsafe extern "C" fn ferro_mode_test(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_splat::Mode::TEST;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_splat::Mode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_splat::Mode>(result));
         Ok(())
     })
 }

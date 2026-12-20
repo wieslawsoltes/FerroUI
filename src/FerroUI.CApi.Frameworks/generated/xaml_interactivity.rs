@@ -1463,7 +1463,7 @@ pub unsafe extern "C" fn ferro_method_descriptor_parameters(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactivity::helpers::MethodDescriptor, _>(this, |receiver| {
             let result = ::ferroui_xaml_interactivity::helpers::MethodDescriptor::parameters(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_base::data::core::ValueType>))?;
             Ok(())
         })?;
         Ok(())

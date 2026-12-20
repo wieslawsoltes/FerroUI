@@ -13852,7 +13852,7 @@ pub unsafe extern "C" fn ferro_wgl_platform_open_gl_interface_primary_version(th
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::open_gl::WglPlatformOpenGlInterface, _>(this, |receiver| {
             let result = ::ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
             Ok(())
         })?;
         Ok(())
@@ -13914,7 +13914,7 @@ pub unsafe extern "C" fn ferro_angle_options_open_gl_es_profiles(this: FerroHand
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::AngleOptions, _>(this, |receiver| {
             let result = ::ferroui_win32::AngleOptions::open_gl_es_profiles(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>))?;
             Ok(())
         })?;
         Ok(())

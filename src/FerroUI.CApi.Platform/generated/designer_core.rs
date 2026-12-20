@@ -164,7 +164,7 @@ pub unsafe extern "C" fn ferro_attribute_markup(this: FerroHandle, out: *mut Fer
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::MarkupValue>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::MarkupValue>(result));
             Ok(())
         })?;
         Ok(())
@@ -223,7 +223,7 @@ pub unsafe extern "C" fn ferro_node_attribute_info(this: FerroHandle, name: *con
         let name = unsafe { shim::text(name, name_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Node, _>(this, |receiver| {
             let result = ::ferroui_designer_core::Node::attribute_info(receiver, name);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_core::Attribute>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_core::Attribute>(result));
             Ok(())
         })?;
         Ok(())
@@ -308,7 +308,7 @@ pub unsafe extern "C" fn ferro_ast_node(this: FerroHandle, id: u64, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Ast, _>(this, |receiver| {
             let result = ::ferroui_designer_core::Ast::node(receiver, id);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_core::Node>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_core::Node>(result));
             Ok(())
         })?;
         Ok(())
@@ -485,7 +485,7 @@ pub unsafe extern "C" fn ferro_transaction_at_revision(this: FerroHandle, revisi
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_core::Transaction>(this)?;
         let result = ::ferroui_designer_core::Transaction::at_revision(receiver, revision);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::Transaction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Transaction>(result));
         Ok(())
     })
 }
@@ -498,7 +498,7 @@ pub unsafe extern "C" fn ferro_text_patch_between(before: *const c_char, before_
         let before = unsafe { shim::text(before, before_length) }?;
         let after = unsafe { shim::text(after, after_length) }?;
         let result = ::ferroui_designer_core::TextPatch::between(before, after);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_core::TextPatch>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_core::TextPatch>(result));
         Ok(())
     })
 }
@@ -653,7 +653,7 @@ pub unsafe extern "C" fn ferro_document_diagnostics(this: FerroHandle, buffer: *
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(this, |receiver| {
             let result = ::ferroui_designer_core::Document::diagnostics(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::Diagnostic>))?;
             Ok(())
         })?;
         Ok(())
@@ -809,7 +809,7 @@ pub unsafe extern "C" fn ferro_document_transact(this: FerroHandle, transaction:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -828,7 +828,7 @@ pub unsafe extern "C" fn ferro_document_apply_text_patches(this: FerroHandle, ex
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -844,7 +844,7 @@ pub unsafe extern "C" fn ferro_document_update_source(this: FerroHandle, label: 
         let source = unsafe { shim::text(source, source_length) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_core::Document, _>(this, |receiver| {
             let result = ::ferroui_designer_core::Document::update_source(receiver, label, source);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -863,7 +863,7 @@ pub unsafe extern "C" fn ferro_document_try_update_source(this: FerroHandle, lab
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -882,7 +882,7 @@ pub unsafe extern "C" fn ferro_document_update_source_at(this: FerroHandle, expe
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceUpdate>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceUpdate>(result));
             Ok(())
         })?;
         Ok(())
@@ -899,7 +899,7 @@ pub unsafe extern "C" fn ferro_document_undo(this: FerroHandle, out: *mut FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -916,7 +916,7 @@ pub unsafe extern "C" fn ferro_document_redo(this: FerroHandle, out: *mut FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::ChangeSet>(result));
             Ok(())
         })?;
         Ok(())
@@ -933,7 +933,7 @@ pub unsafe extern "C" fn ferro_markup_value_parse(value: *const c_char, value_le
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::MarkupValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::MarkupValue>(result));
         Ok(())
     })
 }
@@ -948,7 +948,7 @@ pub unsafe extern "C" fn ferro_source_anchor_capture(document: FerroHandle, node
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::SourceAnchor>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::SourceAnchor>(result));
             Ok(())
         })?;
         Ok(())

@@ -40,7 +40,7 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
         protected internal SimpleWebSocket() { }
         public void Dispose() { }
         public global::System.Threading.Tasks.Task<global::Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketMessage> ReceiveMessage() { return default!; }
-        public global::System.Threading.Tasks.Task SendMessage(string text) { return default!; }
+        public global::System.Threading.Tasks.Task SendMessage(string text) => this.SendMessage(true, global::System.Text.Encoding.UTF8.GetBytes(text));
         public global::System.Threading.Tasks.Task SendMessage(bool isText, byte[] data) { return default!; }
         public global::System.Threading.Tasks.Task SendMessage(bool isText, byte[] data, int offset, int length) { return default!; }
     }

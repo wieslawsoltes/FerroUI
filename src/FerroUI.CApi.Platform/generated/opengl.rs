@@ -2866,7 +2866,7 @@ pub unsafe extern "C" fn ferro_i_gl_context_version(this: FerroHandle, out: *mut
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::IGlContext, _>(this, |receiver| {
             let result = ::ferroui_opengl::IGlContext::version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
             Ok(())
         })?;
         Ok(())
@@ -3350,7 +3350,7 @@ pub unsafe extern "C" fn ferro_i_gl_external_image_texture_properties(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::IGlExternalImageTexture, _>(this, |receiver| {
             let result = ::ferroui_opengl::IGlExternalImageTexture::properties(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
             Ok(())
         })?;
         Ok(())
@@ -3500,7 +3500,7 @@ pub unsafe extern "C" fn ferro_open_gl_control_base_gl_version(object: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_opengl::controls::OpenGlControlBase>(object)?;
         let result = ::ferroui_opengl::controls::OpenGlControlBase::gl_version(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_opengl::GlVersion>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_opengl::GlVersion>(result));
         Ok(())
     })
 }
@@ -4385,7 +4385,7 @@ pub unsafe extern "C" fn ferro_gl_context_info_version(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlContextInfo, _>(this, |receiver| {
             let result = ::ferroui_opengl::GlContextInfo::version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
             Ok(())
         })?;
         Ok(())
@@ -4715,7 +4715,7 @@ pub unsafe extern "C" fn ferro_gl_version_new(type_: i32, major: i32, minor: i32
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::GlVersion::new(crate::opengl::enums::gl_profile_type_from(type_)?, major, minor);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
         Ok(())
     })
 }
@@ -4737,7 +4737,7 @@ pub unsafe extern "C" fn ferro_gl_version_with_compatibility_profile(type_: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::GlVersion::with_compatibility_profile(crate::opengl::enums::gl_profile_type_from(type_)?, major, minor, is_compatibility_profile);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
         Ok(())
     })
 }
@@ -4864,7 +4864,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_new(message: *const c_char, message
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_opengl::OpenGlError::new(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
         Ok(())
     })
 }
@@ -4906,7 +4906,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception(func_name: 
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlInterface, _>(gl, |gl| {
             let result = ::ferroui_opengl::OpenGlError::get_formatted_exception(func_name, gl);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
             Ok(())
         })?;
         Ok(())
@@ -4921,7 +4921,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception_for_egl(fun
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglInterface, _>(egl, |egl| {
             let result = ::ferroui_opengl::OpenGlError::get_formatted_exception_for_egl(func_name, egl);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
             Ok(())
         })?;
         Ok(())
@@ -4935,7 +4935,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_egl_exception(func_na
         let out = unsafe { shim::out(out) }?;
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         let result = ::ferroui_opengl::OpenGlError::get_formatted_egl_exception(func_name, error_code);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
         Ok(())
     })
 }
@@ -4947,7 +4947,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception_for_code(fu
         let out = unsafe { shim::out(out) }?;
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         let result = ::ferroui_opengl::OpenGlError::get_formatted_exception_for_code(func_name, error_code);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
         Ok(())
     })
 }

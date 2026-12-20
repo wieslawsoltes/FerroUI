@@ -908,7 +908,7 @@ pub unsafe extern "C" fn ferro_text_editor_component_editor_options(this: FerroH
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::TextEditorComponent, _>(this, |receiver| {
             let result = ::ferroui_edit::TextEditorComponent::editor_options(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_edit_core::editing::EditorOptions>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_edit_core::editing::EditorOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -1894,7 +1894,7 @@ pub unsafe extern "C" fn ferro_editor_command_kind(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::EditorCommand, _>(this, |receiver| {
             let result = ::ferroui_edit::EditorCommand::kind(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit::EditorCommandKind>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_edit::EditorCommandKind>(result));
             Ok(())
         })?;
         Ok(())
@@ -2333,7 +2333,7 @@ pub unsafe extern "C" fn ferro_completion_window_selected_item(object: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_edit::CompletionWindow>(object)?;
         let result = ::ferroui_edit::CompletionWindow::selected_item(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_edit_core::completion::CompletionItem>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_edit_core::completion::CompletionItem>(result));
         Ok(())
     })
 }
@@ -2841,7 +2841,7 @@ pub unsafe extern "C" fn ferro_editor_clipboard_selected_rich_text(editor: Ferro
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::highlighting::RichText>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_edit_core::highlighting::RichText>(result));
         Ok(())
     })
 }
@@ -3893,7 +3893,7 @@ pub unsafe extern "C" fn ferro_native_highlighting_style_export_color(this: Ferr
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::NativeHighlightingStyle, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::highlighting::HighlightingColor, _>(source, |source| {
                 let result = ::ferroui_edit::NativeHighlightingStyle::export_color(receiver, source);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::highlighting::HighlightingColor>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_edit_core::highlighting::HighlightingColor>(result));
                 Ok(())
             })?;
             Ok(())
@@ -4972,7 +4972,7 @@ pub unsafe extern "C" fn ferro_text_area_visible_editor_lines(object: FerroHandl
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_edit::VisibleEditorLine>))?;
         Ok(())
     })
 }
@@ -5159,7 +5159,7 @@ pub unsafe extern "C" fn ferro_text_area_layers(object: FerroHandle, buffer: *mu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_edit::TextArea>(object)?;
         let result = ::ferroui_edit::TextArea::layers(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_edit::EditorLayer>))?;
         Ok(())
     })
 }
@@ -5200,7 +5200,7 @@ pub unsafe extern "C" fn ferro_text_area_left_margins(object: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_edit::TextArea>(object)?;
         let result = ::ferroui_edit::TextArea::left_margins(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_edit::TextViewMargin>))?;
         Ok(())
     })
 }
@@ -5912,7 +5912,7 @@ pub unsafe extern "C" fn ferro_text_editor_selection(object: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_edit::TextEditor>(object)?;
         let result = ::ferroui_edit::TextEditor::selection(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::editing::Selection>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_edit_core::editing::Selection>(result));
         Ok(())
     })
 }
@@ -6105,7 +6105,7 @@ pub unsafe extern "C" fn ferro_text_editor_font_family(object: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_edit::TextEditor>(object)?;
         let result = ::ferroui_edit::TextEditor::font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }
@@ -6330,7 +6330,7 @@ pub unsafe extern "C" fn ferro_text_editor_options(object: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_edit::TextEditor>(object)?;
         let result = ::ferroui_edit::TextEditor::options(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit_core::editing::EditorOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_edit_core::editing::EditorOptions>(result));
         Ok(())
     })
 }
