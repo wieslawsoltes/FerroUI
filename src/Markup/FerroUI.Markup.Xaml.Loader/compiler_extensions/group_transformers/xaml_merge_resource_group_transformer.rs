@@ -18,7 +18,7 @@ use crate::compiler_extensions::transformers::{
     EnsureCapacityNode, FerroXamlIlEnsureResourceDictionaryCapacityTransformer,
     FerroXamlIlWellKnownTypesExtensions,
 };
-use crate::compiler_extensions::XamlDocumentUsage;
+use crate::compiler_extensions::{IXamlDocumentResource, XamlDocumentUsage};
 
 /// The documents the entries a merge inlined come from (#568, step 2 of
 /// docs/porting/theme-trimming.md): for every entry of an included dictionary that
@@ -94,7 +94,15 @@ impl MergedEntryOrigins {
 /// as a merged dictionary of another one keeps the included document in a dictionary of its own,
 /// at the place of the include, so that lookups find its entries in the order a `ResourceInclude`
 /// gives them, and its entries are still recorded as merged from it ([`MergedEntryOrigins`]).
+///
+/// Documents are transformed in their order, so an included one may not be transformed yet: its own
+/// includes are merged first, as otherwise they would be taken over unprocessed. Merging does nothing
+/// when the document is transformed later.
 pub struct XamlMergeResourceGroupTransformer;
+
+/// The documents whose includes are being merged, the outermost first.
+#[derive(Default)]
+struct MergingDocuments(RefCell<Vec<Rc<dyn IXamlDocumentResource>>>);
 
 /// `string.Equals(a, b, StringComparison.InvariantCultureIgnoreCase)`.
 pub(super) fn invariant_ignore_case_equals(a: Option<&str>, b: &str) -> bool {
@@ -399,6 +407,30 @@ impl IXamlAstGroupTransformer for XamlMergeResourceGroupTransformer {
                     node,
                 );
             };
+
+            let merging = context.configuration().get_or_create_extra::<MergingDocuments>();
+            let outer = context.current_document();
+            let is_same = |a: &Rc<dyn IXamlDocumentResource>| std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(&target_document));
+            if outer.as_ref().is_some_and(is_same) || merging.0.borrow().iter().any(is_same) {
+                return context.report_transform_error(
+                    &format!("Node MergeResourceInclude has a circular reference to \"{original_asset_path}\"."),
+                    property_node
+                        .as_deref()
+                        .map(|n| n as &dyn xamlx::ast::IXamlLineInfo),
+                    node,
+                );
+            }
+            merging.0.borrow_mut().extend(outer.clone());
+            context.set_current_document(Some(target_document.clone()));
+            let merged = match &target_document_root {
+                Some(root) => context.visit_group(&root.as_node(), self).map(drop),
+                None => Ok(()),
+            };
+            context.set_current_document(outer.clone());
+            if outer.is_some() {
+                merging.0.borrow_mut().pop();
+            }
+            merged?;
 
             // As upstream: a cast of the manipulation (a null one casts, and its children
             // are then a null reference).

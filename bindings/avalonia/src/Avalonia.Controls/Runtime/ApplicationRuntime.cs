@@ -10,7 +10,8 @@ namespace Avalonia
 {
     public partial class Application
     {
-        private static Application? s_current;
+        /// <summary>The application made last: FerroUI has the styles of one.</summary>
+        private static Application? s_last;
         private IResourceDictionary? _resources;
         private Styles? _styles;
         private Controls.Templates.DataTemplates? _dataTemplates;
@@ -19,7 +20,7 @@ namespace Avalonia
 
         public Application()
         {
-            s_current = this;
+            s_last = this;
             FerroNative.Check(FerroImports.ApplicationStyles(0));
             FerroAppResourceRegistry.GlobalLookup = (key, theme) =>
             {
@@ -28,7 +29,7 @@ namespace Avalonia
             };
         }
 
-        public static Application? Current => s_current;
+        public static Application? Current => AvaloniaLocator.Current.GetService<Application>();
         /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
         public Styles Styles
         {
@@ -36,7 +37,7 @@ namespace Avalonia
             {
                 if (_styles != null) return _styles;
                 _styles = new Styles(this);
-                if (s_current == this) FerroNative.Check(FerroImports.ApplicationStyles(_styles.FerroHandle));
+                if (s_last == this) FerroNative.Check(FerroImports.ApplicationStyles(_styles.FerroHandle));
                 return _styles;
             }
         }

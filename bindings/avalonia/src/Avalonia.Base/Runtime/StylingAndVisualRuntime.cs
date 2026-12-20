@@ -360,8 +360,6 @@ namespace Avalonia
                 if (h != 0 && (ph != 0 || parent == null)) FerroElementBridge.SetLogicalParent(h, ph);
             }
             var oldParent = _parent;
-            bool hasOwnDc = IsSet(DataContextProperty);
-            object? oldDc = hasOwnDc ? null : DataContext;
 
             if (parent == null)
             {
@@ -376,21 +374,12 @@ namespace Avalonia
                 }
 
                 if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, null!);
-
-                if (!hasOwnDc && !Equals(oldDc, DataContext))
-                    RaiseDataContext3Phase();
                 return;
             }
 
             _parent = parent;
             // What a presenter shows inherits from the presenter, whose control is the parent.
             InheritanceParent ??= parent;
-
-            if (!hasOwnDc)
-            {
-                if (!Equals(oldDc, DataContext))
-                    RaiseDataContext3Phase();
-            }
 
             var root = parent.GetLogicalRoot();
             if (root != null && this is not ILogicalRoot)
@@ -422,38 +411,10 @@ namespace Avalonia
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         protected virtual void OnDataContextEndUpdate() { }
 
-        internal void RaiseDataContext3Phase()
-        {
-            var targets = new List<StyledElement>(4);
-            CollectDataContextTargets(this, targets, isRoot: true);
-
-            for (int i = 0; i < targets.Count; i++)
-                targets[i].OnDataContextBeginUpdate();
-            for (int i = 0; i < targets.Count; i++)
-            {
-                targets[i].OnDataContextChanged(EventArgs.Empty);
-            }
-            for (int i = targets.Count - 1; i >= 0; i--)
-                targets[i].OnDataContextEndUpdate();
-        }
-
-        private static void CollectDataContextTargets(StyledElement node, List<StyledElement> targets, bool isRoot)
-        {
-            if (!isRoot && node.IsSet(DataContextProperty)) return;
-            targets.Add(node);
-            // What inherits from the element: its logical children and the parts of its template.
-            for (int i = 0; i < node.InheritanceChildCount; i++)
-                if (node.InheritanceChildAt(i) is StyledElement child)
-                    CollectDataContextTargets(child, targets, isRoot: false);
-        }
-
         /// <summary>Takes the values that are inherited from an element that is no logical parent.</summary>
         internal void InheritFrom(StyledElement? parent)
         {
-            if (ReferenceEquals(InheritanceParent, parent)) return;
-            var before = DataContext;
             InheritanceParent = parent;
-            if (!IsSet(DataContextProperty) && !Equals(before, DataContext)) RaiseDataContext3Phase();
         }
 
         /// <summary>Tells the element and what is in it, the parts of templates too, that the variant around it is another one.</summary>
@@ -467,9 +428,9 @@ namespace Avalonia
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == DataContextProperty && change.Priority != BindingPriority.Inherited)
+            if (change.Property == DataContextProperty)
             {
-                RaiseDataContext3Phase();
+                OnDataContextChanged(EventArgs.Empty);
             }
             else if (change.Property.IsClass)
             {
@@ -630,7 +591,8 @@ namespace Avalonia
         /// <summary>Asks this object, the first one of its class, what FerroUI calls it for: the members an application overrides, and what a class of this
         /// package needs for every object.</summary>
         private protected virtual FerroHooks OverriddenMembers()
-            => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
+            => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0)
+            | (IsOfApplication((Action)OnDataContextBeginUpdate) || IsOfApplication((Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -846,6 +808,7 @@ namespace Avalonia
         void IFerroElement.ElementLayoutUpdated() => OnElementLayoutUpdated();
         ulong IFerroElement.ElementBuildTemplate(object template, long scope) => BuildElementTemplate(template, scope);
         void IFerroElement.ElementTemplateApplied() => OnElementTemplateApplied();
+        void IFerroElement.ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
         void IFerroElement.ElementTemplateRemoved() => OnElementTemplateRemoved();
         bool IFerroElement.ElementClosing(int reason, bool isProgrammatic) => OnElementClosing(reason, isProgrammatic);
         void IFerroElement.ElementClosed() => OnElementClosed();

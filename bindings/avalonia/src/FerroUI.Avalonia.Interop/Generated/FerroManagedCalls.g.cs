@@ -33,6 +33,8 @@ public enum FerroHooks : uint
     Members = 1 << 9,
     /// <summary>The class overrides a member of a gesture recognizer.</summary>
     Gestures = 1 << 10,
+    /// <summary>The class overrides <c>OnDataContextBeginUpdate</c> or <c>OnDataContextEndUpdate</c>.</summary>
+    DataContext = 1 << 11,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -52,6 +54,9 @@ public partial interface IFerroElement
 
     /// <summary>The measure of the element is no longer valid.</summary>
     void ElementMeasureInvalidated() { }
+
+    /// <summary>The update of the data context of the element begins, or ends.</summary>
+    void ElementDataContext(bool isBegin) { }
 
     /// <summary>The template of the element is applied.</summary>
     void ElementTemplateApplied() { }
@@ -229,6 +234,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, long, void> Render;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, FerroRect*, void> BoundsChanged;
     public delegate* unmanaged[Cdecl]<void*, void> MeasureInvalidated;
+    public delegate* unmanaged[Cdecl]<void*, byte, void> DataContext;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, ulong> BuildPanel;
@@ -269,6 +275,7 @@ public static unsafe partial class FerroElementBridge
         Render = &OnRender,
         BoundsChanged = &OnBoundsChanged,
         MeasureInvalidated = &OnMeasureInvalidated,
+        DataContext = &OnDataContext,
         BuildTemplate = &OnBuildTemplate,
         TemplateApplied = &OnTemplateApplied,
         BuildPanel = &OnBuildPanel,
@@ -340,6 +347,13 @@ public static unsafe partial class FerroElementBridge
     private static void OnMeasureInvalidated(void* data)
     {
         try { Of(data)?.ElementMeasureInvalidated(); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnDataContext(void* data, byte isBegin)
+    {
+        try { Of(data)?.ElementDataContext(isBegin != 0); }
         catch (Exception e) { Failed(e); }
     }
 
