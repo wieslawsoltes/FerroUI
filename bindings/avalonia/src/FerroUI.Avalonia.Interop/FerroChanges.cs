@@ -94,8 +94,6 @@ public static unsafe partial class FerroChanges
 
 public static unsafe partial class FerroSlots
 {
-    private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation;
-    private static readonly ulong s_higher = 1UL << (int)s_layout.HigherBit;
     /// <summary>The bits of a meta word that count who borrows the value.</summary>
     private const int Borrows = 0xE000;
 

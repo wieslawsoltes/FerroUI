@@ -10,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Benchmarks;
 
@@ -102,12 +103,11 @@ internal static class Operations
         }),
         new("lay out after one of a hundred changed", static n => InWindow(n, static (window, _, borders) => () => { s_value++; for (int i = 0; i < borders.Length; i += 100) borders[i].Height = 5 + s_value % 7; window.UpdateLayout(); })),
         new("lay out after all changed", static n => InWindow(n, static (window, _, borders) => () => { s_value++; foreach (var b in borders) b.Height = 5 + s_value % 7; window.UpdateLayout(); })),
-        new("scroll a list by a page", static n =>
+        new("bring an item of a list into view", static n =>
         {
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList(), Width = 300, Height = 300 };
             var (window, _) = Show([list]);
-            var scroll = (ScrollViewer)list.Scroll!;
-            return (() => { for (int i = 0; i < n / 10; i++) { s_value++; scroll.Offset = new Vector(0, s_value % n * 300); window.UpdateLayout(); } }, window.Close);
+return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
         }, .1),
         new("show a window and close it", static n =>
         {

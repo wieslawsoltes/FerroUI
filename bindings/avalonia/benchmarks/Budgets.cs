@@ -48,8 +48,12 @@ internal static class Budgets
     private static (Budget, List<(string, long)>) Count(Operation operation, int size)
     {
         var (run, end) = operation.Make(size);
-        // What is done once, for the process or for the class, is no part of it. Nothing else runs on this thread.
-        for (int i = 0; i < 4; i++) run();
+        // What is done once, for the process or for the class, is no part of it, and neither are the boxes code makes that is not optimized yet.
+        for (int i = 0; i < 4; i++)
+        {
+            for (int round = 0; round < 12; round++) run();
+            System.Threading.Thread.Sleep(60);
+        }
         Alive.Settle();
         run();
         var before = Counting.Now();

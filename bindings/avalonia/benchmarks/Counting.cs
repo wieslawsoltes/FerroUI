@@ -59,6 +59,9 @@ internal static unsafe partial class Alive
         var numbers = new long[s_names.Length];
         fixed (long* first = numbers)
             if (Count(first, numbers.Length) != numbers.Length) throw new InvalidOperationException("The library counts other things.");
+        // Those that are made in advance are nobody's yet.
+        numbers[0] -= FerroClasses.Ready;
+        numbers[1] -= FerroClasses.Ready;
         return numbers;
     }
 

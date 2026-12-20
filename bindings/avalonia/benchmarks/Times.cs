@@ -22,6 +22,17 @@ internal static class Times
         var known = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Timed>>(File.ReadAllText(file))! : [];
         var operations = Operations.All.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray();
         var results = operations.ToDictionary(static o => o.Name, static _ => (Times: new List<double>(), Bytes: new List<double>()));
+        // The run time optimizes code that ran often, a moment later and beside it.
+        for (int i = 0; i < 4; i++)
+        {
+            foreach (var operation in operations)
+            {
+                var (run, end) = operation.Make(100);
+                for (int round = 0; round < 12; round++) run();
+                end();
+            }
+            System.Threading.Thread.Sleep(120);
+        }
         long until = Stopwatch.GetTimestamp() + (long)(seconds * Stopwatch.Frequency);
         // In turns, each in short bursts: what the machine does meanwhile meets all of them.
         while (Stopwatch.GetTimestamp() < until || results.Values.Any(static r => r.Times.Count < 12))

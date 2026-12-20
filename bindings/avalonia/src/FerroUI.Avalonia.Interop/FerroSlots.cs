@@ -76,6 +76,9 @@ public static unsafe partial class FerroSlots
     private static readonly Layout s_layout = Load();
     private static readonly nint s_presence = (nint)s_layout.Presence, s_ids = (nint)s_layout.Ids, s_meta = (nint)s_layout.Meta, s_payloads = (nint)s_layout.Payloads, s_rare = (nint)s_layout.Rare;
     private static readonly ushort s_arena = (ushort)s_layout.ArenaBit;
+    // Here and not beside their use: the fields of a class get their values in the order of one file after the other.
+    private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation;
+    private static readonly ulong s_higher = 1UL << (int)s_layout.HigherBit;
 
     private static Layout Load()
     {

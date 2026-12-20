@@ -33,6 +33,10 @@ static void *const *counted(void *const *functions, int first, int count) {
     return ferroui_jumps + first;
 }
 
+int32_t ferro_avalonia_managed_callbacks(void *const *callbacks) {
+    return ((int32_t (*)(const void *))dlsym(s_library, "ferro_avalonia_managed_callbacks"))(counted(callbacks, FIRST_CALLBACK, COUNT_CALLBACK));
+}
+
 const void *ferro_avalonia_api_table(void) {
     static struct { uint32_t version, size; void *functions[COUNT_API]; } table;
     const uint32_t *real = ((const void *(*)(void))dlsym(s_library, "ferro_avalonia_api_table"))();
@@ -40,16 +44,15 @@ const void *ferro_avalonia_api_table(void) {
     table.version = real[0];
     table.size = real[1];
     memcpy(table.functions, counted((void *const *)(real + 2), FIRST_API, COUNT_API), sizeof table.functions);
+    // .NET gives its functions through this table.
+    for (int place = FIRST_API; place < FIRST_API + COUNT_API; place++)
+        if (!strcmp(NAMES[place], "ManagedCallbacks")) ferroui_targets[place] = (void *)ferro_avalonia_managed_callbacks;
     return &table;
 }
 
 const void *ferro_avalonia_bound(uint64_t fingerprint) {
     void *const *real = ((void *const *(*)(uint64_t))dlsym(s_library, "ferro_avalonia_bound"))(fingerprint);
     return real ? counted(real, FIRST_BOUND, COUNT_BOUND) : NULL;
-}
-
-int32_t ferro_avalonia_managed_callbacks(void *const *callbacks) {
-    return ((int32_t (*)(const void *))dlsym(s_library, "ferro_avalonia_managed_callbacks"))(counted(callbacks, FIRST_CALLBACK, COUNT_CALLBACK));
 }
 
 // What was counted: names (those of .NET that FerroUI calls begin with '<') and numbers, in the same order.

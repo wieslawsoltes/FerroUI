@@ -47,7 +47,7 @@ def api_table():
     text = read("src/FerroUI.Avalonia.Interop/FerroNative.cs")
     body = text[text.index("struct FerroAvaloniaApiTableNative"):]
     body = body[: body.index("\n}")]
-    return re.findall(r"public delegate\* unmanaged.*?> (\w+);", body)
+    return re.findall(r"(?:public|internal) delegate\* unmanaged.*?> (\w+);", body)
 
 
 def bound_table():

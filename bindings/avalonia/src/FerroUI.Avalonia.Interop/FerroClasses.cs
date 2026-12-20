@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using System.Linq;
 using System.Text;
 
 namespace FerroUI.Avalonia.Interop;
@@ -48,6 +49,8 @@ public static unsafe partial class FerroClasses
         private FerroMade[] _ready = [];
         private int _next, _asked;
 
+        public int Ready => _ready.Length - _next;
+
         public FerroMade Take(nint data)
         {
             if (_next == _ready.Length) Fill();
@@ -74,6 +77,8 @@ public static unsafe partial class FerroClasses
 
     private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
     private static int s_number;
+    /// <summary>The objects that are made and not asked for yet.</summary>
+    public static int Ready => s_made.Values.Sum(static kind => kind.Ready);
     [ThreadStatic] private static int s_count;
 
     /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
