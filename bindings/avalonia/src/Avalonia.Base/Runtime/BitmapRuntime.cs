@@ -234,18 +234,8 @@ namespace Avalonia.Media.Imaging
 
     public partial class CroppedBitmap
     {
-        public CroppedBitmap() { }
-        public CroppedBitmap(IImage source, PixelRect sourceRect) => (Source, SourceRect) = (source, sourceRect);
-
         public event EventHandler? Invalidated;
         public virtual void Dispose() => (Source as IDisposable)?.Dispose();
-
-        public Size Size => Source switch
-        {
-            null => default,
-            var _ when SourceRect.Width > 0 || SourceRect.Height > 0 => Source is Bitmap bitmap ? SourceRect.Size.ToSizeWithDpi(bitmap.Dpi) : SourceRect.Size.ToSize(1),
-            var source => source.Size,
-        };
 
         public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
 

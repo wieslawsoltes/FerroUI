@@ -150,23 +150,12 @@ namespace Avalonia.Media
 
     public partial class SolidColorBrush
     {
-        public SolidColorBrush() { }
-        public SolidColorBrush(Color color, double opacity = 1.0) { Color = color; Opacity = opacity; }
-        public SolidColorBrush(uint color) { Color = Color.FromUInt32(color); }
         public static SolidColorBrush Parse(string s) => new(Color.Parse(s));
-        public IImmutableBrush ToImmutable() => new ImmutableSolidColorBrush(this);
-        public override string ToString() => Color.ToString();
     }
 
     public abstract partial class Brush
     {
         public static IBrush Parse(string s) => new ImmutableSolidColorBrush(Color.Parse(s));
-    }
-
-    public sealed partial class GradientStop
-    {
-        public GradientStop() { }
-        public GradientStop(Color color, double offset) => (Color, Offset) = (color, offset);
     }
 
     public partial class GradientStops
@@ -178,8 +167,6 @@ namespace Avalonia.Media
     {
         protected internal GradientBrush() => GradientStops = new GradientStops();
 
-        [global::Avalonia.Metadata.Content]
-        public GradientStops GradientStops { get => GetValue(GradientStopsProperty); set => SetValue(GradientStopsProperty, value); }
         IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -195,15 +182,12 @@ namespace Avalonia.Media
 
     public partial class DashStyle
     {
-        public DashStyle() { }
         public DashStyle(IEnumerable<double>? dashes, double offset) => (Dashes, Offset) = (new(dashes ?? Array.Empty<double>()), offset);
 
         public static IDashStyle Dash { get; } = new ImmutableDashStyle(new double[] { 2, 2 }, 1);
         public static IDashStyle Dot { get; } = new ImmutableDashStyle(new double[] { 0, 2 }, 0);
         public static IDashStyle DashDot { get; } = new ImmutableDashStyle(new double[] { 2, 2, 0, 2 }, 1);
         public static IDashStyle DashDotDot { get; } = new ImmutableDashStyle(new double[] { 2, 2, 0, 2, 0, 2 }, 1);
-
-        public ImmutableDashStyle ToImmutable() => new(Dashes, Offset);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -214,14 +198,6 @@ namespace Avalonia.Media
 
     public partial class Pen
     {
-        public Pen() { }
-
-        public Pen(IBrush? brush, double thickness = 1.0, IDashStyle? dashStyle = null, PenLineCap lineCap = PenLineCap.Flat, PenLineJoin lineJoin = PenLineJoin.Miter, double miterLimit = 10.0)
-            => (Brush, Thickness, DashStyle, LineCap, LineJoin, MiterLimit) = (brush, thickness, dashStyle, lineCap, lineJoin, miterLimit);
-
-        public Pen(uint color, double thickness = 1.0, IDashStyle? dashStyle = null, PenLineCap lineCap = PenLineCap.Flat, PenLineJoin lineJoin = PenLineJoin.Miter, double miterLimit = 10.0)
-            : this(new ImmutableSolidColorBrush(color), thickness, dashStyle, lineCap, lineJoin, miterLimit) { }
-
         public ImmutablePen ToImmutable() => new(NativeBrushes.ToImmutable(Brush), Thickness, NativeBrushes.ToImmutable(DashStyle), LineCap, LineJoin, MiterLimit);
     }
 
@@ -255,7 +231,6 @@ namespace Avalonia.Media
     {
         public event EventHandler? Changed;
         protected void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
-        public ImmutableTransform ToImmutable() => new(Value);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -267,38 +242,22 @@ namespace Avalonia.Media
     public sealed partial class TranslateTransform
     {
         public TranslateTransform() { }
-        public TranslateTransform(double x, double y) => (X, Y) = (x, y);
-        public override Matrix Value => Matrix.CreateTranslation(X, Y);
     }
 
     public sealed partial class RotateTransform
     {
         public RotateTransform() { }
-        public RotateTransform(double angle) => Angle = angle;
-        public RotateTransform(double angle, double centerX, double centerY) => (Angle, CenterX, CenterY) = (angle, centerX, centerY);
 
-        public override Matrix Value
-            => Matrix.CreateTranslation(-CenterX, -CenterY) * Matrix.CreateRotation(Matrix.ToRadians(Angle)) * Matrix.CreateTranslation(CenterX, CenterY);
     }
 
     public sealed partial class ScaleTransform
     {
         public ScaleTransform() { }
-        public ScaleTransform(double scaleX, double scaleY) => (ScaleX, ScaleY) = (scaleX, scaleY);
-        public override Matrix Value => Matrix.CreateScale(ScaleX, ScaleY);
-    }
-
-    public sealed partial class SkewTransform
-    {
-        public SkewTransform(double angleX, double angleY) => (AngleX, AngleY) = (angleX, angleY);
-        public override Matrix Value => Matrix.CreateSkew(Matrix.ToRadians(AngleX), Matrix.ToRadians(AngleY));
     }
 
     public sealed partial class MatrixTransform
     {
         public MatrixTransform() { }
-        public MatrixTransform(Matrix matrix) => Matrix = matrix;
-        public override Matrix Value => Matrix;
     }
 
     public sealed partial class TransformGroup
@@ -306,9 +265,6 @@ namespace Avalonia.Media
         private readonly List<Transform> _known = new();
 
         public TransformGroup() => Children = new Transforms();
-
-        [global::Avalonia.Metadata.Content]
-        public Transforms Children { get => GetValue(ChildrenProperty); set => SetValue(ChildrenProperty, value); }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -387,7 +343,6 @@ namespace Avalonia.Media
 
     public partial class DrawingImage
     {
-        public Size Size => (Viewbox ?? Drawing?.GetBounds())?.Size ?? default;
         public event EventHandler? Invalidated;
         protected void RaiseInvalidated(EventArgs e) => Invalidated?.Invoke(this, e);
         void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
@@ -404,8 +359,6 @@ namespace Avalonia.Media
     public abstract unsafe partial class Geometry
     {
         public event EventHandler? Changed;
-
-        public static Geometry Parse(string s) => StreamGeometry.Parse(s);
 
         protected void InvalidateGeometry() => Changed?.Invoke(this, EventArgs.Empty);
         protected static void AffectsGeometry(params AvaloniaProperty[] properties) { }
@@ -437,31 +390,11 @@ namespace Avalonia.Media
         /// <summary>The outline as the text of a path, for a canvas of .NET.</summary>
         internal string PathText => Encoding.UTF8.GetString(Imaging.NativeBytes.Of((write, state) => FerroImports.GeometryPath(Current, write, state)).ToArray());
 
-        public Rect Bounds => BoundsWith(null);
-
-        public Rect GetRenderBounds(IPen? pen)
-        {
-            var stroke = NativeMedia.Stroke(pen);
-            return BoundsWith(pen is null ? null : &stroke);
-        }
-
-        public bool FillContains(Point point) => FerroImports.GeometryContains(Current, null, point.X, point.Y);
-
         public bool StrokeContains(IPen? pen, Point point)
         {
             var stroke = NativeMedia.Stroke(pen);
             return FerroImports.GeometryContains(Current, &stroke, point.X, point.Y);
         }
-
-        public Geometry GetWidenedGeometry(IPen pen)
-        {
-            var stroke = NativeMedia.Stroke(pen);
-            return StreamGeometry.Of(FerroImports.GeometryWiden(Current, &stroke));
-        }
-
-        public double ContourLength => FerroImports.GeometryLength(Current);
-
-        public bool TryGetPointAtDistance(double distance, out Point point) => TryGetPointAndTangentAtDistance(distance, out point, out _);
 
         public bool TryGetPointAndTangentAtDistance(double distance, out Point point, out Point tangent)
         {
@@ -471,15 +404,6 @@ namespace Avalonia.Media
             return found;
         }
 
-        public bool TryGetSegment(double startDistance, double stopDistance, bool startOnBeginFigure, out Geometry? segmentGeometry)
-        {
-            var handle = FerroImports.GeometrySegment(Current, startDistance, stopDistance, startOnBeginFigure);
-            segmentGeometry = handle == 0 ? null : StreamGeometry.Of(handle);
-            return handle != 0;
-        }
-
-        public static Geometry Combine(Geometry geometry1, RectangleGeometry geometry2, GeometryCombineMode combineMode, Transform? transform = null)
-            => new CombinedGeometry(combineMode, geometry1, geometry2, transform!);
     }
 
     public partial class StreamGeometry
@@ -499,16 +423,6 @@ namespace Avalonia.Media
         protected override ulong CreateNativeFerroHandle() => s_made != 0 ? System.Threading.Interlocked.Exchange(ref s_made, 0) : base.CreateNativeFerroHandle();
 
         public StreamGeometryContext Open() => new(this);
-
-        public static new unsafe StreamGeometry Parse(string s)
-        {
-            var geometry = new StreamGeometry();
-            var text = Encoding.UTF8.GetBytes(s);
-            fixed (byte* first = text)
-                if (FerroImports.GeometrySetPath(geometry.FerroHandle, first, text.Length) < 0 && geometry.FerroHandle != 0)
-                    throw new System.IO.InvalidDataException($"The path '{s}' can not be read.");
-            return geometry;
-        }
 
         public override Geometry Clone()
         {
@@ -634,27 +548,16 @@ namespace Avalonia.Media
         public RectangleGeometry() { }
         public RectangleGeometry(Rect rect) => Rect = rect;
         public RectangleGeometry(Rect rect, double radiusX, double radiusY) => (Rect, RadiusX, RadiusY) = (rect, radiusX, radiusY);
-        public override Geometry Clone() => new RectangleGeometry(Rect, RadiusX, RadiusY) { Transform = Transform };
     }
 
     public partial class EllipseGeometry
     {
         public EllipseGeometry() { }
-        public EllipseGeometry(Rect rect) => Rect = rect;
-        public override Geometry Clone() => new EllipseGeometry(Rect) { Center = Center, RadiusX = RadiusX, RadiusY = RadiusY, Transform = Transform };
     }
 
     public partial class LineGeometry
     {
         public LineGeometry() { }
-        public LineGeometry(Point startPoint, Point endPoint) => (StartPoint, EndPoint) = (startPoint, endPoint);
-        public override Geometry Clone() => new LineGeometry(StartPoint, EndPoint) { Transform = Transform };
-    }
-
-    public partial class CombinedGeometry
-    {
-        public override Geometry Clone()
-            => new CombinedGeometry(GeometryCombineMode, Geometry1?.Clone()!, Geometry2?.Clone()!, Transform!);
     }
 
     public partial class GeometryGroup
@@ -706,7 +609,6 @@ namespace Avalonia.Media
             => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
 
         public FillRule FillRule { get; }
-        public bool IsFilled { get => GetValue(IsFilledProperty); set => SetValue(IsFilledProperty, value); }
 
         [global::Avalonia.Metadata.Content]
         public IList<Point> Points
@@ -756,9 +658,6 @@ namespace Avalonia.Media
                 RaisePropertyChanged(SegmentsProperty, old!, value!);
             }
         }
-
-        public override string ToString()
-            => FormattableString.Invariant($"M {StartPoint} {string.Join(" ", _segments ?? Enumerable.Empty<PathSegment>())}{(IsClosed ? "Z" : "")}");
 
         private IDisposable? _watch;
 
@@ -855,8 +754,6 @@ namespace Avalonia.Media
             _ => segment,
         };
 
-        public override string ToString()
-            => FormattableString.Invariant($"{(FillRule != FillRule.EvenOdd ? "F1 " : "")}{(_figures is null ? string.Empty : string.Join(" ", _figures))}");
     }
 }
 

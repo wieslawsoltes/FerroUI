@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 581] = [
+static TABLE: [Bound; 596] = [
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_collapse as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_expand as *const ()),
@@ -83,6 +83,7 @@ static TABLE: [Bound; 581] = [
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_top_bottom as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_uniform as *const ()),
+    Bound(ferroui_capi_base::ferro_cropped_bitmap_size as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_current_formatting as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_get_culture_info as *const ()),
     Bound(ferroui_capi_controls::ferro_date_picker_automation_peer_set_value as *const ()),
@@ -99,6 +100,7 @@ static TABLE: [Bound; 581] = [
     Bound(ferroui_capi_controls::ferro_drawer_page_automation_peer_collapse as *const ()),
     Bound(ferroui_capi_controls::ferro_drawer_page_automation_peer_expand as *const ()),
     Bound(ferroui_capi_controls::ferro_drawer_page_automation_peer_expand_collapse_state as *const ()),
+    Bound(ferroui_capi_base::ferro_drawing_image_size as *const ()),
     Bound(ferroui_capi_controls::ferro_expander_automation_peer_collapse as *const ()),
     Bound(ferroui_capi_controls::ferro_expander_automation_peer_expand as *const ()),
     Bound(ferroui_capi_controls::ferro_expander_automation_peer_expand_collapse_state as *const ()),
@@ -150,6 +152,14 @@ static TABLE: [Bound; 581] = [
     Bound(ferroui_capi_base::ferro_font_variation_to_string_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_font_variation_value_equals_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_font_variation_value_hash_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_contour_length as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_fill_contains as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_get_fill_intersection_result as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_get_render_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_get_widened_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
     Bound(ferroui_capi_base::ferro_grapheme_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_ahsl as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_color as *const ()),
@@ -258,6 +268,8 @@ static TABLE: [Bound; 581] = [
     Bound(ferroui_capi_base::ferro_open_type_tag_parse_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_open_type_tag_to_string_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_path_command_numbers_view as *const ()),
+    Bound(ferroui_capi_base::ferro_path_figure_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_path_geometry_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_bgra8888_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_bits_per_pixel_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_rgb32_by_value as *const ()),
@@ -475,9 +487,11 @@ static TABLE: [Bound; 581] = [
     Bound(ferroui_capi_base::ferro_size_with_height as *const ()),
     Bound(ferroui_capi_base::ferro_size_with_width as *const ()),
     Bound(ferroui_capi_base::ferro_slice_release as *const ()),
+    Bound(ferroui_capi_base::ferro_solid_color_brush_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_split_button_automation_peer_collapse as *const ()),
     Bound(ferroui_capi_controls::ferro_split_button_automation_peer_expand as *const ()),
     Bound(ferroui_capi_controls::ferro_split_button_automation_peer_expand_collapse_state as *const ()),
+    Bound(ferroui_capi_base::ferro_stream_geometry_parse as *const ()),
     Bound(ferroui_capi_base::ferro_text_options_get_baseline_pixel_alignment as *const ()),
     Bound(ferroui_capi_base::ferro_text_options_get_text_hinting_mode as *const ()),
     Bound(ferroui_capi_base::ferro_text_options_get_text_options as *const ()),
@@ -518,6 +532,7 @@ static TABLE: [Bound; 581] = [
     Bound(ferroui_capi_base::ferro_transform_operations_operations_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_parse as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_value as *const ()),
+    Bound(ferroui_capi_base::ferro_transform_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_contains as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_item_automation_peer_is_selected as *const ()),
@@ -595,7 +610,7 @@ static TABLE: [Bound; 581] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 7675153884511370910 {
+    if fingerprint == 555833737998531454 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

@@ -91,7 +91,7 @@ internal sealed partial class ShimEmitter
     private string? Plain(Type owner, MethodBase m)
     {
         // The classes of the property system do their work in FerroUI: what their official code says goes for the peers they make only.
-        if (IsBound(owner) || IsAvaloniaObject(owner) && m.Name != "OnCreateAutomationPeer" || _plain.Body(m) is not { } body) return null;
+        if (IsBound(owner) || IsAvaloniaObject(owner) && m.Name != "OnCreateAutomationPeer" && !IsAsked(owner) || _plain.Body(m) is not { } body) return null;
         PlainMembers++;
         return body;
     }
@@ -632,7 +632,7 @@ internal sealed partial class ShimEmitter
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
         var plain = _plain.Constructor(c);
-        if (plain is null || IsAvaloniaObject(owner)) Guess(owner, Signature(c));
+        if (plain is null || IsAvaloniaObject(owner) && !IsAsked(owner)) Guess(owner, Signature(c));
         else if (!isStruct && c.GetParameters().Length > 0 && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {plain.Value.Body}");
@@ -682,6 +682,9 @@ internal sealed partial class ShimEmitter
                 yield return (made, $"new {FormatType(made.PropertyType)}({Esc(parameter.Name!)})");
                 continue;
             }
+            // A parameter with the end of the name of a property: `combineMode` for `GeometryCombineMode`. The classes above count too.
+            if (property is null && IsAsked(owner) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetSetMethod() != null && p.PropertyType == parameter.ParameterType
+                && p.Name.EndsWith(parameter.Name!, StringComparison.OrdinalIgnoreCase)).ToArray() is [var named]) property = named;
             if (property is null && parameters.Length == 1 && own.Where(p => p.PropertyType == parameter.ParameterType).ToArray() is [var only]) property = only;
             if (property is null || IsByHand(owner, property) && property.GetSetMethod() is null) continue;
             if (property.GetGetMethod()!.IsAbstract || HasAttr(property.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute")) continue;

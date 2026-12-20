@@ -26,7 +26,16 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     }
 
     private sealed class NotPlain : Exception;
-    private sealed record Value(string Text, Type? Type, bool IsThis = false, bool IsAtom = true, object? Constant = null);
+    private sealed record Value(string Text, Type? Type, bool IsThis = false, bool IsAtom = true, object? Constant = null)
+    {
+        /// <summary>The items of an array that is being filled.</summary>
+        public string[]? Items { get; init; }
+    }
+
+    private static readonly Dictionary<string, string> Operators = new(StringComparer.Ordinal)
+    {
+        ["op_Addition"] = "+", ["op_Subtraction"] = "-", ["op_Multiply"] = "*", ["op_Division"] = "/", ["op_Equality"] = "==", ["op_Inequality"] = "!=",
+    };
 
     /// <summary>The body of a method, or null when it is not plain.</summary>
     public string? Body(MethodBase method)
@@ -130,7 +139,39 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x7D: Store(method, reader, code.ReadInt32(), stack, steps); break;
                 case 0x7B: stack.Push(Load(method, reader, code.ReadInt32(), stack.Pop())); break;
                 case 0x6C: stack.Push(new($"(double){Atom(stack.Pop())}", null, IsAtom: false)); break;
-                case 0x8C: code.ReadInt32(); break; // box: C# does it
+                case 0x8C: // box: C# does it, but for the type a number has
+                    var boxed = TypeOf(method, reader, code.ReadInt32());
+                    var bare = stack.Pop();
+                    stack.Push(bare.Constant != null || bare.Type != null && bare.Type != boxed ? new($"({format(boxed)}){As(bare, boxed)}", boxed, IsAtom: false) : bare);
+                    break;
+                case 0x58 or 0x59 or 0x5A or 0x5B:
+                    var (right, left) = (stack.Pop(), stack.Pop());
+                    stack.Push(new($"{Atom(left)} {"+-*/"[op - 0x58]} {Atom(right)}", left.Type ?? right.Type, IsAtom: false));
+                    break;
+                case 0x65: var positive = stack.Pop(); stack.Push(new($"-{Atom(positive)}", positive.Type, IsAtom: false)); break;
+                // An array and what is in it.
+                case 0x8D:
+                    var item = TypeOf(method, reader, code.ReadInt32());
+                    if (stack.Pop().Constant is not int length) throw new NotPlain();
+                    stack.Push(new("", item.MakeArrayType()) { Items = new string[length] });
+                    break;
+                case 0xA2:
+                    var (put, index, array) = (stack.Pop(), stack.Pop(), stack.Pop());
+                    if (array.Items is not { } items || index.Constant is not int slot) throw new NotPlain();
+                    items[slot] = As(put, array.Type!.GetElementType()!);
+                    if (slot == items.Length - 1) Filled(stack, array);
+                    break;
+                // An object that is made and then set.
+                case 0x25:
+                    var twice = stack.Pop();
+                    if (twice.Items == null && !twice.IsThis && twice.Text.StartsWith("new ", StringComparison.Ordinal))
+                    {
+                        steps.Add($"var made{steps.Count} = {twice.Text}");
+                        twice = twice with { Text = $"made{steps.Count - 1}" };
+                    }
+                    else if (twice.Items == null && twice.Text.Contains('(')) throw new NotPlain();
+                    stack.Push(twice); stack.Push(twice);
+                    break;
                 default: throw new NotPlain();
             }
         }
@@ -154,6 +195,13 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         }
 
         string Name(int token) => MetadataTokens.EntityHandle(token) is { Kind: HandleKind.MemberReference } handle ? reader.GetString(reader.GetMemberReference((MemberReferenceHandle)handle).Name) : "";
+
+        // The array with its last item is written where it is used.
+        void Filled(Stack<Value> held, Value array)
+        {
+            if (!held.TryPop(out var kept) || !ReferenceEquals(kept.Items, array.Items)) throw new NotPlain();
+            held.Push(new($"new {format(array.Type!.GetElementType()!)}[] {{ {string.Join(", ", array.Items!)} }}", array.Type));
+        }
 
         Value Argument(int at)
         {
@@ -181,7 +229,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         foreach (var p in called.GetParameters().Reverse())
         {
             if (p.ParameterType.IsByRef) throw new NotPlain();
-            given.Add(As(stack.Pop(), p.ParameterType));
+            var one = stack.Pop();
+            given.Add(one.Items != null ? throw new NotPlain() : As(one, p.ParameterType));
         }
         given.Reverse();
         return string.Join(", ", given);
@@ -193,6 +242,12 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         var owner = called.DeclaringType!;
         if (!Usable(owner) || called.IsGenericMethod) throw new NotPlain();
+        if (called.IsStatic && Operators.TryGetValue(called.Name, out var sign) && called.GetParameters() is { Length: 2 } sides)
+        {
+            var (b, a) = (stack.Pop(), stack.Pop());
+            stack.Push(new($"{Atom(a with { Text = As(a, sides[0].ParameterType) })} {sign} {Atom(b with { Text = As(b, sides[1].ParameterType) })}", ((MethodInfo)called).ReturnType, IsAtom: false));
+            return;
+        }
         var given = Arguments(called, stack);
         if (called is ConstructorInfo)
         {
