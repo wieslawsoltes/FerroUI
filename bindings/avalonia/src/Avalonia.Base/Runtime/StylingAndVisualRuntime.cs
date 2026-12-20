@@ -20,6 +20,7 @@ using Avalonia.Styling;
 using Avalonia.Utilities;
 using Avalonia.Threading;
 using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
@@ -36,15 +37,6 @@ namespace Avalonia
         private AvaloniaObject? _templatedParent;
         private ILogicalRoot? _logicalRoot;
         private bool _isInitialized;
-        private bool _applyingStyling;
-        private bool _stylesApplied;
-        private bool _themeDirty;
-        private ControlTheme? _appliedTheme;
-        private bool _appliedThemeIsImplicit;
-        private ControlTheme? _appliedTemplatedParentTheme;
-        private List<StyleAttachment>? _primaryThemeAttachments;
-        private List<StyleAttachment>? _templatedParentThemeAttachments;
-        private List<StyleAttachment>? _styleAttachments;
         private string? _name;
 
         public StyledElement()
@@ -86,6 +78,7 @@ namespace Avalonia
                     throw new InvalidOperationException("Cannot set Name after control has been added to logical tree.");
                 var old = _name;
                 _name = value;
+                unsafe { fixed (byte* text = FerroBound.Utf8(value, stackalloc byte[128], out long length)) FerroAbi.Check(FerroAbi.ferro_styled_element_set_name(FerroHandle, value is null ? (byte)0 : (byte)1, text, length)); }
                 SetDirectStoreValue(NameProperty, value);
                 RaisePropertyChanged(NameProperty, old!, value!);
             }
@@ -127,10 +120,19 @@ namespace Avalonia
                 _resources?.RemoveOwner(this);
                 _resources = value;
                 _resources?.AddOwner(this);
+                // Also when they say that they have none: some make a resource when it is asked for.
+                TellResources();
             }
         }
 
-        public Styles Styles => _styles ??= new Styles(this);
+        /// <summary>The styles of the element: those FerroUI has for it.</summary>
+        public Styles Styles => _styles ??= MakeStyles();
+        private unsafe Styles MakeStyles()
+        {
+            ulong handle;
+            FerroAbi.Check(FerroAbi.ferro_styled_element_styles(FerroHandle, &handle));
+            return Existing(handle, () => new Styles(this))!;
+        }
         bool IStyleHost.IsStylesInitialized => _styles != null;
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
 
@@ -250,11 +252,9 @@ namespace Avalonia
             if (_logicalRoot != null && this is not ILogicalRoot) return;
             _logicalRoot = e.Root;
 
-            if (InitCount == 0)
-            {
-                ApplyStyling();
-                InitializeIfNeeded();
-            }
+            // FerroUI gave the element its styles when it came into the tree.
+            using var handlers = new HandlerScope();
+            if (InitCount == 0) InitializeIfNeeded();
 
             OnOwnAttachedToLogicalTree();
             OnAttachedToLogicalTree(e);
@@ -292,8 +292,7 @@ namespace Avalonia
             if (this is not ILogicalRoot)
                 _logicalRoot = null;
 
-            DetachStylesOnly();
-
+            using var handlers = new HandlerScope();
             OnDetachedFromLogicalTree(e);
             _extra?.DetachedFromLogicalTree?.Invoke(this, e);
 
@@ -322,6 +321,14 @@ namespace Avalonia
             public void Dispose() => s_adopting--;
         }
 
+        /// <summary>What handlers change while .NET takes a tree over is a change of theirs, and FerroUI hears of it.</summary>
+        private readonly ref struct HandlerScope
+        {
+            private readonly int _before;
+            public HandlerScope() { _before = s_adopting; s_adopting = 0; }
+            public void Dispose() => s_adopting = _before;
+        }
+
         internal void AdoptLogicalChild(StyledElement child)
         {
             using (new AdoptionScope()) LogicalChildren.Add(child);
@@ -344,10 +351,10 @@ namespace Avalonia
         internal void SetLogicalParent(StyledElement? parent)
         {
             if (ReferenceEquals(_parent, parent)) return;
-            if (s_adopting == 0 && this is Visual && FerroNative.IsAvailable)
+            if (s_adopting == 0 && FerroNative.IsAvailable)
             {
                 var h = FerroHandle;
-                var ph = parent is Visual ? parent.FerroHandle : 0;
+                var ph = parent?.FerroHandle ?? 0;
                 if (h != 0 && (ph != 0 || parent == null)) FerroElementBridge.SetLogicalParent(h, ph);
             }
             var oldParent = _parent;
@@ -462,16 +469,6 @@ namespace Avalonia
             {
                 RaiseDataContext3Phase();
             }
-            else if (change.Property == ThemeProperty)
-            {
-                if (!_applyingStyling)
-                {
-                    DetachPrimaryThemeAndNotifyTemplateChildren();
-                    _themeDirty = true;
-                    // FerroUI lays out without asking .NET for its styles first: an element that is shown has them now.
-                    if (this is Visual { VisualRoot: not null }) EnsureStylingUpToDate();
-                }
-            }
             else if (change.Property.IsClass)
             {
                 var clsName = change.Property.Name["Classes.".Length..];
@@ -486,273 +483,33 @@ namespace Avalonia
             }
         }
 
+        /// <summary>FerroUI gives an element its theme and its styles when it comes into the tree, and again before a layout.</summary>
         public bool ApplyStyling()
         {
             if (InitCount > 0) return false;
-            if (_applyingStyling) return true;
-            _applyingStyling = true;
-            try
-            {
-                ApplyPrimaryThemeIfNeeded();
-                ApplyTemplatedParentThemeIfNeeded();
+            FerroElementBridge.Call(Style);
+            return true;
 
-                if (!_stylesApplied)
-                {
-                    _stylesApplied = true;
-                    AttachAncestorStyles();
-                    // A style may have set ThemeProperty — immediately apply it during initial styling pass!
-                    if (!ReferenceEquals(Theme, _appliedTheme))
-                        ApplyPrimaryThemeIfNeeded();
-                }
-                else if (_themeDirty)
-                {
-                    ApplyPrimaryThemeIfNeeded();
-                }
-
-                return true;
-            }
-            finally
-            {
-                _applyingStyling = false;
-            }
+            unsafe int Style() { byte applied; return FerroAbi.ferro_styled_element_apply_styling(FerroHandle, &applied); }
         }
 
-        internal void EnsureStylingUpToDate()
-        {
-            if (InitCount > 0 || _isOfFerro) return;
-            if (!_stylesApplied || _themeDirty || !ReferenceEquals(GetExpectedTemplatedParentTheme(), _appliedTemplatedParentTheme))
-                ApplyStyling();
-        }
+        internal unsafe void AttachStyleForTest(Style style) => FerroElementBridge.Call(() => FerroImports.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress));
 
-        private ControlTheme? GetExpectedTemplatedParentTheme()
-            => _templatedParent is StyledElement tp ? tp._appliedTheme : null;
-
-        private void ApplyPrimaryThemeIfNeeded()
-        {
-            ControlTheme? desired = Theme;
-            bool isImplicit = false;
-            if (desired == null && ControlTheme.s_anyCreated)
-            {
-                if (TryFindResource(StyleKey, ActualThemeVariant, out var res) && res is ControlTheme ct)
-                {
-                    desired = ct;
-                    isImplicit = true;
-                }
-            }
-
-            if (ReferenceEquals(desired, _appliedTheme) && !_themeDirty)
-                return;
-
-            DetachPrimaryThemeAndNotifyTemplateChildren();
-            _appliedTheme = desired;
-            _appliedThemeIsImplicit = isImplicit;
-            _themeDirty = false;
-
-            if (_appliedTheme != null)
-            {
-                _primaryThemeAttachments ??= new List<StyleAttachment>(4);
-                _appliedTheme.AttachPrimaryTo(this, _primaryThemeAttachments);
-            }
-
-            RefreshTemplatedChildrenTheme();
-        }
-
-        private void ApplyTemplatedParentThemeIfNeeded()
-        {
-            var expected = GetExpectedTemplatedParentTheme();
-            if (ReferenceEquals(expected, _appliedTemplatedParentTheme))
-                return;
-
-            DetachAttachments(_templatedParentThemeAttachments);
-            _appliedTemplatedParentTheme = expected;
-            if (expected != null)
-            {
-                _templatedParentThemeAttachments ??= new List<StyleAttachment>(4);
-                expected.AttachChildStylesToTemplateChild(this, _templatedParentThemeAttachments);
-            }
-        }
-
-        private void DetachPrimaryThemeAndNotifyTemplateChildren()
-        {
-            DetachAttachments(_primaryThemeAttachments);
-            _appliedTheme = null;
-            _appliedThemeIsImplicit = false;
-            DetachTemplatedChildrenTheme();
-        }
-
-        private void DetachTemplatedChildrenTheme()
-        {
-            if (this is not Visual v || !v.HasVisualChildren) return;
-            VisitTemplateDescendants(v, this, static child =>
-            {
-                DetachAttachments(child._templatedParentThemeAttachments);
-                child._appliedTemplatedParentTheme = null;
-            });
-        }
-
-        private void RefreshTemplatedChildrenTheme()
-        {
-            if (this is not Visual v || !v.HasVisualChildren) return;
-            VisitTemplateDescendants(v, this, static child =>
-            {
-                child.ApplyTemplatedParentThemeIfNeeded();
-            });
-        }
-
-        private static void VisitTemplateDescendants(Visual root, StyledElement owner, Action<StyledElement> action)
-        {
-            if (!root.HasVisualChildren) return;
-            var children = root.VisualChildren;
-            for (int i = 0; i < children.Count; i++)
-            {
-                var c = children[i];
-                if (ReferenceEquals(c.TemplatedParent, owner))
-                    action(c);
-                if (c.HasVisualChildren)
-                    VisitTemplateDescendants(c, owner, action);
-            }
-        }
-
-        private void AttachAncestorStyles()
-        {
-            // Zero-allocation pre-scan: skip list & attachment allocations when no ancestor host defines styles.
-            IStyleHost? singleHost = null;
-            int hostCount = 0;
-            for (IStyleHost? cur = this; cur != null; cur = cur.StylingParent)
-            {
-                if (cur.IsStylesInitialized && cur.Styles.Count > 0)
-                {
-                    singleHost = cur;
-                    hostCount++;
-                }
-            }
-            if (hostCount == 0) return;
-
-            _styleAttachments ??= new List<StyleAttachment>(4);
-            if (hostCount == 1)
-            {
-                singleHost!.Styles.TryAttachAll(this, _styleAttachments);
-                return;
-            }
-
-            var hosts = new List<IStyleHost>(hostCount);
-            for (IStyleHost? cur = this; cur != null; cur = cur.StylingParent)
-            {
-                if (cur.IsStylesInitialized && cur.Styles.Count > 0)
-                    hosts.Add(cur);
-            }
-            // Attach from root-most host down to self so nearer/later styles win
-            for (int i = hosts.Count - 1; i >= 0; i--)
-                hosts[i].Styles.TryAttachAll(this, _styleAttachments);
-        }
-
-        internal void AttachAdditionalStyles(IReadOnlyList<IStyle> styles)
-        {
-            if (InitCount > 0 || !_stylesApplied) return;
-            _styleAttachments ??= new List<StyleAttachment>(4);
-            for (int i = 0; i < styles.Count; i++)
-                Styles.AttachGenericIStyle(styles[i], this, _styleAttachments);
-
-            // Propagate to logical and visual children
-            HashSet<StyledElement>? visited = null;
-            if (_logicalChildren != null && _logicalChildren.Count > 0)
-            {
-                visited = new HashSet<StyledElement>();
-                for (int i = 0; i < _logicalChildren.Count; i++)
-                {
-                    if (_logicalChildren[i] is StyledElement child && visited.Add(child))
-                        child.AttachAdditionalStyles(styles);
-                }
-            }
-            if (this is Visual v && v.HasVisualChildren)
-            {
-                visited ??= new HashSet<StyledElement>();
-                var vc = v.VisualChildren;
-                for (int i = 0; i < vc.Count; i++)
-                {
-                    if (vc[i] is StyledElement child && visited.Add(child))
-                        child.AttachAdditionalStyles(styles);
-                }
-            }
-        }
-
-        internal void DetachStylesOnly()
-        {
-            DetachAttachments(_styleAttachments);
-            _stylesApplied = false;
-        }
-
-        internal void AttachStyleForTest(Style style)
-        {
-            _styleAttachments ??= new List<StyleAttachment>(2);
-            style.TryAttach(this, StyleFrameKind.Style, _styleAttachments);
-        }
-
-        private static void DetachAttachments(List<StyleAttachment>? list)
-        {
-            if (list == null || list.Count == 0) return;
-            var snapshot = list.ToArray();
-            list.Clear();
-            for (int i = 0; i < snapshot.Length; i++)
-                snapshot[i].Detach();
-        }
-
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles)
-        {
-            if (styles == null || styles.Count == 0) return;
-            if (_stylesApplied)
-                AttachAdditionalStyles(styles);
-            else
-            {
-                HashSet<StyledElement>? visited = null;
-                if (_logicalChildren != null && _logicalChildren.Count > 0)
-                {
-                    visited = new HashSet<StyledElement>();
-                    for (int i = 0; i < _logicalChildren.Count; i++)
-                    {
-                        if (_logicalChildren[i] is StyledElement child && visited.Add(child))
-                            child.AttachAdditionalStyles(styles);
-                    }
-                }
-                if (this is Visual v && v.HasVisualChildren)
-                {
-                    visited ??= new HashSet<StyledElement>();
-                    var vc = v.VisualChildren;
-                    for (int i = 0; i < vc.Count; i++)
-                    {
-                        if (vc[i] is StyledElement child && visited.Add(child))
-                            child.AttachAdditionalStyles(styles);
-                    }
-                }
-            }
-        }
-
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles)
-        {
-            // Re-evaluate styles on subtree if needed
-            InvalidateSubtreeStyles();
-        }
-
-        private void InvalidateSubtreeStyles()
-        {
-            if (_stylesApplied)
-            {
-                DetachStylesOnly();
-                ApplyStyling();
-            }
-            if (_logicalChildren != null)
-            {
-                for (int i = 0; i < _logicalChildren.Count; i++)
-                    if (_logicalChildren[i] is StyledElement child)
-                        child.InvalidateSubtreeStyles();
-            }
-        }
+        // FerroUI hears of them from the list.
+        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) { }
+        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) { }
 
         bool IResourceNode.HasResources
             => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
 
         void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
-            => ((ILogical)this).NotifyResourcesChanged(e);
+        {
+            TellResources();
+            ((ILogical)this).NotifyResourcesChanged(e);
+        }
+
+        /// <summary>FerroUI asks for resources here from now on, and again for those it did not find.</summary>
+        private unsafe void TellResources() => FerroElementBridge.Call(() => FerroImports.ResourcesChanged((void*)NativeAddress));
 
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e)
         {
@@ -808,6 +565,7 @@ namespace Avalonia
             return false;
         }
 
+        /// <summary>The count is FerroUI's: an element that comes into the tree meanwhile gets its styles at the end.</summary>
         public virtual void BeginInit() => InitCount++;
 
         public virtual void EndInit()
@@ -817,8 +575,7 @@ namespace Avalonia
             InitCount--;
             if (InitCount == 0)
             {
-                if (((ILogical)this).IsAttachedToLogicalTree)
-                    ApplyStyling();
+                if (((ILogical)this).IsAttachedToLogicalTree) ApplyStyling();
                 InitializeIfNeeded();
             }
         }
@@ -1175,8 +932,6 @@ namespace Avalonia
                         }
                         if (_visualRoot != null && !ReferenceEquals(child._visualRoot, _visualRoot))
                             child.AttachSubtreeToVisualRoot(_visualRoot, new VisualTreeAttachmentEventArgs(this, _visualRoot));
-                        if (child.TemplatedParent != null)
-                            child.EnsureStylingUpToDate();
                     }
                 }
             }
@@ -1315,7 +1070,6 @@ namespace Avalonia
             if (ReferenceEquals(_visualRoot, root)) return;
             _visualRoot = root;
             SetLeftTree(false);
-            EnsureStylingUpToDate();
             InitializeIfNeeded();
             OnAttachedToVisualTreeCore(args);
             NotifyVisualTreeAttached();
@@ -1739,6 +1493,9 @@ namespace Avalonia.Styling
         private readonly object _key;
         private readonly ThemeVariant? _inheritVariant;
 
+        private static readonly ConcurrentDictionary<string, ThemeVariant> s_named = new();
+        /// <summary>The variant with a name.</summary>
+        internal static ThemeVariant? Named(string name) => s_named.GetValueOrDefault(name);
         public static ThemeVariant Default { get; } = new("Default", null);
         public static ThemeVariant Light { get; } = new("Light", Default);
         public static ThemeVariant Dark { get; } = new("Dark", Default);
@@ -1747,6 +1504,7 @@ namespace Avalonia.Styling
         {
             _key = key;
             _inheritVariant = inheritVariant;
+            if (key is string name) s_named.TryAdd(name, this);
         }
 
         public object Key => _key;

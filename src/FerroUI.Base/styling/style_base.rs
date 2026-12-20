@@ -7,11 +7,11 @@ use crate::controls::{
     IResourceNode, IResourceProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
     ResourcesChangedEventArgs, WeakResourceHost,
 };
-use crate::property_store::{FrameType, ValueFrame};
+use crate::property_store::{FrameType, IValueEntry, SharedEntries, ValueFrame};
 use crate::reactive::{Disposable, IDisposable};
 use crate::animation::IAnimation;
 use crate::collections::FerroList;
-use crate::utilities::HandlerList;
+use crate::utilities::{HandlerList, OptionCell};
 use crate::{ferro_class, BoxedValue, FerroObject, FerroObjectImpl, ObjectType, Ref, StyledElement, Upcast, WeakRef};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -33,6 +33,34 @@ pub struct StyleBase {
     shared_instances: RefCell<Option<Box<[Option<Rc<StyleInstance>>; 3]>>>,
     parent: RefCell<Option<WeakRef<StyleBase>>>,
     owner_changed: HandlerList<dyn Fn()>,
+    /// What the setters come to, made when the style is first instanced.
+    plan: RefCell<Option<Rc<SetterPlan>>>,
+    /// Gives the style its setters and animations when they are first needed.
+    source: OptionCell<Rc<dyn Fn(&StyleBase)>>,
+}
+
+/// The setters of a style: the entries all its instances share, and the setters that are instanced for each element.
+struct SetterPlan {
+    /// The list this was made from: a change makes another one.
+    list: Rc<Vec<Rc<dyn SetterBase>>>,
+    version: u32,
+    entries: SharedEntries,
+    others: Vec<Rc<dyn SetterBase>>,
+}
+
+impl SetterPlan {
+    fn new(list: Rc<Vec<Rc<dyn SetterBase>>>) -> Self {
+        let mut entries: Vec<Rc<dyn IValueEntry>> = Vec::with_capacity(list.len());
+        let mut others = Vec::new();
+        for setter in list.iter() {
+            match setter.clone().shared_entry() {
+                // A second setter for a property is the error that instancing it is.
+                Some(entry) if !entries.iter().any(|known| known.property().id() == entry.property().id()) => entries.push(entry),
+                _ => others.push(setter.clone()),
+            }
+        }
+        Self { list, version: super::setter::setters_version(), entries: entries.into(), others }
+    }
 }
 
 ferro_class! {
@@ -101,7 +129,37 @@ impl StyleBase {
             shared_instances: RefCell::new(None),
             parent: RefCell::new(None),
             owner_changed: HandlerList::new(),
+            plan: RefCell::new(None),
+            source: OptionCell::new(),
         }
+    }
+
+    /// Has `source` add the setters and animations of the style when they are first needed: when the style matches an
+    /// element, or when somebody asks for them. A style that never matches makes none.
+    pub fn set_setters_source(&self, source: Rc<dyn Fn(&StyleBase)>) {
+        self.source.set(Some(source));
+    }
+
+    #[inline]
+    pub(crate) fn load_setters(&self) {
+        if self.source.is_some() {
+            if let Some(source) = self.source.take() {
+                source(self);
+            }
+        }
+    }
+
+    fn setter_plan(&self) -> Rc<SetterPlan> {
+        let list = self.setters.get().map(FerroList::snapshot).unwrap_or_default();
+        if let Some(known) = &*self.plan.borrow() {
+            let is_same = Rc::ptr_eq(&known.list, &list) || list.is_empty() && known.list.is_empty();
+            if is_same && known.version == super::setter::setters_version() {
+                return known.clone();
+            }
+        }
+        let plan = Rc::new(SetterPlan::new(list));
+        *self.plan.borrow_mut() = Some(plan.clone());
+        plan
     }
 
     /// The children of the style.
@@ -176,6 +234,7 @@ impl StyleBase {
     /// The style's setters. The list is returned by handle: clones refer
     /// to the same list.
     pub fn setters(&self) -> FerroList<Rc<dyn SetterBase>> {
+        self.load_setters();
         self.setters.get_or_init(FerroList::new).clone()
     }
 
@@ -186,6 +245,7 @@ impl StyleBase {
 
     /// Removes all setters from the style.
     pub fn clear_setters(&self) {
+        self.load_setters();
         if let Some(setters) = self.setters.get() {
             setters.clear();
         }
@@ -199,6 +259,7 @@ impl StyleBase {
     /// The style's animations. The list is returned by handle: clones
     /// refer to the same list.
     pub fn animations(&self) -> FerroList<Rc<dyn IAnimation>> {
+        self.load_setters();
         self.animations.get_or_init(FerroList::new).clone()
     }
 
@@ -210,6 +271,7 @@ impl StyleBase {
 
     /// Removes all animations from the style.
     pub fn clear_animations(&self) {
+        self.load_setters();
         if let Some(animations) = self.animations.get() {
             animations.clear();
         }
@@ -269,7 +331,9 @@ impl StyleBase {
 
     #[inline]
     pub(crate) fn has_setters_or_animations(&self) -> bool {
-        self.setters.get().is_some_and(|s| !s.is_empty()) || self.animations.get().is_some_and(|a| !a.is_empty())
+        self.setters.get().is_some_and(|s| !s.is_empty())
+            || self.animations.get().is_some_and(|a| !a.is_empty())
+            || self.source.is_some()
     }
 
     #[doc(hidden)]
@@ -379,6 +443,7 @@ impl StyleBase {
         type_: FrameType,
         mut can_share_instance: bool,
     ) -> Result<Rc<dyn ValueFrame>, DuplicateSetterError> {
+        self.load_setters();
         let shared = if can_share_instance { self.get_shared_instance(type_) } else { None };
 
         let instance = match shared {
@@ -387,11 +452,11 @@ impl StyleBase {
                 crate::perf_count!(StyleInstancesCreated);
                 can_share_instance &= activator.is_none();
 
-                let instance = StyleInstance::new(self.to_ref().downgrade(), activator, type_);
+                let plan = self.setter_plan();
+                let instance = StyleInstance::new(self.to_ref().downgrade(), activator, type_, plan.entries.clone());
 
-                let setters = self.setters.get().map(FerroList::snapshot).unwrap_or_default();
-                instance.reserve(setters.len());
-                for setter in setters.iter() {
+                instance.reserve(plan.others.len());
+                for setter in plan.others.iter() {
                     let setter_instance = setter.clone().instance(&instance, target);
                     can_share_instance &= setter_instance.is_setter;
                     instance.try_add(setter_instance)?;

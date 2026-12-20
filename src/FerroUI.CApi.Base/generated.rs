@@ -40086,6 +40086,22 @@ pub unsafe extern "C" fn ferro_i_template_build(this: FerroHandle, out: *mut Fer
     })
 }
 
+/// Calls `ferroui_base::styling::ITemplate::build_for` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_template_build_for(this: FerroHandle, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let target_ = shim::object::<::ferroui_base::StyledElement>(target_)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::styling::ITemplate, _>(this, |receiver| {
+            let result = ::ferroui_base::styling::ITemplate::build_for(receiver, &target_);
+            out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::styling::IThemeVariantHost::actual_theme_variant` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_theme_variant_host_actual_theme_variant(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -40130,6 +40146,37 @@ pub unsafe extern "C" fn ferro_i_theme_variant_root_is_theme_variant_root(this: 
         crate::opaque::with_dyn::<dyn ::ferroui_base::styling::IThemeVariantRoot, _>(this, |receiver| {
             let result = ::ferroui_base::styling::IThemeVariantRoot::is_theme_variant_root(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::PropertyTest::is_match` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_property_test_is_match(this: FerroHandle, element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let element = shim::object::<::ferroui_base::StyledElement>(element)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::styling::PropertyTest, _>(this, |receiver| {
+            let result = ::ferroui_base::styling::PropertyTest::is_match(receiver, &element);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::PropertyTest::value_text` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_property_test_value_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::styling::PropertyTest, _>(this, |receiver| {
+            let result = ::ferroui_base::styling::PropertyTest::value_text(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -133784,6 +133831,20 @@ pub unsafe extern "C" fn ferro_selectors_property_equals_untyped(previous: Ferro
     })
 }
 
+/// Calls `ferroui_base::styling::Selectors::property_test` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selectors_property_test(previous: FerroHandle, property: FerroHandle, test: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let previous = crate::opaque::optional_clone_value::<::ferroui_base::styling::Selector>(previous)?;
+        let property = crate::opaque::get_static::<::ferroui_base::FerroProperty>(property)?;
+        let test = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::styling::PropertyTest>(test)?;
+        let result = ::ferroui_base::styling::Selectors::property_test(previous, property, test);
+        out.set(crate::opaque::insert::<::ferroui_base::styling::Selector>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::styling::Selectors::template` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_selectors_template(previous: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -134130,6 +134191,17 @@ pub unsafe extern "C" fn ferro_setter_to_string(this: FerroHandle, buffer: *mut 
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::SetterInstance::applied` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_setter_instance_applied(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::styling::SetterInstance::applied();
+        out.set(crate::opaque::insert::<::ferroui_base::styling::SetterInstance>(result));
         Ok(())
     })
 }

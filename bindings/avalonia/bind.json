@@ -10,6 +10,8 @@
     "Avalonia.RoundedRect.new(Rect&,CornerRadius&)": "from_corner_radius",
     "Avalonia.Input.KeyGesture.Matches(KeyEventArgs)": "matches_key",
     "Avalonia.Media.FontFamily.Default()": "default_family",
+    "Avalonia.Styling.Selectors.Is(Selector,Type)": "is_type_info",
+    "Avalonia.Styling.Selectors.OfType(Selector,Type)": "of_type_info",
     "Avalonia.Media.GlyphRun.GlyphInfos()": "glyph_list",
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
@@ -24,6 +26,11 @@
     "Avalonia.Styling.ThemeVariant.op_Explicit(ThemeVariant)": "{ for (; themeVariant is not null; themeVariant = themeVariant.InheritVariant) if (themeVariant == Dark || themeVariant == Light) return themeVariant == Dark ? global::Avalonia.Platform.PlatformThemeVariant.Dark : global::Avalonia.Platform.PlatformThemeVariant.Light; return null; }",
     "Avalonia.Media.FontFamily.FamilyTypefaces()": "=> [];",
     "Avalonia.Input.PointerPointProperties.new()": ": this(default, default) { }",
+    "Avalonia.Styling.Selectors.Is(Selector)": "=> previous.Is(typeof(T));",
+    "Avalonia.Styling.Selectors.OfType(Selector)": "=> previous.OfType(typeof(T));",
+    "Avalonia.Styling.Selectors.Not(Selector,Func`2)": "=> previous.Not(argument(null));",
+    "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty`1,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
+    "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;"
   },
   "owned": [
@@ -35,6 +42,8 @@
     "Avalonia.Media.FontFamily",
     "Avalonia.Media.Fonts.FamilyNameCollection",
     "Avalonia.Media.Fonts.FontFamilyKey",
+    "Avalonia.Styling.Selector",
+    "Avalonia.Styling.Selectors",
     "Avalonia.Media.FormattedText",
     "Avalonia.Media.GlyphRun",
     "Avalonia.Media.GlyphTypeface",
@@ -116,12 +125,14 @@
   "handles": {
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
-    "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})"
+    "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
+    "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})"
   },
   "made": {
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
-    "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
+    "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
+    "Avalonia.Styling.Selector": "global::Avalonia.Styling.Selector.Of({0})"
   },
   "temporary": {
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily"
@@ -140,6 +151,10 @@
       "ferro_matrix_transform_matrix",
       "ferro_polyline_geometry_fill_rule",
       "ferro_path_command_numbers_view",
+      "ferro_selector_to_string_with_owner",
+      "ferro_styled_element_apply_styling",
+      "ferro_styled_element_set_name",
+      "ferro_styled_element_styles",
       "ferro_font_manager_current",
       "ferro_font_manager_try_get_glyph_typeface",
       "ferro_font_manager_try_match_character",
