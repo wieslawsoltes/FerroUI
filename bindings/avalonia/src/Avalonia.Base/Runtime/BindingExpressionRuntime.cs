@@ -628,7 +628,10 @@ namespace Avalonia.Data
             foreach (var accessor in _accessors) accessor?.Dispose();
             if (binding != 0) FerroImports.BindingRelease((void*)binding);
             GC.SuppressFinalize(this);
-            FerroWeak.Release(Self);
+            // A call of FerroUI may still be on its way: it finds nothing, and no other binding gets the handle before it is over.
+            var self = Self;
+            FerroWeak.Forget(self);
+            FerroNative.PostToUiThread(() => FerroWeak.Release(self));
         }
 
         ~FerroBindingExpression()

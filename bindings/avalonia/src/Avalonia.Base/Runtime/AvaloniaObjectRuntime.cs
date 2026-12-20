@@ -329,10 +329,10 @@ namespace Avalonia
 
         internal object? GetBaseValueBoxed(AvaloniaProperty property) => property.RouteGetBaseValue(this);
 
-        /// <summary>The priority of a value, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
+        /// <summary>The priority of a value and 1, or 255 for none, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
         private int StateOf(AvaloniaProperty property) => FerroSlots.State(Address, property.Slot.Address);
         internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
-            => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Animation : (BindingPriority)priority;
+            => property.IsDirect ? BindingPriority.LocalValue : (StateOf(property) & 255) is var priority && priority == 255 ? BindingPriority.Unset : (BindingPriority)(priority - 1);
 
         public bool IsSet(AvaloniaProperty property)
         {
