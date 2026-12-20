@@ -1596,6 +1596,15 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_ALPHA_FORMAT_UNPREMUL 1
 #define FERRO_BASE_ALPHA_FORMAT_OPAQUE 2
 
+/* The members of `ferroui_base::platform::BackGestureEdge`. */
+#define FERRO_BASE_BACK_GESTURE_EDGE_LEFT 0
+#define FERRO_BASE_BACK_GESTURE_EDGE_RIGHT 1
+#define FERRO_BASE_BACK_GESTURE_EDGE_NONE 2
+
+/* The members of `ferroui_base::platform::BackGestureTransition`. */
+#define FERRO_BASE_BACK_GESTURE_TRANSITION_SLIDE 0
+#define FERRO_BASE_BACK_GESTURE_TRANSITION_SCALE_AND_SLIDE 1
+
 /* The members of `ferroui_base::platform::ColorContrastPreference`. */
 #define FERRO_BASE_COLOR_CONTRAST_PREFERENCE_NO_PREFERENCE 0
 #define FERRO_BASE_COLOR_CONTRAST_PREFERENCE_HIGH 1
@@ -1610,6 +1619,11 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_MEMORY_TRIM_LEVEL_IDLE 0
 #define FERRO_BASE_MEMORY_TRIM_LEVEL_BACKGROUND 1
 #define FERRO_BASE_MEMORY_TRIM_LEVEL_CRITICAL 2
+
+/* The members of `ferroui_base::platform::PlatformContrast`. */
+#define FERRO_BASE_PLATFORM_CONTRAST_NORMAL 0
+#define FERRO_BASE_PLATFORM_CONTRAST_MORE 1
+#define FERRO_BASE_PLATFORM_CONTRAST_FORCED_COLORS 2
 
 /* The members of `ferroui_base::platform::PlatformGraphicsExternalImageFormat`. */
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_R8_G8_B8_A8_U_NORM 0
@@ -3027,6 +3041,14 @@ typedef struct FerroBaseLtrbRect {
     double right;
     double bottom;
 } FerroBaseLtrbRect;
+
+/* `ferroui_base::platform::PlatformAccessibilityValues` as a C struct. */
+typedef struct FerroBasePlatformAccessibilityValues {
+    double text_scale_factor;
+    bool bold_text_enabled;
+    int32_t contrast;
+    bool auto_hide_scroll_bars;
+} FerroBasePlatformAccessibilityValues;
 
 /* `ferroui_base::platform::PlatformGraphicsDrmFormat` as a C struct. */
 typedef struct FerroBasePlatformGraphicsDrmFormat {
@@ -6154,6 +6176,22 @@ FerroStatus ferro_i_render_target_dispose(FerroHandle this);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_surface_orientation_orientation(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled(FerroHandle this, bool enabled);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_back_gesture_transition(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_needs_can_go_back(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_set_can_go_back(FerroHandle this, bool can_go_back);
+
 // Calls `ferroui_base::platform::IGeometryContext::arc_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_geometry_context_arc_to(FerroHandle this, FerroBasePoint point, FerroBaseSize size, double rotation_angle, bool is_large_arc, int32_t sweep_direction, bool is_stroked);
@@ -6345,6 +6383,18 @@ FerroStatus ferro_i_platform_settings_energy_saver_enabled(FerroHandle this, boo
 // Calls `ferroui_base::platform::IPlatformSettings::energy_saver_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_settings_energy_saver_changed(FerroHandle this, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_accessibility_settings_get_accessibility_values(FerroHandle this, FerroBasePlatformAccessibilityValues* out);
+
+// Calls `ferroui_base::platform::IPlatformAccessibilitySettings::text_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_accessibility_settings_text_scale(FerroHandle this, double font_size, double* out);
+
+// Calls `ferroui_base::platform::scaled_font_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_scaled_font_size(double font_size, double text_scale_factor, double* out);
 
 // Calls `ferroui_base::platform::ISpellChecker::ignore_word`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -27097,6 +27147,22 @@ FerroStatus ferro_retained_framebuffer_alpha_format(FerroHandle this, int32_t* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_retained_framebuffer_dispose(FerroHandle this);
 
+// Calls `ferroui_base::platform::BackGestureEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_back_gesture_event_args_new(double progress, FerroBasePoint position, int32_t edge, FerroHandle* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_progress(double* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_position(FerroBasePoint* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_edge(int32_t* out);
+
 // Calls `ferroui_base::platform::PathGeometryContext::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_path_geometry_context_new(FerroHandle path_geometry, FerroHandle* out);
@@ -27124,6 +27190,13 @@ FerroStatus ferro_default_platform_settings_on_accessibility_settings_changed(Fe
 // Calls `ferroui_base::platform::DefaultPlatformSettings::on_energy_saver_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_default_platform_settings_on_energy_saver_changed(FerroHandle this);
+
+// The values of a platform that reports none of the settings: a text scale factor of 1, no
+// bold text, no contrast setting of its own, scroll bars that hide. Any thread.
+//
+// Calls `ferroui_base::platform::PlatformAccessibilityValues::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_accessibility_values_default(FerroBasePlatformAccessibilityValues* out);
 
 // Calls `ferroui_base::platform::SpellingError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -42244,6 +42317,24 @@ FerroStatus ferro_type_info_register(FerroHandle type_);
 // Calls `ferroui_base::TypeInfo::FULL_REFLECTION`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_info_full_reflection(bool* out);
+
+// Whether this build looks types and their members up by name beyond its own uses: the
+// feature `type-tables` of this crate (bounded or full reflection: the run-time XAML loader,
+// hot reload, the designer, the tools, the behaviors' member lookup, the declarative View
+// API) or `compiler-metadata` (the markup compiler, which resolves the names of compiled
+// documents against the registered properties).
+// 
+// A class may keep a property out of its static initialisation where this is `false` and
+// register it on its first use instead, when the property is needed only by a feature the
+// application opts into (`IsTextScaleFactorEnabled` of the text controls, #1829): a build
+// that looks names up finds it as every other property, and compiled markup, which names the
+// accessor of the property, registers it when it sets it. Without either feature a lookup
+// by name finds such a property once it was used, as a type is found once it was used
+// (docs/binary-size.md, section 4.34). Any thread.
+//
+// Calls `ferroui_base::TypeInfo::LOOKUP_BY_NAME`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_type_info_lookup_by_name(bool* out);
 
 // Calls `ferroui_base::TypeInfo::find`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
