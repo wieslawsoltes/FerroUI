@@ -282,16 +282,16 @@ macro_rules! kinds {
             }
         }
 
-        /// A value in the form of `kind` as the store and the setters of styles take it.
+        /// Reads a value of the type of `kind`.
         ///
         /// # Safety
         /// `value` is the address of a value of the type of `kind`.
-        pub(crate) unsafe fn boxed(property: &FerroProperty, kind: u32, value: *const c_void) -> Option<BoxedValue> {
+        pub(crate) unsafe fn take(property: &'static FerroProperty, kind: u32, value: *const c_void) -> Option<BoxedValue> {
             match kind {
                 // SAFETY: the caller's.
                 $($number => Some(Rc::new(unsafe { taken::<$type>(value) })),)*
                 // SAFETY: the caller's; an enumeration is a number in 64 bits.
-                ENUMERATION => property.box_value(property.members()?.member(unsafe { value.cast::<i64>().read() })?),
+                ENUMERATION => ferroui_base::language_binding::boxed_member(property, unsafe { value.cast::<i64>().read() }),
                 _ => None,
             }
         }

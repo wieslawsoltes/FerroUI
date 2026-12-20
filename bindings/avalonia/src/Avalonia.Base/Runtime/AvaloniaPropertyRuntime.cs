@@ -181,9 +181,9 @@ namespace Avalonia
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
 
         /// <summary>Writes a value for FerroUI, which is to have it apart from an object, and gives its kind. <paramref name="holder"/> keeps what is an object.</summary>
-        internal virtual unsafe uint WriteForm(AvaloniaObject holder, object? value, void* room)
+        internal virtual unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {
-            *(FerroObjectForm*)room = holder.Keep(value);
+            *(FerroObjectForm*)room = holder.KeepValue(value);
             return FerroSlots.Object;
         }
 
@@ -687,7 +687,7 @@ namespace Avalonia
             *room = 0;
             // FerroUI knows no default that is an object: .NET has it.
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
-            return FerroSlots.Register(FerroPropertyId > 0 ? $"{_ownerType.FullName}.{_name}" : _name, FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
+            return FerroSlots.Register((FerroPropertyId > 0 ? $"{_ownerType.FullName}:{_name}" : _name).Replace('.', ':'), FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
         }
 
         private protected override void SendCoercion(Type type)
@@ -742,11 +742,11 @@ namespace Avalonia
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
             => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0);
         internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
-        internal override unsafe uint WriteForm(AvaloniaObject holder, object? value, void* room)
+        internal override unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {
             var typed = (TValue)Taken(value)!;
             if (_validate?.Invoke(typed) == false) throw new ArgumentException($"{value} is not a valid value for '{Name}.");
-            if (HasObjects) *(FerroObjectForm*)room = holder.Keep(typed);
+            if (HasObjects) *(FerroObjectForm*)room = holder.KeepValue(typed);
             else ToSlot(typed, Slot.Kind, (ulong*)room);
             return Slot.Kind;
         }

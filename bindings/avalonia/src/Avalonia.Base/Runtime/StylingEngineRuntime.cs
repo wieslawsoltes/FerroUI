@@ -469,7 +469,7 @@ namespace Avalonia.Styling
         {
             ArgumentNullException.ThrowIfNull(property);
             ulong* room = stackalloc ulong[4];
-            uint kind = property.WriteForm(s_values, value, room);
+            uint kind = property.WriteGiven(s_values, value, room);
             int number = property.IsDirect ? property.Id : 0;
             fixed (byte* text = FerroBound.Utf8(value?.ToString(), stackalloc byte[128], out long length))
                 return Selector.Of(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
@@ -485,7 +485,7 @@ namespace Avalonia.Styling
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void Build(FerroObjectForm* template, void* data, FerroObjectForm* built)
         {
-            try { if (Of(template) is ITemplate known && Of(data) is AvaloniaObject target) *built = target.Keep(known.Build()); }
+            try { if (Of(template) is ITemplate known && Of(data) is AvaloniaObject target) *built = target.KeepValue(known.Build()); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
 
@@ -619,11 +619,11 @@ namespace Avalonia.Styling
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else
             {
-                try { form->Kind = property.WriteForm(style, Value, &form->Value); }
+                try { form->Kind = property.WriteGiven(style, Value, &form->Value); }
                 catch (ArgumentException e) { throw new InvalidCastException($"Setter value '{Value ?? "(null)"}' is not a valid value for property '{property}'.", e); }
             }
 
-            void Put(object value) => *(FerroObjectForm*)&form->Value = style.Keep(value);
+            void Put(object value) => *(FerroObjectForm*)&form->Value = style.KeepValue(value);
         }
 
         /// <summary>Gives an element the value of a property that .NET keeps.</summary>
@@ -672,7 +672,7 @@ namespace Avalonia.Styling
             {
                 int count = 0;
                 foreach (var setter in _setters) if (setter is Setter known) known.WriteTo(this, first + count++);
-                foreach (var animation in _animations) { *(FerroObjectForm*)&first[count].Value = Keep(animation); first[count++].What = 4; }
+                foreach (var animation in _animations) { *(FerroObjectForm*)&first[count].Value = KeepValue(animation); first[count++].What = 4; }
                 NativeStyles.Check(FerroImports.StyleSetters(style, first, count));
             }
             foreach (var setter in _setters) if (setter is Setter known) (known.Givers ??= new(1)).Add(this);

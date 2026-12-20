@@ -6,8 +6,9 @@
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
 use crate::managed::managed_of;
+use crate::managed_binding::ManagedBinding;
 use crate::managed_object::{Form, ManagedObject};
-use crate::slots::boxed;
+use crate::slots::take;
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::{Animatable, AnimationTask, IAnimation, IClock};
 use ferroui_base::controls::{IResourceNode, IResourceProvider, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs, WeakResourceHost};
@@ -146,8 +147,8 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             };
             // SAFETY: the value has the form `kind` says.
             let value = match given.what {
-                0 => unsafe { boxed(property, given.kind, place) }.map(SetterValue::Value),
-                1 => binding(object()),
+                0 => unsafe { take(property, given.kind, place) }.map(SetterValue::Value),
+                1 => Some(SetterValue::BindingBase(Rc::new(ManagedBinding(object())))),
                 _ => Some(SetterValue::Template(Rc::new(Template(object())))),
             };
             match value {
@@ -157,11 +158,6 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
         }
     });
     if is_known { status } else { FERRO_INVALID_ARGUMENT }
-}
-
-/// The value of a setter that is a binding of .NET. The one place that knows how such a binding is made (`managed_binding.rs`).
-fn binding(_binding: ManagedObject) -> Option<SetterValue> {
-    None
 }
 
 /// A template in a setter: each element gets an object of its own.
@@ -359,7 +355,7 @@ impl IResourceNode for Resources {
         }
         if found.kind != 0 {
             // SAFETY: .NET wrote a value of that kind; the property matters for an enumeration only, which is none of them.
-            return unsafe { boxed(StyledElement::data_context_property().as_property(), found.kind as u32, std::ptr::addr_of!(found.value).cast()) }.map(Some);
+            return unsafe { take(StyledElement::data_context_property().as_property(), found.kind as u32, std::ptr::addr_of!(found.value).cast()) }.map(Some);
         }
         let object = object_of(found.value)?;
         Some(Some(match object.cast::<ControlTheme>() {
@@ -506,7 +502,7 @@ pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, propert
         // SAFETY: the caller's.
         let (property, text): (&'static FerroProperty, _) = unsafe { (&*property, std::slice::from_raw_parts(text, length as usize)) };
         // SAFETY: the caller's.
-        let Some(value) = (unsafe { boxed(property, kind, value) }) else { return };
+        let Some(value) = (unsafe { take(property, kind, value) }) else { return };
         let Ok(previous) = ferroui_capi_base::opaque::optional_clone_value::<Selector>(previous) else { return };
         let test = Expected { property, value, text: String::from_utf8_lossy(text).into_owned(), number };
         made = ferroui_capi_base::opaque::insert::<Selector>(Selectors::property_test(previous, property, Rc::new(test)));

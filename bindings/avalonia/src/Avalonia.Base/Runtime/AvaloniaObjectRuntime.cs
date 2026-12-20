@@ -299,8 +299,6 @@ namespace Avalonia
         ref FerroHeld IFerroHolder.Held => ref _held;
         private nint Holder => GCHandle.ToIntPtr(_weak);
         internal nint NativeAddress => Address;
-        /// <summary>Keeps an object for FerroUI, which has its place.</summary>
-        internal FerroObjectForm Keep(object? value) => _held.Keep(value, Holder);
 
         void IFerroElement.ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);
         bool IFerroElement.ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);

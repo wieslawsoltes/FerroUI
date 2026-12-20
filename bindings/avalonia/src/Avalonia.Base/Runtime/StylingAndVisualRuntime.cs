@@ -92,9 +92,6 @@ namespace Avalonia
             set => SetValue(DataContextProperty, value);
         }
 
-        /// <summary>The element whose data this one has without its own.</summary>
-        internal StyledElement? DataContextParent => InheritanceParent as StyledElement ?? _parent ?? (this as Visual)?.VisualParent as StyledElement;
-
         public StyledElement? Parent => _parent;
         ILogical? ILogical.LogicalParent => _parent;
         IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => LogicalChildren;
@@ -184,12 +181,6 @@ namespace Avalonia
         {
             add => Extra.DataContextChanged += value;
             remove { if (_extra != null) _extra.DataContextChanged -= value; }
-        }
-        /// <summary>For the bindings, which take the data after those who hear of it.</summary>
-        internal event EventHandler? DataContextSet
-        {
-            add => Extra.DataContextSet += value;
-            remove { if (_extra != null) _extra.DataContextSet -= value; }
         }
         public event EventHandler? ActualThemeVariantChanged
         {
@@ -452,7 +443,6 @@ namespace Avalonia
             for (int i = 0; i < targets.Count; i++)
             {
                 targets[i].OnDataContextChanged(EventArgs.Empty);
-                targets[i]._extra?.DataContextSet?.Invoke(targets[i], EventArgs.Empty);
             }
             for (int i = targets.Count - 1; i >= 0; i--)
                 targets[i].OnDataContextEndUpdate();
