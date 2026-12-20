@@ -29,6 +29,8 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+#[cfg(feature = "share")]
+use crate::platform::android_share::{ActivityShareHost, AndroidShare};
 #[cfg(feature = "system-pickers")]
 use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
 #[cfg(feature = "system-pickers")]
@@ -168,6 +170,9 @@ pub struct TopLevelImpl {
     /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
     #[cfg(feature = "alerts")]
     platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
+    /// The Sharesheet of the platform, created on first use (#1847); the `share` feature.
+    #[cfg(feature = "share")]
+    share: std::cell::OnceCell<Rc<AndroidShare>>,
     /// The pickers of the platform, created on first use (#1853); the `system-pickers` feature.
     #[cfg(feature = "system-pickers")]
     pickers: std::cell::OnceCell<Rc<AndroidPlatformPickers>>,
@@ -210,7 +215,8 @@ impl TopLevelImpl {
             AndroidInputMethod::new(host, sdk_int())
         };
 
-        let feedback = Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone()))));
+        let feedback =
+            Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone())), sdk_int()));
         let clipboard = Clipboard::new(ClipboardImpl::new(context));
         let storage_provider: Option<Rc<dyn IStorageProvider>> =
             is_activity.then(|| AndroidStorageProvider::new(context.clone()) as Rc<dyn IStorageProvider>);
@@ -268,6 +274,8 @@ impl TopLevelImpl {
                 frame_theme_variant: Rc::new(Cell::new(None)),
                 #[cfg(feature = "alerts")]
                 platform_dialog: std::cell::OnceCell::new(),
+                #[cfg(feature = "share")]
+                share: std::cell::OnceCell::new(),
                 #[cfg(feature = "system-pickers")]
                 pickers: std::cell::OnceCell::new(),
                 screens: AndroidScreens::new(context),
@@ -654,6 +662,17 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> =
                 self.platform_dialog.get_or_init(|| self.create_platform_dialog()).clone();
             return Some(Rc::new(dialog));
+        }
+
+        // The Sharesheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self
+                .share
+                .get_or_init(|| AndroidShare::new(Box::new(ActivityShareHost::new(self.context.clone()))))
+                .clone();
+            return Some(Rc::new(share));
         }
 
         // The pickers with the `system-pickers` feature only: this arm names them, so an

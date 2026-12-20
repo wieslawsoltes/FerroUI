@@ -89,6 +89,97 @@ of Android 15 and 16 (edge-to-edge enforced at target 35, the opt-out removed at
 Tests: `android_insets_manager.rs` (the gesture zones in both modes, edge to edge or not, the
 navigation mode, the bars that follow the night mode).
 
+#### The back gesture core (#1824)
+
+The contract is the existing system navigation of a top level, `ISystemNavigationManagerImpl`
+(an optional feature of the platform implementation, so a top level without one runs none of
+this). Beside `back_requested`, a platform with an interactive back gesture reports
+`back_gesture_started`, `back_gesture_progressed` and `back_gesture_cancelled` with
+`BackGestureEventArgs` (progress 0 to 1, the touch position in device-independent pixels of the
+top level, the edge: `Left`, `Right` or `None`); `back_requested` is the completion. The top level
+tells the platform whether it follows the gesture (`set_is_back_gesture_enabled`, from the inherited
+attached property `SystemNavigationManager.IsBackGestureEnabled`), and the platform names its own
+transition (`back_gesture_transition`: `Slide` for iOS, `ScaleAndSlide` for Android). The methods
+of the gesture have defaults, so the existing platforms compile unchanged.
+
+The top level raises the routed events `BackGestureStarted`, `BackGestureProgressed` and
+`BackGestureCancelled` and then `BackRequested`. A system back the application leaves unhandled
+goes to the navigation controls of the top level, which register themselves when they are
+attached (nothing runs for a top level without them). A back from input on the desktop (Alt+Left,
+BrowserBack, the back mouse button) raises `BackRequested` only and navigates nothing, as in WinUI,
+where the application wires it to `Frame.GoBack`; the top level carries the origin of a request
+(system navigation, keyboard, pointer) internally, since WinUI's arguments have only `Handled`.
+
+- The target is the deepest `Frame` that can go back; a `NavigationView` with `IsBackEnabled`
+  and a `BackRequested` handler around it (or alone) takes the back as a click of its back
+  button. The request is then handled, so the platform does not close the app.
+- While a gesture runs, the frame holds the page of its newest back entry below the current page
+  (created by the page factory or taken from the cache, as `GoBack` would) and moves both with the
+  composition facades `Translation`, `Scale` and `CenterPoint`, which the compositor draws on the
+  GPU: `Slide` moves the page with the finger and the previous page in from 30 % behind,
+  `ScaleAndSlide` shrinks the page to 90 % and moves it by a twentieth of the width less 8 dp.
+- Completion goes back with the page shown below (no second page is created, the page's own
+  navigation transition is not played), and the leaving page slides out on top of it; a
+  cancellation, a cancelled `Navigating` or a handled `BackRequested` springs back. The release
+  animates with the facades' transitions (250 ms) and the frame then resets the transforms and lets
+  go of the extra page; without a compositor it ends at once.
+- Cost. Back navigation is in use from the first navigation control attached to a top level
+  (`Frame`, `NavigationView`), the first handler of a back gesture event of a top level, or
+  `AppBuilder::with_back_navigation()`, which the Android and iOS platforms call because their
+  system back reaches the application only through it. Its first use states the functions the top
+  level calls (the default action of a system back, the connection of the gesture, the change of
+  `IsBackGestureEnabled`), connects the top levels made before it, and makes the state of a top
+  level on demand; the top level names nothing else of it. An application without navigation
+  controls links none of it, and its system back raises `BackRequested` alone, as before. A back
+  from input (the back keys, the back mouse button) raises `BackRequested` as before in either case.
+
+Left for the platform issues: Android registers its `OnBackAnimationCallback` (#1825; it also
+needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
+recognizer (#1827).
+
+iOS (#1827). The view's system navigation (`IosSystemNavigationManager`) adds a
+`UIScreenEdgePanGestureRecognizer` for the left and right edges when the top level first follows
+the back gesture, and turns it off with `IsBackGestureEnabled="False"`. Its delegate's
+`gestureRecognizerShouldBegin:` raises `BackGestureStarted` synchronously, so the swipe begins
+only from the leading edge (left, or right in a right-to-left layout) and only when the start was
+handled (a `Frame` that can go back, or the application). Otherwise the recognizer fails and the
+touches stay with the content, so the edge is not taken from a page with nothing to go back to. The
+progress is the translation toward the far edge over the width of the view; the release goes back
+past half the width or when flung toward the far edge faster than 300 points per second (a
+FerroUI choice; UIKit publishes no threshold), and springs back otherwise. The transition is
+`Slide`. A recognized swipe cancels the touches it took from the content
+(`cancelsTouchesInView`). `use_ios` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so the swipe reaches an application that handles the back
+gesture events without a navigation control.
+
+#### Predictive back on Android (#1825)
+
+The activity registers a back callback with the `OnBackInvokedDispatcher` of its window only while
+the application takes a back, so otherwise the system plays its own back to home (or the
+cross-activity animation). The top level tells the platform after each layout pass (a navigation
+lays it out) whether it takes one: it has a `BackRequested` handler, or a navigation control that
+follows the back of the platform can go back (`ISystemNavigationManagerImpl::needs_can_go_back`
+and `set_can_go_back`, defaulted members that cost nothing on the other platforms). The rule
+(`back_callback_kind`):
+
+| API level | Started, application takes a back | Callback |
+|---|---|---|
+| below 33 | (any) | none; the back arrives through `onBackPressed` as before |
+| 33 | yes | `OnBackInvokedCallback`: the completion only |
+| 34 and later | yes, `IsBackGestureEnabled` `true` | `OnBackAnimationCallback`: `onBackStarted`, `onBackProgressed` and `onBackCancelled` become `BackGestureStarted`, `BackGestureProgressed` and `BackGestureCancelled` (the touch in device-independent pixels of the window, `EDGE_LEFT`, `EDGE_RIGHT`, `EDGE_NONE` for a button), `onBackInvoked` becomes `BackRequested` |
+| 34 and later | yes, `IsBackGestureEnabled` `false` | `OnBackInvokedCallback` |
+| any | no, or the activity is stopped | none: the system takes the back |
+
+The transition is `ScaleAndSlide`. A back the application leaves unhandled although the callback
+was registered still does the default action of the activity. The manifest that
+`scripts/android/apk.sh` writes sets `android:enableOnBackInvokedCallback="true"`, which is the
+default at target SDK 36, where `onBackPressed` is no longer called. Tests: the registration rule
+(`i_android_navigation_service.rs`), the gesture and the reports (`android_system_navigation_manager.rs`),
+the report after each layout (`frame_back_gesture_tests.rs`). As the callback is registered only
+while the application takes a back, `use_android` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so a `BackRequested` handler without a navigation control
+still gets the system back.
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.
@@ -101,6 +192,215 @@ Users set a larger text size, bold text, higher contrast or reduced motion in th
 1. #1831 iOS: Dynamic Type, bold text, increase contrast, reduce motion and transparency
 1. #1832 Windows, macOS and Linux: text scaling, contrast, motion and scroll bar settings
 1. #1833 Browser: prefers-reduced-motion, prefers-contrast and forced-colors
+
+The core (#1829) is in place:
+
+- **Contract.** `IPlatformAccessibilitySettings`, a trait of its own beside `IPlatformSettings`
+  (whose vtable, created at start-up by every application, stays as it was: docs/binary-size.md,
+  section 10, rule 10). A platform that reports the settings registers its settings object as this
+  service too, and a consumer reaches it with `IPlatformAccessibilitySettings::current()`; a
+  platform that registers none reports the defaults. It has `get_accessibility_values()`, one
+  query that answers
+  `PlatformAccessibilityValues` (the text scale factor, WinUI's `UISettings.TextScaleFactor`, 1;
+  bold text; the contrast the platform reports, `PlatformContrast`: normal, more, forced colors;
+  and the scroll bar setting below), and `text_scale(font_size)` (the size text is drawn with, a
+  function so that Android's non-linear curve and iOS's curves per text style are exact; by
+  default WinUI's curve `scaled_font_size`). A change of any of these values raises the existing
+  `accessibility_settings_changed`, as motion and transparency do; each consumer reads the values
+  again and acts only when what it follows changed. `contrast()` of `dyn IPlatformSettings` adds
+  forced colors where a platform reports only a high contrast theme in its colour values. Reduced
+  motion is the existing `animations_enabled`.
+- **Controls.** `IsTextScaleFactorEnabled` (inherited, `true`) on `TextElement`, `TextBlock`,
+  `RichTextBlock`, `Control` (`TemplatedControl`, so `TextBox` and the icons), `ContentPresenter`
+  and `FontIconSource`. Where it is `true`, text is drawn at `text_scale(FontSize)` and, with bold
+  text, one weight heavier. As in WinUI the glyph of `FontIcon` and `SymbolIcon` keeps its size.
+  The property is registered on the first use of one of its accessors, and with the other
+  properties of its classes where the build looks properties up by name
+  (`TypeInfo::LOOKUP_BY_NAME`: the feature `type-tables` of `ferroui-base`, which the run-time
+  XAML loader, hot reload, the designer, the tools, the behaviors and the declarative View API
+  enable, or `compiler-metadata`, the markup compiler). Compiled markup and the declarative
+  builders name its accessor, so `IsTextScaleFactorEnabled="False"` works everywhere without an
+  xmlns prefix; a build without either feature finds it by name once it was used, as a type is
+  found once it was used (docs/binary-size.md, section 4.34).
+- **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
+  users of a phone expect; a desktop or browser application turns it on with one call,
+  `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
+  `ferroui-desktop`, which the `ferroui` prelude re-exports, or `BrowserAppBuilder` of
+  `ferroui-browser`). The call does two things: it registers the accessibility settings of the
+  platform (`IPlatformAccessibilitySettings`) once the platform is set up, which is
+  `with_accessibility_settings()` of the same extension, a step only a crate that knows the
+  backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). An application that follows
+  only the contrast and the scroll bar style of the system calls `with_accessibility_settings()`
+  alone. Enabling states the two
+  functions the common paths call (the subscription of a top level and the scaling of a size and
+  a weight), and the top levels and the text elements reach text scaling only through them, so an
+  application that does not call it links none of it, the platform's part included: hello world
+  does not grow (docs/binary-size.md, section 10, rule 10). No Cargo feature is involved.
+- **Changes.** With text scaling on, each top level reads the settings when it is made and, on
+  `accessibility_settings_changed`, lays its text out again when the text scale factor or bold
+  text changed; nothing re-creates the tree.
+- **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
+  nothing else; no platform call, property read or allocation is added.
+- **Override.** An application overrides a setting by registering its own
+  `IPlatformAccessibilitySettings` (wrapping the platform's) before its windows are made.
+- **Property changes.** A change of `IsTextScaleFactorEnabled` lays the text out again through
+  class handlers of the text classes, so the change handlers of the text classes, which every
+  application links, do not name the property. The first top level of a thread that follows the
+  settings adds them for that thread: properties and their class handlers belong to a thread.
+- **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
+  character formats; contrast `More` is reported but no theme reacts to it yet.
+
+Scroll bars (#1832, in the core). `PlatformAccessibilityValues::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default), whose change raises
+`accessibility_settings_changed` (WinUI's `AutoHideScrollBarsChanged`), reports whether the user wants scroll bars that hide while they are not used ("Always show
+scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks for scroll bars that
+are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
+`AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
+keeps its indicators expanded. The setting is read when the first scroll bar of the UI thread is
+attached and kept in one thread-local flag, and the same first read subscribes to the change
+event; a scroll bar that is attached keeps the root of its tree (the top level or the popup root)
+in a short thread-local list, and a change expands or collapses the scroll bars of those trees
+again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
+a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
+name it, so an application without scroll bars links none of it. The platform parts report the
+setting in `get_accessibility_values` of their `IPlatformAccessibilitySettings` and raise
+`accessibility_settings_changed` when it changes; a platform that does not keeps the default, and
+scroll bars hide as before. On the desktop and in the browser an application follows the setting
+with `with_accessibility_settings()` of the builder extension of its platform (or
+`with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
+theirs for every application.
+
+#### Browser settings (#1833)
+
+`BrowserPlatformSettings` reads the media queries of the page (`dom.ts`, `getDarkMode`):
+
+- **Contrast.** `forced-colors: active` is `PlatformContrast::ForcedColors` and the high contrast
+  of the theme (its high contrast dictionary), with the CSS system colours of the page (#560);
+  `prefers-contrast: more` without forced colours is `PlatformContrast::More` and keeps the
+  colours. Before, more contrast also chose the high contrast of the theme.
+- **Motion.** `prefers-reduced-motion: reduce` turns `animations_enabled` off; it is read for each
+  animation, so a change applies to the next one.
+- **Changes.** The page listens to the change events of the four queries: a change of the colour
+  scheme or of forced colours raises `color_values_changed`; a change of the contrast or of
+  reduced motion raises `accessibility_settings_changed`.
+- **Text size.** A browser has no text scale setting for a page (its zoom changes the device pixel
+  ratio, which the view follows already); `text_scale_factor` stays 1.
+- **Registration.** The `IPlatformAccessibilitySettings` of `BrowserPlatformSettings` (the
+  contrast it reports) is registered by `with_accessibility_settings()` of `BrowserAppBuilder`
+  (which `with_text_scaling()` includes) once the platform is set up; nothing else names it, so an
+  application that makes neither call links none of it and the page reports the default values. Forced colours reach the theme through the
+  colour values, and reduced motion is reported, either way.
+
+Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
+namespace `org.freedesktop.appearance`):
+
+- **Motion.** `reduced-motion` (1 is reduced) is `animations_enabled`, read at start and on
+  `SettingChanged`.
+- **Contrast.** `contrast` (1 is higher contrast) was already the contrast preference of the colour
+  values (#560); `contrast()` reports it as forced colours. A change of either now also raises
+  `accessibility_settings_changed`, as does a first read that differs from the defaults.
+- **Accent colour.** `accent-color`, as before.
+- **Text size and scroll bars.** Not in the portal namespace. GNOME folds `text-scaling-factor`
+  into `Xft.dpi`, which the X11 backend can take as its scaling; reading it again could scale text
+  twice. The scroll bar setting stays the default (scroll bars hide).
+- **Cost.** One more read in the task that reads the colour values at start; no new connection.
+Windows (#1832):
+
+- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), the `text_scale_factor`
+  of `get_accessibility_values`, read on first use and kept; `TextScaleFactorChanged` is
+  registered then. Text follows WinUI's curve, the default of
+  `text_scale`, in an application that turns text scaling on (`with_text_scaling()` of the desktop builder extension;
+  WinUI always follows it, FerroUI leaves the choice to a desktop application for binary size).
+- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
+  `auto_hide_scroll_bars` of `get_accessibility_values`, read on first use and kept; its change
+  raises `accessibility_settings_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
+  core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
+  scroll bars hide.
+- **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
+  the change to the dispatcher of the UI thread, which reads the setting again and raises
+  `accessibility_settings_changed` only when it changed. The message window of the platform has
+  nothing for them.
+- **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
+  `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
+  contrast theme reading of #560, reported by `contrast()` as forced colors.
+- **Cost.** Nothing at start-up: with text scaling on, the factor is read when the first window
+  is made (one `UISettings` activation, which also registers the events); the scroll bar setting
+  is read when the first scroll bar is attached. An application without text scaling and without
+  scroll bars reads neither and registers no event.
+- **Registration.** The text size and the scroll bar setting are the
+  `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
+  `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
+  `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the `ferroui`
+  prelude) calls it, `with_text_scaling()` includes that call, and nothing else names the
+  accessibility settings or the `UISettings` events, so an application that makes neither call
+  links none of it and reports the default values.
+  Motion and the contrast theme are reported either way.
+
+macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
+text setting, so the text scale factor stays 1. Motion and transparency stay members of the
+platform settings (`NativePlatformSettings`); the contrast and the scroller style are the
+`IPlatformAccessibilitySettings` of `MacAccessibilitySettings` (`mac_os_accessibility_settings.rs`),
+over the platform settings, whose members it forwards:
+
+| Setting | macOS | FerroUI |
+|---|---|---|
+| Reduce motion | `accessibilityDisplayShouldReduceMotion` (`IFrnAccessibilitySettings`) | `animations_enabled` `false` |
+| Reduce transparency | `accessibilityDisplayShouldReduceTransparency` (`IFrnAccessibilitySettings`) | `transparency_enabled` `false` |
+| Increase contrast | `NSWorkspace.accessibilityDisplayShouldIncreaseContrast` | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
+| A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
+| Show scroll bars | `NSScroller.preferredScrollerStyle`: overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
+
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, which
+the native accessibility observer of the platform settings follows, so each raises
+`accessibility_settings_changed` (and `color_values_changed` when the colours change). The
+scroller style changes with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts
+when "Automatically based on mouse or trackpad" switches with the devices connected:
+`MacAccessibilitySettings` observes it and raises its own `accessibility_settings_changed`.
+
+The contrast and the scroller style are read from AppKit through the Objective-C runtime, so the
+native library, which every application links whole, carries nothing for them.
+`ferroui_native::register_accessibility_settings` registers the service once the platform is set
+up; `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the
+`ferroui` prelude) calls it, and `with_text_scaling()` includes that call. Nothing else names it,
+so an application that makes neither call links none of it and reports the default values (forced colours from a high contrast appearance still reach the
+theme through the colour values).
+
+iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
+application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
+footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
+category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
+joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
+subheadline and large text as the titles do. `text_scale_factor` (of `get_accessibility_values`)
+is the scale of the body style.
+At the default category (`Large`) no curve is made and text keeps its size. The curve is read
+when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
+`accessibility_settings_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification
+raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
+read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
+`use_ios()` turns text scaling on (`AppBuilder::with_controls_text_scaling`), so every iOS application
+follows Dynamic Type and Bold Text.
+
+Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
+the configuration, the high contrast text and whether animators play, at start and again when the
+configuration changes (the existing receiver) or the high contrast text or the animator duration
+scale changes (a `HighContrastTextStateChangeListener` from API 36, content observers of the
+settings below and for the animator scale). The values of `get_accessibility_values` and the
+members:
+
+| Value or member | Android |
+|---|---|
+| `text_scale_factor` | `Configuration.fontScale` (0.85 to 2 in the system settings) |
+| `text_scale(size)` | below API 34 the size times the font scale; from API 34 `TypedValue.applyDimension(COMPLEX_UNIT_SP, size, metrics) / density`, the non-linear curve, one JNI call per size, kept until the font scale changes (at most 256 sizes) |
+| `bold_text_enabled` | `Configuration.fontWeightAdjustment` positive (API 31) |
+| `contrast` | `More` while the high contrast text is on (`AccessibilityManager.isHighContrastTextEnabled` from API 36, the secure setting below); Android has no forced colours |
+| `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
+
+A font scale, weight, contrast or animator change raises `accessibility_settings_changed`. `use_android()` turns text scaling on
+(`AppBuilder::with_controls_text_scaling`), so every Android application follows the font scale and the
+font weight adjustment. Tests: `android_platform_settings.rs` (the linear and the non-linear
+curve, the cache and its bound, the events).
 
 ### 3.4 Haptic and sound feedback (#1834)
 
@@ -151,6 +451,79 @@ that sets `IsEnabled`. The initialisation states that `perform_feedback`, which 
 rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
 application without such controls links none of it. The long press a hold adds to an element
 without a feedback type of its own plays once `HapticFeedback` is in use.
+#### Haptics in the browser (#1838)
+
+The browser top level answers `IPlatformFeedback` with `BrowserPlatformFeedback`
+(`src/Browser/FerroUI.Browser/browser_platform_feedback.rs`, `webapp/modules/ferroui/feedback.ts`),
+made when a control plays a feedback; it keeps nothing.
+
+- **Moments.** Only the strong moments vibrate, each with one short pattern: `LongPress` (the
+  hold) 25 ms, `Confirm` 15 ms, `Reject` 20, 60 and 20 ms, `ThresholdReached` 12 ms, for a haptic
+  or automatic feedback type. Clicks, toggles, selection ticks, alignment and text handle moves
+  vibrate never: they repeat while a finger moves, and a vibration motor is too coarse for them.
+- **Support.** `navigator.vibrate`, feature-detected: Chromium on Android vibrates; Safari has no
+  `vibrate` and desktop Firefox removed it, so the feedback performs nothing and answers `false`.
+  The browser accepts a vibration only after the user has interacted with the page; where the
+  page tells (`navigator.userActivation.hasBeenActive`), nothing is asked before.
+- **Option.** `HapticFeedback.IsEnabled="False"` turns it off as on every platform.
+- **Feature.** `BrowserPlatformFeedback`, its helper and the feature arm of the top level are the
+  `haptics` feature of `ferroui-browser`, off by default: an application turns it on through
+  `ferroui/haptics`. Without it the controls play no haptic feedback in the browser.
+
+macOS (#1837). The top level of the macOS backend answers `IPlatformFeedback` with
+`MacPlatformFeedback` (`src/FerroUI.Native/mac_os_platform_feedback.rs`), made at the first
+request, which plays the patterns of the default performer of `NSHapticFeedbackManager` through
+the optional native interface `IFrnHapticFeedback` of the top level (`TopLevelImpl.mm`, patch
+`0011`): `SelectionChanged` and `Alignment` play `alignment`, `LevelChanged` plays `levelChange`,
+at the default performance time. macOS has no click sound, and the kinds of a phone (`Click`,
+`LongPress`, `ToggleOn`, `ToggleOff`, `Confirm`, `Reject`, `ThresholdReached`,
+`TextHandleMove`) perform nothing and answer `false`. The system plays a pattern only on a Force
+Touch trackpad that the user is touching. All of it, the Rust part (`MacPlatformFeedback` and the
+feature arm of the top level) and the Objective-C part (`FRN_HAPTICS`: `IFrnHapticFeedback` and
+`PerformHapticFeedback` of the top level), is the `haptics` feature of `ferroui-native`, off by
+default: an application turns it on through `ferroui-desktop/haptics` (or `ferroui/haptics`).
+Without it the controls of a macOS application play no haptic feedback.
+
+iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
+kind plays (nothing at start-up), from the view on iOS 17.5 and later
+(`feedbackGeneratorForView:`) and from the application before:
+
+| Kind | Generator |
+|---|---|
+| `SelectionChanged`, `LevelChanged`, `TextHandleMove` | `UISelectionFeedbackGenerator.selectionChanged` |
+| `Click`, `ToggleOn`, `ToggleOff` | `UIImpactFeedbackGenerator` light |
+| `LongPress` (`Hold`), `ThresholdReached` | `UIImpactFeedbackGenerator` medium |
+| `Alignment` | `UIImpactFeedbackGenerator` rigid |
+| `Confirm`, `Reject` | `UINotificationFeedbackGenerator` success, error |
+
+`touchesBegan:withEvent:` of the view calls `prepare()` on the generators that exist, so the
+feedback of the interaction that begins plays without the start-up latency of the Taptic Engine.
+The sound of a click (`FeedbackType` `Sound` or `Auto`) stays the system click sound. The user's
+System Haptics setting is honoured by UIKit; the simulator plays no haptics.
+Android (#1836). `AndroidPlatformFeedback` maps each kind to the `HapticFeedbackConstants` constant
+that fits it on the API level of the device and performs it with one
+`View.performHapticFeedback(int)` call on the view of the top level (no `VIBRATE` permission; the
+platform plays nothing where the user turned touch feedback off). The constants added in API 30
+(`CONFIRM`, `REJECT`) and API 34 (`TOGGLE_ON`, `TOGGLE_OFF`, `GESTURE_THRESHOLD_ACTIVATE`,
+`SEGMENT_TICK`, `SEGMENT_FREQUENT_TICK`) fall back to an older one that feels alike:
+
+| Kind | API 34 and later | API 30 to 33 | API 26 to 29 |
+|---|---|---|---|
+| `Click` | `CONTEXT_CLICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `LongPress` | `LONG_PRESS` | `LONG_PRESS` | `LONG_PRESS` |
+| `SelectionChanged` | `SEGMENT_FREQUENT_TICK` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `ToggleOn` | `TOGGLE_ON` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `ToggleOff` | `TOGGLE_OFF` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `Confirm` | `CONFIRM` | `CONFIRM` | `VIRTUAL_KEY` |
+| `Reject` | `REJECT` | `REJECT` | `LONG_PRESS` |
+| `ThresholdReached` | `GESTURE_THRESHOLD_ACTIVATE` | `LONG_PRESS` | `LONG_PRESS` |
+| `Alignment`, `LevelChanged` | `SEGMENT_TICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `TextHandleMove` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` from 27, none on 26 |
+
+The sound of a click (`FeedbackType` `Auto` or `Sound`) is `View.playSoundEffect(SoundEffectConstants.CLICK)`,
+which follows the touch sounds setting as the buttons of the platform do; the other kinds have no
+sound. The answer of `perform` is the answer of `performHapticFeedback`. Tests: the mapping table
+for every kind and API level in `android_platform_feedback.rs`.
 
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
@@ -175,6 +548,124 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
 1. #1846 Share core: DataTransferManager, DataPackage and the platform share contract
 1. #1847 Share on Android and iOS: Sharesheet and UIActivityViewController
 1. #1848 Share on Windows, macOS and the browser: ShowShareUIForWindow, NSSharingServicePicker, navigator.share
+
+#### Share core (#1846)
+
+`DataTransferManager::for_top_level(top_level)` is the manager of a top level, created on first use and kept on the top level. `show_share_ui(ShareUIOptions)` raises `DataRequested`, whose handlers fill the `DataPackage` of the `DataRequest` (title, description, text, web and application links, a bitmap, storage items of the storage API, values of any clipboard format) or fail it with `fail_with_display_text`; a handler that needs time takes a `DataRequestDeferral`. The package then goes to `IShareImpl::show_share_ui`, an optional feature of the platform implementation of the top level, with the options (the anchor in device-independent pixels of the top level, `ShareUIOptions::selection_rect`, from `DataTransferManager::selection_rect_of(element)`, and the theme). The result is a future: shared (with the target where the platform tells), cancelled, or an error (`NotSupported`, `NoData`, `Failed`, `Platform`).
+
+- Without a deferral the platform is asked within the call to `show_share_ui`, inside the user's gesture; the browser part (#1848) relies on it, and a deferral there loses the gesture.
+- `DataPackage` keeps its values in a `DataTransferItem` under the clipboard's formats, so the platform parts reuse the clipboard conversions, and `to_data_transfer` puts the same package on the clipboard. `encoded_bitmap` reads and encodes the bitmap once (PNG) for the platforms that share an image as bytes or a file.
+- Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
+- Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
+- Linking: each platform part is the `share` feature of its backend crate. A feature arm of the top
+  level that makes the share UI names all of its code, so without the feature an application links
+  none of it, and `is_supported` is `false`. On by default on Android and iOS, as users of a phone
+  expect the share sheet; opt-in on the desktop and in the browser (`ferroui-desktop/share`,
+  `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
+  grow (docs/binary-size.md, section 10, rule 10).
+
+#### Share in the browser (#1848)
+
+The browser top level answers `IShareImpl` with `BrowserShare`
+(`src/Browser/FerroUI.Browser/browser_share.rs`, `webapp/modules/ferroui/share.ts`), made when
+the application shares; it keeps nothing.
+
+- **Data.** `navigator.share` gets the package's title, its text (or else its description), its
+  web link (or else its application link, or else the web link of its content source) and as
+  files its bitmap (encoded as PNG, `image.png`) and its storage items that are files of the page
+  (read with `getFile` first). Files the browser cannot share (`navigator.canShare({ files })`)
+  are left out; a share left with nothing fails.
+- **Gesture.** The browser shares only in a secure context and within the transient activation
+  of a user gesture. `DataTransferManager::show_share_ui` asks the platform within its call, so a
+  share started in a click or key handler is asked within that event; the activation is read
+  through the element bridge (`BrowserElementBridge::has_user_activation`: the page's
+  `navigator.userActivation`, or the pointer or key event being dispatched where the page cannot
+  tell). Without it the browser is not asked and the share fails with `ShareError::Platform`; a
+  `DataRequestDeferral` loses the gesture.
+- **Result.** A fulfilled promise is `Shared` (the browser does not tell the target), an
+  `AbortError` (the user closed the sheet) `Cancelled`, anything else `ShareError::Platform`.
+- **Support.** `is_supported` is `navigator.share` in a secure context: Chrome and Edge on
+  Android, Windows and ChromeOS, Safari on iOS, iPadOS and macOS; not desktop Firefox.
+- **Linking.** The Rust part is the `share` feature of `ferroui-browser` (or `ferroui/share`), off
+  by default, so a module that does not share carries none of it; without it `is_supported` is
+  `false`. The script helper stays in `ferroui.js`.
+
+#### Share on Windows and Linux (#1848)
+
+- **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:
+  `IDataTransferManagerInterop::GetForWindow` and `ShowShareUIForWindow`. The package is turned into
+  values of the Windows Runtime on the UI thread first (title, description, application name, text,
+  web and application links, the bitmap as a PNG stream, files as `StorageFile`), so `DataRequested`,
+  on whatever thread the system raises it, only fills the system's package. A title is always given,
+  since the share UI of Windows shows nothing without one. `ShareCompleted` resolves to shared with
+  the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
+  before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
+  theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
+  `DataTransferManager` and its interop interface are present. It is the `share` feature of
+  `ferroui-win32`, off by default; an application that shares turns it on through
+  `ferroui-desktop/share`.
+- **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
+  `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
+  without raising `DataRequested`. An application offers its own targets there (the Email portal is
+  reached through the launcher).
+
+#### macOS (#1848)
+
+The top level of the macOS backend answers `IShareImpl` with `MacShare`
+(`src/FerroUI.Native/mac_os_share.rs`), made at the first share. It shows the sharing service
+picker (`NSSharingServicePicker`, `showRelativeToRect:ofView:preferredEdge:`) at
+`ShareUIOptions::selection_rect`, or at the top of the view without one, through the optional
+native interface `IFrnSharePicker` of the top level (`FrnSharePicker.mm`, patch `0017`). The items
+are the text of the package as a string, its web and application links as URLs, its storage items
+of the local file system as file URLs and its bitmap as an image (`encoded_bitmap`, PNG); a package
+with none of them fails with `NoData`. The title of the package is the subject of the services
+that take one (mail). The share resolves `Shared` with the title of the service when the user
+chooses one (the end of the share for the framework, as not every service reports when it is
+done), `Cancelled` when the picker closes without one; a new share cancels an open one. The picker
+follows the appearance of the window; the theme of the options is not used. All of it, the Rust part
+and the Objective-C part (`FRN_SHARE`: the picker class, the interface of the top level and its
+methods), is the `share` feature of `ferroui-native`, off by default: an application that shares
+turns it on through `ferroui-desktop/share` (or `ferroui/share`).
+
+#### iOS (#1847)
+
+`IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It
+shows a `UIActivityViewController` with the activity items of the package: the text (a string), the
+web link and the application link (URLs), the bitmap as a `UIImage` of `encoded_bitmap` (so the
+targets get a picture, with no temporary file), and the storage items as their URLs (the files and
+folders of the iOS storage provider, or their `file:` paths). The sheet is presented from the top of
+the presented controllers of the view's window; on the iPad it is a popover whose source rectangle
+is `ShareUIOptions::selection_rect`, or the middle of the view without one. `ShareUITheme` sets
+the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
+the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
+description; a sheet released without calling it is a cancellation. A package without any of these
+items is `NoData`. The `share` feature of `ferroui-ios` (on by default) compiles it. Tests: the
+items of a package and the result mapping.
+
+#### Android (#1847)
+
+`AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:
+`ACTION_SEND` (one stream or none) or `ACTION_SEND_MULTIPLE` through `Intent.createChooser`
+(`org.ferroui.android.FerroShare`).
+
+| DataPackage | Intent |
+|---|---|
+| text, web link, application link | `EXTRA_TEXT`, one per line (a link the text holds is not repeated) |
+| `Properties.Title` | `EXTRA_SUBJECT` and `EXTRA_TITLE` (the title of the preview) |
+| bitmap | a PNG file in the share folder of the cache, as a content URI of `FerroShareProvider` |
+| storage items | `file:` items copied to the share folder and handed over as content URIs; `content:` items as they are; folders left out |
+
+Streams get `FLAG_GRANT_READ_URI_PERMISSION` and a `ClipData` with their URIs, which gives the
+Sharesheet its preview. The type is the type of the streams (`text/plain` for text only, the
+common major type, else `*/*`). The chooser reports the chosen target through its
+`IntentSender` (`ShareResult::Shared` with `package/activity`); when the chooser closes without
+one, the share is `Cancelled`. A new share cancels the running one and removes the files of the
+earlier shares; the files of the last share stay until the next one, since a target may read them
+after the Sharesheet closed. `FerroShareProvider` (read only, not exported, files directly in the
+share folder only) is declared by the manifest of `scripts/android/apk.sh`; an application with
+its own manifest declares it the same way. The theme of `ShareUIOptions` is not applied: the
+Sharesheet follows the system. The `share` feature of `ferroui-android` (on by default) compiles
+the Rust part. Tests: `android_share.rs`.
 
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
