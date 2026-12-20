@@ -58,9 +58,9 @@ const NAMESPACES: &[(&str, &str)] = &[
     ("ferroui_themes_material::extended_fab", "FerroUI.Themes.Material"),
     ("ferroui_themes_material::range_slider", "FerroUI.Themes.Material"),
     ("ferroui_themes_material::snackbar", "FerroUI.Themes.Material"),
-    ("ferroui_themes_material::accents", "FerroUI.Themes.Material.Accents"),
-    ("ferroui_themes_material::converters", "FerroUI.Themes.Material.Converters"),
-    ("ferroui_themes_material::primitives", "FerroUI.Themes.Material.Primitives"),
+    ("ferroui_themes_material::accents", "FerroUI.Themes.Material.Internal.Accents"),
+    ("ferroui_themes_material::converters", "FerroUI.Themes.Material.Internal.Converters"),
+    ("ferroui_themes_material::primitives", "FerroUI.Themes.Material.Internal.Primitives"),
 ];
 
 /// What this crate states about itself for markup: its assembly name and
@@ -91,7 +91,6 @@ const MARKUP_TYPES: &[&MarkupType] = &[
     <MaterialTimeSelection as MarkupTyped>::MARKUP,
     <MaterialTimeDisplayMode as MarkupTyped>::MARKUP,
 
-    <DensityStyle as MarkupTyped>::MARKUP,
     <MaterialMotionScheme as MarkupTyped>::MARKUP,
     <MaterialSheetState as MarkupTyped>::MARKUP,
     <MaterialTextFieldSlot as MarkupTyped>::MARKUP,
@@ -136,6 +135,9 @@ fn register_value_types() {
     ValueTypes::register_nullable_enum::<MaterialTimeSelection>();
     ValueTypes::register_nullable_enum::<MaterialTimeDisplayMode>();
 
+    // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+    // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+    // section 4.36).
     ValueTypes::register_nullable_enum::<DensityStyle>();
     ValueTypes::register_nullable_enum::<MaterialMotionScheme>();
     ValueTypes::register_nullable_enum::<MaterialSheetState>();
