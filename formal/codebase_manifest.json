@@ -309,7 +309,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1225,
+      "fileCount": 1228,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -365,6 +365,12 @@
       "domain": "controlsAndThemes",
       "fileCount": 26,
       "primaryLaw": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
+    },
+    {
+      "path": "src/FerroUI.Controls.Map",
+      "domain": "controlsAndThemes",
+      "fileCount": 12,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"
     },
     {
       "path": "src/FerroUI.Controls.Markdown",
@@ -831,7 +837,7 @@
     {
       "path": "src/FerroUI.ReactiveUI.Controls",
       "domain": "dataReactiveDi",
-      "fileCount": 64,
+      "fileCount": 65,
       "primaryLaw": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"
     },
     {
@@ -1177,5 +1183,5 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 183
+  "totalUnits": 185
 }
