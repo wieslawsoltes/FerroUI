@@ -1502,6 +1502,7 @@ impl StyledElement {
     }
 
     /// Whether the update of the data context that is running is the one of `property`.
+    #[cfg(feature = "language-binding")]
     pub(crate) fn is_updating_data_context(&self, property: &'static FerroProperty) -> bool {
         self.data_context_updating.get() == (property.id() as u16).wrapping_add(1)
     }

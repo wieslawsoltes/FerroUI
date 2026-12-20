@@ -429,9 +429,9 @@
 428	method ferroui_opengl::SharedFrameTexture::generation
 429	method ferroui_opengl::SharedFrameTexture::texture
 430	static_method ferroui_opengl::SharedFrameTexture::handle
-431	method ferroui_opengl::egl::MakeCurrentError::to_string
-432	method ferroui_opengl::egl::BeginImageDrawError::to_string
-433	method ferroui_opengl::OpenGlError::to_string
-434	method ferroui_opengl::GlVersion::value_equals
-435	method ferroui_opengl::GlVersion::value_hash
-436	trait_method ferroui_opengl::IGlContextExternalObjectsFeature::get_synchronization_capabilities
+431	trait_method ferroui_opengl::IGlContextExternalObjectsFeature::get_synchronization_capabilities
+432	method ferroui_opengl::egl::MakeCurrentError::to_string
+433	method ferroui_opengl::egl::BeginImageDrawError::to_string
+434	method ferroui_opengl::OpenGlError::to_string
+435	method ferroui_opengl::GlVersion::value_equals
+436	method ferroui_opengl::GlVersion::value_hash

@@ -15,9 +15,11 @@
 #include <list>
 
 @class FrnAlerts;
+@class FrnSharePicker;
 
 // IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnHapticFeedback with
-// its `haptics` feature (FRN_HAPTICS) only.
+// its `haptics` feature (FRN_HAPTICS) only, IFrnSharePicker with its `share` feature (FRN_SHARE)
+// only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
 #if FRN_ALERTS
@@ -25,6 +27,9 @@ class TopLevelImpl : public virtual ComObject,
 #endif
 #if FRN_HAPTICS
                      public virtual IFrnHapticFeedback,
+#endif
+#if FRN_SHARE
+                     public virtual IFrnSharePicker,
 #endif
                      public INSViewHolder{
     
@@ -37,6 +42,9 @@ public:
 #endif
 #if FRN_HAPTICS
     INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
+#endif
+#if FRN_SHARE
+    INTERFACE_MAP_ENTRY(IFrnSharePicker, IID_IFrnSharePicker)
 #endif
     END_INTERFACE_MAP()
     
@@ -94,6 +102,15 @@ public:
     // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
     virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
 #endif
+#if FRN_SHARE
+    // IFrnSharePicker: the sharing service picker (FrnSharePicker.mm, #1848).
+    virtual HRESULT BeginShare(const char* subject) override;
+    virtual HRESULT AddShareText(const char* text) override;
+    virtual HRESULT AddShareUrl(const char* url) override;
+    virtual HRESULT AddShareFile(const char* path) override;
+    virtual HRESULT AddShareImage(void* data, int length) override;
+    virtual HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -107,6 +124,10 @@ public:
 #if FRN_ALERTS
     // The alerts of the top level, made by the first BeginAlert.
     FrnAlerts *Alerts;
+#endif
+#if FRN_SHARE
+    // The sharing service picker, made by the first BeginShare.
+    FrnSharePicker *SharePicker;
 #endif
                          
     void UpdateCursor();
