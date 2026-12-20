@@ -45,6 +45,15 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+# The haptic feedback of the page for the controls (`navigator.vibrate`, #1838): the feedback
+# feature of the top level. Off by default, so an application that plays no haptic feedback links
+# none of it; it turns the feature on through the crate it depends on (`ferroui/haptics`). Without
+# it the controls play no haptic feedback in the browser.
+haptics = []
+# The share UI of the browser for `DataTransferManager` (#1848): `navigator.share` within the
+# user gesture (`browser_share.rs`). Off by default, so an application that does not share links
+# none of it; without it `DataTransferManager::is_supported` is `false`.
+share = []
 # The input element pickers and `<select>` of the page for the picker controls (#1855,
 # `browser_platform_picker.rs`). Off by default, so an application without them links none of it;
 # without it the controls show their drawn flyouts.

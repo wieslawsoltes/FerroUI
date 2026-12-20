@@ -17,11 +17,13 @@ import { ScreenHelper } from "./ferroui/screens";
 import { NavigationHelper } from "./ferroui/navigationHelper";
 import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
+import { FeedbackHelper } from "./ferroui/feedback";
 import { FerroAccessibility } from "./ferroui/accessibility";
 import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
 import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
+import { ShareHelper } from "./ferroui/share";
 import { PickerHelper } from "./ferroui/pickers";
 
 function getModuleUrl(): string {
@@ -69,11 +71,13 @@ export {
     NavigationHelper,
     StreamHelper,
     NativeControlHost,
+    FeedbackHelper,
     FerroAccessibility,
     EditContextHelper,
     ElementBridge,
     BrowserWindowManager,
     AppStateHelper,
+    ShareHelper,
     PickerHelper,
     StorageModule,
     registerServiceWorker,

@@ -212,6 +212,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::UserControlAutomationPeer,
     // FerroUI.Controls
     crate::auto_suggest_box::AutoSuggestBox,
+    crate::back_navigation::SystemNavigationManager,
     crate::border::Border,
     crate::button::Button,
     crate::button_spinner::ButtonSpinner,
@@ -616,6 +617,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::templates::XamlBindingHelper,
     // --- template selectors (WinUI, docs/porting/winui-controls.md, section 10.18) ---
     crate::templates::DataTemplateSelector,
+    // --- share through the platform (#1846) ---
+    crate::data_transfer_manager::DataTransferManager,
     // --- leftovers ---
 ];
 

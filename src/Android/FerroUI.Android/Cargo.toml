@@ -50,7 +50,7 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 skia-safe.workspace = true
 
 [features]
-default = ["skia", "alerts", "system-pickers"]
+default = ["skia", "alerts", "share", "system-pickers"]
 # Opt out with `--no-default-features` to exclude Skia and HarfBuzz when using ProGPU.
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # The AlertDialog of the system for a text-only ContentDialog (#1864,
@@ -59,6 +59,11 @@ skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # `default-features = false` and without it links none of it, and its dialogs are drawn by the
 # framework.
 alerts = []
+# The Sharesheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
+# 3.6). On by default, as the share UI users of a phone expect; with `default-features = false` an
+# application that does not share leaves it out, and `DataTransferManager::is_supported` is then
+# `false`.
+share = []
 # The date and time dialogs and the item list of the platform for the picker controls (#1853,
 # docs/porting/native-os-integration.md, section 3.7). On by default, as users of a phone expect
 # the system pickers; with `default-features = false` an application leaves them out, and the

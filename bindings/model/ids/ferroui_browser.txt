@@ -414,5 +414,7 @@
 413	method ferroui_browser::BrowserWindowIcon::to_data_url
 414	function ferroui_browser::interop::ferro_module::import_storage
 415	method ferroui_browser::storage::WriteableStream::close_async
-416	method ferroui_browser::BrowserElementBridge::acquire_at
-417	method ferroui_browser::BrowserElement::move_to
+416	function ferroui_browser::interop::dom_helper::contrast_changed
+417	trait_method ferroui_browser::BrowserAppBuilder::with_accessibility_settings
+418	trait_method ferroui_browser::BrowserAppBuilder::with_text_scaling
+419	method ferroui_browser::BrowserPlatformSettings::on_media_changed

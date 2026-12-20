@@ -39,12 +39,16 @@ mod browser_insets_manager;
 mod browser_mouse_device;
 mod browser_native_control_host;
 mod browser_navigation_history;
+#[cfg(feature = "haptics")]
+mod browser_platform_feedback;
 mod browser_platform_lifetime_events;
 #[cfg(feature = "system-pickers")]
 mod browser_platform_picker;
 mod browser_platform_settings;
 mod browser_runtime_platform;
 mod browser_screens;
+#[cfg(feature = "share")]
+mod browser_share;
 mod browser_single_threaded_dispatcher_impl;
 mod browser_single_view_lifetime;
 mod browser_system_navigation_manager;
