@@ -486,8 +486,10 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
+        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
+            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
+                property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerroTyped(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority) { IsEffectiveValueChange = isEffective };

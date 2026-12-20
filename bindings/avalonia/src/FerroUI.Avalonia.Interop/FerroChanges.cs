@@ -40,6 +40,10 @@ public static unsafe partial class FerroChanges
     /// <summary>-1 where the changes of a property are heard on the objects of a class, else what they have an effect on (<see cref="Write"/>).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_quiet")] public static partial long Quiet(nint target, nint property, uint kind);
 
+    /// <summary>Nobody in .NET hears a property of the objects of a class: FerroUI does not tell its changes, whoever makes them.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_unheard")] public static partial void Unheard(nint property, uint type);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_heard")] public static partial void Heard(nint property);
+
     private static List* s_list;
     private static readonly uint* s_version = HearingVersion();
 

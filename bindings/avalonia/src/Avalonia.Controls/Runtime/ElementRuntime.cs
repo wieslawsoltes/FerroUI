@@ -12,7 +12,19 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        private CommandLink? _command;
+        /// <summary>What few controls have (<see cref="ElementExtra"/>).</summary>
+        private sealed class ControlExtra
+        {
+            public CommandLink? Command;
+            public ToolTip? ToolTip;
+            public Dictionary<int, PartTemplate?>? PartTemplates;
+            public Templates.DataTemplates? DataTemplates;
+        }
+
+        private ControlExtra? OfControl => _extra?.OfControl as ControlExtra;
+        private ControlExtra MakeOfControl() => (ControlExtra)(Extra.OfControl ??= new ControlExtra());
+
+        private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -23,7 +35,7 @@ namespace Avalonia.Controls
         }
 
         private static bool s_areToolTipsWatched;
-        private ToolTip? _toolTip;
+        private ToolTip? _toolTip { get => OfControl?.ToolTip; set => MakeOfControl().ToolTip = value; }
 
         private void WatchToolTip()
         {
@@ -104,7 +116,7 @@ namespace Avalonia.Controls
             return handles;
         }
 
-        private Dictionary<int, PartTemplate?>? _partTemplates;
+        private Dictionary<int, PartTemplate?>? _partTemplates { get => OfControl?.PartTemplates; set => MakeOfControl().PartTemplates = value; }
 
         /// <summary>Gives FerroUI a template it builds parts of this control with (<see cref="FerroElementBridge.SetPartTemplate"/>).
         /// FerroUI alone has them in its tree, so the control keeps the last <paramref name="most"/> of them.</summary>

@@ -1337,7 +1337,7 @@ namespace Avalonia.Input
         private bool _isEffectivelyEnabled = true;
         private bool _isFocused;
         private bool _isKeyboardFocusWithin;
-        private List<KeyBinding>? _keyBindings;
+        private List<KeyBinding>? _keyBindings { get => _extra?.KeyBindings; set => Extra.KeyBindings = value; }
 
         protected virtual bool IsEnabledCore => IsEnabled;
 

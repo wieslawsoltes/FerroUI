@@ -28,8 +28,11 @@ namespace Avalonia
         private static readonly AvaloniaList<ILogical> s_emptyLogical = new();
         private Classes? _classes;
         private AvaloniaList<ILogical>? _logicalChildren;
-        private IResourceDictionary? _resources;
-        private Styles? _styles;
+        /// <summary>What few elements have, none without any of it.</summary>
+        private protected ElementExtra? _extra;
+        private protected ElementExtra Extra => _extra ??= new();
+        private IResourceDictionary? _resources { get => _extra?.Resources; set => Extra.Resources = value; }
+        private Styles? _styles { get => _extra?.Styles; set => Extra.Styles = value; }
         private StyledElement? _parent;
         private AvaloniaObject? _templatedParent;
         private ILogicalRoot? _logicalRoot;
@@ -168,7 +171,7 @@ namespace Avalonia
         }
 
         public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
-        private ThemeVariant? _localThemeVariant;
+        private ThemeVariant? _localThemeVariant { get => _extra?.ThemeVariant; set => Extra.ThemeVariant = value; }
         public ThemeVariant ActualThemeVariant => _localThemeVariant ?? _parent?.ActualThemeVariant ?? OuterThemeVariant ?? ThemeVariant.Default;
 
         /// <summary>The variant of what is around the root of a tree: the one of the application.</summary>
@@ -181,14 +184,42 @@ namespace Avalonia
             RaiseActualThemeVariantChanged();
         }
 
-        public event EventHandler? DataContextChanged;
+        public event EventHandler? DataContextChanged
+        {
+            add => Extra.DataContextChanged += value;
+            remove { if (_extra != null) _extra.DataContextChanged -= value; }
+        }
         /// <summary>For the bindings, which take the data after those who hear of it.</summary>
-        internal event EventHandler? DataContextSet;
-        public event EventHandler? ActualThemeVariantChanged;
-        public event EventHandler? Initialized;
-        public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree;
-        public event EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree;
-        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
+        internal event EventHandler? DataContextSet
+        {
+            add => Extra.DataContextSet += value;
+            remove { if (_extra != null) _extra.DataContextSet -= value; }
+        }
+        public event EventHandler? ActualThemeVariantChanged
+        {
+            add => Extra.ActualThemeVariantChanged += value;
+            remove { if (_extra != null) _extra.ActualThemeVariantChanged -= value; }
+        }
+        public event EventHandler? Initialized
+        {
+            add => Extra.Initialized += value;
+            remove { if (_extra != null) _extra.Initialized -= value; }
+        }
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree
+        {
+            add => Extra.AttachedToLogicalTree += value;
+            remove { if (_extra != null) _extra.AttachedToLogicalTree -= value; }
+        }
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree
+        {
+            add => Extra.DetachedFromLogicalTree += value;
+            remove { if (_extra != null) _extra.DetachedFromLogicalTree -= value; }
+        }
+        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged
+        {
+            add => Extra.ResourcesChanged += value;
+            remove { if (_extra != null) _extra.ResourcesChanged -= value; }
+        }
 
         private AvaloniaList<ILogical> CreateLogicalChildren()
         {
@@ -264,7 +295,7 @@ namespace Avalonia
 
             OnOwnAttachedToLogicalTree();
             OnAttachedToLogicalTree(e);
-            AttachedToLogicalTree?.Invoke(this, e);
+            _extra?.AttachedToLogicalTree?.Invoke(this, e);
             OnOwnAttachCompleted();
 
             if (_logicalChildren != null && _logicalChildren.Count > 0)
@@ -301,7 +332,7 @@ namespace Avalonia
             DetachStylesOnly();
 
             OnDetachedFromLogicalTree(e);
-            DetachedFromLogicalTree?.Invoke(this, e);
+            _extra?.DetachedFromLogicalTree?.Invoke(this, e);
 
             if (_logicalChildren != null && _logicalChildren.Count > 0)
             {
@@ -398,7 +429,7 @@ namespace Avalonia
 
             RaisePropertyChanged(ParentProperty, oldParent!, parent);
 
-            bool hasAnyListenerOrChild = ResourcesChanged != null
+            bool hasAnyListenerOrChild = _extra?.ResourcesChanged != null
                 || (_logicalChildren != null && _logicalChildren.Count > 0)
                 || (this is Visual vv && vv.HasVisualChildren);
             if (hasAnyListenerOrChild && HasAnyAncestorResources(parent))
@@ -416,7 +447,7 @@ namespace Avalonia
         }
 
         protected virtual void OnDataContextBeginUpdate() { }
-        protected virtual void OnDataContextChanged(EventArgs e) => DataContextChanged?.Invoke(this, e);
+        protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         protected virtual void OnDataContextEndUpdate() { }
 
         internal void RaiseDataContext3Phase()
@@ -429,7 +460,7 @@ namespace Avalonia
             for (int i = 0; i < targets.Count; i++)
             {
                 targets[i].OnDataContextChanged(EventArgs.Empty);
-                targets[i].DataContextSet?.Invoke(targets[i], EventArgs.Empty);
+                targets[i]._extra?.DataContextSet?.Invoke(targets[i], EventArgs.Empty);
             }
             for (int i = targets.Count - 1; i >= 0; i--)
                 targets[i].OnDataContextEndUpdate();
@@ -459,7 +490,7 @@ namespace Avalonia
         /// <summary>Tells the element and what is in it, the parts of templates too, that the variant around it is another one.</summary>
         internal void RaiseActualThemeVariantChanged()
         {
-            ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
+            _extra?.ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
             for (int i = 0; i < InheritanceChildCount; i++)
                 if (InheritanceChildAt(i) is StyledElement { _localThemeVariant: null } child) child.RaiseActualThemeVariantChanged();
         }
@@ -765,7 +796,7 @@ namespace Avalonia
 
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e)
         {
-            ResourcesChanged?.Invoke(this, e);
+            _extra?.ResourcesChanged?.Invoke(this, e);
             if (_logicalChildren != null)
             {
                 for (int i = 0; i < _logicalChildren.Count; i++)
@@ -841,7 +872,7 @@ namespace Avalonia
             }
         }
 
-        protected virtual void OnInitialized() => Initialized?.Invoke(this, EventArgs.Empty);
+        protected virtual void OnInitialized() => _extra?.Initialized?.Invoke(this, EventArgs.Empty);
 
         void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
         void ISetInheritanceParent.SetParent(AvaloniaObject? parent) => InheritanceParent = parent;
@@ -871,7 +902,7 @@ namespace Avalonia
         private bool _isElementKnown;
         private FerroHooks _hooks;
         internal ulong NativePanelParentHandle;
-        internal Avalonia.Media.VisualOptions? Options;
+        internal Avalonia.Media.VisualOptions? Options { get => _extra?.Options; set => Extra.Options = value; }
         private bool _isInPopup;
 
         private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
@@ -949,7 +980,7 @@ namespace Avalonia
         internal static Func<ulong, Visual?>? HostOf { get; set; }
 
         /// <summary>What shows this element, the content of a popup, and is above it in the tree.</summary>
-        private Visual? _popupHost;
+        private Visual? _popupHost { get => _extra?.PopupHost; set => Extra.PopupHost = value; }
 
         /// <summary>Puts an element FerroUI made and shows itself under this one, for who walks the tree.</summary>
         internal void ShowOwn(Visual child)
@@ -959,7 +990,7 @@ namespace Avalonia
 
         private void LeaveHost(Visual host)
         {
-            _popupHost = null;
+            if (_extra != null) _extra.PopupHost = null;
             using (new AdoptionScope())
             {
                 host.VisualChildren.Remove(this);
@@ -1197,8 +1228,16 @@ namespace Avalonia
             }
         }
 
-        public event EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree;
-        public event EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree;
+        public event EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
+        {
+            add => Extra.AttachedToVisualTree += value;
+            remove { if (_extra != null) _extra.AttachedToVisualTree -= value; }
+        }
+        public event EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree
+        {
+            add => Extra.DetachedFromVisualTree += value;
+            remove { if (_extra != null) _extra.DetachedFromVisualTree -= value; }
+        }
 
         /// <summary>Makes a change an application made to the visual children in the element as well.</summary>
         private void SyncVisualChildren(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -1247,7 +1286,7 @@ namespace Avalonia
             foreach (var property in properties) property.Changed.Subscribe(observer);
         }
 
-        private List<DrawnValue>? _drawnWith;
+        private List<DrawnValue>? _drawnWith { get => _extra?.DrawnWith; set => Extra.DrawnWith = value; }
 
         private void DrawWith(AvaloniaObject? before, AvaloniaObject? now)
         {
@@ -1260,7 +1299,7 @@ namespace Avalonia
         }
 
         /// <summary>A value an element draws with: a change of it draws the element again, which it does not keep alive.</summary>
-        private sealed class DrawnValue
+        internal sealed class DrawnValue
         {
             private readonly WeakReference<Visual> _visual;
             internal AvaloniaObject Value { get; }
@@ -1290,14 +1329,14 @@ namespace Avalonia
         protected virtual void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e)
         {
             OnAttachedToVisualTree(e);
-            AttachedToVisualTree?.Invoke(this, e);
+            _extra?.AttachedToVisualTree?.Invoke(this, e);
         }
 
         protected virtual void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { }
         protected virtual void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e)
         {
             OnDetachedFromVisualTree(e);
-            DetachedFromVisualTree?.Invoke(this, e);
+            _extra?.DetachedFromVisualTree?.Invoke(this, e);
         }
 
         internal void AttachAsVisualRoot()

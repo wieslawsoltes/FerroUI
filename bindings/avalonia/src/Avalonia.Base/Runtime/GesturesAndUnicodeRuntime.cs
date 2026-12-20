@@ -13,7 +13,7 @@ namespace Avalonia.Input
 {
     public partial class InputElement
     {
-        private GestureRecognizers.GestureRecognizerCollection? _gestureRecognizers;
+        private GestureRecognizers.GestureRecognizerCollection? _gestureRecognizers { get => _extra?.GestureRecognizers; set => Extra.GestureRecognizers = value; }
 
         public GestureRecognizers.GestureRecognizerCollection GestureRecognizers
             => _gestureRecognizers ??= new GestureRecognizers.GestureRecognizerCollection(this);

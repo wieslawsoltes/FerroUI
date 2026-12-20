@@ -296,7 +296,23 @@ namespace Avalonia
         private const long Known = 1L << 33, Validated = 1L << 34;
 
         /// <summary>Somebody who asks for the changes of the property on all objects listens to them, as far as this property knows.</summary>
-        private protected void Heard() => (_isHeard, _answers) = (true, []);
+        private protected void Heard()
+        {
+            if (_isHeard) return;
+            (_isHeard, _answers) = (true, []);
+            if (_isUnheard) FerroChanges.Heard(_slot.Address);
+        }
+
+        /// <summary>FerroUI was told that some classes do not hear the property.</summary>
+        private bool _isUnheard;
+
+        /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
+        internal void ComesUnheard(AvaloniaObject target, int type)
+        {
+            if (_isHeard || NeedsSync || IsHeardBy(target.GetType())) return;
+            _isUnheard = true;
+            FerroChanges.Unheard(_slot.Address, (uint)type);
+        }
 
         /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

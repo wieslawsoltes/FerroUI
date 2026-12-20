@@ -17,7 +17,7 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        private Avalonia.Controls.Templates.DataTemplates? _dataTemplates;
+        private Avalonia.Controls.Templates.DataTemplates? _dataTemplates { get => OfControl?.DataTemplates; set => MakeOfControl().DataTemplates = value; }
 
         public Avalonia.Controls.Templates.DataTemplates DataTemplates
             => _dataTemplates ??= new Avalonia.Controls.Templates.DataTemplates();

@@ -42,6 +42,11 @@ const _: () = {
 };
 
 impl Record {
+    #[inline]
+    pub(crate) fn class(&self) -> u32 {
+        self.class.get()
+    }
+
     /// The object, as long as .NET has not released it.
     pub(crate) fn object(&self) -> Option<Ref<FerroObject>> {
         let object = self.object.get();
