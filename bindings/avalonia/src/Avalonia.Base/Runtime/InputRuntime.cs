@@ -266,6 +266,13 @@ namespace Avalonia.Input
         public bool Focus(NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
             => FerroElementBridge.Focus(EnsureElement(), (int)method, (int)keyModifiers);
 
+        private protected override void OnTaken()
+        {
+            base.OnTaken();
+            int state = FerroImports.InputState(FerroHandle);
+            (_isFocused, _isKeyboardFocusWithin, _isPointerOver, _isEffectivelyEnabled) = ((state & 1) != 0, (state & 2) != 0, (state & 4) != 0, (state & 8) == 0);
+        }
+
         /// <summary>A state of the element FerroUI keeps.</summary>
         private protected override bool AdoptState(AvaloniaProperty property, bool value)
         {

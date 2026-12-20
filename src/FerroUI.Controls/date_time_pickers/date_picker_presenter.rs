@@ -595,7 +595,7 @@ impl DatePickerPresenter {
         }
 
         if let Some(leftmost) = leftmost {
-            leftmost.focus_with(NavigationMethod::Pointer, KeyModifiers::NONE);
+            leftmost.focus();
         }
     }
 

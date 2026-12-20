@@ -422,7 +422,7 @@ impl TimePickerPresenter {
         items.period_selector.set_selected_value(if hr >= 12 { 1 } else { 0 });
 
         self.set_grid(&items);
-        items.hour_selector.focus_with(NavigationMethod::Pointer, KeyModifiers::NONE);
+        items.hour_selector.focus();
     }
 
     fn set_grid(&self, items: &TemplateItems) {

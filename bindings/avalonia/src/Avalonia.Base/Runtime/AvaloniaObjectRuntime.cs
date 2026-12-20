@@ -109,6 +109,8 @@ namespace Avalonia
         [ThreadStatic] private static ulong s_existing;
         /// <summary>FerroUI made the element, and gives it its look.</summary>
         private protected bool _isOfFerro;
+        /// <summary>FerroUI made the element: it may have given it values.</summary>
+        private bool _isMadeInFerro;
 
         /// <summary>The object of something FerroUI has made itself: the one it has, or one <paramref name="make"/> makes. Takes <paramref name="handle"/> over.
         /// With <paramref name="hasLook"/> FerroUI gives it its look too, else the styles of .NET do.</summary>
@@ -125,7 +127,7 @@ namespace Avalonia
             {
                 var made = make();
                 _ = made.FerroHandle;
-                made._isOfFerro = hasLook;
+                (made._isOfFerro, made._isMadeInFerro) = (hasLook, true);
                 (made as Visual)?.EnsureElement();
                 return made;
             }
@@ -354,7 +356,7 @@ namespace Avalonia
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
             if (typeof(T) == typeof(decimal) || typeof(T) == typeof(decimal?)) return ReadElsewhere(property);
             return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property)
-                : StyledProperty<T>.HasObjects && _isOfFerro ? property.OfFerro(this) : property.GetDefaultValue(this);
+                : StyledProperty<T>.HasObjects && _isMadeInFerro ? property.OfFerro(this) : property.GetDefaultValue(this);
         }
 
         /// <summary>A value that is in no slot of this object: one it inherits, one of a style or an animation, or one too many.</summary>

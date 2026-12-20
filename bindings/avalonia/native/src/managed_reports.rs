@@ -202,6 +202,15 @@ unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> Fe
     if let Some(status) = unsafe { read_transform(handle, id, value) } {
         return status;
     }
+    let is_no_text = object_of(handle).is_some_and(|owner| {
+        let property = property_of(&owner, id).and_then(|property| property.as_styled::<Option<String>>());
+        property.is_some_and(|property| owner.with_value(property, Option::is_none))
+    });
+    if is_no_text {
+        // SAFETY: the caller's.
+        unsafe { value.write(FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } }) };
+        return FERRO_OK;
+    }
     // SAFETY: as above.
     match unsafe { ferro_get_value(handle, id, FERRO_VALUE_NULL, value) } {
         FERRO_NOT_SUPPORTED => unsafe { ferro_get_value(handle, id, FERRO_VALUE_TEXT, value) },

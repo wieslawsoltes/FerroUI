@@ -1016,6 +1016,18 @@ pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifi
     focused
 }
 
+/// The state of the input of an element for an object .NET makes of it: 1 it has the focus, 2 an element in it has, 4 the pointer is
+/// over it, 8 it is disabled. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_input_state(element: FerroHandle) -> i32 {
+    object_of(element).and_then(|object| object.cast::<InputElement>()).map_or(0, |element| {
+        i32::from(element.is_focused())
+            | i32::from(element.is_keyboard_focus_within()) << 1
+            | i32::from(element.is_pointer_over()) << 2
+            | i32::from(!element.is_effectively_enabled()) << 3
+    })
+}
+
 /// An element the focus can be on, as its .NET object: 0, the one that has it; 1 and 2, the first and the
 /// last in `element`; 3 and more, the one the direction `what - 3` leads to from it. UI thread only.
 #[no_mangle]

@@ -384,6 +384,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_listeners")]
     public static partial uint* EventListeners(byte* owner, long ownerLength, byte* name, long nameLength);
 
+    /// <summary>The state of the input of an element for an object .NET makes of it: 1 it has the focus, 2
+    /// an element in it has, 4 the pointer is over it, 8 it is disabled. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_state")]
+    public static partial int InputState(ulong element);
+
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
     /// UI thread only.</summary>
