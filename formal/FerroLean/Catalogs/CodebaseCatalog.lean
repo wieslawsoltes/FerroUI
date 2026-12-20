@@ -79,7 +79,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.CApi.Controls.Extra", .dataReactiveDi, 103, "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"⟩,
   ⟨"src/FerroUI.CApi.Frameworks", .dataReactiveDi, 149, "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"⟩,
   ⟨"src/FerroUI.CApi.Platform", .dataReactiveDi, 194, "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"⟩,
-  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1225, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
+  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1228, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"⟩,
   ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 71, "FerroLean.Src.FerroUIControlsColorPicker.RootPart01.controls_colorpicker_rec709_unity_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.ContextHelp", .controlsAndThemes, 16, "FerroLean.Src.FerroUIControlsContextHelp.Root.controls_context_help_card_contained"⟩,
@@ -92,6 +92,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.ItemsView", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsItemsView.Root.controls_itemsview_target_in_bounds_and_empty_safe"⟩,
   ⟨"src/FerroUI.Controls.KeyTips", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsKeyTips.Root.controls_keytips_limit_contained_and_idempotent"⟩,
   ⟨"src/FerroUI.Controls.LiveCharts", .controlsAndThemes, 26, "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"⟩,
+  ⟨"src/FerroUI.Controls.Map", .controlsAndThemes, 9, "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"⟩,
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
@@ -184,7 +185,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.Reactive", .dataReactiveDi, 170, "FerroLean.Src.FerroUIReactive.Disposables.rx_refcount_disposes_on_last_release"⟩,
   ⟨"src/FerroUI.Reactive.Testing", .dataReactiveDi, 1, "FerroLean.Src.FerroUIReactiveTesting.Root.reactive_testing_due_time_strict_forward_progress"⟩,
   ⟨"src/FerroUI.ReactiveUI", .dataReactiveDi, 303, "FerroLean.Src.FerroUIReactiveUI.ReactiveCommand.rxui_command_mutual_exclusivity"⟩,
-  ⟨"src/FerroUI.ReactiveUI.Controls", .dataReactiveDi, 64, "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"⟩,
+  ⟨"src/FerroUI.ReactiveUI.Controls", .dataReactiveDi, 65, "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"⟩,
   ⟨"src/FerroUI.ReactiveUI.Testing", .dataReactiveDi, 9, "FerroLean.Src.FerroUIReactiveUITesting.Root.reactiveui_testing_scheduler_bracket_restores_exact"⟩,
   ⟨"src/FerroUI.ReloadProtocol", .markupAndReload, 2, "FerroLean.Src.FerroUIReloadProtocol.Root.reload_fnv1a64_last_byte_injective"⟩,
   ⟨"src/FerroUI.Remote.Protocol", .designerAndDevTools, 32, "FerroLean.Src.FerroUIRemoteProtocol.Root.remote_bson_checked_advance_safe"⟩,
@@ -242,7 +243,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"⟩,
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
-  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 127, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
+  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 126, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 21, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 165, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 37, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
@@ -432,8 +433,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (184 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 184 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (185 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 185 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide
