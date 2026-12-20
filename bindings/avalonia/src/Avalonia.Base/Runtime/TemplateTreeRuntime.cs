@@ -62,8 +62,8 @@ namespace Avalonia
             foreach (var gone in known.Where(child => child._isFound && !shown.Contains(child)).ToArray()) known.Remove(gone);
             for (int i = 0; i < count; i++)
             {
-                // .NET puts what it made itself into the tree.
-                if (shown[i] is not { _isOfFerro: true, VisualParent: null } child) continue;
+                // One .NET is adding right now is in the list, and has no parent yet.
+                if (shown[i] is not { VisualParent: null } child || ReferenceEquals(child, this) || !child._isOfFerro && known.Contains(child)) continue;
                 child.TemplatedParent ??= FerroElementBridge.ElementOfData(FerroImports.TemplateOwner(child.FerroHandle)) as AvaloniaObject;
                 child._isFound = true;
                 known.Insert(Math.Min(i, known.Count), child);
