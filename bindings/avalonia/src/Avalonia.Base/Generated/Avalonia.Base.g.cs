@@ -1525,11 +1525,11 @@ namespace Avalonia.Input
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.KeyboardNavigationMode> TabNavigationProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Input.KeyboardNavigationMode>("TabNavigation", typeof(global::Avalonia.Input.KeyboardNavigation));
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Input.IInputElement> TabOnceActiveElementProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Input.IInputElement>("TabOnceActiveElement", typeof(global::Avalonia.Input.KeyboardNavigation));
         public static bool GetIsTabStop(global::Avalonia.Input.InputElement element) => element.GetValue(IsTabStopProperty);
-        public static int GetTabIndex(global::Avalonia.Input.IInputElement element) { return default!; }
+        public static int GetTabIndex(global::Avalonia.Input.IInputElement element) => ((global::Avalonia.AvaloniaObject)element).GetValue(TabIndexProperty);
         public static global::Avalonia.Input.KeyboardNavigationMode GetTabNavigation(global::Avalonia.Input.InputElement element) => element.GetValue(TabNavigationProperty);
         public static global::Avalonia.Input.IInputElement GetTabOnceActiveElement(global::Avalonia.Input.InputElement element) => element.GetValue(TabOnceActiveElementProperty);
         public static void SetIsTabStop(global::Avalonia.Input.InputElement element, bool value) => element.SetValue(IsTabStopProperty, value);
-        public static void SetTabIndex(global::Avalonia.Input.IInputElement element, int value) { }
+        public static void SetTabIndex(global::Avalonia.Input.IInputElement element, int value) => ((global::Avalonia.AvaloniaObject)element).SetValue(TabIndexProperty, value);
         public static void SetTabNavigation(global::Avalonia.Input.InputElement element, global::Avalonia.Input.KeyboardNavigationMode value) => element.SetValue(TabNavigationProperty, value);
         public static void SetTabOnceActiveElement(global::Avalonia.Input.InputElement element, global::Avalonia.Input.IInputElement value) => element.SetValue(TabOnceActiveElementProperty, value);
     }
@@ -1868,7 +1868,7 @@ namespace Avalonia.Input
     }
     public static unsafe partial class PointerUpdateKindExtensions
     {
-        public static global::Avalonia.Input.MouseButton GetMouseButton(this global::Avalonia.Input.PointerUpdateKind kind) { return default!; }
+        public static global::Avalonia.Input.MouseButton GetMouseButton(this global::Avalonia.Input.PointerUpdateKind kind) => (int)kind is < 0 or > 9 ? global::Avalonia.Input.MouseButton.None : ((int)kind % 5) switch { 0 => global::Avalonia.Input.MouseButton.Left, 1 => global::Avalonia.Input.MouseButton.Middle, 2 => global::Avalonia.Input.MouseButton.Right, 3 => global::Avalonia.Input.MouseButton.XButton1, _ => global::Avalonia.Input.MouseButton.XButton2 };
     }
     public partial class PointerWheelEventArgs : global::Avalonia.Input.PointerEventArgs
     {
