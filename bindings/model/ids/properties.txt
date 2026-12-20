@@ -1163,3 +1163,4 @@
 1162	IsTextScaleFactorEnabled
 1163	TextElement.IsTextScaleFactorEnabled
 1164	SystemNavigationManager.IsBackGestureEnabled
+1165	PlatformPicker.UseSystemPicker
