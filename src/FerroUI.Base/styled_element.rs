@@ -1,6 +1,7 @@
 use crate::animation::Animatable;
 use crate::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs, ResetBehavior};
 use crate::controls::{
+    shared_lookups,
     Classes, IPseudoClasses, IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey,
     ResourceValue, ResourcesChangedEventArgs,
 };
@@ -612,7 +613,11 @@ impl StyledElement {
     /// Styles for the entire application are added to the application's
     /// styles collection.
     pub fn styles(&self) -> Ref<Styles> {
-        self.rare().styles.get_or_init(|| Styles::with_owner(self.to_ref())).clone()
+        let make = || {
+            shared_lookups::changed();
+            Styles::with_owner(self.to_ref())
+        };
+        self.rare().styles.get_or_init(make).clone()
     }
 
     /// Whether the styles collection of the element has been created.
@@ -631,6 +636,7 @@ impl StyledElement {
             return resources;
         }
         let resources = ResourceDictionary::with_owner(self.to_ref());
+        shared_lookups::changed();
         self.rare().resources.set(Some(resources.clone()));
         resources
     }
@@ -698,6 +704,23 @@ impl StyledElement {
         key: &ResourceKey,
         theme: Option<&ThemeVariant>,
     ) -> Option<(ResourceValue, bool)> {
+        if !self.may_have_resources() {
+            return None;
+        }
+        shared_lookups::find(self.address(), key, theme, || self.look_up_with_variance(key, theme))
+    }
+
+    fn address(&self) -> usize {
+        std::ptr::from_ref(self) as usize
+    }
+
+    /// Whether the element has a dictionary or styles at all.
+    #[inline]
+    fn may_have_resources(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.resources.is_some() || rare.styles.get().is_some())
+    }
+
+    fn look_up_with_variance(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<(ResourceValue, bool)> {
         let rare = self.rare.get()?;
         let mut saw_theme_dicts = false;
         if let Some(resources) = rare.resources.get() {
@@ -717,16 +740,7 @@ impl StyledElement {
     /// Tries to find a resource within the element: in its resource
     /// dictionary, then in its styles.
     pub fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
-        let rare = self.rare.get()?;
-        if let Some(resources) = rare.resources.get() {
-            if let Some(value) = resources.try_get_resource(key, theme) {
-                return Some(value);
-            }
-        }
-        match rare.styles.get() {
-            Some(styles) => styles.try_get_resource(key, theme),
-            None => None,
-        }
+        self.try_get_resource_with_variance(key, theme).map(|(value, _)| value)
     }
 
     /// Tries to find a resource by searching up the logical tree and then
@@ -1546,6 +1560,19 @@ impl IResourceNode for StyledElement {
     ) -> Option<(ResourceValue, bool)> {
         StyledElement::try_get_resource_with_variance(self, key, theme)
     }
+
+    fn try_get_cached_resource_for_target(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+        target_type: crate::data::core::ValueType,
+        convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
+    ) -> Option<(Option<BoxedValue>, bool)> {
+        if !self.may_have_resources() || crate::controls::resource_preview::is_active() {
+            return None;
+        }
+        shared_lookups::find_for_target(self.address(), key, theme, target_type, convert_color_to_brush, || self.look_up_with_variance(key, theme))
+    }
 }
 
 impl IResourceHost for StyledElement {
@@ -1554,6 +1581,7 @@ impl IResourceHost for StyledElement {
     }
 
     fn notify_hosted_resources_changed(&self, e: ResourcesChangedEventArgs) {
+        shared_lookups::changed();
         self.notify_resources_changed(e, true)
     }
 

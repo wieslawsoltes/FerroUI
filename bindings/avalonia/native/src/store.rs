@@ -14,7 +14,6 @@ use ferroui_base::language_binding::concerns_classes;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, WeakRef};
 use ferroui_capi::{FerroStatus, FERRO_OK};
-use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -146,12 +145,15 @@ pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroPrope
     PAIRS.with(|pairs| pairs.borrow().get(property.id() as usize).copied().flatten())
 }
 
-/// Whether the property of FerroUI beside one of .NET has the same value already.
-fn has_same(this: &FerroObject, own: &'static FerroProperty, value: &dyn Any) -> bool {
-    let Some(object) = value.downcast_ref::<ManagedObject>() else { return false };
+/// Whether the property of FerroUI beside one of .NET has the value of a change already, or gets it by itself.
+fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    let Some(object) = change.new_value().downcast_ref::<ManagedObject>() else { return false };
     match object.native() {
         Some(native) => this.get_value_untyped(own).value_eq(&*native),
-        None => object.form().number == 0 && !this.is_set(own),
+        // What gave the value is gone. What .NET sent on is a local value, which has to go too; another one goes with its giver.
+        None if object.form().number != 0 => false,
+        None if change.priority() == BindingPriority::Unset => this.value_priority(own) != BindingPriority::LocalValue,
+        None => !this.is_set(own),
     }
 }
 
@@ -441,7 +443,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return;
     }
     let own = own_beside(change.property());
-    let is_given = own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change.new_value()));
+    let is_given = own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change));
     // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
     if (own.is_none() || is_given) && is_unheard(this, change.property()) {
         return;
