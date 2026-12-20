@@ -60865,13 +60865,13 @@
       "id": "avalonia.values.told_back",
       "file": "bindings/avalonia/native/src/store.rs",
       "pattern": "\\(calls\\.value_changed\\)\\(data, number, change\\.priority\\(\\) as i32, flags, room\\.as_ptr\\(\\)\\.cast\\(\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.today_tells_what_nobody_hears"
+      "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "FerroSlots\\.Write\\(Address, slot\\.Address, slot\\.Kind, StyledProperty<T>\\.ToSlot\\(value, slot\\.Kind, room\\), current\\)",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.frame_crossings"
+      "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
       "id": "avalonia.values.read_in_place",
@@ -60916,9 +60916,9 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.object_of_an_element.found_by_address",
-      "file": "bindings/avalonia/native/src/managed.rs",
-      "pattern": "static PEERS: RefCell<Addresses<Peer>>",
+      "id": "avalonia.object_of_an_element.found_by_number",
+      "file": "bindings/avalonia/native/src/records.rs",
+      "pattern": "Some\\(unsafe \\{ &\\(&\\*blocks\\.add\\(block\\)\\)\\[number as usize % BLOCK\\] \\}\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61116,8 +61116,8 @@
     {
       "id": "avalonia.bindings.handle_is_reused_at_dispose",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs",
-      "pattern": "FerroImports\\.BindingRelease\\(\\(void\\*\\)binding\\);\\s*GC\\.SuppressFinalize\\(this\\);\\s*FerroWeak\\.Release\\(Self\\);",
-      "law": "FerroLean.Bindings.Avalonia.BareHandles.reuse_under_a_running_call_goes_astray"
+      "pattern": "FerroWeak\\.Forget\\(self\\);\\s*FerroNative\\.PostToUiThread\\(\\(\\) => FerroWeak\\.Release\\(self\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.BareHandles.careful_reuse_never_goes_astray"
     },
     {
       "id": "avalonia.values.filter_then_compare",
@@ -61166,6 +61166,60 @@
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
       "pattern": "if \\(_stylesApplied\\)\\s*AttachAdditionalStyles\\(styles\\);",
       "law": "FerroLean.Bindings.Avalonia.StyleSharing.order_of_time_is_not_the_order_of_the_document"
+    },
+    {
+      "id": "avalonia.object_of_an_element.record_goes_with_any_release",
+      "file": "bindings/avalonia/native/src/managed.rs",
+      "pattern": "pub\\(crate\\) fn forget\\(object: &FerroObject\\) \\{\\s*let address = address_of\\(object\\);\\s*take_record\\(object\\);",
+      "law": "FerroLean.Bindings.Avalonia.RecordOwner.a_late_release_takes_the_record_of_the_next_object"
+    },
+    {
+      "id": "avalonia.values.new_slot_is_asked_for",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
+      "pattern": "if \\(\\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
+      "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
+    },
+    {
+      "id": "avalonia.values.borrowed_value_is_not_written",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
+      "pattern": "if \\(\\(meta & Borrows\\) != 0\\) return false;\\s*byte\\* at = store \\+ s_payloads \\+ slot \\* 8;\\s*if \\(\\(meta & s_arena\\) != 0\\) at = \\*\\(byte\\*\\*\\)at;",
+      "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
+    },
+    {
+      "id": "base.language_binding.unknown_effect_is_heard",
+      "file": "src/FerroUI.Base/ferro_property.rs",
+      "pattern": "if \\*effect == 0 \\{\\s*return None;\\s*\\}\\s*effects \\|= effect;",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.an_unknown_handler_gives_no_answer"
+    },
+    {
+      "id": "base.language_binding.class_that_reacts_is_heard",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) if reactions\\.never_reacts_to\\(plain\\) => \\{\\}\\s*_ => return None,",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.a_class_that_reacts_gives_no_answer"
+    },
+    {
+      "id": "avalonia.sets_of_changes.marked_then_listed",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
+      "pattern": "record->Dirty = before \\| effects;\\s*if \\(before == 0\\) Add\\(record\\);",
+      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.marking_before_there_is_room_loses_the_object"
+    },
+    {
+      "id": "avalonia.sets_of_changes.one_after_the_other",
+      "file": "bindings/avalonia/native/src/changes.rs",
+      "pattern": "while let Some\\(place\\) = changes\\.count\\.get\\(\\)\\.checked_sub\\(1\\) \\{\\s*changes\\.count\\.set\\(place\\);",
+      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_round_gives_all_and_once"
+    },
+    {
+      "id": "avalonia.sets_of_changes.taken_before_a_pass",
+      "file": "src/FerroUI.Base/layout/layout_manager.rs",
+      "pattern": "Dispatcher::ui_thread\\(\\)\\.verify_access\\(\\);\\s*#\\[cfg\\(feature = \"language-binding\"\\)\\]\\s*crate::language_binding::look\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_pass_without_a_last_look_ends_too_early"
+    },
+    {
+      "id": "avalonia.sets_of_changes.taken_before_a_release",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
+      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*int count = 0;\\s*ulong\\* handles = stackalloc ulong\\[64\\];",
+      "law": "FerroLean.Bindings.Avalonia.ChangeNotes.a_release_comes_after_a_take"
     }
   ]
 }

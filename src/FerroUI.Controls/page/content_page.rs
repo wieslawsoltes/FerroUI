@@ -12,7 +12,7 @@ use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignmen
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObject,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StaticType, StyledElement,
-    StyledElementImpl, StyledProperty, StyledPropertyMetadata, TypeInfo, VisualImpl,
+    StyledElementImpl, StyledProperty, StyledPropertyMetadata, Thickness, TypeInfo, VisualImpl,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -57,6 +57,7 @@ impl FerroObjectImpl for ContentPage {
             || change.property() == Self::bottom_command_bar_property().as_property()
         {
             this.update_command_bars();
+            this.update_content_safe_area_padding();
         }
     }
 }
@@ -83,10 +84,38 @@ impl TemplatedControlImpl for ContentPage {
 
 impl PageImpl for ContentPage {
     fn update_content_safe_area_padding(this: &Self) {
+        let applies = this.automatically_apply_safe_area_padding();
+        let safe_area = if applies { this.safe_area_padding() } else { Thickness::default() };
+
+        // A command bar at an edge takes the inset of that edge: the content is below or above it.
+        let absorb = |presenter: &RefCell<Option<Ref<ContentPresenter>>>, has_bar: bool, padding: Thickness| {
+            let presenter = presenter.borrow().clone();
+            if let Some(presenter) = &presenter {
+                presenter.set_padding(if has_bar { padding } else { Thickness::default() });
+            }
+            has_bar && presenter.is_some()
+        };
+        let top_absorbed = absorb(
+            &this.top_command_bar_presenter,
+            this.top_command_bar().is_some(),
+            Thickness::new(safe_area.left, safe_area.top, safe_area.right, 0.0),
+        );
+        let bottom_absorbed = absorb(
+            &this.bottom_command_bar_presenter,
+            this.bottom_command_bar().is_some(),
+            Thickness::new(safe_area.left, 0.0, safe_area.right, safe_area.bottom),
+        );
+
         let content_presenter = this.content_presenter.borrow().clone();
         if let Some(content_presenter) = content_presenter {
-            content_presenter.set_padding(if this.automatically_apply_safe_area_padding() {
-                this.padding().apply_safe_area_padding(this.safe_area_padding())
+            let content_safe_area = Thickness::new(
+                safe_area.left,
+                if top_absorbed { 0.0 } else { safe_area.top },
+                safe_area.right,
+                if bottom_absorbed { 0.0 } else { safe_area.bottom },
+            );
+            content_presenter.set_padding(if applies {
+                this.padding().apply_safe_area_padding(content_safe_area)
             } else {
                 this.padding()
             });

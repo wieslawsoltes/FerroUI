@@ -16,59 +16,10 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
-    public static partial class AvaloniaObjectExtensions
-    {
-        public static object? GetBaseValue(this AvaloniaObject target, AvaloniaProperty property) => target.GetBaseValueBoxed(property);
-
-        public static Optional<T> GetBaseValue<T>(this AvaloniaObject target, AvaloniaProperty<T> property)
-            => target.GetBaseValueBoxed(property) is T value ? new Optional<T>(value) : Optional<T>.Empty;
-
-        public static IObservable<BindingValue<object>> GetBindingObservable(this AvaloniaObject o, AvaloniaProperty property)
-            => new MappedObservable<object?, BindingValue<object>>(o.GetObservable(property), static value => new BindingValue<object>(value!));
-
-        public static IObservable<BindingValue<T>> GetBindingObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property)
-            => new MappedObservable<T, BindingValue<T>>(o.GetObservable(property), static value => new BindingValue<T>(value));
-
-        public static IObservable<BindingValue<TResult>> GetBindingObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
-            => new MappedObservable<object?, BindingValue<TResult>>(o.GetObservable(property), value => new BindingValue<TResult>(converter(value)));
-
-        public static IObservable<BindingValue<TResult>> GetBindingObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
-            => new MappedObservable<TSource, BindingValue<TResult>>(o.GetObservable(property), value => new BindingValue<TResult>(converter(value)));
-
-        public static IObservable<TResult> GetObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
-            => new MappedObservable<TSource, TResult>(o.GetObservable(property), converter);
-
-        public static IObservable<TResult> GetObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
-            => new MappedObservable<object?, TResult>(o.GetObservable(property), converter);
-    }
-
     internal sealed class MappedObservable<TSource, TResult>(IObservable<TSource> source, Func<TSource, TResult> map) : IObservable<TResult>
     {
         public IDisposable Subscribe(IObserver<TResult> observer)
             => source.Subscribe(new AnonymousObserver<TSource>(value => observer.OnNext(map(value)), observer.OnError, observer.OnCompleted));
-    }
-
-    public static partial class StyledElementExtensions
-    {
-        private static readonly Dictionary<string, AvaloniaProperty> s_classes = new();
-
-        public static IDisposable BindClass(this StyledElement target, string className, BindingBase source, object? anchor)
-            => target.Bind(GetClassProperty(className), source);
-
-        public static AvaloniaProperty GetClassProperty(string className)
-        {
-            string name = className.StartsWith("Classes.", StringComparison.Ordinal) ? className["Classes.".Length..] : className;
-            lock (s_classes)
-            {
-                if (s_classes.TryGetValue(name, out var known)) return known;
-                var made = AvaloniaProperty.Register<StyledElement, bool>("__AvaloniaReserved::Classes::" + name);
-                made.Changed.Subscribe(new AnonymousObserver<AvaloniaPropertyChangedEventArgs<bool>>(e =>
-                {
-                    if (e.Sender is StyledElement element) element.Classes.Set(name, e.NewValue.GetValueOrDefault());
-                }));
-                return s_classes[name] = made;
-            }
-        }
     }
 }
 
@@ -91,13 +42,6 @@ namespace Avalonia.Media
 
             public override Uri Key { get; } = new(SystemFontScheme + ":SystemFonts", UriKind.Absolute);
         }
-    }
-
-    /// <summary>How an element draws, where it says so.</summary>
-    internal sealed class VisualOptions
-    {
-        internal RenderOptions Render;
-        internal TextOptions Text;
     }
 }
 
@@ -155,26 +99,6 @@ namespace Avalonia.Media
 {
     public readonly partial struct RenderOptions
     {
-        internal static RenderOptions Of(Visual visual) => visual.Options?.Render ?? default;
-
-        private static void Set(Visual visual, RenderOptions options)
-        {
-            (visual.Options ??= new VisualOptions()).Render = options;
-            FerroImports.VisualRenderOptions(visual.FerroHandle, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
-                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
-        }
-
-        public static BitmapBlendingMode GetBitmapBlendingMode(Visual visual) => Of(visual).BitmapBlendingMode;
-        public static void SetBitmapBlendingMode(Visual visual, BitmapBlendingMode value) => Set(visual, Of(visual) with { BitmapBlendingMode = value });
-        public static BitmapInterpolationMode GetBitmapInterpolationMode(Visual visual) => Of(visual).BitmapInterpolationMode;
-        public static void SetBitmapInterpolationMode(Visual visual, BitmapInterpolationMode value) => Set(visual, Of(visual) with { BitmapInterpolationMode = value });
-        public static EdgeMode GetEdgeMode(Visual visual) => Of(visual).EdgeMode;
-        public static void SetEdgeMode(Visual visual, EdgeMode value) => Set(visual, Of(visual) with { EdgeMode = value });
-        public static bool? GetRequiresFullOpacityHandling(Visual visual) => Of(visual).RequiresFullOpacityHandling;
-        public static void SetRequiresFullOpacityHandling(Visual visual, bool? value) => Set(visual, Of(visual) with { RequiresFullOpacityHandling = value });
-        public static TextRenderingMode GetTextRenderingMode(Visual visual) => TextOptions.GetTextRenderingMode(visual);
-        public static void SetTextRenderingMode(Visual visual, TextRenderingMode value) => TextOptions.SetTextRenderingMode(visual, value);
-
         public RenderOptions MergeWith(RenderOptions other) => new()
         {
             BitmapInterpolationMode = BitmapInterpolationMode == BitmapInterpolationMode.Unspecified ? other.BitmapInterpolationMode : BitmapInterpolationMode,
@@ -183,5 +107,34 @@ namespace Avalonia.Media
             BitmapBlendingMode = BitmapBlendingMode == BitmapBlendingMode.Unspecified ? other.BitmapBlendingMode : BitmapBlendingMode,
             RequiresFullOpacityHandling = RequiresFullOpacityHandling ?? other.RequiresFullOpacityHandling,
         };
+    }
+}
+
+namespace Avalonia
+{
+    public static partial class AvaloniaObjectExtensions
+    {
+        public static object? GetBaseValue(this AvaloniaObject target, AvaloniaProperty property) => target.GetBaseValueBoxed(property);
+
+        public static Optional<T> GetBaseValue<T>(this AvaloniaObject target, AvaloniaProperty<T> property)
+            => target.GetBaseValueBoxed(property) is T value ? new Optional<T>(value) : Optional<T>.Empty;
+
+        public static IObservable<BindingValue<object>> GetBindingObservable(this AvaloniaObject o, AvaloniaProperty property)
+            => new MappedObservable<object?, BindingValue<object>>(o.GetObservable(property), static value => new BindingValue<object>(value!));
+
+        public static IObservable<BindingValue<T>> GetBindingObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property)
+            => new MappedObservable<T, BindingValue<T>>(o.GetObservable(property), static value => new BindingValue<T>(value));
+
+        public static IObservable<BindingValue<TResult>> GetBindingObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
+            => new MappedObservable<object?, BindingValue<TResult>>(o.GetObservable(property), value => new BindingValue<TResult>(converter(value)));
+
+        public static IObservable<BindingValue<TResult>> GetBindingObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
+            => new MappedObservable<TSource, BindingValue<TResult>>(o.GetObservable(property), value => new BindingValue<TResult>(converter(value)));
+
+        public static IObservable<TResult> GetObservable<TSource, TResult>(this AvaloniaObject o, AvaloniaProperty<TSource> property, Func<TSource, TResult> converter)
+            => new MappedObservable<TSource, TResult>(o.GetObservable(property), converter);
+
+        public static IObservable<TResult> GetObservable<TResult>(this AvaloniaObject o, AvaloniaProperty property, Func<object?, TResult> converter)
+            => new MappedObservable<object?, TResult>(o.GetObservable(property), converter);
     }
 }

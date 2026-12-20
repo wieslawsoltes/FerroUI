@@ -228,6 +228,16 @@ pub fn names_url(path: &str) -> bool {
     matches!(path, "Url" | "url::Url")
 }
 
+/// Whether a path names the `Locale` of `icu_locale_core`, which crosses as its BCP 47 tag.
+pub fn names_locale(path: &str) -> bool {
+    path.rsplit("::").next() == Some("Locale")
+}
+
+/// Whether a path names the characters of a text as UTF-16 (`ReadOnlyMemory<u16>`).
+pub fn names_memory(path: &str) -> bool {
+    path.rsplit("::").next().is_some_and(|last| last.starts_with("ReadOnlyMemory<")) || path.ends_with("utilities::ReadOnlyMemory<..>")
+}
+
 /// The support of a shape at the boundary: `Ok` when the generator has a form for it.
 pub fn support(
     shape: &Shape,
@@ -265,6 +275,7 @@ pub fn support(
             }
             Shape::Ref { inner, .. } if matches!(**inner, Shape::Str) => Ok(()),
             Shape::Struct(path) if values.contains(path) || opaques.contains(path) => Ok(()),
+            Shape::Interface(_) => Ok(()),
             Shape::DataEnum(path) if opaques.contains(path) => Ok(()),
             other => support(other, values, opaques)
                 .and_then(|()| pending("a sequence of values that are not plain".to_string())),
@@ -304,7 +315,7 @@ pub fn support(
         Shape::Generic(name) => excluded(&format!(
             "generic over {name}: no concrete instantiation is listed"
         )),
-        Shape::Opaque(path) if names_url(path) => Ok(()),
+        Shape::Opaque(path) if names_url(path) || names_locale(path) || names_memory(path) => Ok(()),
         Shape::RawPointer => excluded("a raw pointer: a Rust-only contract"),
         Shape::Opaque(path) => {
             if [

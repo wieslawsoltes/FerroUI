@@ -18,6 +18,7 @@ pub mod backend;
 pub mod bound;
 pub mod changes;
 pub mod custom_draw;
+pub mod drawing;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
@@ -27,6 +28,8 @@ mod managed_grid;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
+mod managed_pages;
+mod managed_range;
 pub mod managed_input;
 mod managed_lists;
 pub mod managed_media;
@@ -46,6 +49,7 @@ pub mod ring;
 pub mod slots;
 pub mod store;
 mod table_sizes;
+pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
 pub use backend::*;
@@ -134,7 +138,6 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
         if ferroui_capi_base::opaque::is_opaque(h) {
             ok += i64::from(ferroui_capi_base::ferro_opaque_release(h) == FERRO_OK);
         } else if h != 0 {
-            ferro_avalonia_release_transform_cache(h);
             if let Some(object) = ferroui_capi::object_of(h) {
                 // SAFETY: the caller's: as many as there are handles.
                 let peer = if peers.is_null() { std::ptr::null_mut() } else { unsafe { peers.add(i).read() } };
@@ -312,15 +315,6 @@ mod tests {
         assert_ne!(panel, 0);
         assert_ne!(b1, 0);
         assert_ne!(b2, 0);
-
-        // Solid brush set + null clear
-        assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0xFF112233, false), ferroui_capi::FERRO_OK);
-        assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0, true), ferroui_capi::FERRO_OK);
-
-        // In-place cached transform updates (including unchanged-value short-circuit) + release
-        assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
-        assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
-        assert_eq!((t.set_transform)(b1, 30.0, 40.0, -5.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
 
         // Panel insert, move, clear
         assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);

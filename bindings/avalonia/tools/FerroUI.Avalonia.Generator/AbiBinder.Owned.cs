@@ -26,6 +26,7 @@ internal sealed partial class AbiBinder
         }
         yield return "internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
         yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
+        yield return "ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;";
         if (!owner.IsValueType) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
         if (model.Members.GetValueOrDefault(FormOf(owner).Type!.Path)?.FirstOrDefault(static i => i.Name == "value_default" && i.Function != null) is not { } none) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
         Used.Add(none.Function!);
@@ -107,13 +108,55 @@ internal sealed partial class AbiBinder
     // ---- Lists -------------------------------------------------------------------------------------------------------------
 
     /// <summary>What a list, an array or a span is of.</summary>
+    /// <summary>A value of .NET that has no object in FerroUI gets one for the call: made by the call the table has for it, read from its
+    /// text, or a collection of the items of a list.</summary>
+    private bool Temporary(Writer w, Type t, string e, bool optional)
+    {
+        var name = w.Name(e);
+        string made = $"ulong {name}_made = 0; {(optional && !t.IsValueType ? $"if ({e} is not null) " : "")}";
+        string kept = "null";
+        if (table.Temporary.TryGetValue(t.FullName ?? "", out var call))
+        {
+            var parts = call.Split('|');
+            made += "FerroAbi.Check(FerroAbi." + string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[0], e, $"&{name}_made") + ");";
+            Used.Add(parts[0][..parts[0].IndexOf('(')]);
+            if (parts.Length > 1) kept = string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[1], e);
+        }
+        else if (table.Texts.TryGetValue(t.FullName ?? "", out var text))
+        {
+            var parts = text.Split('|');
+            Used.Add(parts[0]);
+            made += $"fixed (byte* {name}_text = FerroBound.Utf8({string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[1], e)}, stackalloc byte[256], out long {name}_length)) FerroAbi.CheckFormat(FerroAbi.{parts[0]}({name}_text, {name}_length, &{name}_made));";
+        }
+        else if (!IsOwned(t) && FormOf(t) is (Form.Owned, { } collection) && model.Members.GetValueOrDefault(collection.Path)?.FirstOrDefault(static i => i.Name == "from_items" && i.Function != null) is { } from
+            && t.GetInterfaces().Select(ListOf).FirstOrDefault(static l => l != null) is { } list && FormOf(list.Item).Form == Form.Element)
+        {
+            Used.Add(from.Function!);
+            w.Before.Add($"var {name}_items = FerroBound.Items<{format(list.Item)}>({e}{(optional ? " ?? []" : "")}).ToArray(); var {name}_handles = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
+            made += $"fixed (ulong* {name}_first = {name}_handles) FerroAbi.Check(FerroAbi.{from.Function}({name}_first, {name}_handles.Length, &{name}_made));";
+            kept = name + "_items";
+        }
+        else return false;
+        w.Before.Add($"{made} using var {name} = new FerroBound.Temporary({name}_made, {kept});");
+        w.Arguments.Add(name + ".Handle");
+        return true;
+    }
+
+    /// <summary>Reads the measures of an object into the field that has them.</summary>
+    public string Measure(Type owner, string measures)
+    {
+        var item = model.Members[FormOf(owner).Type!.Path].First(static i => i.Name == "measures");
+        Used.Add(item.Function!);
+        return $"{{ fixed ({measures}* measures = &_measures) FerroAbi.Check(FerroAbi.{item.Function}(FerroHandle, measures)); global::System.GC.KeepAlive(_ferro); _isMeasured = true; }}";
+    }
+
     private static (Type Item, bool IsSpan)? ListOf(Type t)
     {
         if (t.IsArray) return (t.GetElementType()!, true);
         if (!t.IsConstructedGenericType) return null;
         return t.GetGenericTypeDefinition().FullName switch
         {
-            "System.ReadOnlySpan`1" or "System.Span`1" => (t.GenericTypeArguments[0], true),
+            "System.ReadOnlySpan`1" or "System.Span`1" or "System.ReadOnlyMemory`1" => (t.GenericTypeArguments[0], true),
             "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
                 or "System.Collections.Generic.List`1" or "System.Collections.Immutable.ImmutableArray`1" => (t.GenericTypeArguments[0], false),
             _ => null,
@@ -128,18 +171,19 @@ internal sealed partial class AbiBinder
         return FormOf(item) is (Form.Value, { } type) && type.Struct == c && HasLayout(item) ? format(item) : null;
     }
 
-    private bool IsList(AbiParameter p, Queue<AbiParameter> c) => p.Type.StartsWith("const ", StringComparison.Ordinal) && p.Type.EndsWith('*') && c.Count > 0 && c.Peek().Name.StartsWith(p.Name + "_count", StringComparison.Ordinal);
+    private bool IsList(AbiParameter p, Queue<AbiParameter> c) => p.Type.EndsWith('*') && c.Count > 0 && c.Peek().Name.StartsWith(p.Name + "_count", StringComparison.Ordinal);
 
     /// <summary>Passes a list as the address of its first item and their number; nothing is copied where the items lie in a row.</summary>
     private bool InList(Writer w, AbiParameter p, Queue<AbiParameter> c, Type t, string e)
     {
         if (ListOf(t) is not { } list) return Fail($"list from {t.Name}");
         c.Dequeue();
+        if (!p.Type.StartsWith("const ", StringComparison.Ordinal) && t.Name != "Span`1") return Fail($"a list to write from {t.Name}");
         var name = w.Name(e);
-        var bare = p.Type["const ".Length..^1];
+        var bare = p.Type[(p.Type.StartsWith("const ", StringComparison.Ordinal) ? "const ".Length : 0)..^1];
         if (SameLayout(list.Item, bare) is { } same)
         {
-            w.Before.Add($"global::System.ReadOnlySpan<{same}> {name} = {(list.IsSpan ? e : $"FerroBound.Items({e})")};");
+            w.Before.Add($"global::System.{(t.Name == "Span`1" ? "Span" : "ReadOnlySpan")}<{same}> {name} = {(t.Name == "ReadOnlyMemory`1" ? e + ".Span" : list.IsSpan ? e : $"FerroBound.Items({e})")};");
             w.Fixed.Add($"fixed ({same}* {name}_first = {name})");
             w.Arguments.Add(same == "char" ? $"(ushort*){name}_first" : $"{name}_first"); w.Arguments.Add($"{name}.Length");
             return true;
@@ -164,7 +208,7 @@ internal sealed partial class AbiBinder
         var of = same ?? "ulong";
         w.Text = true;
         w.Before.Add($"{of}* __room = stackalloc {of}[16]; var __text = new FerroBound.List<{of}>(__room, 16);");
-        w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+        w.Arguments.Add(same == "char" ? "(ushort*)__text.Room" : "__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
         var array = same != null ? "__text.Take()" : $"__text.Take(static handle => {Made(list.Item, "handle")})";
         return t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName switch
         {

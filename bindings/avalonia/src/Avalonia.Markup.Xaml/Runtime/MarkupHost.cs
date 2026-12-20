@@ -214,6 +214,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 Int(parameters.Length);
                 foreach (var parameter in parameters) { Int(Number(parameter.ParameterType)); Attributes(parameter.GetCustomAttributesData()); }
                 Types(method.IsGenericMethod ? method.GetGenericArguments() : []);
+                Attributes(method.GetCustomAttributesData());
             }
 
             public void Members(Type type)
@@ -466,7 +467,11 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     /// <summary>Content FerroUI builds when somebody asks for it.</summary>
     internal sealed class MarkupContent(long id)
     {
-        ~MarkupContent() => FerroImports.MarkupFree(id);
+        ~MarkupContent()
+        {
+            long known = id;
+            FerroNative.PostToUiThread(() => FerroImports.MarkupFree(known));
+        }
         public object Build(IServiceProvider services) { var built = MarkupHost.Build(id, 0, services, null)!; GC.KeepAlive(this); return built; }
     }
 

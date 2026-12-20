@@ -284,6 +284,35 @@ impl GlyphRun {
         self.has_one_char_per_cluster.set(false);
     }
 
+    /// Creates a run of the glyphs of a plain list.
+    pub fn from_glyphs(
+        glyph_typeface: Rc<GlyphTypeface>,
+        font_rendering_em_size: f64,
+        characters: ReadOnlyMemory<u16>,
+        glyph_infos: &[GlyphInfo],
+        baseline_origin: Option<Point>,
+        bidi_level: i32,
+    ) -> Rc<Self> {
+        Self::new(
+            glyph_typeface,
+            font_rendering_em_size,
+            characters,
+            GlyphInfoList::from(glyph_infos.to_vec()),
+            baseline_origin,
+            bidi_level,
+        )
+    }
+
+    /// The glyphs of the run as a plain list.
+    pub fn glyph_list(&self) -> Vec<GlyphInfo> {
+        self.glyph_infos.borrow().borrow().to_vec()
+    }
+
+    /// Sets the glyphs of the run from a plain list.
+    pub fn set_glyph_list(&self, value: &[GlyphInfo]) {
+        self.set_glyph_infos(GlyphInfoList::from(value.to_vec()));
+    }
+
     /// Gets the bidirectional nesting level of the glyph run.
     pub fn bidi_level(&self) -> i32 {
         self.bidi_level.get()

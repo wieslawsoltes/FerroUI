@@ -16,37 +16,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Media
 {
-    public abstract partial class TextTrimming
-    {
-        internal int FerroMode { get; }
-
-        private sealed class FerroTextTrimming : TextTrimming
-        {
-            private readonly string _name;
-            public FerroTextTrimming(int mode, string name) : base(mode) { _name = name; }
-            public override TextCollapsingProperties CreateCollapsingProperties(TextCollapsingCreateInfo createInfo) => default!;
-            public override string ToString() => _name;
-        }
-
-        private TextTrimming(int mode) { FerroMode = mode; }
-
-        public static TextTrimming None { get; } = new FerroTextTrimming(0, "None");
-        public static TextTrimming CharacterEllipsis { get; } = new FerroTextTrimming(1, "CharacterEllipsis");
-        public static TextTrimming WordEllipsis { get; } = new FerroTextTrimming(2, "WordEllipsis");
-        public static TextTrimming PrefixCharacterEllipsis { get; } = new FerroTextTrimming(3, "PrefixCharacterEllipsis");
-        public static TextTrimming LeadingCharacterEllipsis { get; } = new FerroTextTrimming(4, "LeadingCharacterEllipsis");
-        public static TextTrimming PathSegmentEllipsis { get; } = new FerroTextTrimming(5, "PathSegmentEllipsis");
-
-        public static TextTrimming Parse(string s) => s?.Trim() switch
-        {
-            "CharacterEllipsis" => CharacterEllipsis,
-            "WordEllipsis" => WordEllipsis,
-            "PrefixCharacterEllipsis" => PrefixCharacterEllipsis,
-            "LeadingCharacterEllipsis" => LeadingCharacterEllipsis,
-            "PathSegmentEllipsis" => PathSegmentEllipsis,
-            _ => None,
-        };
-    }
 
     public sealed partial class FontManager
     {
@@ -125,28 +94,6 @@ namespace Avalonia.Media.Fonts
                 FerroNative.AddFontBytes(uri, _fontBuffers[i]);
             }
         }
-    }
-}
-
-namespace Avalonia.Media.Immutable
-{
-    public abstract partial class ImmutableGradientBrush
-    {
-        protected ImmutableGradientBrush(GradientBrush? source)
-            : this(source?.GradientStops?.ToImmutable() ?? [], source?.Opacity ?? 1.0, source?.Transform is Transform t ? t.ToImmutable() : null, source?.TransformOrigin, source?.SpreadMethod ?? GradientSpreadMethod.Pad,
-                   source?.RelativeTransform is Transform rt ? rt.ToImmutable() : null) { }
-    }
-
-    public partial class ImmutableDashStyle
-    {
-        public bool Equals(IDashStyle? other)
-            => other != null && (ReferenceEquals(this, other) || Offset == other.Offset && (Dashes ?? []).SequenceEqual(other.Dashes ?? []));
-    }
-
-    public partial class ImmutablePen
-    {
-        public bool Equals(IPen? other) => other != null && Equals(Brush, other.Brush) && Thickness == other.Thickness && Equals(DashStyle, other.DashStyle)
-            && LineCap == other.LineCap && LineJoin == other.LineJoin && MiterLimit == other.MiterLimit;
     }
 }
 

@@ -104,6 +104,12 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
     Some(effects)
 }
 
+/// The member of the enumeration of a property with a number, as an untyped value.
+pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<crate::BoxedValue> {
+    let members = property.members()?;
+    crate::ferro_property::box_enum_member(members, members.index_of(number)?)
+}
+
 /// Whether a property refuses some values: a binding writes only what it has checked in the same way.
 pub fn is_validated<T: StyledValue>(property: &'static StyledProperty<T>) -> bool {
     property.is_validated()

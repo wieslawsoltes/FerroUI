@@ -11,7 +11,7 @@ use crate::slots::{give, kind_of, open, put, Room};
 use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs};
-use ferroui_capi::{call, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{call, FerroStatus, FERRO_OK};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -126,7 +126,7 @@ pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
 }
 
 /// The number .NET gave a property, 0 for none.
-fn number_of(property: &FerroProperty) -> i32 {
+pub(crate) fn number_of(property: &FerroProperty) -> i32 {
     NUMBERS.with(|numbers| numbers.borrow().get(property.id() as usize).copied().unwrap_or(0))
 }
 

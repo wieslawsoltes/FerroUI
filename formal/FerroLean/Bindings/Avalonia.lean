@@ -7,7 +7,9 @@ import FerroLean.Bindings.Avalonia.BoundaryPlan
 import FerroLean.Bindings.Avalonia.BoundaryRanking
 import FerroLean.Bindings.Avalonia.BoundaryRules
 import FerroLean.Bindings.Avalonia.BoundaryTexts
+import FerroLean.Bindings.Avalonia.ChangeNotes
 import FerroLean.Bindings.Avalonia.CostModel
+import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes
 import FerroLean.Bindings.Avalonia.LoadsAndWeights
@@ -18,6 +20,7 @@ import FerroLean.Bindings.Avalonia.ObjectPlaces
 import FerroLean.Bindings.Avalonia.OperationCosts
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Bindings.Avalonia.Operations
+import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.StyleFrames

@@ -18,38 +18,6 @@ namespace Avalonia.Input
         public GestureRecognizers.GestureRecognizerCollection GestureRecognizers
             => _gestureRecognizers ??= new GestureRecognizers.GestureRecognizerCollection(this);
     }
-
-    public partial class SwipeGestureEventArgs
-    {
-        private static int s_nextId;
-
-        internal static int GetNextFreeId() => Interlocked.Increment(ref s_nextId);
-
-        public SwipeGestureEventArgs(int id, Vector delta, Vector velocity)
-            : base(InputElement.SwipeGestureEvent)
-        {
-            Id = id;
-            Delta = delta;
-            Velocity = velocity;
-            SwipeDirection = ComputeDirection(delta);
-        }
-
-        protected internal SwipeGestureEventArgs()
-            : base(InputElement.SwipeGestureEvent) { }
-
-        private static SwipeDirection ComputeDirection(Vector delta)
-        {
-            if (Math.Abs(delta.X) >= Math.Abs(delta.Y))
-                return delta.X >= 0 ? SwipeDirection.Left : SwipeDirection.Right;
-            return delta.Y >= 0 ? SwipeDirection.Up : SwipeDirection.Down;
-        }
-    }
-
-    public partial class SwipeGestureEndedEventArgs
-    {
-        protected internal SwipeGestureEndedEventArgs()
-            : base(InputElement.SwipeGestureEndedEvent) { }
-    }
 }
 
 namespace Avalonia.Media.TextFormatting.Unicode
@@ -146,10 +114,7 @@ namespace Avalonia.Input.GestureRecognizers
         public IEnumerator<GestureRecognizer> GetEnumerator() => _recognizers.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => _recognizers.GetEnumerator();
     }
-}
 
-namespace Avalonia.Input.GestureRecognizers
-{
     public abstract partial class GestureRecognizer
     {
         private IInputElement? _target;
@@ -178,123 +143,5 @@ namespace Avalonia.Input.GestureRecognizers
         internal void OnPointerReleasedInternal(PointerReleasedEventArgs e) => PointerReleased(e);
         internal void OnPointerCaptureLostInternal(IPointer pointer) => PointerCaptureLost(pointer);
     }
-}
 
-namespace Avalonia.Input.GestureRecognizers
-{
-    public partial class SwipeGestureRecognizer
-    {
-        private bool _swiping;
-        private Point _trackedRootPoint;
-        private IPointer? _tracking;
-        private int _id;
-        private Vector _velocity;
-        private long _lastTimestamp;
-        private const double DefaultTapSize = 10;
-
-        public SwipeGestureRecognizer() { }
-
-        protected override void PointerPressed(PointerPressedEventArgs e)
-        {
-            if (!IsEnabled) return;
-
-            var point = e.GetCurrentPoint(null);
-            if ((e.Pointer.Type is PointerType.Touch or PointerType.Pen ||
-                 (IsMouseEnabled && e.Pointer.Type == PointerType.Mouse))
-                && point.Properties.IsLeftButtonPressed)
-            {
-                EndGesture();
-                _tracking = e.Pointer;
-                _id = SwipeGestureEventArgs.GetNextFreeId();
-                _trackedRootPoint = point.Position;
-                _velocity = default;
-                _lastTimestamp = 0;
-            }
-        }
-
-        protected override void PointerMoved(PointerEventArgs e)
-        {
-            if (e.Pointer != _tracking) return;
-
-            var rootPoint = e.GetPosition(null);
-            var threshold = GetEffectiveThreshold();
-
-            if (!_swiping)
-            {
-                var horizontalTriggered = CanHorizontallySwipe && Math.Abs(_trackedRootPoint.X - rootPoint.X) > threshold;
-                var verticalTriggered = CanVerticallySwipe && Math.Abs(_trackedRootPoint.Y - rootPoint.Y) > threshold;
-
-                if (horizontalTriggered || verticalTriggered)
-                {
-                    _swiping = true;
-                    _trackedRootPoint = new Point(
-                        horizontalTriggered
-                            ? _trackedRootPoint.X - (_trackedRootPoint.X >= rootPoint.X ? threshold : -threshold)
-                            : rootPoint.X,
-                        verticalTriggered
-                            ? _trackedRootPoint.Y - (_trackedRootPoint.Y >= rootPoint.Y ? threshold : -threshold)
-                            : rootPoint.Y);
-                    Capture(e.Pointer);
-                }
-            }
-
-            if (_swiping)
-            {
-                var delta = _trackedRootPoint - rootPoint;
-                var now = Stopwatch.GetTimestamp();
-                if (_lastTimestamp > 0)
-                {
-                    var elapsedSeconds = (double)(now - _lastTimestamp) / Stopwatch.Frequency;
-                    if (elapsedSeconds > 0)
-                    {
-                        var instantVelocity = delta / elapsedSeconds;
-                        _velocity = _velocity * 0.5 + instantVelocity * 0.5;
-                    }
-                }
-                _lastTimestamp = now;
-
-                Target?.RaiseEvent(new SwipeGestureEventArgs(_id, delta, _velocity));
-                _trackedRootPoint = rootPoint;
-                e.Handled = true;
-            }
-        }
-
-        protected override void PointerCaptureLost(IPointer pointer)
-        {
-            if (pointer == _tracking)
-                EndGesture();
-        }
-
-        protected override void PointerReleased(PointerReleasedEventArgs e)
-        {
-            if (e.Pointer == _tracking && _swiping)
-            {
-                e.Handled = true;
-                EndGesture();
-            }
-        }
-
-        private void EndGesture()
-        {
-            _tracking = null;
-            if (_swiping)
-            {
-                _swiping = false;
-                var endedArgs = new SwipeGestureEndedEventArgs(_id, _velocity);
-                _velocity = default;
-                _lastTimestamp = 0;
-                _id = 0;
-                Target?.RaiseEvent(endedArgs);
-            }
-        }
-
-        private double GetEffectiveThreshold()
-        {
-            var configured = Threshold;
-            if (configured > 0) return configured;
-            var tapSize = AvaloniaLocator.Current?.GetService<IPlatformSettings>()
-                ?.GetTapSize(PointerType.Touch).Height ?? DefaultTapSize;
-            return tapSize / 2;
-        }
-    }
 }

@@ -17,7 +17,7 @@ def attack : List Workload :=
   [wallStartNet, wallStart, patchwork, dashboard, patchworkNet, gridCreateNet, windowStartLoad, gridColumnsNet, gridScrollNet]
 
 /-- Single operations that are parts of those. -/
-def partsOfOthers : List Workload := [panels, borderNet]
+def partsOfOthers : List Workload := [panels, borderNet, styledNet]
 
 def allRemedies : List Remedy := [.writeSlots, .changeSets, .islands, .birthBlocks, .columns, .quads, .oneStyleEngine, .oneStore, .collectorSize,
   .measureHolds, .shorterRecording, .glyphReplay, .bands, .treeOrder, .start]
@@ -33,10 +33,18 @@ theorem attack_is_in_the_order_of_the_losses :
 theorem remedies_work_on_the_limit : all.all (fun w => w.remedies.all (fun r => helps r w)) = true := by decide
 
 /-- The share of the first frame of the wall the model explains: two thirds in Rust, where 0.4 seconds are left for the
-    first recording and the first picture, and less than half in .NET, where 2.0 are left. Some 1.6 seconds of the wall in
-    .NET are work nobody has accounted for. -/
-theorem wall_start_is_explained_in_rust_and_not_in_net :
-    explained wallStart = some 66 ∧ explained wallStartNet = some 39 := by decide
+    first recording and the first picture, and nine tenths in .NET, where what is left is the start of the process. -/
+theorem wall_start_is_explained :
+    explained wallStart = some 66 ∧ explained wallStartNet = some 90 := by decide
+
+/-- The collector and the memory it gives out are 43 % of that frame, and more than a quarter of it can be had by a
+    setting. Writing values without calls works on less than a tenth. -/
+theorem half_of_the_wall_in_net_is_the_collector :
+    inPhase wallStartNet .collector * 100 / total wallStartNet.terms wallStartNet.size = 43 ∧
+    inPhase wallStartNet .boundary * 100 / total wallStartNet.terms wallStartNet.size = 9 := by decide
+
+/-- A tenth of what it takes to attach an element with a style and to take it away has a place in the model. -/
+theorem attaching_with_a_style_is_not_explained : explained styledNet = some 10 := by decide
 
 /-- The names of the workloads are their own. -/
 theorem workloads_are_named_once : (all.map (·.key)).Nodup := by decide

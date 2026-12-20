@@ -18,12 +18,24 @@ internal sealed class BindTable
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
+    public Dictionary<string, string> Backed { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The struct that has the measures of an object, by the class: they cross once, and members of the same name read them there.</summary>
+    public Dictionary<string, string> Measured { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The collection a class of the media is made of, by the class: it is there from the start, and FerroUI gets its changes.</summary>
+    public Dictionary<string, string> Parts { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
     public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
     public Dictionary<string, string> Handles { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the object of a handle is made, by its type: <c>Of({0})</c>.</summary>
     public Dictionary<string, string> Made { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The call that makes the object of FerroUI a value of .NET stands for, for as long as a call takes: {0} is the value
+    /// and {1} the place of the handle. After a bar the object that has to stay alive.</summary>
+    public Dictionary<string, string> Temporary { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Types that cross as their text: the function that reads it, and after a bar the text.</summary>
+    public Dictionary<string, string> Texts { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>What a converter from text makes, where its name does not say it.</summary>
     public Dictionary<string, string> Converters { get; private init; } = new(StringComparer.Ordinal);
@@ -40,11 +52,14 @@ internal sealed class BindTable
     /// <summary>Classes whose members are those of an interface of FerroUI.</summary>
     public Dictionary<string, string> Through { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
+    public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
+
     public static BindTable Load(string path)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Through = Read("through"), Handles = Read("handles"), Made = Read("made"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
+        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Through = Read("through"), Extends = Read("extends"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

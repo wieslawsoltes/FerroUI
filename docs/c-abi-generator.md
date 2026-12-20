@@ -220,6 +220,13 @@ they use), exports exactly the core of the selection plus those functions, and t
 fingerprint covers them. A manifest without `functions` builds `ferroui-capi` as before: the
 libraries of the samples are the same bytes.
 
+**Functions that are not compiled.** The area crates have some 13,000 functions. A library that calls
+a few of them compiles those only when `FERROUI_CAPI_FUNCTIONS` names the files or folders (as `PATH`
+does) its calls are in: the build script of the area (`src/FerroUI.CApi/selected_functions.rs`) keeps a
+function when its name is there, and always keeps the C structs and the conversions of enumerations.
+Without the variable an area has all its functions. The library of `bindings/avalonia` is built this
+way (`scripts/native_build.py`).
+
 **No roots.** Nothing names every generated function: no table, no `#[used]`, no link section, no
 registration. A static program links the functions it calls; a library exports the functions of
 its selection.
@@ -251,7 +258,10 @@ FerroStatus ferro_border_new(FerroHandle* out);
 | `Option<T>` out | `bool* present` after the out-parameter (a handle of `0` for a class). |
 | a small struct (below) | `FerroHandle`; in the `_by_value` form of the function the C struct. |
 | a set of flags (`bitflags!`) | `int32_t` with the bits, and a constant for each flag. Any bits are taken. |
-| `url::Url` | its text, as `&str`. |
+| `url::Url`, `Locale` | its text, as `&str`: the address, or the BCP 47 tag (`""` is the culture without a name). |
+| `ReadOnlyMemory<u16>` | the UTF-16 units, as `&[u16]`. |
+| a list of shared objects (`Rc<dyn Trait>`, `Arc<dyn Trait>`) out | `FerroHandle*`, as a list of opaque structs. |
+| a type of `media_collection_type!` | `FerroHandle`: made of handles with `from_items`, or read with `parse`. |
 | `impl IntoIterator<Item = T>` | the items, as `Vec<T>`. |
 | text out | `char* buffer, int64_t capacity, int64_t* length`: the two-call form of `ferro_get_str` (`FERRO_BUFFER_TOO_SMALL` with the length written). |
 | `Duration` | microseconds, `int64_t`. |

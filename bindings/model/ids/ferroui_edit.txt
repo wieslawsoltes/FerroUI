@@ -661,3 +661,14 @@
 660	method ferroui_edit::ColumnRulerRenderer::set_columns
 661	method ferroui_edit::VisualLineLinkText::link_is_clickable
 662	constructor ferroui_edit::OpenUriRoutedEventArgs::new
+663	trait_method ferroui_edit::ITextRunConstructionContext::get_text
+664	trait_method ferroui_edit::EditorInputHandler::child_handlers
+665	trait_method ferroui_edit::VisualLineElement::get_preceding_text
+666	method ferroui_edit::CompletionList::current_list
+667	method ferroui_edit::TextArea::stacked_input_handlers
+668	method ferroui_edit::VisualLineBuilder::elements
+669	method ferroui_edit::VisualLine::elements
+670	method ferroui_edit::VisualLineTextSource::get_preceding_text
+671	method ferroui_edit::VisualLineElementTextRunProperties::set_culture_info
+672	method ferroui_edit::VisualLineElementTextRunProperties::set_font_features
+673	method ferroui_edit::VisualLineElementTextRunProperties::set_text_decorations

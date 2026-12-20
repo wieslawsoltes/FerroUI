@@ -18,12 +18,11 @@ namespace Avalonia
         public IResourceDictionary? Resources;
         public Styles? Styles;
         public ThemeVariant? ThemeVariant;
-        public EventHandler? DataContextChanged, DataContextSet, ActualThemeVariantChanged, Initialized, LayoutUpdated;
+        public EventHandler? DataContextChanged, ActualThemeVariantChanged, Initialized, LayoutUpdated;
         public EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree, DetachedFromLogicalTree;
         public EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
         public EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree, DetachedFromVisualTree;
         public EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged;
-        public VisualOptions? Options;
         public Visual? PopupHost;
         public List<Visual.DrawnValue>? DrawnWith;
         public GestureRecognizerCollection? GestureRecognizers;

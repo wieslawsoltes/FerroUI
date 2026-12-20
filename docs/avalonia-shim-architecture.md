@@ -187,7 +187,8 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 2. **Path 2 — Shared-Memory Command Ring (`FerroCommandRing`)**:
    - Rust allocates a cache-line aligned, pinned shared-memory command ring (`FerroAvaloniaRing`, default 256 KiB, expandable) and returns its raw `byte*` + header (`write_pos`, `read_pos`, `capacity`, `error_count`, `applied_count`) to .NET 11.
    - During XAML tree loading, `AvaloniaObject.SetValue` bursts, style application, layout updates, or `DrawingContext` recording, .NET 11 encodes compact 8-byte-aligned commands directly into `Span<byte>` via `Unsafe.WriteUnaligned`:
-     - `OP_SET_F64` (16 B), `OP_SET_I64` (16 B), `OP_SET_BOOL` (16 B), `OP_SET_HANDLE` (16 B), `OP_SET_STR16` (16 + padded UTF-16 bytes), `OP_CLEAR` (16 B), `OP_ADD_CHILD` (24 B), `OP_REMOVE_CHILD` (24 B), `OP_STYLE_CLASS_ADD` / `REMOVE`, `OP_PSEUDO_CLASS_SET`, `OP_DRAW_RECT`, `OP_DRAW_ROUNDED_RECT`, `OP_DRAW_ELLIPSE`, `OP_DRAW_LINE`, `OP_DRAW_TEXT16`, `OP_DRAW_PUSH_OPACITY`, `OP_DRAW_PUSH_CLIP`, `OP_DRAW_POP`.
+     - `OP_SET_F64` (16 B), `OP_SET_I64` (16 B), `OP_SET_BOOL` (16 B), `OP_SET_HANDLE` (16 B), `OP_SET_STR16` (16 + padded UTF-16 bytes), `OP_CLEAR` (16 B), `OP_ADD_CHILD` (24 B), `OP_REMOVE_CHILD` (24 B), `OP_STYLE_CLASS_ADD` / `REMOVE`, `OP_PSEUDO_CLASS_SET`, `OP_DRAW`.
+   - A drawing call is no call of the library. `FerroDrawingContext` writes each one as a record of the same form (`FerroDrawRecord` in `drawing.rs`): the drawing, an object, a brush, a pen, and the numbers behind them. The records go when the drawing ends or when something else is asked. One that has the handle of an object goes at once: the object may change or go after the call.
    - A single `ferro_avalonia_ring_flush()` executes the entire batch inside Rust with **1 boundary crossing instead of N** (**124.74 ns/op amortized across 100 writes, 0 B/op, 2.28x faster than direct C ABI `SetF64`**).
 
 3. **Path 3 — Shared-Memory Retained Frame Reconciliation (`FerroFrameBuffer`)**:
@@ -300,6 +301,9 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 | `reports` | Properties FerroUI changes itself |
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
+| `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |
+
+The table of functions itself is the struct of `api_table.rs`; its C# form (`FerroApiTable.g.cs`) is written from it.
 
 ### 4.4 Calls of the C ABI
 
@@ -310,11 +314,18 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 | Struct | A struct with the layout of C | `Point`, `Color`, `Codepoint`, `PixelFormat` |
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
+| Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
+| Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
+| Temporary | A value of .NET that FerroUI gets an object of for one call: from a constructor, from its text, or from the items of a list | `Typeface`, `TextTrimming`, `TextDecorationCollection` |
 | Object | An object of the property system, which has its handle | `Visual`, `Geometry` |
+
+**Values of a property .NET has another type for.** A property whose type both sides know has one value, in a slot both read. Any other property has one of .NET beside that of FerroUI, which gets each value in one of four forms (`AvaloniaObject.Give`, `values.rs`): a number (the color of a solid brush is one), a text (the name of a trimming, the lines of a transition), the handle of an object or of a value .NET owns (`IFerroOwned`: shadows, a cursor, an icon, the operations of a transform), or a list of numbers (dashes, points). What the form stands for is a matter of the type of the property in FerroUI. A collection of parts, as the stops of a gradient, crosses as the handles of the parts that changed (`MediaParts`).
+
+**Events.** An event without arguments that FerroUI has too is raised by FerroUI only. The generated event asks for it when the first handler is added (`FerroEvent`), and its object is known weakly.
 
 The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
 
-`bind.json` says what names cannot: `members`, `owned`, `inline`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
+`bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
 
 **Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
 

@@ -33,6 +33,14 @@ public static unsafe partial class FerroClasses
         fixed (byte* text = name) return Class(text, name.Length, above);
     }
 
+    /// <summary>An element has all its first values.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")] public static partial int Initialized(nint target);
+
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class_hooks")] private static partial void Hooks(nint type, uint hooks);
+
+    /// <summary>What the objects of a class override, for those that are made from now on: they need no call of their own.</summary>
+    public static void SetHooks(Type type, FerroHooks hooks) => Hooks(s_made.GetOrAdd(type, MadeAs).Type, (uint)hooks);
+
     /// <summary>Whether a class is one of this package.</summary>
     public static Func<Type, bool>? IsOwn { get; set; }
 
@@ -49,6 +57,7 @@ public static unsafe partial class FerroClasses
         private FerroMade[] _ready = [];
         private int _next, _asked;
 
+        public nint Type => type;
         public int Ready => _ready.Length - _next;
 
         public FerroMade Take(nint data)

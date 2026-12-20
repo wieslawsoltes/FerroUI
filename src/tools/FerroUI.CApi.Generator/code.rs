@@ -245,7 +245,7 @@ impl CrateCode {
             doc: String::new(),
         });
         let mut kept = Vec::new();
-        for item in items.into_iter().flat_map(read_flags) {
+        for item in items.into_iter().flat_map(read_flags).flat_map(read_collection) {
             let Item::Mod(declared) = item else {
                 if let Some(item) = prune(item) {
                     kept.push(item);
@@ -677,6 +677,32 @@ fn read_flags(item: Item) -> Vec<Item> {
             match invocation.mac.parse_body::<Flags>() {
                 Ok(Flags(found)) if !found.is_empty() => found.into_iter().map(Item::Enum).collect(),
                 _ => vec![item],
+            }
+        }
+        _ => vec![item],
+    }
+}
+
+/// The type a `media_collection_type!` declares, as the struct it is: a shared handle to a list. Any
+/// other item is kept.
+fn read_collection(item: Item) -> Vec<Item> {
+    struct Collection(syn::ItemStruct);
+    impl syn::parse::Parse for Collection {
+        fn parse(input: syn::parse::ParseStream) -> syn::Result<Self> {
+            let attrs = input.call(syn::Attribute::parse_outer)?;
+            let name: syn::Ident = input.parse()?;
+            input.parse::<syn::Token![,]>()?;
+            let item: syn::Type = input.parse()?;
+            Ok(Collection(syn::parse_quote!(#(#attrs)* #[derive(Clone, PartialEq)] pub struct #name(MediaCollection<#item>);)))
+        }
+    }
+    match &item {
+        Item::Macro(invocation)
+            if invocation.mac.path.segments.last().is_some_and(|last| last.ident == "media_collection_type") =>
+        {
+            match invocation.mac.parse_body::<Collection>() {
+                Ok(Collection(declared)) => vec![Item::Struct(declared)],
+                Err(_) => vec![item],
             }
         }
         _ => vec![item],
