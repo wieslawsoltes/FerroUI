@@ -72,6 +72,8 @@ mod helpers;
 #[cfg(target_os = "macos")]
 mod icon_loader;
 #[cfg(target_os = "macos")]
+mod mac_os_accessibility_settings;
+#[cfg(target_os = "macos")]
 mod mac_os_activatable_lifetime;
 
 #[cfg(target_os = "macos")]
@@ -80,6 +82,10 @@ mod mac_os_mounted_volume_info_provider;
 mod mac_os_native_menu_commands;
 #[cfg(all(target_os = "macos", feature = "alerts"))]
 mod mac_os_platform_dialog;
+#[cfg(all(target_os = "macos", feature = "haptics"))]
+mod mac_os_platform_feedback;
+#[cfg(all(target_os = "macos", feature = "share"))]
+mod mac_os_share;
 #[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
 mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
@@ -131,6 +137,7 @@ pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNati
 
 #[cfg(target_os = "macos")]
 pub use self::{
+    mac_os_accessibility_settings::register_accessibility_settings,
     app_notification_manager::MacOSAppNotificationManager,
     badge_notification_manager::MacOSBadgeNotificationManager,
     jump_list::MacOSJumpList,
