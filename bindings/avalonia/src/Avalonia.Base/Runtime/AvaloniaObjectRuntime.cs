@@ -836,12 +836,8 @@ namespace Avalonia
             }
         }
 
-        /// <summary>Gives a property what a binding expression has; without a value it has its default one, not what it inherits or has by a
-        /// lower priority.</summary>
-        internal void ApplyExpressionValue(AvaloniaProperty property, object? value, BindingPriority priority) => Apply(property, value, priority, isExpression: true);
-        internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? value, BindingPriority priority) => Apply(property, value, priority, isExpression: false);
-
-        private void Apply(AvaloniaProperty property, object? value, BindingPriority priority, bool isExpression)
+        /// <summary>Gives a direct property, or an animated one, a value of any type. A direct one without a value has its default.</summary>
+        internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? value, BindingPriority priority)
         {
             if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
             var notification = value as BindingNotification;
@@ -856,7 +852,7 @@ namespace Avalonia
             if (hasValue) property.RouteSetValue(this, property.AllowedUntyped(this, converted), priority);
             else if (type != BindingValueType.DataValidationError)
             {
-                if (isExpression || property.IsDirect) property.RouteSetValue(this, property.GetDefaultValueUntyped(GetType()), priority);
+                if (property.IsDirect) property.RouteSetValue(this, property.GetDefaultValueUntyped(GetType()), priority);
                 else if (priority == BindingPriority.LocalValue) property.RouteClearValue(this);
             }
             NotifyDataValidation(property, type, error);
