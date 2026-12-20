@@ -9,13 +9,6 @@ namespace Avalonia
     public static partial class SkiaApplicationExtensions
     {
     }
-    public partial class SkiaOptions
-    {
-        public SkiaOptions() { }
-        public global::System.Nullable<long> MaxGpuResourceSizeBytes { get; set; } = 29491200L;
-        public bool UseOpacitySaveLayer { get; set; }
-        public global::System.Nullable<bool> UseStencilBuffers { get; set; }
-    }
 }
 
 namespace Avalonia.Skia
@@ -60,22 +53,11 @@ namespace Avalonia.Skia
     public static partial class SkiaPlatform
     {
     }
-    public static partial class SkiaSharpExtensions
-    {
-    }
 }
 
 namespace Avalonia.Skia.Helpers
 {
     public static partial class DrawingContextHelper
-    {
-    }
-    public static partial class ImageSavingHelper
-    {
-        public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
-        public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
-    }
-    public static partial class PixelFormatHelper
     {
     }
 }

@@ -174,7 +174,6 @@ namespace Avalonia.Headless
         }
     }
 
-#pragma warning disable CS0628
     public sealed partial class AvaloniaTestApplicationAttribute
     {
         public AvaloniaTestApplicationAttribute(Type appBuilderEntryPointType)
@@ -190,20 +189,7 @@ namespace Avalonia.Headless
         public Type AppBuilderEntryPointType { get; }
     }
 
-    public sealed partial class AvaloniaTestIsolationAttribute
-    {
-        public AvaloniaTestIsolationAttribute(AvaloniaTestIsolationLevel isolationLevel)
-        {
-            IsolationLevel = isolationLevel;
-        }
-
-        protected internal AvaloniaTestIsolationAttribute()
-        {
-            IsolationLevel = AvaloniaTestIsolationLevel.PerAssembly;
-        }
-
-        public AvaloniaTestIsolationLevel IsolationLevel { get; }
-    }
+#pragma warning disable CS0628
 
     public sealed partial class HeadlessUnitTestSession
     {

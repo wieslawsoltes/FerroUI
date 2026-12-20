@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="@(Linked->'$(AvaloniaSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="@(LinkedResource->'$(AvaloniaSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="CheckAvaloniaSource" BeforeTargets="CoreCompile" Condition="'@(Linked)' != '' and !Exists('$(AvaloniaSource)Avalonia.Base')">
     <Error Text="$(MSBuildProjectName) compiles files of third_party/Avalonia, which is not checked out. Run: git submodule update --init --checkout third_party/Avalonia" />

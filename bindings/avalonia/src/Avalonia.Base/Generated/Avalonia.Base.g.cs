@@ -117,6 +117,7 @@ namespace Avalonia
             public global::Avalonia.Vector Scale;
             public global::Avalonia.Vector Skew;
             public double Angle;
+            internal Decomposed(global::Avalonia.Vector Translate, global::Avalonia.Vector Scale, global::Avalonia.Vector Skew, double Angle) { this.Translate = Translate; this.Scale = Scale; this.Skew = Skew; this.Angle = Angle; }
             public override bool Equals(object obj) => obj is global::Avalonia.Matrix.Decomposed other && Equals(other);
             public bool Equals(global::Avalonia.Matrix.Decomposed other) => Translate == other.Translate && Scale == other.Scale && Skew == other.Skew && Angle == other.Angle;
             public override int GetHashCode() => global::System.HashCode.Combine(Translate, Scale, Skew, Angle);
@@ -1593,16 +1594,6 @@ namespace Avalonia.Input
         Completed = unchecked((int)1),
         Canceled = unchecked((int)2),
     }
-    public partial interface IAsyncDataTransfer : global::System.IDisposable
-    {
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.IAsyncDataTransferItem> Items { get; }
-    }
-    public partial interface IAsyncDataTransferItem
-    {
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
-         global::System.Threading.Tasks.Task<object> TryGetRawAsync(global::Avalonia.Input.DataFormat format);
-    }
     public partial interface ICloseable
     {
          event global::System.EventHandler Closed;
@@ -1617,16 +1608,6 @@ namespace Avalonia.Input
     public partial interface ICustomKeyboardNavigation
     {
          (bool handled, global::Avalonia.Input.IInputElement next) GetNext(global::Avalonia.Input.IInputElement element, global::Avalonia.Input.NavigationDirection direction);
-    }
-    public partial interface IDataTransfer : global::System.IDisposable
-    {
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.IDataTransferItem> Items { get; }
-    }
-    public partial interface IDataTransferItem
-    {
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
-         object TryGetRaw(global::Avalonia.Input.DataFormat format);
     }
     public partial interface IFocusManager
     {
@@ -6657,6 +6638,7 @@ namespace Avalonia.Platform
         public int Top;
         public int Right;
         public int Bottom;
+        internal LtrbPixelRect(int Left, int Top, int Right, int Bottom) { this.Left = Left; this.Top = Top; this.Right = Right; this.Bottom = Bottom; }
         public bool Equals(global::Avalonia.Platform.LtrbPixelRect other) => Left == other.Left && Top == other.Top && Right == other.Right && Bottom == other.Bottom;
         public override bool Equals(object obj) => obj is global::Avalonia.Platform.LtrbPixelRect other && Equals(other);
         public override int GetHashCode() => global::System.HashCode.Combine(Left, Top, Right, Bottom);
@@ -6669,6 +6651,7 @@ namespace Avalonia.Platform
         public double Top;
         public double Right;
         public double Bottom;
+        internal LtrbRect(double Left, double Top, double Right, double Bottom) { this.Left = Left; this.Top = Top; this.Right = Right; this.Bottom = Bottom; }
         public double Height { get { double __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_height(__self, &__result)); return __result; } }
         public double Width { get { double __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_width(__self, &__result)); return __result; } }
         public bool Contains(global::Avalonia.Point point) { byte __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_contains(__self, point.X, point.Y, &__result)); return __result != 0; }
@@ -6808,6 +6791,9 @@ namespace Avalonia.Platform
         public global::Avalonia.Platform.SurfaceOrientation RequiredRotationForOrientation { get; init; }
         public bool RetainsPreviousFrameContents { get => _retains_previous_frame_contents; init => _retains_previous_frame_contents = value; }
         public bool SupportsPartialPresentation { get; init; }
+    }
+    public partial class StandardAssetLoader : global::Avalonia.Platform.IAssetLoader
+    {
     }
     public enum SurfaceOrientation : int
     {

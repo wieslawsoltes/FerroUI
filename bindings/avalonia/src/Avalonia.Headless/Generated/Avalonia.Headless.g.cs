@@ -19,15 +19,6 @@ namespace Avalonia.Headless
     public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute
     {
     }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1)]
-    public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
-    {
-    }
-    public enum AvaloniaTestIsolationLevel : int
-    {
-        PerAssembly = unchecked((int)0),
-        PerTest = unchecked((int)1),
-    }
     public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
     {
     }

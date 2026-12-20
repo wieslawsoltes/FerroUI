@@ -80,6 +80,10 @@
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/IAsyncDataTransfer.cs" />
+    <Linked Include="Avalonia.Base/Input/IAsyncDataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Input/IDataTransfer.cs" />
+    <Linked Include="Avalonia.Base/Input/IDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/InputExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/KeyGesture.cs" />
     <Linked Include="Avalonia.Base/Input/NavigationDirection.cs" />
@@ -111,16 +115,10 @@
     <Linked Include="Avalonia.Base/Platform/IRenderTarget.cs" />
     <Linked Include="Avalonia.Base/Platform/IRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptorResolver.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/AssetDescriptor.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/Constants.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/SlicedStream.cs" />
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
-    <Linked Include="Avalonia.Base/Platform/StandardAssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatformServices.cs" />
     <Linked Include="Avalonia.Base/Platform/Storage/FileIO/BclStorageFile.cs" />
@@ -167,6 +165,7 @@
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Utilities/AsyncEnumerableHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs" />
+    <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
     <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />
     <Linked Include="Avalonia.Base/Utilities/ImmutableReadOnlyListStructEnumerator.cs" />
@@ -274,6 +273,59 @@
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.DesignerSupport'">
+    <Linked Include="Avalonia.DesignerSupport/DesignWindowLoader.cs" />
+    <Linked Include="Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs" />
+    <Linked Include="Avalonia.DesignerSupport/Remote/HtmlTransport/SimpleWebSocketHttpServer.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
+    <Linked Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/AvaloniaDialogsInternalViewModelBase.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/BclMountedVolumeInfoProvider.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/FileSizeStringConverter.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserFilterViewModel.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserItemType.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserItemViewModel.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserNavigationItem.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserSources.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserViewModel.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
+    <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
+    <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />
+    <Linked Include="Avalonia.Dialogs/ManagedFileDialogOptions.cs" />
+    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
+    <Linked Include="Headless/Avalonia.Headless/HeadlessUnitTestIsolationAttribute.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/AvaloniaUriTypeConverter.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/BitmapTypeConverter.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/ColorToBrushConverter.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/FontFamilyTypeConverter.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/IconTypeConverter.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Converters/TimeSpanTypeConverter.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Diagnostics/XamlSourceInfo.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Extensions.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtension.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/On.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/OnPlatformExtension.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/ReflectionBindingExtension.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/RelativeSourceExtension.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/ResolveByNameExtension.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/RuntimeXamlLoaderConfiguration.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/ControlTemplate.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/DataTemplate.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/FocusAdornerTemplate.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/ItemsPanelTemplate.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/Template.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/TreeDataTemplate.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/WindowDrawnDecorationsTemplate.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/IAvaloniaXamlIlXmlNamespaceInfoProviderV1.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlLoadException.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.MicroCom'">
     <Linked Include="Avalonia.MicroCom/CallbackBase.cs" />
   </ItemGroup>
@@ -336,6 +388,10 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Skia'">
     <Linked Include="Skia/Avalonia.Skia/Gpu/ISkiaGpuRenderTarget.cs" />
+    <Linked Include="Skia/Avalonia.Skia/Helpers/ImageSavingHelper.cs" />
+    <Linked Include="Skia/Avalonia.Skia/Helpers/PixelFormatHelper.cs" />
+    <Linked Include="Skia/Avalonia.Skia/SkiaOptions.cs" />
+    <Linked Include="Skia/Avalonia.Skia/SkiaSharpExtensions.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">
     <Linked Include="Avalonia.Vulkan/IVulkanContextExternalObjectsFeature.cs" />
