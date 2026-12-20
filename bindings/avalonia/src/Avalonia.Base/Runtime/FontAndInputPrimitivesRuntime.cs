@@ -18,29 +18,6 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Utilities
 {
-    public partial struct ImmutableReadOnlyListStructEnumerator<T>
-    {
-        private readonly IReadOnlyList<T>? _list;
-        private int _index;
-
-        public ImmutableReadOnlyListStructEnumerator(IReadOnlyList<T> readOnlyList)
-        {
-            _list = readOnlyList;
-            _index = -1;
-        }
-
-        public T Current => _list != null && _index >= 0 && _index < _list.Count ? _list[_index] : default!;
-        object? IEnumerator.Current => Current;
-
-        public bool MoveNext()
-        {
-            if (_list == null) return false;
-            return ++_index < _list.Count;
-        }
-
-        public void Reset() => _index = -1;
-        public void Dispose() { }
-    }
 }
 
 namespace Avalonia.Media.Fonts

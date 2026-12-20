@@ -110,14 +110,6 @@ namespace Avalonia.Animation.Easings
 
 namespace Avalonia.Collections
 {
-    public partial class AvaloniaListConverter<T>
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-            => TextConverter.From(value, static text => new AvaloniaList<T>(text.Split(',').Select(static part
-                => FerroTypeConverter.Convert(part.Trim(), typeof(T)) is T item ? item : throw new InvalidCastException($"Could not convert '{part}' to {typeof(T)}."))));
-    }
 }
 
 namespace Avalonia.Data

@@ -75,30 +75,6 @@ namespace Avalonia
 
 namespace Avalonia.Reactive
 {
-    public partial class AnonymousObserver<T>
-    {
-        private readonly Action<T> _onNext;
-        private readonly Action<Exception> _onError;
-        private readonly Action _onCompleted;
-
-        protected internal AnonymousObserver() : this(static _ => { }) { }
-        public AnonymousObserver(Action<T> onNext) : this(onNext, static error => throw error, static () => { }) { }
-        public AnonymousObserver(Action<T> onNext, Action<Exception> onError) : this(onNext, onError, static () => { }) { }
-        public AnonymousObserver(Action<T> onNext, Action onCompleted) : this(onNext, static error => throw error, onCompleted) { }
-
-        public AnonymousObserver(Action<T> onNext, Action<Exception> onError, Action onCompleted)
-            => (_onNext, _onError, _onCompleted) = (onNext ?? throw new ArgumentNullException(nameof(onNext)), onError ?? throw new ArgumentNullException(nameof(onError)), onCompleted ?? throw new ArgumentNullException(nameof(onCompleted)));
-
-        public AnonymousObserver(TaskCompletionSource<T> tcs)
-        {
-            ArgumentNullException.ThrowIfNull(tcs);
-            (_onNext, _onError, _onCompleted) = (tcs.SetResult, tcs.SetException, static () => { });
-        }
-
-        public void OnNext(T value) => _onNext(value);
-        public void OnError(Exception error) => _onError(error);
-        public void OnCompleted() => _onCompleted();
-    }
 }
 
 namespace Avalonia.Media
@@ -241,21 +217,10 @@ namespace Avalonia.Input
 
 namespace Avalonia.Utilities
 {
-    public static partial class TypeUtilities
-    {
-        public static bool IsNumeric(Type type)
-            => (Nullable.GetUnderlyingType(type) ?? type) is { IsEnum: false } plain && Type.GetTypeCode(plain) is >= TypeCode.SByte and <= TypeCode.Decimal;
-    }
 }
 
 namespace Avalonia.LogicalTree
 {
-    public partial class ChildIndexChangedEventArgs
-    {
-        private ChildIndexChangedEventArgs(ChildIndexChangedAction action) => (Action, Index) = (action, -1);
-        public static ChildIndexChangedEventArgs ChildIndexesReset { get; } = new(ChildIndexChangedAction.ChildIndexesReset);
-        public static ChildIndexChangedEventArgs TotalCountChanged { get; } = new(ChildIndexChangedAction.TotalCountChanged);
-    }
 }
 
 namespace Avalonia.Platform.Storage

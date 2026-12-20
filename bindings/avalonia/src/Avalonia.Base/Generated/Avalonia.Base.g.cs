@@ -12,18 +12,6 @@ namespace Avalonia
     public sealed partial class AttachedProperty<TValue> : global::Avalonia.StyledProperty<TValue>
     {
     }
-    public partial class AvaloniaInternalException : global::System.Exception
-    {
-        public AvaloniaInternalException(string message) : base(message) { }
-    }
-    public partial class AvaloniaLocator : global::Avalonia.IAvaloniaDependencyResolver
-    {
-        public partial class RegistrationHelper<TService>
-        {
-        }
-        public static global::Avalonia.IAvaloniaDependencyResolver Current { get; set; }
-        public static global::Avalonia.AvaloniaLocator CurrentMutable { get; set; }
-    }
     public partial class AvaloniaObject : global::System.ComponentModel.INotifyPropertyChanged
     {
         protected virtual long FerroTypeId => 0L;
@@ -126,10 +114,6 @@ namespace Avalonia
         public bool Inherits { get; set; }
         public string ValidateMethodName { get; set; }
     }
-    public partial interface IAvaloniaDependencyResolver
-    {
-         object GetService(global::System.Type t);
-    }
     public partial interface IDataContextProvider
     {
          object DataContext { get; set; }
@@ -154,9 +138,6 @@ namespace Avalonia
     public partial interface IStyledPropertyMetadata
     {
          object DefaultValue { get; }
-    }
-    public static partial class LocatorExtensions
-    {
     }
     public readonly unsafe partial struct Matrix : global::System.IEquatable<global::Avalonia.Matrix>
     {
@@ -1256,25 +1237,6 @@ namespace Avalonia.Animation.Easings
 
 namespace Avalonia.Collections
 {
-    public static partial class AvaloniaDictionaryExtensions
-    {
-    }
-    public partial class AvaloniaDictionary<TKey, TValue> : global::Avalonia.Collections.IAvaloniaDictionary<TKey, TValue>, global::System.Collections.Generic.IDictionary<TKey, TValue>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.IEnumerable, global::Avalonia.Collections.IAvaloniaReadOnlyDictionary<TKey, TValue>, global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>, global::System.Collections.Generic.IReadOnlyCollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Specialized.INotifyCollectionChanged, global::System.ComponentModel.INotifyPropertyChanged, global::System.Collections.IDictionary, global::System.Collections.ICollection
-    {
-    }
-    public partial class AvaloniaListConverter<T> : global::System.ComponentModel.TypeConverter
-    {
-        public AvaloniaListConverter() { }
-    }
-    public static partial class AvaloniaListExtensions
-    {
-    }
-    public partial class AvaloniaList<T> : global::Avalonia.Collections.IAvaloniaList<T>, global::System.Collections.Generic.IList<T>, global::System.Collections.Generic.ICollection<T>, global::System.Collections.Generic.IEnumerable<T>, global::System.Collections.IEnumerable, global::Avalonia.Collections.IAvaloniaReadOnlyList<T>, global::System.Collections.Generic.IReadOnlyList<T>, global::System.Collections.Generic.IReadOnlyCollection<T>, global::System.Collections.Specialized.INotifyCollectionChanged, global::System.ComponentModel.INotifyPropertyChanged, global::System.Collections.IList, global::System.Collections.ICollection
-    {
-        public partial struct Enumerator : global::System.Collections.Generic.IEnumerator<T>, global::System.Collections.IEnumerator, global::System.IDisposable
-        {
-        }
-    }
     public partial interface IAvaloniaDictionary<TKey, TValue> : global::System.Collections.Generic.IDictionary<TKey, TValue>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.IEnumerable, global::Avalonia.Collections.IAvaloniaReadOnlyDictionary<TKey, TValue>, global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>, global::System.Collections.Generic.IReadOnlyCollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Specialized.INotifyCollectionChanged, global::System.ComponentModel.INotifyPropertyChanged, global::System.Collections.IDictionary, global::System.Collections.ICollection
     {
     }
@@ -1294,17 +1256,6 @@ namespace Avalonia.Collections
     }
     public partial interface IAvaloniaReadOnlyList<out T> : global::System.Collections.Generic.IReadOnlyList<T>, global::System.Collections.Generic.IEnumerable<T>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IReadOnlyCollection<T>, global::System.Collections.Specialized.INotifyCollectionChanged, global::System.ComponentModel.INotifyPropertyChanged
     {
-    }
-    public static partial class NotifyCollectionChangedExtensions
-    {
-        public static global::System.IObservable<global::System.Collections.Specialized.NotifyCollectionChangedEventArgs> GetWeakCollectionChangedObservable(this global::System.Collections.Specialized.INotifyCollectionChanged collection) { return default!; }
-        public static global::System.IDisposable WeakSubscribe(this global::System.Collections.Specialized.INotifyCollectionChanged collection, global::System.Collections.Specialized.NotifyCollectionChangedEventHandler handler) { return default!; }
-        public static global::System.IDisposable WeakSubscribe(this global::System.Collections.Specialized.INotifyCollectionChanged collection, global::System.Action<global::System.Collections.Specialized.NotifyCollectionChangedEventArgs> handler) { return default!; }
-    }
-    public enum ResetBehavior : int
-    {
-        Reset = unchecked((int)0),
-        Remove = unchecked((int)1),
     }
 }
 
@@ -3479,27 +3430,6 @@ namespace Avalonia.Logging
          void Log(global::Avalonia.Logging.LogEventLevel level, string area, object source, string messageTemplate);
          void Log(global::Avalonia.Logging.LogEventLevel level, string area, object source, string messageTemplate, params object[] propertyValues);
     }
-    public static partial class LogArea
-    {
-        public const string AndroidPlatform = "AndroidPlatform";
-        public const string Animations = "Animations";
-        public const string Binding = "Binding";
-        public const string BrowserPlatform = "BrowserPlatform";
-        public const string Control = "Control";
-        public const string Fonts = "Fonts";
-        public const string FreeDesktopPlatform = "FreeDesktopPlatform";
-        public const string IOSPlatform = "IOSPlatform";
-        public const string Layout = "Layout";
-        public const string LinuxFramebufferPlatform = "LinuxFramebufferPlatform";
-        public const string Platform = "Platform";
-        public const string Property = "Property";
-        public const string Visual = "Visual";
-        public const string VncPlatform = "VncPlatform";
-        public const string Win32Platform = "Win32Platform";
-        public const string WinUIPlatform = "WinUIPlatform";
-        public const string X11Platform = "X11Platform";
-        public const string macOSPlatform = "macOSPlatform";
-    }
     public enum LogEventLevel : int
     {
         Verbose = unchecked((int)0),
@@ -3509,33 +3439,10 @@ namespace Avalonia.Logging
         Error = unchecked((int)4),
         Fatal = unchecked((int)5),
     }
-    public static partial class Logger
-    {
-    }
-    public readonly partial struct ParametrizedLogger : global::System.IEquatable<global::Avalonia.Logging.ParametrizedLogger>
-    {
-    }
 }
 
 namespace Avalonia.LogicalTree
 {
-    public enum ChildIndexChangedAction : int
-    {
-        ChildIndexChanged = unchecked((int)0),
-        ChildIndexesReset = unchecked((int)1),
-        TotalCountChanged = unchecked((int)2),
-    }
-    public partial class ChildIndexChangedEventArgs : global::System.EventArgs
-    {
-        public ChildIndexChangedEventArgs(global::Avalonia.LogicalTree.ILogical child, int index) { Child = child; Index = index; }
-        public global::Avalonia.LogicalTree.ChildIndexChangedAction Action { get; }
-        public global::Avalonia.LogicalTree.ILogical Child { get; }
-        public int Index { get; }
-    }
-    public static partial class ControlLocator
-    {
-        public static global::System.IObservable<global::Avalonia.LogicalTree.ILogical> Track(global::Avalonia.LogicalTree.ILogical relativeTo, int ancestorLevel, global::System.Type ancestorType = null) { return default!; }
-    }
     public partial interface IChildIndexProvider
     {
          event global::System.EventHandler<global::Avalonia.LogicalTree.ChildIndexChangedEventArgs> ChildIndexChanged;
@@ -3554,12 +3461,6 @@ namespace Avalonia.LogicalTree
          void NotifyResourcesChanged(global::Avalonia.Controls.ResourcesChangedEventArgs e);
     }
     public partial interface ILogicalRoot : global::Avalonia.LogicalTree.ILogical
-    {
-    }
-    public static partial class LogicalExtensions
-    {
-    }
-    public partial class LogicalTreeAttachmentEventArgs : global::System.EventArgs
     {
     }
 }
@@ -7488,9 +7389,6 @@ namespace Avalonia.Platform.Surfaces
 
 namespace Avalonia.Reactive
 {
-    public partial class AnonymousObserver<T> : global::System.IObserver<T>
-    {
-    }
 }
 
 namespace Avalonia.Rendering
@@ -8319,93 +8217,6 @@ namespace Avalonia.Threading
 
 namespace Avalonia.Utilities
 {
-    public partial class AvaloniaResourcesEntry
-    {
-        public AvaloniaResourcesEntry() { }
-        public global::System.Func<global::System.IO.Stream> Open { get; init; }
-        public string Path { get; init; }
-        public int Size { get; init; }
-        public string SystemPath { get; init; }
-    }
-    public partial class AvaloniaResourcesIndexEntry
-    {
-        public AvaloniaResourcesIndexEntry() { }
-        public int Offset { get; set; }
-        public string Path { get; set; }
-        public int Size { get; set; }
-    }
-    public static partial class AvaloniaResourcesIndexReaderWriter
-    {
-    }
-    public partial interface IWeakEventSubscriber<in TEventArgs>
-    {
-         void OnEvent(object sender, global::Avalonia.Utilities.WeakEvent ev, TEventArgs e);
-    }
-    public partial struct ImmutableReadOnlyListStructEnumerator<T> : global::System.Collections.Generic.IEnumerator<T>, global::System.Collections.IEnumerator, global::System.IDisposable
-    {
-    }
-    public static partial class SpanHelpers
-    {
-        public static double ParseDouble(this global::System.ReadOnlySpan<char> span, global::System.IFormatProvider provider) { return default!; }
-        public static bool TryParseByte(this global::System.ReadOnlySpan<char> span, global::System.Globalization.NumberStyles style, global::System.IFormatProvider provider, out byte value) { value = default!; return default!; }
-        public static bool TryParseDouble(this global::System.ReadOnlySpan<char> span, global::System.Globalization.NumberStyles style, global::System.IFormatProvider provider, out double value) { value = default!; return default!; }
-        public static bool TryParseEnum<TEnum>(this global::System.ReadOnlySpan<char> span, bool ignoreCase, out TEnum value) where TEnum : struct { value = default!; return default!; }
-        public static bool TryParseInt(this global::System.ReadOnlySpan<char> span, out int value) { value = default!; return default!; }
-        public static bool TryParseInt(this global::System.ReadOnlySpan<char> span, global::System.Globalization.NumberStyles style, global::System.IFormatProvider provider, out int value) { value = default!; return default!; }
-        public static bool TryParseUInt(this global::System.ReadOnlySpan<char> span, global::System.Globalization.NumberStyles style, global::System.IFormatProvider provider, out uint value) { value = default!; return default!; }
-    }
-    public partial class SynchronousCompletionAsyncResultSource<T>
-    {
-    }
-    public partial struct SynchronousCompletionAsyncResult<T> : global::System.Runtime.CompilerServices.INotifyCompletion, global::System.IEquatable<global::Avalonia.Utilities.SynchronousCompletionAsyncResult<T>>
-    {
-    }
-    public sealed partial class TargetWeakEventSubscriber<TTarget, TEventArgs> : global::Avalonia.Utilities.IWeakEventSubscriber<TEventArgs>
-    {
-        public TargetWeakEventSubscriber(TTarget target, global::System.Action<TTarget, object, global::Avalonia.Utilities.WeakEvent, TEventArgs> dispatchFunc) { }
-        protected internal TargetWeakEventSubscriber() { }
-        void global::Avalonia.Utilities.IWeakEventSubscriber<TEventArgs>.OnEvent(object sender, global::Avalonia.Utilities.WeakEvent ev, TEventArgs e) { }
-    }
-    public static partial class TypeUtilities
-    {
-        public static bool AcceptsNull<T>() { return default!; }
-        public static bool AcceptsNull(global::System.Type type) { return default!; }
-        public static bool CanCast<T>(object value) { return default!; }
-        public static T ConvertImplicit<T>(object value) { return default!; }
-        public static object ConvertImplicitOrDefault(object value, global::System.Type type) { return default!; }
-        public static object ConvertOrDefault(object value, global::System.Type type, global::System.Globalization.CultureInfo culture) { return default!; }
-        public static object Default(global::System.Type type) { return default!; }
-        public static bool TryConvert(global::System.Type to, object value, global::System.Globalization.CultureInfo culture, out object result) { result = default!; return default!; }
-        public static bool TryConvertImplicit(global::System.Type to, object value, out object result) { result = default!; return default!; }
-    }
-    public readonly partial struct ValueSpan<T> : global::System.IEquatable<global::Avalonia.Utilities.ValueSpan<T>>
-    {
-        public ValueSpan(int start, int length, T value) { this = default; Start = start; Length = length; Value = value; }
-        public int Length { get; }
-        public int Start { get; }
-        public T Value { get; }
-        public override bool Equals(object obj) => base.Equals((object)obj);
-        public bool Equals(global::Avalonia.Utilities.ValueSpan<T> other) { return default!; }
-        public override int GetHashCode() => global::System.HashCode.Combine(Start, Length, Value);
-        public override string ToString() => $"ValueSpan {{ Start = {Start}, Length = {Length}, Value = {Value} }}";
-        public static bool operator ==(global::Avalonia.Utilities.ValueSpan<T> left, global::Avalonia.Utilities.ValueSpan<T> right) { return default!; }
-        public static bool operator !=(global::Avalonia.Utilities.ValueSpan<T> left, global::Avalonia.Utilities.ValueSpan<T> right) { return default!; }
-    }
-    public partial class WeakEvent
-    {
-    }
-    public static partial class WeakEventHandlerManager
-    {
-    }
-    public sealed partial class WeakEventSubscriber<TEventArgs> : global::Avalonia.Utilities.IWeakEventSubscriber<TEventArgs>
-    {
-    }
-    public sealed partial class WeakEvent<TSender, TEventArgs> : global::Avalonia.Utilities.WeakEvent where TSender : class
-    {
-    }
-    public partial class WeakEvents
-    {
-    }
 }
 
 namespace Avalonia.VisualTree
