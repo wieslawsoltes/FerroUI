@@ -2215,6 +2215,7 @@
   "values": {
     "Avalonia.Animation.Animation.Children": "new()",
     "Avalonia.Animation.Animation.Easing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.Animation.IterationCount": "new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many)",
     "Avalonia.Animation.Animation.SpeedRatio": "1d",
     "Avalonia.Animation.CompositePageTransition.PageTransitions": "new()",
     "Avalonia.Animation.CrossFade.FadeInEasing": "new global::Avalonia.Animation.Easings.LinearEasing()",
@@ -2222,6 +2223,7 @@
     "Avalonia.Animation.CrossFade.FillMode": "global::Avalonia.Animation.FillMode.Forward",
     "Avalonia.Animation.Easings.SplineEasing.X2": "1d",
     "Avalonia.Animation.Easings.SplineEasing.Y2": "1d",
+    "Avalonia.Animation.IterationCount.Infinite": "new global::Avalonia.Animation.IterationCount(0ul, global::Avalonia.Animation.IterationType.Infinite)",
     "Avalonia.Animation.KeyFrame.Setters": "new()",
     "Avalonia.Animation.KeyFrames.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
     "Avalonia.Animation.KeySpline.ControlPointX2": "1d",

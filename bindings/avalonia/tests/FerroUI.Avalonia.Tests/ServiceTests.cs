@@ -761,12 +761,15 @@ internal static partial class Program
         Assert(scrolled.SequenceEqual([new Vector(0, 2)]) && gesture.ShouldEndScrollGesture, "The handler of a gesture ends it");
         window.Close();
 
-        var (inner, asked) = (new Border { Width = 50, Height = 20 }, new List<(object?, Rect)>());
+        var (inner, asked) = (new Border { Width = 40, Height = 20 }, new List<(object?, Rect)>());
         var outer = new Canvas { Children = { inner } };
         var shown = new Window { Width = 100, Height = 100, Content = outer };
         outer.AddHandler(Control.RequestBringIntoViewEvent, (_, e) => { asked.Add((e.TargetObject, e.TargetRect)); e.Handled = true; });
-        inner.BringIntoView(); // Before the layout: it is asked at the end of it.
         shown.Show();
+        inner.Width = 50;
+        inner.BringIntoView(); // Before the layout: it is asked at the end of it.
+        Assert(asked.Count == 0, "Where an element is, is known after the layout");
+        inner.UpdateLayout();
         inner.BringIntoView(new Rect(1, 2, 3, 4));
         Assert(asked.Count == 2 && asked[0] == (inner, new Rect(0, 0, 50, 20)) && asked[1] == (inner, new Rect(1, 2, 3, 4)), $"An element asks to be shown: {string.Join("; ", asked)}");
         shown.Close();

@@ -622,7 +622,8 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>Whether a value is an object of its own for each that has it.</summary>
-    private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal);
+    private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal)
+        && !value.StartsWith("new global::Avalonia.Animation.IterationCount(", StringComparison.Ordinal);
 
     /// <summary>The getter and the setter of a direct property: those of a property written by hand; one that is
     /// generated reads the property, which keeps the value.</summary>
