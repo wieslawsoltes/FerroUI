@@ -351,6 +351,14 @@ namespace Avalonia
         internal Diagnostics.AvaloniaPropertyValue GetDiagnosticCore(AvaloniaProperty property)
             => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, !property.IsDirect && (StateOf(property) & 1024) != 0);
 
+        /// <summary>Whether a value says that there is none, or that nothing is to be done. One of a value type never does, and is not boxed to see.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool IsMark<T>(T value, out bool isUnset)
+        {
+            isUnset = !typeof(T).IsValueType && ReferenceEquals(value, AvaloniaProperty.UnsetValue);
+            return isUnset || !typeof(T).IsValueType && ReferenceEquals(value, BindingOperations.DoNothing);
+        }
+
         private static void ValidatePriority(BindingPriority priority)
         {
             if (priority < BindingPriority.Animation || priority >= BindingPriority.Inherited) throw new ArgumentException($"Invalid priority ${priority}");
@@ -368,10 +376,9 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             ValidatePriority(priority);
-            if (ReferenceEquals(value, BindingOperations.DoNothing)) return null;
-            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+            if (IsMark(value, out bool isUnset))
             {
-                if (priority == BindingPriority.LocalValue) ClearValue(property);
+                if (isUnset && priority == BindingPriority.LocalValue) ClearValue(property);
                 return null;
             }
             if (property.ValidateValue?.Invoke(value) == false) throw new ArgumentException($"{value} is not a valid value for '{property.Name}.");
@@ -399,9 +406,8 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
-            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
-            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue)) ClearValue(property);
-            else Write(property, value, current: true);
+            if (!IsMark(value, out bool isUnset)) Write(property, value, current: true);
+            else if (isUnset) ClearValue(property);
         }
 
         /// <summary>Gives FerroUI a value of this object. It tells the change before this returns (<see cref="ValueChanged{T}"/>).</summary>
@@ -509,8 +515,7 @@ namespace Avalonia
 
             public void OnNext(T value)
             {
-                if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
-                if (ReferenceEquals(value, AvaloniaProperty.UnsetValue)) { Next(0, default!); return; }
+                if (IsMark(value, out bool isUnset)) { if (isUnset) Next(0, default!); return; }
                 Next(2, value);
                 Validated(BindingValueType.Value, null);
             }
