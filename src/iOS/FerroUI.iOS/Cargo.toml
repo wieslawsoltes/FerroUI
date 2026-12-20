@@ -132,12 +132,15 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibility",
     "UIAccessibilityConstants",
     "UIAccessibilityElement",
+    "UIActivity",
+    "UIActivityViewController",
     "UIAlertController",
     "UIApplication",
     "UIColor",
     "UIColorPickerViewController",
     "UICommand",
     "UIConfigurationColorTransformer",
+    "UIContentSizeCategory",
     "UIControl",
     "UIDatePicker",
     "UIDevice",
@@ -147,6 +150,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIEvent",
     "UIFeedbackGenerator",
     "UIFontDescriptor",
+    "UIFontMetrics",
     "UIFontPickerViewController",
     "UIFontPickerViewControllerConfiguration",
     "UIGeometry",
@@ -164,6 +168,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIKeyConstants",
     "UILayoutGuide",
     "UINavigationController",
+    "UINotificationFeedbackGenerator",
     "UIOpenURLContext",
     "UIOrientation",
     "UIPanGestureRecognizer",
@@ -183,7 +188,9 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UISceneOptions",
     "UISceneSession",
     "UIScreen",
+    "UIScreenEdgePanGestureRecognizer",
     "UIScrollView",
+    "UISelectionFeedbackGenerator",
     "UITextChecker",
     "UITextInput",
     "UITextInputTraits",
@@ -199,13 +206,18 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "alerts", "system-pickers"]
+default = ["skia", "alerts", "share", "system-pickers"]
 # The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
 # (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
 # On by default, as users of a phone expect the alerts of the platform; an application built
 # without it (`default-features = false` without `alerts`) links none of it, and its dialogs are
 # drawn by the framework.
 alerts = []
+# The share sheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
+# 3.6). On by default, as the share UI users of a phone expect; an application built without it
+# (`default-features = false` without `share`) links none of it, and
+# `DataTransferManager::is_supported` is then `false`.
+share = []
 # The date, time, color, font and item pickers of UIKit for the picker controls (#1854,
 # docs/porting/native-os-integration.md, section 3.7). On by default, as users of a phone expect
 # the system pickers; an application built without it (`default-features = false` without

@@ -39,6 +39,18 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# The haptic feedback of the Force Touch trackpad for the controls (`IPlatformFeedback`, #1837):
+# MacPlatformFeedback, the IFrnHapticFeedback of the top-level (FRN_HAPTICS) and the feature arm.
+# Off by default, so an application that plays no haptic feedback links none of it; it turns the
+# feature on through the crate it depends on (`ferroui-desktop/haptics`, `ferroui/haptics`). Without
+# it the controls play no haptic feedback on macOS.
+haptics = []
+# The sharing service picker for `DataTransferManager` (#1848): FrnSharePicker.mm, the
+# IFrnSharePicker of the top-level and the share UI of the top-level. Off by default, so an
+# application that does not share links none of it; it turns the feature on through the crate it
+# depends on (`ferroui-desktop/share`, `ferroui/share`). Without it the top-level has no share UI
+# and `DataTransferManager::is_supported` is `false`.
+share = []
 # The color and font panels as the pickers of the picker controls (#1855): FrnPickerPanels.mm, the
 # IFrnPickerPanels of the top-level and its picker feature. Off by default, so an application
 # without them links none of it (on macOS the panels are an option of `UseSystemPicker` anyway); it

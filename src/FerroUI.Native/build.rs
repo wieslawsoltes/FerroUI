@@ -144,6 +144,15 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The haptic feedback of the trackpad of the `haptics` feature (TopLevelImpl.mm).
+        if env::var_os("CARGO_FEATURE_HAPTICS").is_some() {
+            b.define("FRN_HAPTICS", "1");
+        }
+        // The sharing service picker of the `share` feature (FrnSharePicker.mm and the
+        // IFrnSharePicker of the top-level).
+        if env::var_os("CARGO_FEATURE_SHARE").is_some() {
+            b.define("FRN_SHARE", "1");
+        }
         // The color and font panels of the `system-pickers` feature (FrnPickerPanels.mm and the
         // IFrnPickerPanels of the top-level).
         if env::var_os("CARGO_FEATURE_SYSTEM_PICKERS").is_some() {

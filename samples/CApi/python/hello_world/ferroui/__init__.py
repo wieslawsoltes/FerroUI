@@ -555,8 +555,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -7130281976017107715
-_SELECTION_FINGERPRINT = 8285071186314461271
+_API_FINGERPRINT = 1250064495861740355
+_SELECTION_FINGERPRINT = -6184018157278866722
 
 
 _COMPLETION_DATA = _c.CFUNCTYPE(_I, _c.c_void_p, _I, _S)
@@ -1653,6 +1653,20 @@ class TemplatedControl(Control):
         _set_str(self.handle, 333, value)
 
     @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `Control.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
+
+    @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
         return _get_f64(self.handle, 568)
@@ -1969,6 +1983,20 @@ class TextBlock(Control):
         _set_str(self.handle, 415, value)
 
     @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `TextBlock.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
+
+    @property
     def is_text_trimmed(self) -> bool:
         """IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the
         text, read only.
@@ -2159,6 +2187,24 @@ class TopLevel(ContentControl):
     @transparency_level_hint.setter
     def transparency_level_hint(self, value: str) -> None:
         _set_str(self.handle, 1041, value)
+
+    def on_back_gesture_cancelled(self, handler) -> Subscription:
+        """BackGestureCancelled: `handler(sender)`, the sender valid for the call. Defines the
+        `BackGestureCancelled` event: a running back gesture is cancelled.
+        """
+        return _subscribe(self.handle, 105, lambda sender: handler(TopLevel(sender)))
+
+    def on_back_gesture_progressed(self, handler) -> Subscription:
+        """BackGestureProgressed: `handler(sender)`, the sender valid for the call. Defines the
+        `BackGestureProgressed` event: a running back gesture moves.
+        """
+        return _subscribe(self.handle, 106, lambda sender: handler(TopLevel(sender)))
+
+    def on_back_gesture_started(self, handler) -> Subscription:
+        """BackGestureStarted: `handler(sender)`, the sender valid for the call. Defines the
+        `BackGestureStarted` event: a back gesture of the platform starts.
+        """
+        return _subscribe(self.handle, 107, lambda sender: handler(TopLevel(sender)))
 
     def on_back_requested(self, handler) -> Subscription:
         """BackRequested: `handler(sender)`, the sender valid for the call. Defines the

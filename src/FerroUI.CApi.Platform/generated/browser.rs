@@ -395,6 +395,16 @@ pub extern "C" fn ferro_browser_dark_mode_changed(is_dark_mode: bool, is_high_co
     })
 }
 
+/// Calls `ferroui_browser::interop::dom_helper::contrast_changed` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_browser_contrast_changed(is_dark_mode: bool, is_forced_colors: bool, is_more_contrast: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_browser::interop::dom_helper::contrast_changed(is_dark_mode, is_forced_colors, is_more_contrast);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::interop::dom_helper::animations_enabled_changed` (generated; see `include/ferroui_browser.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_browser_animations_enabled_changed(enabled: bool) -> FerroStatus {
@@ -1530,6 +1540,36 @@ pub unsafe extern "C" fn ferro_browser_app_builder_use_platform_badge_notificati
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::BrowserAppBuilder, _>(this, |receiver| {
             let result = ::ferroui_browser::BrowserAppBuilder::use_platform_badge_notifications(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserAppBuilder::with_accessibility_settings` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_app_builder_with_accessibility_settings(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::BrowserAppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserAppBuilder::with_accessibility_settings(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserAppBuilder::with_text_scaling` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_app_builder_with_text_scaling(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::BrowserAppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserAppBuilder::with_text_scaling(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
             Ok(())
         })?;
@@ -3860,6 +3900,18 @@ pub extern "C" fn ferro_browser_platform_settings_on_color_values_changed(this: 
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserPlatformSettings, _>(this, |receiver| {
             ::ferroui_browser::BrowserPlatformSettings::on_color_values_changed(receiver, is_dark_mode, is_high_contrast);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserPlatformSettings::on_media_changed` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_browser_platform_settings_on_media_changed(this: FerroHandle, is_dark_mode: bool, is_high_contrast: bool, is_more_contrast: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserPlatformSettings, _>(this, |receiver| {
+            ::ferroui_browser::BrowserPlatformSettings::on_media_changed(receiver, is_dark_mode, is_high_contrast, is_more_contrast);
             Ok(())
         })?;
         Ok(())
