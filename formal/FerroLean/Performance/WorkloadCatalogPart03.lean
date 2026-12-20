@@ -112,7 +112,7 @@ structure Saving where
 
 def savings : List Saving := [
   ⟨.birthBlocks, "elements made 64 with a call, with their record: 96 for the handle, the call and the defaults, of which about a third stays", 64, "done, not measured here"⟩,
-  ⟨.oneStyleEngine, "the styles of 21 rows matched in FerroUI, their frame shared", 33, "supposed"⟩,
+  ⟨.oneStyleEngine, "the styles of 21 rows matched in FerroUI, their frame shared", 33, "done, not measured here"⟩,
   ⟨.islands, "no finalizer and no release for each element: 40 for finalizers, half of 56 for the releases", 68, "supposed"⟩,
   ⟨.writeSlots, "values written without a call: a cell sets none, a row two", 5, "done, not measured here"⟩]
 

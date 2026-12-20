@@ -117,8 +117,8 @@ def bound_ : Story := ⟨"The Source of a Binding Changes",
   [⟨"App", "Net", "a member changed", 0⟩, ⟨"Net", "Ferro", "the step has this value", 1⟩, ⟨"Ferro", "Ferro", "runs the steps after it", 0⟩,
    ⟨"Ferro", "Memory", "writes the property itself", 0⟩], []⟩
 def classed : Story := ⟨"A Class Turns Three Values of a Style On",
-  [⟨"App", "Net", "adds a class", 0⟩, ⟨"Net", "Ferro", "the class as a text", 1⟩, ⟨"Net", "Net", "matches its styles", 0⟩,
-   ⟨"Net", "Ferro", "a source with the value of a setter", 3⟩],
+  [⟨"App", "Net", "adds a class", 0⟩, ⟨"Net", "Ferro", "the class as a text", 1⟩, ⟨"Ferro", "Ferro", "turns the styles that ask for it", 0⟩,
+   ⟨"Ferro", "Memory", "their values count, for every element that shares them", 0⟩],
   [⟨"App", "Net", "adds a class", 0⟩, ⟨"Net", "Ferro", "the number of the class", 1⟩, ⟨"Ferro", "Ferro", "matches the styles, shares the frame", 0⟩,
    ⟨"Ferro", "Memory", "the values of the frame count", 0⟩]⟩
 def stories : List Story := [unheard, heard, bound_, classed]

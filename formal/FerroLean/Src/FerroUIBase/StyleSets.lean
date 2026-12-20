@@ -22,7 +22,7 @@ structure Entry where
   setters : Setters
   deriving Repr
 
-def Entry.hit (classes : Side → List Nat) (x : Entry) : List Hit := hitOf x.style (x.rule.now classes) x.setters
+def Entry.hit (classes : Side → List Nat) (places : Place → Bool) (x : Entry) : List Hit := hitOf x.style (x.rule.now classes places) x.setters
 
 /-- The set of a list of styles. None when a rule is open: then the element takes the old way. -/
 def setOf (w : World) (f : Facts) (isHost : Bool) : (Side → Option Rule) → Doc → Option (List Entry)
@@ -41,9 +41,9 @@ def setOf (w : World) (f : Facts) (isHost : Bool) : (Side → Option Rule) → D
 /-- An element gets from a list of styles what the set of its key has: nothing else about it matters. -/
 theorem a_set_is_what_the_element_gets (w : World) (f : Facts) (at_ : Side → Nat) (d : Describes w f at_) (host : Option Nat) (c : Around Match)
     (free : ∀ e, c.query e = .always) (nest : Side → Option Rule)
-    (above : ∀ side r, nest side = some r → c.nest (at_ side) = r.now (fun s => (w.get (at_ s)).classes))
+    (above : ∀ side r, nest side = some r → c.nest (at_ side) = r.now (classesOf w at_) (placeOf w at_))
     (doc : Doc) (set : List Entry) (h : setOf w f (host == some (at_ .own)) nest doc = some set) :
-    hits w host (at_ .own) c doc = set.flatMap (Entry.hit (fun s => (w.get (at_ s)).classes)) := by
+    hits w host (at_ .own) c doc = set.flatMap (Entry.hit (classesOf w at_) (placeOf w at_)) := by
   induction doc generalizing c nest set with
   | done => simp only [setOf, Option.some.injEq] at h; subst h; rfl
   | query => simp [setOf] at h
@@ -103,10 +103,13 @@ theorem the_count_is_a_subset (has asked : List Nat) (one : has.Nodup) (once : a
   · intro all
     exact shorter asked once _ (fun x hx => by simp only [List.mem_filter, List.contains_iff_mem]; exact ⟨all x hx, hx⟩)
 
-/-- Classes nobody asks for do not matter: equal masked classes have the same rules on, so they are one state. -/
-theorem equal_masks_are_one_state (f : Formula) (one two : Side → List Nat) (ones : ∀ s, (one s).Nodup) (twos : ∀ s, (two s).Nodup)
-    (plain : f.plain) (same : ∀ s c, c ∈ f.asks s → (c ∈ one s ↔ c ∈ two s)) : f.on one = f.on two := by
+/-- Classes nobody asks for do not matter, and of its place only what the rules ask: equal masks and equal bits of places
+    have the same rules on, so they are one state. -/
+theorem equal_masks_are_one_state (f : Formula) (one two : Side → List Nat) (at_ there : Place → Bool)
+    (places : ∀ p, p ∈ f.places → at_ p = there p) (ones : ∀ s, (one s).Nodup) (twos : ∀ s, (two s).Nodup)
+    (plain : f.plain) (same : ∀ s c, c ∈ f.asks s → (c ∈ one s ↔ c ∈ two s)) : f.on one at_ = f.on two there := by
   induction f with
+  | place p => exact places p (by simp [Formula.places])
   | has s cs =>
     simp only [Formula.on, the_count_is_a_subset _ _ (ones s) plain, the_count_is_a_subset _ _ (twos s) plain]
     rw [Bool.eq_iff_iff]
@@ -114,11 +117,13 @@ theorem equal_masks_are_one_state (f : Formula) (one two : Side → List Nat) (o
     exact ⟨fun h c hc => (same s c (by simpa [Formula.asks] using hc)).mp (h c hc), fun h c hc => (same s c (by simpa [Formula.asks] using hc)).mpr (h c hc)⟩
   | and a b iha ihb =>
     simp only [Formula.on]
-    rw [iha plain.1 (fun s c hc => same s c (by simp [Formula.asks, hc])), ihb plain.2 (fun s c hc => same s c (by simp [Formula.asks, hc]))]
+    rw [iha (fun p hp => places p (by simp [Formula.places, hp])) plain.1 (fun s c hc => same s c (by simp [Formula.asks, hc])),
+      ihb (fun p hp => places p (by simp [Formula.places, hp])) plain.2 (fun s c hc => same s c (by simp [Formula.asks, hc]))]
   | or a b iha ihb =>
     simp only [Formula.on]
-    rw [iha plain.1 (fun s c hc => same s c (by simp [Formula.asks, hc])), ihb plain.2 (fun s c hc => same s c (by simp [Formula.asks, hc]))]
-  | not a ih => simp only [Formula.on]; rw [ih plain (fun s c hc => same s c (by simpa [Formula.asks] using hc))]
+    rw [iha (fun p hp => places p (by simp [Formula.places, hp])) plain.1 (fun s c hc => same s c (by simp [Formula.asks, hc])),
+      ihb (fun p hp => places p (by simp [Formula.places, hp])) plain.2 (fun s c hc => same s c (by simp [Formula.asks, hc]))]
+  | not a ih => simp only [Formula.on]; rw [ih places plain (fun s c hc => same s c (by simpa [Formula.asks] using hc))]
 
 /-- A selector that asks for a class twice is no test of a set. -/
 theorem twice_is_no_set : classesMatch [1] [1, 1] = false ∧ [1, 1].all [1].contains = true := by decide

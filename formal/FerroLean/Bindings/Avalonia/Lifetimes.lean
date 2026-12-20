@@ -74,7 +74,7 @@ def today : List Life := [
     turns := [⟨0, 1, .asked, "the object is released", .any, interop "FerroWeak" "Release"⟩,
       ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .any, interop "FerroWeak" "For"⟩] },
   { kind := .record, title := "Record of an element", holders := "the element, by its number; the list of changes may name it", bytes := "64 in FerroUI, for ever"
-    stages := [⟨"of an element", true⟩, ⟨"empty, its number free", false⟩, gone]
+    stages := [⟨"of an element", true⟩, ⟨"empty, until another element has the handle", false⟩, gone]
     turns := [⟨0, 1, .asked, "the .NET object is released", .ui, native "records" "take_record"⟩,
       ⟨1, 2, .atOnce, "waits for the next element, and is never given back", .ui, native "records" "give_record"⟩] },
   { kind := .place, title := "Place of an object that is a value", holders := "the copies of its form in FerroUI", bytes := "16 in .NET, 24 in FerroUI"
@@ -105,10 +105,10 @@ def today : List Life := [
       ⟨0, 1, .asked, "the target drops it", .ui, none⟩,
       ⟨1, 2, .collector, "the finalizer posts a job", .any, base "BindingExpression" "FerroBindingExpression"⟩,
       ⟨2, 3, .dispatcher, "released", .ui, native "managed_binding" "ferro_avalonia_binding_release"⟩] },
-  { kind := .styleFrame, title := "Values of a style at an element", holders := "the element in .NET", bytes := "184 and 152 for each value in .NET"
+  { kind := .styleFrame, title := "Values of a style at an element", holders := "the element, or all elements that share them", bytes := "nothing in .NET, not counted in FerroUI"
     stages := [⟨"attached", true⟩, ⟨"detached", false⟩, gone]
-    turns := [⟨0, 1, .asked, "the element leaves the tree, or the style goes", .ui, base "StylingAndVisual" "DetachAttachments"⟩,
-      ⟨1, 2, .collector, "collected", .any, none⟩] },
+    turns := [⟨0, 1, .asked, "the element leaves the tree, or the style goes", .ui, some ⟨"src/FerroUI.Base/property_store/value_store.rs", "remove_frames_where"⟩⟩,
+      ⟨1, 2, .atOnce, "freed with the last element that has them", .ui, some ⟨"src/FerroUI.Base/property_store/value_store.rs", "remove_frames_where"⟩⟩] },
   { kind := .text, title := "Formatted text", holders := "its .NET object", bytes := "not counted"
     stages := [⟨"held", true⟩, ⟨"given back to its thread", false⟩, gone]
     turns := [⟨0, 1, .collector, "the finalizer gives the handle back", .any, interop "FerroBound" "FerroOwned"⟩,

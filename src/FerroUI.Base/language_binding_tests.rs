@@ -31,7 +31,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 
 #[test]
 fn a_listener_of_the_object_is_told() {
-    thread_local! { static TOLD: Cell<u64> = const { Cell::new(0) }; }
+    crate::ferro_thread_local! { static TOLD: Cell<u64> = const { Cell::new(0) }; }
     set_hooks(Hooks { watch: |_, bits| TOLD.set(bits), look: || {} });
     let element = element();
     let id = Layoutable::width_property().as_property().id();

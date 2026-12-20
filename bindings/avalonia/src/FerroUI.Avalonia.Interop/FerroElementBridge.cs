@@ -16,16 +16,12 @@ public readonly struct FerroRect
 /// <summary>What the layout of FerroUI knows of an element, where it is (<c>LayoutPlaces</c>): reading it takes no call.</summary>
 public static unsafe partial class FerroLayout
 {
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Places { public uint Bounds, DesiredSize, PreviousMeasure, PreviousArrange, Flags, MeasureValid, ArrangeValid; }
+    private static readonly LayoutPlaces s_places = Load();
 
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")] private static partial Places LayoutPlaces();
-    private static readonly Places s_places = Load();
-
-    private static Places Load()
+    private static LayoutPlaces Load()
     {
         FerroNative.EnsureLoaded();
-        return LayoutPlaces();
+        return FerroImports.LayoutPlaces();
     }
 
     /// <summary>The place in an element, after what .NET wrote has had its effects.</summary>
