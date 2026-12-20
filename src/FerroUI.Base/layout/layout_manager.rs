@@ -254,7 +254,10 @@ impl LayoutManager {
             #[cfg(feature = "language-binding")]
             crate::language_binding::look();
 
-            if self.to_measure.borrow().count() == 0 {
+            // Those may be about an arrangement alone, and nobody asks for another pass while this one runs.
+            if self.to_measure.borrow().count() == 0
+                && (cfg!(not(feature = "language-binding")) || self.to_arrange.borrow().count() == 0)
+            {
                 break;
             }
         }

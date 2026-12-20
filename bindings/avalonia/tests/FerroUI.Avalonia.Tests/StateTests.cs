@@ -150,6 +150,19 @@ internal static partial class Program
         window.UpdateLayout();
         Assert(follower.Bounds.Size == new Size(60, 30), $"What the handlers of a layout write is laid out with it: {follower.Bounds}");
 
+        // One that has an effect on the arrangement alone.
+        var item = new Border { Width = 20, Height = 20 };
+        var wrap = new WrapPanel { Width = 100, Height = 20, Children = { item } };
+        var before = new Border { Width = 40, Height = 40 };
+        window.Content = new StackPanel { Children = { wrap, before } };
+        window.UpdateLayout();
+        Assert(item.Bounds.X == 0, $"The item is at the start: {item.Bounds}");
+        before.SizeChanged += (_, _) => wrap.ItemsAlignment = WrapPanelItemsAlignment.End;
+        before.Width = 50;
+        window.UpdateLayout();
+        Assert(item.Bounds.X == 80, $"What a handler changes of the arrangement is arranged with the layout: {item.Bounds}");
+        Assert(wrap.IsArrangeValid, "Nothing is left to arrange");
+
         // Many objects at once, more than the list holds, and one that is gone before FerroUI looks.
         var many = new Border[5000];
         var all5000 = new Canvas();
