@@ -13,7 +13,7 @@ use ferroui_base::media::imaging::{
     RenderTargetBitmap, WriteableBitmap,
 };
 use ferroui_base::media::{
-    BaselinePixelAlignment, Drawing, DrawingGroup, EdgeMode, FillRule, FontManager, Geometry, GeometryGroup,
+    BaselinePixelAlignment, Drawing, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
     RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
@@ -727,24 +727,6 @@ fn text_rendering_of(number: i32) -> TextRenderingMode {
 }
 
 // ---- fonts --------------------------------------------------------------------------------------
-
-/// Gives the names of the fonts of the system to `write`, one in a line.
-///
-/// # Safety
-/// `write` takes `state`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_system_fonts(write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
-    let names = guarded(None, || {
-        let fonts = FontManager::current().system_fonts();
-        Some((0..fonts.count()).map(|at| fonts.get(at).name().to_owned()).collect::<Vec<_>>().join("\n"))
-    });
-    let Some(names) = names else {
-        return FERRO_INVALID_VALUE;
-    };
-    // SAFETY: as the caller says; the text lives through the call.
-    unsafe { write(state, names.as_ptr(), names.len() as i64) };
-    FERRO_OK
-}
 
 // ---- windows ------------------------------------------------------------------------------------
 

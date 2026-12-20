@@ -224,6 +224,7 @@
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_event_listeners"],
+    "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],

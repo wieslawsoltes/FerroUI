@@ -307,50 +307,6 @@ namespace Avalonia.Media.TextFormatting
     }
 }
 
-namespace Avalonia.Media
-{
-    public sealed unsafe partial class FontManager
-    {
-        private readonly Dictionary<Typeface, GlyphTypeface?> _typefaces = new();
-
-        private static FerroBound.Temporary Native()
-        {
-            ulong manager;
-            FerroAbi.Check(FerroAbi.ferro_font_manager_current(&manager));
-            return new(manager, null);
-        }
-
-        public bool TryGetGlyphTypeface(Typeface typeface, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
-        {
-            if (!_typefaces.TryGetValue(typeface, out glyphTypeface))
-            {
-                ulong wanted, found;
-                FerroAbi.Check(FerroAbi.ferro_typeface_with_style((typeface.FontFamily ?? FontFamily.Default).FerroHandle, (int)typeface.Style, (int)typeface.Weight, (int)typeface.Stretch, &wanted));
-                using var manager = Native();
-                using var known = new FerroBound.Temporary(wanted, typeface.FontFamily);
-                FerroAbi.Check(FerroAbi.ferro_font_manager_try_get_glyph_typeface(manager.Handle, wanted, &found));
-                _typefaces[typeface] = glyphTypeface = found == 0 ? null : new GlyphTypeface(found);
-            }
-            return glyphTypeface != null;
-        }
-
-        public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, FontFamily? fontFamily, CultureInfo? culture, out Typeface typeface)
-        {
-            typeface = default;
-            ulong found, family;
-            using var manager = Native();
-            fixed (byte* name = FerroBound.Utf8(culture?.Name, stackalloc byte[64], out long length))
-                FerroAbi.Check(FerroAbi.ferro_font_manager_try_match_character(manager.Handle, codepoint, (int)fontStyle, (int)fontWeight, (int)fontStretch, fontFamily?.FerroHandle ?? 0, (byte)(culture is null ? 0 : 1), name, length, &found));
-            GC.KeepAlive(fontFamily);
-            if (found == 0) return false;
-            using var match = new FerroBound.Temporary(found, null);
-            FerroAbi.Check(FerroAbi.ferro_typeface_font_family(found, &family));
-            typeface = new Typeface(new FontFamily(family), fontStyle, fontWeight, fontStretch);
-            return true;
-        }
-    }
-}
-
 namespace Avalonia.Media.TextFormatting
 {
     public partial class TextCharacters

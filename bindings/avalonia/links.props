@@ -139,6 +139,8 @@
     <Linked Include="Avalonia.Base/Media/FontFeature.cs" />
     <Linked Include="Avalonia.Base/Media/FontFeatureCollection.cs" />
     <Linked Include="Avalonia.Base/Media/FontVariationInstance.cs" />
+    <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
+    <Linked Include="Avalonia.Base/Media/Fonts/FontFamilyLoader.cs" />
     <Linked Include="Avalonia.Base/Media/GeometryHitTestResult.cs" />
     <Linked Include="Avalonia.Base/Media/GradientStops.cs" />
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableConicGradientBrush.cs" />
