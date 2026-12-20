@@ -45,8 +45,20 @@ pub struct Setter {
     // WinUI's `Setter.Target` (an opt-in addition, DEVIATIONS.md, WinUI additions to upstream
     // controls): `None`, the default, is the upstream setter.
     target: RefCell<Option<Rc<TargetPropertyPath>>>,
+    /// A style has looked at what kind of setter this is (`setters_version`).
+    is_known: Cell<bool>,
 }
 
+crate::ferro_thread_local! {
+    /// Moves when a setter changes that a style has looked at: what the style made of it is looked at again.
+    static VERSION: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The version of the setters styles have looked at.
+#[inline]
+pub(super) fn setters_version() -> u32 {
+    VERSION.with(Cell::get)
+}
 
 /// Compares by identity (reference equality), as the reference type this
 /// mirrors.
@@ -64,6 +76,7 @@ impl Default for Setter {
             value: RefCell::new(None),
             direct: OnceCell::new(),
             target: RefCell::new(None),
+            is_known: Cell::new(false),
         }
     }
 }
@@ -116,7 +129,14 @@ impl Setter {
     }
 
     pub fn set_property(&self, value: Option<&'static FerroProperty>) {
-        self.property.set(value)
+        self.property.set(value);
+        self.changed();
+    }
+
+    fn changed(&self) {
+        if self.is_known.replace(false) {
+            VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+        }
     }
 
     /// The target of the setter in a visual state (WinUI's `Setter.Target`): the object whose
@@ -131,6 +151,7 @@ impl Setter {
 
     pub fn set_target(&self, value: Option<Rc<TargetPropertyPath>>) {
         *self.target.borrow_mut() = value;
+        self.changed();
     }
 
     /// The property value.
@@ -140,6 +161,7 @@ impl Setter {
 
     pub fn set_value(&self, value: Option<SetterValue>) {
         *self.value.borrow_mut() = value;
+        self.changed();
     }
 
     /// Sets a plain value that wants to be notified that it has become a
@@ -147,6 +169,7 @@ impl Setter {
     pub fn set_setter_value(&self, value: &dyn ISetterValue, boxed: BoxedValue) {
         value.initialize(self);
         *self.value.borrow_mut() = Some(SetterValue::Value(boxed));
+        self.changed();
     }
 
     fn ensure_property(&self) -> &'static FerroProperty {
@@ -236,6 +259,23 @@ impl ISetterInstance for Setter {}
 impl SetterBase for Setter {
     fn as_any(&self) -> Option<&dyn Any> {
         Some(self)
+    }
+
+    fn shared_entry(self: Rc<Self>) -> Option<Rc<dyn IValueEntry>> {
+        self.is_known.set(true);
+        let property = self.property.get()?;
+        if property.is_direct() || self.target.borrow().is_some() || crate::ClassBindingManager::is_classes_binding_property(property).is_some() {
+            return None;
+        }
+        let is_plain = match &*self.value.borrow() {
+            Some(SetterValue::Value(value)) => {
+                let value: &dyn AnyValue = &**value;
+                property.is_valid_value(value.as_any())
+            }
+            Some(_) => false,
+            None => Self::null_value(property).is_some(),
+        };
+        is_plain.then(|| self as Rc<dyn IValueEntry>)
     }
 
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {

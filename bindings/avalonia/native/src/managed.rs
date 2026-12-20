@@ -648,6 +648,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     let mut ready = 0;
+    let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
     status_of(|| {
         while ready < count {
             let object = match managed.and_then(|class| class.maker.get()) {
@@ -661,6 +662,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 None => make_first(made_as, managed),
             };
             let record = give_record(&object);
+            if is_style {
+                crate::managed_styles::connect(&object);
+            }
             let address: *const FerroObject = &*object;
             let Some(handle) = ferroui_capi::handle_of(object) else { return };
             // SAFETY: the caller's.

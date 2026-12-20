@@ -14,7 +14,7 @@ use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
@@ -265,6 +265,20 @@ macro_rules! kinds {
                     None => false,
                 },)*
                 _ => false,
+            }
+        }
+
+        /// A value in the form of `kind` as the store and the setters of styles take it.
+        ///
+        /// # Safety
+        /// `value` is the address of a value of the type of `kind`.
+        pub(crate) unsafe fn boxed(property: &FerroProperty, kind: u32, value: *const c_void) -> Option<BoxedValue> {
+            match kind {
+                // SAFETY: the caller's.
+                $($number => Some(Rc::new(unsafe { taken::<$type>(value) })),)*
+                // SAFETY: the caller's; an enumeration is a number in 64 bits.
+                ENUMERATION => property.box_value(property.members()?.member(unsafe { value.cast::<i64>().read() })?),
+                _ => None,
             }
         }
 

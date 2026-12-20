@@ -1,7 +1,7 @@
 use super::{StyleActivator, StyleActivatorBase};
 use crate::reactive::Subscription;
-use crate::styling::PropertyEqualsSelector;
-use crate::{BoxedValue, FerroProperty, StyledElement, WeakRef};
+use crate::styling::ExpectedValue;
+use crate::{FerroProperty, StyledElement, WeakRef};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
@@ -12,12 +12,12 @@ pub(crate) struct PropertyEqualsActivator {
     this: Weak<PropertyEqualsActivator>,
     control: WeakRef<StyledElement>,
     property: &'static FerroProperty,
-    value: BoxedValue,
+    value: ExpectedValue,
     subscription: RefCell<Option<Subscription>>,
 }
 
 impl PropertyEqualsActivator {
-    pub fn new(control: &StyledElement, property: &'static FerroProperty, value: BoxedValue) -> Rc<Self> {
+    pub fn new(control: &StyledElement, property: &'static FerroProperty, value: ExpectedValue) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             base: StyleActivatorBase::new(),
             this: this.clone(),
@@ -35,13 +35,7 @@ impl StyleActivator for PropertyEqualsActivator {
     }
 
     fn evaluate_is_active(&self) -> bool {
-        match self.control.upgrade() {
-            Some(control) => {
-                let value = control.get_value_untyped(self.property);
-                PropertyEqualsSelector::compare(&value, &self.value)
-            }
-            None => false,
-        }
+        self.control.upgrade().is_some_and(|control| self.value.is_match(&control, self.property))
     }
 
     fn initialize(&self) {

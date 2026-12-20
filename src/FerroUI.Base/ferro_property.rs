@@ -1112,6 +1112,12 @@ impl FerroProperty {
         self.inherited_value_changed.get().expect("inheriting property has no change notifier")
     }
 
+    /// A copy of `value` as an untyped value, such as the value of a setter; `None` when it is not of the value type of
+    /// the property.
+    pub fn box_value(&self, value: &dyn Any) -> Option<BoxedValue> {
+        self.routes().route_box_value(value)
+    }
+
     #[inline]
     pub(crate) fn routes(&self) -> &'static dyn PropertyRoutes {
         *self.routes.get().expect("property is not fully registered")

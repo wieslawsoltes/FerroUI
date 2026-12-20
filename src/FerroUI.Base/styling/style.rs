@@ -228,6 +228,10 @@ impl Style {
 
             if match_.is_match() {
                 crate::perf_count!(StylesMatched);
+                self.load_setters();
+                if !self.has_setters_or_animations() {
+                    return Ok(result);
+                }
                 self.try_attach_instance(target, match_.into_activator(), type_, can_share)?;
             }
         }

@@ -9,6 +9,13 @@ pub trait SetterBase: 'static {
     #[doc(hidden)]
     fn instance(self: Rc<Self>, style_instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance;
 
+    /// The setter as an entry that is the same for every element, when its value is one value that needs no
+    /// element: then the frames of a style have it in common. `None` has the setter instanced for each element.
+    #[doc(hidden)]
+    fn shared_entry(self: Rc<Self>) -> Option<Rc<dyn IValueEntry>> {
+        None
+    }
+
     /// The implementing value, for casting to its concrete type
     /// (`as_any()?.downcast_ref::<T>()`): the equivalent of `is`/`as` on the
     /// contract. `None` for an implementation that does not expose itself.
