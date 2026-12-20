@@ -47,6 +47,12 @@ def Doc.ids : Doc → List Nat
   | .style id _ _ n r => id :: n.ids ++ r.ids
   | .query id _ _ v n r => (if v.isEmpty then [] else [id]) ++ n.ids ++ r.ids
 
+/-- The styles whose own selector is an `or`: they share no frame. -/
+def Doc.alternatives : Doc → List Nat
+  | .done => []
+  | .style id s _ n r => (match s with | some (.or _ _) => [id] | _ => []) ++ n.alternatives ++ r.alternatives
+  | .query _ _ _ _ n r => n.alternatives ++ r.alternatives
+
 /-- `has_setters_or_animations` of a list of styles: without any of them nothing is styled again. -/
 def Doc.hasSetters : Doc → Bool
   | .done => false

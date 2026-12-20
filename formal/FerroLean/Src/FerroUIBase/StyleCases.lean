@@ -143,24 +143,8 @@ def event (elements docs : Nat) (hosts : List Nat) (newStyle : Nat → Doc) (rou
   | 18 => return .addStyle (← pick 0 hosts) (← below docs) (newStyle (9000 + 100 * round))
   | _ => return .apply 1
 
-/-- Without the selectors of which one style can be a trigger for one element and a plain style for another. -/
-def steady : Selector → Selector
-  | .node b t n c => .node (steady b) t n c
-  | .prop b p v => .prop (steady b) p v
-  | .nth b s o l => .nth (steady b) s o l
-  | .not b _ => steady b
-  | .or a _ => steady a
-  | .child b => .child (steady b)
-  | .descendant b => .descendant (steady b)
-  | .template b => .template (steady b)
-  | s => s
-def steadyDoc : Doc → Doc
-  | .done => .done
-  | .style id s v n r => .style id (s.map steady) v (steadyDoc n) (steadyDoc r)
-  | .query id q k v n r => .query id q k v (steadyDoc n) (steadyDoc r)
-
-/-- A case by its number. `isSteady` is for comparing with an engine that lets elements share the frame of a style. -/
-def chance (isSteady : Bool) (seed : Nat) : String := StateT.run' (m := Id) (do
+/-- A case by its number. -/
+def chance (seed : Nat) : String := StateT.run' (m := Id) (do
   let elements ← tree
   let one ← theme 1 none; let two ← theme 2 (some 1); let three ← theme 3 (← pick none [none, some 2, some 3])
   let themes := if ← outOf 60 then [one, two, three] else []
@@ -174,8 +158,7 @@ def chance (isSteady : Bool) (seed : Nat) : String := StateT.run' (m := Id) (do
     let d := if inQuery then .query n ask none [] one .done else one
     id := n + 1
     stylesOf := stylesOf.modify host (· ++ [d])
-  let doc := if isSteady then steadyDoc else (fun d => d)
-  let m := machine elements (themes.map (fun t => { t with nested := doc t.nested })) themeOf (stylesOf.map (·.map doc)) [some 500, some 501]
+  let m := machine elements themes themeOf stylesOf [some 500, some 501]
   let mut events : List Event := [.enter 1]
   let mut lengths := stylesOf.map (·.length)
   for round in [0:14] do
@@ -186,7 +169,7 @@ def chance (isSteady : Bool) (seed : Nat) : String := StateT.run' (m := Id) (do
         events := events ++ [e, .apply 1]
         lengths := lengths.modify h (· - 1)
     | .addStyle h i d =>
-        events := events ++ [.addStyle h (min i (lengths.getD h 0)) (doc d)] ++ (if ← outOf 70 then [.apply 1] else [])
+        events := events ++ [.addStyle h (min i (lengths.getD h 0)) d] ++ (if ← outOf 70 then [.apply 1] else [])
         lengths := lengths.modify h (· + 1)
     | .size .. => if (elements.getD 1 default).box.isSome then events := events ++ [e]
     | _ => events := events ++ [e]
@@ -236,12 +219,18 @@ def named : List (String × Machine × List Event) := [
   ("a-theme-based-on-itself-is-taken-once",
     pair [] [{ id := 1, target := 0, basedOn := some 2, setters := [(0, .plain 4), (1, .plain 5)] }, { id := 2, target := 0, basedOn := some 1, setters := [(0, .plain 6), (2, .plain 7)] }] (some 1),
     [.enter 1, .theme 2 (some 2), .apply 1, .theme 2 none, .apply 1]),
+  -- The two that show who was styled first: the second element gets the frame of the first, which is always on.
+  ("a-style-below-an-or-loses-its-condition-to-who-was-first",
+    pair [.style 1 (some (.or (node 0 [0]) (.node .any (some (0, true)) none []))) [(0, .plain 5)] (.style 2 (some .nesting) [(1, .plain 6)] .done .done) .done],
+    [.enter 1, .addClass 3 0, .removeClass 3 0]),
+  ("a-style-with-a-not-loses-its-condition-to-who-was-first", pair [rule 1 (.not (node 0 []) (.node .any (some (1, true)) none [0])) [(0, .plain 5)]],
+    [.enter 1, .addClass 3 0]),
   ("places-among-the-children", pair [rule 1 (.nth (node 0 []) 2 1 false) [(0, .plain 5)], rule 2 (.nth (node 0 []) 0 1 true) [(1, .plain 6)], rule 3 (.nth (node 0 []) (-1) 2 false) [(2, .plain 7)]],
     [.enter 1, .leave 2, .insert 1 1 2, .leave 3, .insert 1 0 3])]
 
 /-- All that is written to the file: the named cases and so many by chance. -/
-def vectors (first count : Nat) (isSteady : Bool := false) : String :=
-  String.intercalate "\n" ((if first = 0 then named.map (fun (n, m, e) => caseText n m e) else []) ++ (List.range count).map (fun i => chance isSteady (first + i))) ++ "\n"
+def vectors (first count : Nat) : String :=
+  String.intercalate "\n" ((if first = 0 then named.map (fun (n, m, e) => caseText n m e) else []) ++ (List.range count).map (fun i => chance (first + i))) ++ "\n"
 
 theorem cases_have_their_own_names : (named.map (·.1)).Nodup := by decide
 

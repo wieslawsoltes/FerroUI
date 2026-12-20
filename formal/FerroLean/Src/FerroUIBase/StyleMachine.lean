@@ -27,6 +27,8 @@ structure Machine where
   /-- The kinds of frames each element has now; those that are not in it are added when styles are applied. -/
   applied : List (List Nat) := []
   serial : Nat := 1
+  /-- The styles, with the kind of their frame, that have a frame all elements share. -/
+  shared : List (Nat × Nat) := []
   deriving Repr
 
 variable (m : Machine)
@@ -47,13 +49,25 @@ def Machine.below : Nat → Nat → List Nat
   | fuel + 1, e => e :: (m.world.get e).kids.flatMap (Machine.below fuel)
 def Machine.family (e : Nat) : List Nat := m.below m.elements.length e
 
+/-- `try_attach_instance`: the first element that a style matches without a condition leaves a frame behind, if all of the
+    setters are plain. Every later element gets that one, which is always on, also where the style has a condition for it:
+    below an `or`, or with a `:not` of a type and a class, what is a condition for one element is none for another. Only a
+    style whose own selector is an `or` does not share. So it matters who was styled first. -/
+def Machine.sharing (fs : List Frame) : List Frame × List (Nat × Nat) :=
+  let apart := (m.stylesOf.flatten.flatMap Doc.alternatives) ++ m.themes.flatMap (·.nested.alternatives)
+  fs.foldl (fun (out, known) f =>
+    if apart.contains f.style then (out ++ [f], known)
+    else if known.contains (f.style, f.kind) then (out ++ [{ f with rank := 9 + f.kind, on := true }], known)
+    else (out ++ [f], if f.rank / 3 = 3 ∧ f.setters.all (fun x => x.2 matches .plain _) then known ++ [(f.style, f.kind)] else known)) ([], m.shared)
+
 /-- `apply_styling`: the kinds it has not, the theme first, and one look at the end. -/
 def Machine.apply (e : Nat) : Machine :=
   let missing := [2, 1, 0].filter (fun k => !(m.applied.getD e []).contains k)
-  let frames := ordered (missing.flatMap (ofKind m.world m.styling e))
+  let (found, shared) := m.sharing (missing.flatMap (ofKind m.world m.styling e))
+  let frames := ordered found
   -- The look asks the strongest first, and a frame listens from then on: so it hears of a change before the weaker ones.
   let lives := frames.zipIdx.map (fun (f, i) => ({ frame := f, serial := m.serial + (frames.length - 1 - i) } : Live))
-  let after := { m with serial := m.serial + lives.length, applied := m.applied.set e [2, 1, 0] }
+  let after := { m with shared, serial := m.serial + lives.length, applied := m.applied.set e [2, 1, 0] }
   if lives.isEmpty then after else
     (after.withStore e (fun s => { s with frames := lives.foldl (fun l f => addLive f l) s.frames })).lookAll e
 
@@ -68,8 +82,8 @@ def Machine.forget (e kind : Nat) : Machine :=
   let after := m.takeOff e (·.kind == kind)
   { after with applied := after.applied.modify e (·.filter (· != kind)) }
 
-/-- Whether a frame is on now. -/
-def Machine.isOn (e : Nat) (f : Frame) : Bool := (((ofKind m.world m.styling e f.kind).find? (·.style == f.style)).map (·.on)).getD f.on
+/-- Whether a frame is on now. One without a condition always is. -/
+def Machine.isOn (e : Nat) (f : Frame) : Bool := f.rank / 3 == 3 || (((ofKind m.world m.styling e f.kind).find? (·.style == f.style)).map (·.on)).getD f.on
 
 def older (l : Live) : List Live → List Live
   | [] => [l]
