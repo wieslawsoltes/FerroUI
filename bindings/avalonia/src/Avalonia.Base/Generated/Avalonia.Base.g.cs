@@ -32,9 +32,6 @@ namespace Avalonia
     public partial class AvaloniaPropertyChangedEventArgs<T> : global::Avalonia.AvaloniaPropertyChangedEventArgs
     {
     }
-    public static partial class AvaloniaPropertyChangedExtensions
-    {
-    }
     public abstract partial class AvaloniaPropertyMetadata
     {
         public bool IsReadOnly { get; }
@@ -82,38 +79,6 @@ namespace Avalonia
     public partial class DirectProperty<TOwner, TValue> : global::Avalonia.DirectPropertyBase<TValue> where TOwner : global::Avalonia.AvaloniaObject
     {
     }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64, Inherited = false)]
-    public sealed partial class GeneratedAttachedPropertyAttribute : global::System.Attribute
-    {
-        public GeneratedAttachedPropertyAttribute() { }
-        public global::System.Type AddOwnerFrom { get; set; }
-        public string CoerceMethodName { get; set; }
-        public global::Avalonia.Data.BindingMode DefaultBindingMode { get; set; }
-        public object DefaultValue { get; set; }
-        public bool Inherits { get; set; }
-        public string ValidateMethodName { get; set; }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)128, Inherited = false)]
-    public sealed partial class GeneratedDirectPropertyAttribute : global::System.Attribute
-    {
-        public GeneratedDirectPropertyAttribute() { }
-        public global::System.Type AddOwnerFrom { get; set; }
-        public global::Avalonia.Data.BindingMode DefaultBindingMode { get; set; }
-        public bool EnableDataValidation { get; set; }
-        public object UnsetValue { get; set; }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)128, Inherited = false)]
-    public sealed partial class GeneratedStyledPropertyAttribute : global::System.Attribute
-    {
-        public GeneratedStyledPropertyAttribute() { }
-        public global::System.Type AddOwnerFrom { get; set; }
-        public string CoerceMethodName { get; set; }
-        public global::Avalonia.Data.BindingMode DefaultBindingMode { get; set; }
-        public object DefaultValue { get; set; }
-        public bool EnableDataValidation { get; set; }
-        public bool Inherits { get; set; }
-        public string ValidateMethodName { get; set; }
-    }
     public partial interface IDataContextProvider
     {
          object DataContext { get; set; }
@@ -130,10 +95,6 @@ namespace Avalonia
     public partial interface INamed
     {
          string Name { get; }
-    }
-    public partial interface IOptionalFeatureProvider
-    {
-         object TryGetFeature(global::System.Type featureType);
     }
     public partial interface IStyledPropertyMetadata
     {
@@ -202,9 +163,6 @@ namespace Avalonia
         public static bool operator !=(global::Avalonia.Matrix value1, global::Avalonia.Matrix value2) => !value1.Equals(value2);
         public static global::Avalonia.Matrix operator *(global::Avalonia.Matrix value1, global::Avalonia.Matrix value2) { global::Avalonia.Matrix __result; FerroAbi.Check(FerroAbi.ferro_matrix_operator_mul(&value1, value2, &__result)); return __result; }
         public static global::Avalonia.Matrix operator -(global::Avalonia.Matrix value) { global::Avalonia.Matrix __result; FerroAbi.Check(FerroAbi.ferro_matrix_operator_neg(&value, &__result)); return __result; }
-    }
-    public static partial class OptionalFeatureProviderExtensions
-    {
     }
     public readonly unsafe partial struct PixelPoint : global::System.IEquatable<global::Avalonia.PixelPoint>
     {
@@ -372,11 +330,6 @@ namespace Avalonia
         public static global::Avalonia.Point operator -(global::Avalonia.Point a, global::Avalonia.Vector b) { global::Avalonia.Point __result; FerroAbi.Check(FerroAbi.ferro_point_operator_sub_vector(&a, b, &__result)); return __result; }
         public static global::Avalonia.Point operator -(global::Avalonia.Point a) { global::Avalonia.Point __result; FerroAbi.Check(FerroAbi.ferro_point_operator_neg(&a, &__result)); return __result; }
     }
-    public sealed partial class Points : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Point>
-    {
-        public Points() { }
-        public Points(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points) : base(points) { }
-    }
     public readonly unsafe partial struct Rect : global::System.IEquatable<global::Avalonia.Rect>
     {
         private readonly double _x;
@@ -497,20 +450,6 @@ namespace Avalonia
         Relative = unchecked((int)0),
         Absolute = unchecked((int)1),
     }
-    public partial class RenderTargetCorruptedException : global::System.Exception
-    {
-        public RenderTargetCorruptedException() { }
-        public RenderTargetCorruptedException(string message) : base(message) { }
-        public RenderTargetCorruptedException(global::System.Exception innerException) { }
-        public RenderTargetCorruptedException(string message, global::System.Exception innerException) : base(message, innerException) { }
-    }
-    public partial class RenderTargetNotReadyException : global::System.Exception
-    {
-        public RenderTargetNotReadyException() { }
-        public RenderTargetNotReadyException(string message) : base(message) { }
-        public RenderTargetNotReadyException(global::System.Exception innerException) { }
-        public RenderTargetNotReadyException(string message, global::System.Exception innerException) : base(message, innerException) { }
-    }
     public unsafe partial struct RoundedRect
     {
         private global::Avalonia.Rect _rect;
@@ -573,12 +512,6 @@ namespace Avalonia
         public static global::Avalonia.Size operator *(global::Avalonia.Size size, global::Avalonia.Vector scale) { global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_size_operator_mul_vector(&size, scale, &__result)); return __result; }
         public static global::Avalonia.Size operator *(global::Avalonia.Size size, double scale) { global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_size_operator_mul_f64(&size, scale, &__result)); return __result; }
         public static global::Avalonia.Size operator -(global::Avalonia.Size size, global::Avalonia.Size toSubtract) { global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_size_operator_sub(&size, toSubtract, &__result)); return __result; }
-    }
-    public static partial class StreamBindingExtensions
-    {
-        public static T StreamBinding<T>(this global::System.Threading.Tasks.Task<T> @this) { return default!; }
-        public static object StreamBinding(this global::System.Threading.Tasks.Task @this) { return default!; }
-        public static T StreamBinding<T>(this global::System.IObservable<T> @this) { return default!; }
     }
     public partial class StyledElement : global::Avalonia.Animation.Animatable, global::Avalonia.IDataContextProvider, global::Avalonia.LogicalTree.ILogical, global::Avalonia.Styling.IThemeVariantHost, global::Avalonia.Controls.IResourceHost, global::Avalonia.Controls.IResourceNode, global::Avalonia.Styling.IStyleHost, global::Avalonia.Controls.ISetLogicalParent, global::Avalonia.Controls.ISetInheritanceParent, global::System.ComponentModel.ISupportInitialize, global::Avalonia.INamed
     {
@@ -906,10 +839,6 @@ namespace Avalonia.Animation
     public partial struct IterationCount : global::System.IEquatable<global::Avalonia.Animation.IterationCount>
     {
     }
-    public partial class IterationCountTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public IterationCountTypeConverter() { }
-    }
     public enum IterationType : int
     {
         Many = unchecked((int)0),
@@ -933,10 +862,6 @@ namespace Avalonia.Animation
         public double ControlPointX2 { get; set; } = 1d;
         public double ControlPointY1 { get; set; }
         public double ControlPointY2 { get; set; } = 1d;
-    }
-    public partial class KeySplineTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public KeySplineTypeConverter() { }
     }
     public partial class PageSlide : global::Avalonia.Animation.IPageTransition, global::Avalonia.Animation.IProgressPageTransition
     {
@@ -1111,10 +1036,6 @@ namespace Avalonia.Animation.Easings
     {
         protected Easing() { }
         public abstract double Ease(double progress);
-    }
-    public partial class EasingTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public EasingTypeConverter() { }
     }
     public partial class ElasticEaseIn : global::Avalonia.Animation.Easings.Easing
     {
@@ -1326,17 +1247,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.INameScope> NameScopeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.NameScope, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.INameScope>("NameScope");
         public NameScope() { }
     }
-    public static partial class NameScopeExtensions
-    {
-    }
-    public partial class NameScopeLocator
-    {
-        public NameScopeLocator() { }
-        public static global::System.IObservable<object> Track(global::Avalonia.Controls.INameScope scope, string name) { return default!; }
-    }
-    public static partial class PseudoClassesExtensions
-    {
-    }
     public partial class ResourceDictionary : global::Avalonia.Controls.ResourceProvider, global::Avalonia.Controls.IResourceDictionary, global::System.Collections.Generic.IDictionary<object, object>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<object, object>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<object, object>>, global::System.Collections.IEnumerable, global::Avalonia.Controls.IThemeVariantProvider
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary;
@@ -1374,33 +1284,6 @@ namespace Avalonia.Controls.Metadata
 
 namespace Avalonia.Controls.Platform
 {
-    public partial class ManagedDispatcherImpl : global::Avalonia.Threading.IControlledDispatcherImpl, global::Avalonia.Threading.IDispatcherImplWithPendingInput, global::Avalonia.Threading.IDispatcherImpl, global::Avalonia.Threading.IDispatcherImplWithExplicitBackgroundProcessing
-    {
-        public partial interface IManagedDispatcherInputProvider
-        {
-             bool HasInput { get; }
-             void DispatchNextInputEvent();
-        }
-        public partial interface IWakeupEvent
-        {
-             void Set();
-             void Wait(global::System.Nullable<global::System.TimeSpan> timeout);
-        }
-        public ManagedDispatcherImpl(global::Avalonia.Controls.Platform.ManagedDispatcherImpl.IManagedDispatcherInputProvider inputProvider) { }
-        public ManagedDispatcherImpl(global::Avalonia.Controls.Platform.ManagedDispatcherImpl.IManagedDispatcherInputProvider inputProvider, global::Avalonia.Controls.Platform.ManagedDispatcherImpl.IWakeupEvent wakeupEvent) { }
-        protected internal ManagedDispatcherImpl() { }
-        public bool CanQueryPendingInput { get => default!; }
-        public bool CurrentThreadIsLoopThread { get => default!; }
-        public bool HasPendingInput { get => default!; }
-        public long Now { get => default!; }
-        public event global::System.Action Signaled;
-        public event global::System.Action Timer;
-        public void RunLoop(global::System.Threading.CancellationToken token) { }
-        public void Signal() { }
-        public void UpdateTimer(global::System.Nullable<long> dueTimeInMs) { }
-        event global::System.Action global::Avalonia.Threading.IDispatcherImplWithExplicitBackgroundProcessing.ReadyForBackgroundProcessing { add { } remove { } }
-        void global::Avalonia.Threading.IDispatcherImplWithExplicitBackgroundProcessing.RequestBackgroundProcessing() { }
-    }
 }
 
 namespace Avalonia.Controls.Primitives
@@ -1422,30 +1305,13 @@ namespace Avalonia.Controls.Templates
          global::Avalonia.Controls.INameScope NameScope { get; }
          object Result { get; }
     }
-    public partial class TemplateResult<T> : global::Avalonia.Controls.Templates.ITemplateResult
-    {
-    }
 }
 
 namespace Avalonia.Data
 {
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)192)]
-    public sealed partial class AssignBindingAttribute : global::System.Attribute
-    {
-        public AssignBindingAttribute() { }
-    }
     public abstract partial class BindingBase
     {
         protected BindingBase() { }
-    }
-    public partial class BindingChainException : global::System.Exception
-    {
-    }
-    public enum BindingErrorType : int
-    {
-        None = unchecked((int)0),
-        Error = unchecked((int)1),
-        DataValidationError = unchecked((int)2),
     }
     public abstract partial class BindingExpressionBase : global::System.IDisposable, global::Avalonia.Styling.ISetterInstance
     {
@@ -1457,9 +1323,6 @@ namespace Avalonia.Data
         TwoWay = unchecked((int)2),
         OneTime = unchecked((int)3),
         OneWayToSource = unchecked((int)4),
-    }
-    public partial class BindingNotification
-    {
     }
     public static partial class BindingOperations
     {
@@ -1474,24 +1337,6 @@ namespace Avalonia.Data
         Inherited = unchecked((int)4),
         Unset = unchecked((int)2147483647),
     }
-    [global::System.Flags]
-    public enum BindingValueType : int
-    {
-        UnsetValue = unchecked((int)0),
-        DoNothing = unchecked((int)1),
-        Value = unchecked((int)258),
-        BindingError = unchecked((int)515),
-        DataValidationError = unchecked((int)516),
-        BindingErrorWithFallback = unchecked((int)771),
-        DataValidationErrorWithFallback = unchecked((int)772),
-        TypeMask = unchecked((int)255),
-        HasValue = unchecked((int)256),
-        HasError = unchecked((int)512),
-    }
-    public readonly partial struct BindingValue<T> : global::System.IEquatable<global::Avalonia.Data.BindingValue<T>>
-    {
-        public static implicit operator global::Avalonia.Data.BindingValue<T>(global::Avalonia.Data.Optional<T> optional) { return default!; }
-    }
     public partial class CompiledBinding : global::Avalonia.Data.BindingBase
     {
     }
@@ -1501,28 +1346,10 @@ namespace Avalonia.Data
     public partial class CompiledBindingPathBuilder
     {
     }
-    public partial class CultureInfoIetfLanguageTagConverter : global::System.ComponentModel.TypeConverter
-    {
-        public CultureInfoIetfLanguageTagConverter() { }
-    }
-    public partial class DataValidationException : global::System.Exception
-    {
-        public DataValidationException(object errorData) { ErrorData = errorData; }
-        public object ErrorData { get; }
-    }
     public sealed partial class DoNothingType
     {
         protected internal DoNothingType() { }
         public override string ToString() { return base.ToString(); }
-    }
-    public partial class IndexerDescriptor : global::System.IObservable<object>, global::Avalonia.IDescription
-    {
-        public IndexerDescriptor() { }
-        public global::Avalonia.Data.BindingMode Mode { get; set; }
-        public global::Avalonia.Data.BindingPriority Priority { get; set; }
-        public global::Avalonia.AvaloniaProperty Property { get; set; }
-        public global::Avalonia.AvaloniaObject Source { get; set; }
-        public global::System.IObservable<object> SourceObservable { get; set; }
     }
     public sealed partial class MultiBinding : global::Avalonia.Data.BindingBase
     {
@@ -1530,13 +1357,6 @@ namespace Avalonia.Data
         [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
         public global::System.Globalization.CultureInfo ConverterCulture { get; set; }
         public global::Avalonia.Data.RelativeSource RelativeSource { get; set; }
-    }
-    public static partial class OptionalExtensions
-    {
-        public static global::Avalonia.Data.Optional<T> Cast<T>(this global::Avalonia.Data.Optional<object> value) { return default!; }
-    }
-    public readonly partial struct Optional<T> : global::System.IEquatable<global::Avalonia.Data.Optional<T>>
-    {
     }
     public partial class ReflectionBinding : global::Avalonia.Data.BindingBase
     {
@@ -1546,26 +1366,10 @@ namespace Avalonia.Data
         public global::System.Func<string, string, global::System.Type> TypeResolver { get; set; }
         public global::Avalonia.Data.UpdateSourceTrigger UpdateSourceTrigger { get; set; }
     }
-    public partial class RelativeSource
-    {
-        public global::Avalonia.Data.TreeType Tree { get; set; }
-    }
-    public enum RelativeSourceMode : int
-    {
-        DataContext = unchecked((int)0),
-        TemplatedParent = unchecked((int)1),
-        Self = unchecked((int)2),
-        FindAncestor = unchecked((int)3),
-    }
     public sealed partial class TemplateBinding : global::Avalonia.Data.BindingBase
     {
         [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
         public global::System.Globalization.CultureInfo ConverterCulture { get; set; }
-    }
-    public enum TreeType : int
-    {
-        Visual = unchecked((int)0),
-        Logical = unchecked((int)1),
     }
     public enum UpdateSourceTrigger : int
     {
@@ -1578,21 +1382,6 @@ namespace Avalonia.Data
 
 namespace Avalonia.Data.Converters
 {
-    public static partial class BoolConverters
-    {
-    }
-    public partial class DefaultValueConverter : global::Avalonia.Data.Converters.IValueConverter
-    {
-    }
-    public partial class FuncMultiValueConverter<TIn, TOut> : global::Avalonia.Data.Converters.IMultiValueConverter
-    {
-    }
-    public partial class FuncValueConverter<TIn, TOut> : global::Avalonia.Data.Converters.IValueConverter
-    {
-    }
-    public partial class FuncValueConverter<TIn, TParam, TOut> : global::Avalonia.Data.Converters.IValueConverter
-    {
-    }
     public partial interface IMultiValueConverter
     {
          object Convert(global::System.Collections.Generic.IList<object> values, global::System.Type targetType, object parameter, global::System.Globalization.CultureInfo culture);
@@ -1602,28 +1391,10 @@ namespace Avalonia.Data.Converters
          object Convert(object value, global::System.Type targetType, object parameter, global::System.Globalization.CultureInfo culture);
          object ConvertBack(object value, global::System.Type targetType, object parameter, global::System.Globalization.CultureInfo culture);
     }
-    public static partial class ObjectConverters
-    {
-    }
-    public static partial class StringConverters
-    {
-    }
-    public partial class StringFormatMultiValueConverter : global::Avalonia.Data.Converters.IMultiValueConverter
-    {
-    }
-    public partial class StringFormatValueConverter : global::Avalonia.Data.Converters.IValueConverter
-    {
-    }
 }
 
 namespace Avalonia.Data.Core
 {
-    public partial class ClrPropertyInfo : global::Avalonia.Data.Core.IPropertyInfo
-    {
-    }
-    public partial class ClrPropertyInfo<TSource, TValue> : global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue>, global::Avalonia.Data.Core.IPropertyInfo where TSource : class
-    {
-    }
     public partial class ExpressionParseException : global::System.Exception
     {
         public ExpressionParseException(int column, string message, global::System.Exception innerException = null) : base(message, innerException) { Column = column; }
@@ -1642,9 +1413,6 @@ namespace Avalonia.Data.Core
     {
          TValue Get(TSource target);
          void Set(TSource target, TValue value);
-    }
-    public partial class ReflectionClrPropertyInfo : global::Avalonia.Data.Core.ClrPropertyInfo
-    {
     }
     public abstract partial class UntypedBindingExpressionBase : global::Avalonia.Data.BindingExpressionBase, global::Avalonia.IDescription
     {
@@ -1665,12 +1433,6 @@ namespace Avalonia.Data.Core
 
 namespace Avalonia.Data.Core.Plugins
 {
-    public partial class DataAnnotationsValidationPlugin
-    {
-        public DataAnnotationsValidationPlugin() { }
-        public bool Match(global::System.WeakReference<object> reference, string memberName) { return default!; }
-        public global::Avalonia.Data.Core.Plugins.IPropertyAccessor Start(global::System.WeakReference<object> reference, string name, global::Avalonia.Data.Core.Plugins.IPropertyAccessor inner) { return default!; }
-    }
     public partial interface IPropertyAccessor : global::System.IDisposable
     {
          global::System.Type PropertyType { get; }
@@ -1730,12 +1492,6 @@ namespace Avalonia.Diagnostics
 
 namespace Avalonia.Input
 {
-    public static partial class AsyncDataTransferExtensions
-    {
-    }
-    public static partial class AsyncDataTransferItemExtensions
-    {
-    }
     public partial class ContextRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
     }
@@ -1761,18 +1517,6 @@ namespace Avalonia.Input
     public sealed partial class DataObject
     {
         public DataObject() { }
-    }
-    public sealed partial class DataTransfer : global::Avalonia.Input.IDataTransfer, global::System.IDisposable, global::Avalonia.Input.IAsyncDataTransfer
-    {
-    }
-    public static partial class DataTransferExtensions
-    {
-    }
-    public sealed partial class DataTransferItem : global::Avalonia.Input.IDataTransferItem, global::Avalonia.Input.IAsyncDataTransferItem
-    {
-    }
-    public static partial class DataTransferItemExtensions
-    {
     }
     public static partial class DragDrop
     {
@@ -2073,9 +1817,6 @@ namespace Avalonia.Input
         public static void SetIsHoldWithMouseEnabled(global::Avalonia.StyledElement element, bool value) => element.SetValue(IsHoldWithMouseEnabledProperty, value);
         public static void SetIsHoldingEnabled(global::Avalonia.StyledElement element, bool value) => element.SetValue(IsHoldingEnabledProperty, value);
     }
-    public static partial class InputExtensions
-    {
-    }
     public partial class InputMethod
     {
         public static readonly global::Avalonia.AvaloniaProperty<bool> IsInputMethodEnabledProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Input.InputMethod, global::Avalonia.AvaloniaObject, bool>("IsInputMethodEnabled", defaultValue: true);
@@ -2342,9 +2083,6 @@ namespace Avalonia.Input
         public global::Avalonia.Input.PhysicalKey PhysicalKey { get; init; }
         public global::System.Nullable<global::Avalonia.Input.PlatformKeyInfo> PlatformKeyInfo { get; init; }
     }
-    public sealed partial class KeyGesture : global::System.IEquatable<global::Avalonia.Input.KeyGesture>, global::System.IFormattable
-    {
-    }
     [global::System.Flags]
     public enum KeyModifiers : int
     {
@@ -2397,13 +2135,6 @@ namespace Avalonia.Input
         None = unchecked((int)4),
         Local = unchecked((int)5),
     }
-    public static partial class KnownPlatformKeyInfoFormats
-    {
-        public const string MacOS = "MacOS";
-        public const string Wayland = "Wayland";
-        public const string Win32 = "Win32";
-        public const string X11 = "X11";
-    }
     public enum MouseButton : int
     {
         None = unchecked((int)0),
@@ -2420,25 +2151,6 @@ namespace Avalonia.Input
         public void Dispose() { }
         public void ProcessRawEvent(global::Avalonia.Input.Raw.RawInputEventArgs e) { }
         public global::Avalonia.Input.IPointer TryGetPointer(global::Avalonia.Input.Raw.RawPointerEventArgs ev) { return default!; }
-    }
-    public enum NavigationDirection : int
-    {
-        Next = unchecked((int)0),
-        Previous = unchecked((int)1),
-        First = unchecked((int)2),
-        Last = unchecked((int)3),
-        Left = unchecked((int)4),
-        Right = unchecked((int)5),
-        Up = unchecked((int)6),
-        Down = unchecked((int)7),
-        PageUp = unchecked((int)8),
-        PageDown = unchecked((int)9),
-    }
-    public static partial class NavigationDirectionExtensions
-    {
-        public static bool IsDirectional(this global::Avalonia.Input.NavigationDirection direction) { return default!; }
-        public static bool IsTab(this global::Avalonia.Input.NavigationDirection direction) { return default!; }
-        public static global::System.Nullable<global::Avalonia.Input.NavigationDirection> ToNavigationDirection(this global::Avalonia.Input.Key key, global::Avalonia.Input.KeyModifiers modifiers = (global::Avalonia.Input.KeyModifiers)0) { return default!; }
     }
     public enum NavigationMethod : int
     {
@@ -2623,11 +2335,6 @@ namespace Avalonia.Input
         Select = unchecked((int)163),
         Undo = unchecked((int)164),
     }
-    public static partial class PhysicalKeyExtensions
-    {
-        public static global::Avalonia.Input.Key ToQwertyKey(this global::Avalonia.Input.PhysicalKey physicalKey) { return default!; }
-        public static string ToQwertyKeySymbol(this global::Avalonia.Input.PhysicalKey physicalKey, bool useShiftModifier = false) { return default!; }
-    }
     public partial class PinchEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
         public PinchEndedEventArgs() { }
@@ -2650,20 +2357,6 @@ namespace Avalonia.Input
         protected override void PointerMoved(global::Avalonia.Input.PointerEventArgs e) { }
         protected override void PointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) { }
         protected override void PointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { }
-    }
-    public readonly partial struct PlatformKeyInfo : global::System.IEquatable<global::Avalonia.Input.PlatformKeyInfo>
-    {
-        public PlatformKeyInfo(string format) { this = default; Format = format; }
-        public string Format { get; }
-        public global::System.Nullable<ulong> Modifiers { get; init; }
-        public global::System.Nullable<uint> ScanCode { get; init; }
-        public global::System.Nullable<uint> VirtualKey { get; init; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Input.PlatformKeyInfo known && Equals(known);
-        public bool Equals(global::Avalonia.Input.PlatformKeyInfo other) => global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Format, other.Format) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<uint>>.Default.Equals(ScanCode, other.ScanCode) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<uint>>.Default.Equals(VirtualKey, other.VirtualKey) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<ulong>>.Default.Equals(Modifiers, other.Modifiers);
-        public override int GetHashCode() => global::System.HashCode.Combine(Format, ScanCode, VirtualKey, Modifiers);
-        public override string ToString() => $"PlatformKeyInfo {{ Format = {Format}, ScanCode = {ScanCode}, VirtualKey = {VirtualKey}, Modifiers = {Modifiers} }}";
-        public static bool operator ==(global::Avalonia.Input.PlatformKeyInfo left, global::Avalonia.Input.PlatformKeyInfo right) => left.Equals(right);
-        public static bool operator !=(global::Avalonia.Input.PlatformKeyInfo left, global::Avalonia.Input.PlatformKeyInfo right) => !left.Equals(right);
     }
     public partial class Pointer : global::Avalonia.Input.IPointer, global::System.IDisposable
     {
@@ -2967,9 +2660,6 @@ namespace Avalonia.Input.GestureRecognizers
 
 namespace Avalonia.Input.Platform
 {
-    public static partial class ClipboardExtensions
-    {
-    }
     public enum ClipboardType : int
     {
         Default = unchecked((int)0),
@@ -3004,9 +2694,6 @@ namespace Avalonia.Input.Platform
     public partial interface IPlatformDragSource
     {
          global::System.Threading.Tasks.Task<global::Avalonia.Input.DragDropEffects> DoDragDropAsync(global::Avalonia.Input.PointerPressedEventArgs triggerEvent, global::Avalonia.Input.IDataTransfer dataTransfer, global::Avalonia.Input.DragDropEffects allowedEffects);
-    }
-    public sealed partial class KeyGestureFormatInfo : global::System.IFormatProvider
-    {
     }
     public sealed partial class PlatformHotkeyConfiguration
     {
@@ -3606,10 +3293,6 @@ namespace Avalonia.Media
         public global::Avalonia.RelativePoint TransformOrigin { get => GetValue(TransformOriginProperty); set => SetValue(TransformOriginProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnUnreferencedFromCompositor(global::Avalonia.Rendering.Composition.Compositor c) { }
-    }
-    public partial class BrushConverter : global::System.ComponentModel.TypeConverter
-    {
-        public BrushConverter() { }
     }
     public static partial class BrushExtensions
     {
@@ -4266,10 +3949,6 @@ namespace Avalonia.Media
         protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.Effect { }
         protected void RaiseInvalidated(global::System.EventArgs e) { }
     }
-    public partial class EffectConverter : global::System.ComponentModel.TypeConverter
-    {
-        public EffectConverter() { }
-    }
     public static partial class EffectExtensions
     {
         public static global::Avalonia.Media.IImmutableEffect ToImmutable(this global::Avalonia.Media.IEffect effect) { return default!; }
@@ -4342,11 +4021,6 @@ namespace Avalonia.Media
         public override string ToString() => $"FontFeature {{ Tag = {Tag}, Value = {Value}, Start = {Start}, End = {End} }}";
         public static bool operator ==(global::Avalonia.Media.FontFeature left, global::Avalonia.Media.FontFeature right) => object.Equals(left, right);
         public static bool operator !=(global::Avalonia.Media.FontFeature left, global::Avalonia.Media.FontFeature right) => !object.Equals(left, right);
-    }
-    public partial class FontFeatureCollection : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Media.FontFeature>
-    {
-        public FontFeatureCollection() { }
-        public FontFeatureCollection(int capacity) : base(capacity) { }
     }
     public sealed partial class FontManager : global::System.IDisposable
     {
@@ -5015,10 +4689,6 @@ namespace Avalonia.Media
         public global::Avalonia.RelativePoint EndPoint { get => GetValue(EndPointProperty); set => SetValue(EndPointProperty, value); }
         public global::Avalonia.RelativePoint StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
     }
-    public static partial class MaterialExtensions
-    {
-        public static global::Avalonia.Media.IExperimentalAcrylicMaterial ToImmutable(this global::Avalonia.Media.IExperimentalAcrylicMaterial material) { return default!; }
-    }
     public sealed partial class MatrixTransform : global::Avalonia.Media.Transform
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.MatrixTransform;
@@ -5435,14 +5105,6 @@ namespace Avalonia.Media
     {
         public abstract global::Avalonia.Matrix Value { get; }
         public override string ToString() { return base.ToString(); }
-    }
-    public partial class TransformConverter : global::System.ComponentModel.TypeConverter
-    {
-        public TransformConverter() { }
-    }
-    public static partial class TransformExtensions
-    {
-        public static global::Avalonia.Media.Immutable.ImmutableTransform ToImmutable(this global::Avalonia.Media.ITransform transform) { return default!; }
     }
     public sealed partial class TransformGroup : global::Avalonia.Media.Transform
     {
@@ -6661,15 +6323,6 @@ namespace Avalonia.Metadata
         Style = unchecked((int)1),
         ControlTemplate = unchecked((int)2),
     }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)128, AllowMultiple = false)]
-    public sealed partial class MarkupExtensionDefaultOptionAttribute : global::System.Attribute
-    {
-        public MarkupExtensionDefaultOptionAttribute() { }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)128, AllowMultiple = false)]
-    public sealed partial class MarkupExtensionOptionAttribute : global::System.Attribute
-    {
-    }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1024)]
     public sealed partial class NotClientImplementableAttribute : global::System.Attribute
     {
@@ -6734,9 +6387,6 @@ namespace Avalonia.Platform
         Unpremul = unchecked((int)1),
         Opaque = unchecked((int)2),
     }
-    public static partial class AssetLoader
-    {
-    }
     public enum ColorContrastPreference : int
     {
         NoPreference = unchecked((int)0),
@@ -6749,13 +6399,6 @@ namespace Avalonia.Platform
     public static partial class DrawingContextImplExtensions
     {
         public static T GetFeature<T>(this global::Avalonia.Platform.IDrawingContextImpl context) where T : class { return default!; }
-    }
-    public enum FormFactorType : int
-    {
-        Unknown = unchecked((int)0),
-        Desktop = unchecked((int)1),
-        Mobile = unchecked((int)2),
-        TV = unchecked((int)3),
     }
     public partial interface IAssetLoader
     {
@@ -6917,25 +6560,6 @@ namespace Avalonia.Platform
     {
          global::System.Threading.Tasks.Task SetInhibitAppSleep(bool inhibitAppSleep, string reason);
     }
-    public partial interface IPlatformGraphics
-    {
-         bool UsesSharedContext { get; }
-         global::Avalonia.Platform.IPlatformGraphicsContext CreateContext();
-         global::Avalonia.Platform.IPlatformGraphicsContext GetSharedContext();
-    }
-    public partial interface IPlatformGraphicsContext : global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
-    {
-         bool IsLost { get; }
-         global::System.IDisposable EnsureCurrent();
-    }
-    public partial interface IPlatformGraphicsReadyStateFeature
-    {
-         bool IsReady { get; }
-         bool UsesContexts { get; }
-    }
-    public partial interface IPlatformGraphicsWithFeatures : global::Avalonia.Platform.IPlatformGraphics, global::Avalonia.IOptionalFeatureProvider
-    {
-    }
     public partial interface IPlatformHandle
     {
          nint Handle { get; }
@@ -6979,14 +6603,6 @@ namespace Avalonia.Platform
     public partial interface IRenderTargetBitmapImpl : global::Avalonia.Platform.IReadableBitmapImpl, global::Avalonia.Platform.IBitmapImpl, global::System.IDisposable
     {
          global::Avalonia.Platform.IDrawingContextImpl CreateDrawingContext();
-    }
-    public partial interface IRuntimePlatform
-    {
-         global::Avalonia.Platform.RuntimePlatformInfo GetRuntimeInfo();
-    }
-    public partial interface IScopedResource<T> : global::System.IDisposable
-    {
-         T Value { get; }
     }
     public partial interface IStreamGeometryBuilder : global::Avalonia.Platform.IGeometryContext, global::System.IDisposable
     {
@@ -7034,9 +6650,6 @@ namespace Avalonia.Platform
         public const string VulkanOpaqueKmtHandle = "VulkanOpaqueKmtHandle";
         public const string VulkanOpaqueNtHandle = "VulkanOpaqueNtHandle";
         public const string VulkanOpaquePosixFileDescriptor = "VulkanOpaquePosixFileDescriptor";
-    }
-    public partial class LockedFramebuffer : global::Avalonia.Platform.ILockedFramebuffer, global::System.IDisposable
-    {
     }
     public unsafe partial struct LtrbPixelRect
     {
@@ -7090,10 +6703,6 @@ namespace Avalonia.Platform
         public override string ToString() => $"PlatformColorValues {{ ThemeVariant = {ThemeVariant}, ContrastPreference = {ContrastPreference}, AccentColor1 = {AccentColor1}, AccentColor2 = {AccentColor2}, AccentColor3 = {AccentColor3} }}";
         public static bool operator ==(global::Avalonia.Platform.PlatformColorValues left, global::Avalonia.Platform.PlatformColorValues right) => object.Equals(left, right);
         public static bool operator !=(global::Avalonia.Platform.PlatformColorValues left, global::Avalonia.Platform.PlatformColorValues right) => !object.Equals(left, right);
-    }
-    public partial class PlatformGraphicsContextLostException : global::System.Exception
-    {
-        public PlatformGraphicsContextLostException() { }
     }
     public partial class PlatformGraphicsDeviceAdapterDescription
     {
@@ -7167,9 +6776,6 @@ namespace Avalonia.Platform
         public static bool operator ==(global::Avalonia.Platform.PlatformGraphicsExternalImageVulkanProperties left, global::Avalonia.Platform.PlatformGraphicsExternalImageVulkanProperties right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Platform.PlatformGraphicsExternalImageVulkanProperties left, global::Avalonia.Platform.PlatformGraphicsExternalImageVulkanProperties right) => !left.Equals(right);
     }
-    public partial class PlatformHandle : global::Avalonia.Platform.IPlatformHandle, global::System.IEquatable<global::Avalonia.Platform.PlatformHandle>
-    {
-    }
     public readonly unsafe partial struct PlatformRenderTargetState
     {
         private readonly bool _is_ready;
@@ -7203,24 +6809,6 @@ namespace Avalonia.Platform
         public bool RetainsPreviousFrameContents { get => _retains_previous_frame_contents; init => _retains_previous_frame_contents = value; }
         public bool SupportsPartialPresentation { get; init; }
     }
-    public partial struct RuntimePlatformInfo : global::System.IEquatable<global::Avalonia.Platform.RuntimePlatformInfo>
-    {
-    }
-    public partial class ScopedResource<T> : global::Avalonia.Platform.IScopedResource<T>, global::System.IDisposable
-    {
-        protected internal ScopedResource() { }
-        public T Value { get => default!; }
-        public static global::Avalonia.Platform.IScopedResource<T> Create(T value, global::System.Action dispose) { return default!; }
-        public void Dispose() { }
-    }
-    public partial class StandardAssetLoader : global::Avalonia.Platform.IAssetLoader
-    {
-    }
-    public partial class StandardRuntimePlatform : global::Avalonia.Platform.IRuntimePlatform
-    {
-        public StandardRuntimePlatform() { }
-        public virtual global::Avalonia.Platform.RuntimePlatformInfo GetRuntimeInfo() { return default!; }
-    }
     public enum SurfaceOrientation : int
     {
         Rotation0 = unchecked((int)0),
@@ -7232,14 +6820,6 @@ namespace Avalonia.Platform
 
 namespace Avalonia.Platform.Storage
 {
-    public sealed partial class FilePickerFileType
-    {
-        public FilePickerFileType(string name) { Name = name; }
-        public global::System.Collections.Generic.IReadOnlyList<string> AppleUniformTypeIdentifiers { get; set; }
-        public global::System.Collections.Generic.IReadOnlyList<string> MimeTypes { get; set; }
-        public string Name { get; }
-        public global::System.Collections.Generic.IReadOnlyList<string> Patterns { get; set; }
-    }
     public static partial class FilePickerFileTypes
     {
         public static global::Avalonia.Platform.Storage.FilePickerFileType All { get; } = new global::Avalonia.Platform.Storage.FilePickerFileType("All") { Patterns = ["*.*"], MimeTypes = ["*/*"], AppleUniformTypeIdentifiers = ["public.item"] };
@@ -7271,21 +6851,6 @@ namespace Avalonia.Platform.Storage
     {
         public FolderPickerOpenOptions() { }
         public bool AllowMultiple { get; set; }
-    }
-    public partial interface ILauncher
-    {
-         global::System.Threading.Tasks.Task<bool> LaunchFileAsync(global::Avalonia.Platform.Storage.IStorageItem storageItem);
-         global::System.Threading.Tasks.Task<bool> LaunchUriAsync(global::System.Uri uri);
-    }
-    public partial interface IStorageBookmarkFile : global::Avalonia.Platform.Storage.IStorageFile, global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable, global::Avalonia.Platform.Storage.IStorageBookmarkItem
-    {
-    }
-    public partial interface IStorageBookmarkFolder : global::Avalonia.Platform.Storage.IStorageFolder, global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable, global::Avalonia.Platform.Storage.IStorageBookmarkItem
-    {
-    }
-    public partial interface IStorageBookmarkItem : global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable
-    {
-         global::System.Threading.Tasks.Task ReleaseBookmarkAsync();
     }
     public partial interface IStorageFile : global::Avalonia.Platform.Storage.IStorageItem, global::System.IDisposable
     {
@@ -7327,11 +6892,6 @@ namespace Avalonia.Platform.Storage
          global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder> TryGetFolderFromPathAsync(global::System.Uri folderPath);
          global::System.Threading.Tasks.Task<global::Avalonia.Platform.Storage.IStorageFolder> TryGetWellKnownFolderAsync(global::Avalonia.Platform.Storage.WellKnownFolder wellKnownFolder);
     }
-    public static partial class LauncherExtensions
-    {
-        public static global::System.Threading.Tasks.Task<bool> LaunchDirectoryInfoAsync(this global::Avalonia.Platform.Storage.ILauncher launcher, global::System.IO.DirectoryInfo directoryInfo) { return default!; }
-        public static global::System.Threading.Tasks.Task<bool> LaunchFileInfoAsync(this global::Avalonia.Platform.Storage.ILauncher launcher, global::System.IO.FileInfo fileInfo) { return default!; }
-    }
     public readonly partial struct OpenFilePickerResult : global::System.IEquatable<global::Avalonia.Platform.Storage.OpenFilePickerResult>
     {
         public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageFile> Files { get; init; }
@@ -7369,9 +6929,6 @@ namespace Avalonia.Platform.Storage
         public global::System.Nullable<global::System.DateTimeOffset> DateModified { get; }
         public global::System.Nullable<ulong> Size { get; }
     }
-    public static partial class StorageProviderExtensions
-    {
-    }
     public enum WellKnownFolder : int
     {
         Desktop = unchecked((int)0),
@@ -7393,15 +6950,6 @@ namespace Avalonia.Reactive
 
 namespace Avalonia.Rendering
 {
-    public partial class DefaultRenderTimer : global::Avalonia.Rendering.IRenderTimer
-    {
-        public DefaultRenderTimer(int framesPerSecond) { FramesPerSecond = framesPerSecond; }
-        protected internal DefaultRenderTimer() { }
-        public int FramesPerSecond { get; }
-        public virtual bool RunsInBackground { get => default!; }
-        public global::System.Action<global::System.TimeSpan> Tick { get; set; }
-        protected virtual global::System.IDisposable StartCore(global::System.Action<global::System.TimeSpan> tick) { return default!; }
-    }
     public partial interface IPresentationSource
     {
          double RenderScaling { get; }
@@ -7440,28 +6988,6 @@ namespace Avalonia.Rendering
         public SceneInvalidatedEventArgs(global::Avalonia.Rect dirtyRect) { DirtyRect = dirtyRect; }
         protected internal SceneInvalidatedEventArgs() { }
         public global::Avalonia.Rect DirtyRect { get; }
-    }
-    public partial class SleepLoopRenderTimer : global::Avalonia.Rendering.IRenderTimer
-    {
-        public SleepLoopRenderTimer(int fps) { DesiredFps = fps; }
-        protected internal SleepLoopRenderTimer() { }
-        public int DesiredFps { get; set; }
-        public bool RunsInBackground { get => default!; }
-        public global::System.Action<global::System.TimeSpan> Tick { get; set; }
-    }
-    public sealed partial class ThreadProxyRenderTimer : global::Avalonia.Rendering.IRenderTimer
-    {
-        public ThreadProxyRenderTimer(global::Avalonia.Rendering.IRenderTimer inner, int maxStackSize = 1048576) { }
-        protected internal ThreadProxyRenderTimer() { }
-        public bool RunsInBackground { get => default!; }
-        public global::System.Action<global::System.TimeSpan> Tick { get; set; }
-    }
-    public partial class UiThreadRenderTimer : global::Avalonia.Rendering.DefaultRenderTimer
-    {
-        public UiThreadRenderTimer(int framesPerSecond) : base(framesPerSecond) { }
-        protected internal UiThreadRenderTimer() : base((int)default!) { }
-        public override bool RunsInBackground { get => base.RunsInBackground; }
-        protected override global::System.IDisposable StartCore(global::System.Action<global::System.TimeSpan> tick) { return base.StartCore(tick); }
     }
 }
 
@@ -8082,10 +7608,6 @@ namespace Avalonia.Styling
         public static explicit operator global::Avalonia.Styling.ThemeVariant(global::Avalonia.Platform.PlatformThemeVariant themeVariant) { return default!; }
         public static explicit operator global::System.Nullable<global::Avalonia.Platform.PlatformThemeVariant>(global::Avalonia.Styling.ThemeVariant themeVariant) { return default!; }
     }
-    public partial class ThemeVariantTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public ThemeVariantTypeConverter() { }
-    }
 }
 
 namespace Avalonia.Threading
@@ -8123,9 +7645,6 @@ namespace Avalonia.Threading
         public static void InitializeUIThreadDispatcher(global::Avalonia.Platform.IPlatformThreadingInterface impl) { }
         public static void InitializeUIThreadDispatcher(global::Avalonia.Threading.IDispatcherImpl impl) { }
     }
-    public abstract partial class DispatcherEventArgs : global::System.EventArgs
-    {
-    }
     public partial class DispatcherFrame
     {
     }
@@ -8157,33 +7676,9 @@ namespace Avalonia.Threading
         public DispatcherOptions() { }
         public global::System.TimeSpan InputStarvationTimeout { get; set; } = global::System.TimeSpan.FromTicks(10000000L);
     }
-    public readonly partial struct DispatcherPriority : global::System.IEquatable<global::Avalonia.Threading.DispatcherPriority>, global::System.IComparable<global::Avalonia.Threading.DispatcherPriority>
-    {
-    }
-    public partial struct DispatcherPriorityAwaitable
-    {
-    }
-    public partial struct DispatcherPriorityAwaitable<T>
-    {
-    }
-    public partial struct DispatcherPriorityAwaiter : global::System.Runtime.CompilerServices.INotifyCompletion
-    {
-    }
-    public partial struct DispatcherPriorityAwaiter<T> : global::System.Runtime.CompilerServices.INotifyCompletion
-    {
-    }
     public partial class DispatcherTimer
     {
     }
-    public sealed partial class DispatcherUnhandledExceptionEventArgs : global::Avalonia.Threading.DispatcherEventArgs
-    {
-        public bool Handled { get; set; }
-    }
-    public delegate void DispatcherUnhandledExceptionEventHandler(object sender, global::Avalonia.Threading.DispatcherUnhandledExceptionEventArgs e);
-    public sealed partial class DispatcherUnhandledExceptionFilterEventArgs : global::Avalonia.Threading.DispatcherEventArgs
-    {
-    }
-    public delegate void DispatcherUnhandledExceptionFilterEventHandler(object sender, global::Avalonia.Threading.DispatcherUnhandledExceptionFilterEventArgs e);
     public partial interface IControlledDispatcherImpl : global::Avalonia.Threading.IDispatcherImplWithPendingInput, global::Avalonia.Threading.IDispatcherImpl
     {
          void RunLoop(global::System.Threading.CancellationToken token);
@@ -8240,11 +7735,6 @@ namespace Avalonia.VisualTree
     }
     public static partial class VisualExtensions
     {
-    }
-    public partial class VisualLocator
-    {
-        public VisualLocator() { }
-        public static global::System.IObservable<global::Avalonia.Visual> Track(global::Avalonia.Visual relativeTo, int ancestorLevel, global::System.Type ancestorType = null) { return default!; }
     }
 }
 

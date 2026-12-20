@@ -14,7 +14,6 @@ using Avalonia.Media;
 
 namespace Avalonia
 {
-
     public abstract partial class AvaloniaProperty
     {
         /// <summary>What a property of its own tells before and after a change; none has it here.</summary>
@@ -25,16 +24,6 @@ namespace Avalonia
     {
         internal bool IsAttachedToVisualTree => VisualRoot != null;
     }
-}
-
-namespace Avalonia.Utilities
-{
-
-}
-
-namespace Avalonia.Reactive
-{
-
 }
 
 namespace Avalonia.Media
@@ -139,36 +128,3 @@ namespace Avalonia.Data.Core
     }
 }
 
-namespace Avalonia.Data.Core.Plugins
-{
-    internal interface IPropertyAccessorPlugin
-    {
-        bool Match(object obj, string propertyName);
-        IPropertyAccessor? Start(WeakReference<object?> reference, string propertyName);
-    }
-
-    internal sealed class PropertyError(BindingNotification error) : IPropertyAccessor
-    {
-        public Type? PropertyType => null;
-        public object? Value => error;
-        public void Dispose() { }
-        public bool SetValue(object? value, BindingPriority priority) => false;
-        public void Subscribe(Action<object?> listener) => listener(error);
-        public void Unsubscribe() { }
-    }
-
-    /// <summary>Other ways to read the members of data, which a library adds.</summary>
-    internal static class BindingPlugins
-    {
-        private static readonly List<IPropertyAccessorPlugin> s_accessors = new();
-        public static IList<IPropertyAccessorPlugin> PropertyAccessors => s_accessors;
-
-        /// <summary>The accessor of a member that a library knows to read.</summary>
-        public static IPropertyAccessor? AccessorOf(object source, string member)
-        {
-            foreach (var plugin in s_accessors)
-                if (plugin.Match(source, member)) return plugin.Start(new WeakReference<object?>(source), member);
-            return null;
-        }
-    }
-}

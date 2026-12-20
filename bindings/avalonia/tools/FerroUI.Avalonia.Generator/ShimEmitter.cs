@@ -116,9 +116,10 @@ internal sealed class ShimEmitter
             "Avalonia.Controls.ColorPicker", "Avalonia.Controls.DataGrid", "FerroUI.Avalonia.Backends", "FerroUI.Avalonia.Themes.Extras",
             "FerroUI.Avalonia.Crates"
         };
+        // The protocol compiles files of Avalonia.Base for itself: what they have is for nobody else.
         foreach (var f in friends)
         {
-            if (f != _asmName)
+            if (f != _asmName && _asmName != "Avalonia.Remote.Protocol")
                 sb.AppendLine($"[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo(\"{f}, PublicKey=\" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]");
         }
 

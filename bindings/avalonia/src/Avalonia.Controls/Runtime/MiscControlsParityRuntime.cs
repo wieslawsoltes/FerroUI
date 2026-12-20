@@ -227,133 +227,6 @@ namespace Avalonia.Controls.Platform
     }
 }
 
-namespace Avalonia.Controls.Utils
-{
-    public static partial class AncestorFinder
-    {
-        public static IObservable<T?> Create<T>(StyledElement control) where T : StyledElement
-            => new TypedAncestorObservable<T>(control);
-
-        public static IObservable<StyledElement?> Create(StyledElement control, Type ancestorType)
-        {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            if (ancestorType is null) throw new ArgumentNullException(nameof(ancestorType));
-            return new AncestorObservable(control, ancestorType);
-        }
-
-        private sealed class TypedAncestorObservable<T>(StyledElement control) : IObservable<T?> where T : StyledElement
-        {
-            private readonly AncestorObservable _inner = new(control, typeof(T));
-            public IDisposable Subscribe(IObserver<T?> observer)
-                => _inner.Subscribe(new ProjectObserver(observer));
-
-            private sealed class ProjectObserver(IObserver<T?> target) : IObserver<StyledElement?>
-            {
-                public void OnCompleted() => target.OnCompleted();
-                public void OnError(Exception error) => target.OnError(error);
-                public void OnNext(StyledElement? value) => target.OnNext(value as T);
-            }
-        }
-
-        private sealed class AncestorObservable(StyledElement control, Type ancestorType) : IObservable<StyledElement?>
-        {
-            public IDisposable Subscribe(IObserver<StyledElement?> observer)
-                => new Subscription(control, ancestorType, observer);
-
-            private sealed class Subscription : IDisposable
-            {
-                private readonly StyledElement _root;
-                private readonly Type _ancestorType;
-                private readonly IObserver<StyledElement?> _observer;
-                private readonly List<StyledElement> _watched = new();
-                private StyledElement? _lastSent;
-                private bool _hasSent;
-                private bool _disposed;
-
-                public Subscription(StyledElement root, Type ancestorType, IObserver<StyledElement?> observer)
-                {
-                    _root = root;
-                    _ancestorType = ancestorType;
-                    _observer = observer;
-                    RewireAndEmit();
-                }
-
-                private void RewireAndEmit()
-                {
-                    if (_disposed) return;
-                    UnwatchAll();
-
-                    StyledElement? found = null;
-                    for (StyledElement? cur = _root; cur != null; cur = cur.Parent)
-                    {
-                        cur.PropertyChanged += OnAncestorParentChanged;
-                        _watched.Add(cur);
-                        if (!ReferenceEquals(cur, _root) && _ancestorType.IsInstanceOfType(cur))
-                        {
-                            found = cur;
-                            break;
-                        }
-                    }
-
-                    if (!_hasSent || !ReferenceEquals(_lastSent, found))
-                    {
-                        _hasSent = true;
-                        _lastSent = found;
-                        _observer.OnNext(found);
-                    }
-                }
-
-                private void OnAncestorParentChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-                {
-                    if (e.Property == StyledElement.ParentProperty)
-                        RewireAndEmit();
-                }
-
-                private void UnwatchAll()
-                {
-                    for (int i = 0; i < _watched.Count; i++)
-                        _watched[i].PropertyChanged -= OnAncestorParentChanged;
-                    _watched.Clear();
-                }
-
-                public void Dispose()
-                {
-                    if (_disposed) return;
-                    _disposed = true;
-                    UnwatchAll();
-                }
-            }
-        }
-    }
-}
-
-namespace Avalonia.Platform
-{
-    public partial class PlatformScreen
-    {
-        private readonly IPlatformHandle? _platformHandle;
-
-        public PlatformScreen(IPlatformHandle platformHandle)
-        {
-            _platformHandle = platformHandle;
-        }
-
-        protected internal PlatformScreen() { }
-
-        public override IPlatformHandle? TryGetPlatformHandle() => _platformHandle;
-
-        public override bool Equals(Screen? obj)
-        {
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj is PlatformScreen ps)
-                return Equals(_platformHandle, ps._platformHandle);
-            return false;
-        }
-
-        public override int GetHashCode() => _platformHandle?.GetHashCode() ?? 0;
-    }
-}
-
 namespace Avalonia.Controls.Primitives
 {
     /// <summary>The items of a container that shows a part of a tree: its data template says which they are.</summary>
@@ -655,5 +528,32 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
             double scale = _popup.Scaling > 0 ? _popup.Scaling : 1.0;
             _popup.MoveAndResize(new Point(geo.X * scale, geo.Y * scale), geo.Size);
         }
+    }
+}
+
+namespace Avalonia.Platform
+{
+    public partial class PlatformScreen
+    {
+        private readonly IPlatformHandle? _platformHandle;
+
+        public PlatformScreen(IPlatformHandle platformHandle)
+        {
+            _platformHandle = platformHandle;
+        }
+
+        protected internal PlatformScreen() { }
+
+        public override IPlatformHandle? TryGetPlatformHandle() => _platformHandle;
+
+        public override bool Equals(Screen? obj)
+        {
+            if (ReferenceEquals(this, obj)) return true;
+            if (obj is PlatformScreen ps)
+                return Equals(_platformHandle, ps._platformHandle);
+            return false;
+        }
+
+        public override int GetHashCode() => _platformHandle?.GetHashCode() ?? 0;
     }
 }

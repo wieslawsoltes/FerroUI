@@ -13,11 +13,6 @@ using Avalonia.Data.Converters;
 using Avalonia.LogicalTree;
 using FerroUI.Avalonia.Interop;
 
-namespace Avalonia.Collections
-{
-
-}
-
 namespace Avalonia.Controls
 {
     public partial class Classes
@@ -120,15 +115,6 @@ namespace Avalonia.Data
         private sealed class DoNothingMarker { public override string ToString() => "(do nothing)"; }
     }
 
-    public partial class RelativeSource
-    {
-        public RelativeSource() { Mode = RelativeSourceMode.FindAncestor; AncestorLevel = 1; }
-        public RelativeSource(RelativeSourceMode mode) { Mode = mode; AncestorLevel = 1; }
-        public RelativeSourceMode Mode { get; set; }
-        public Type? AncestorType { get; set; }
-        public int AncestorLevel { get; set; } = 1;
-    }
-
     public abstract partial class BindingBase
     {
         internal virtual BindingExpressionBase CreateExpression(
@@ -200,100 +186,6 @@ namespace Avalonia.Data
                     expr.OnNext(value);
             }
         }
-    }
-
-    public partial class BindingChainException
-    {
-        private readonly string? _message;
-
-        public BindingChainException() { }
-        public BindingChainException(string message) : base(message) { _message = message; }
-
-        public BindingChainException(string message, string expression, string errorPoint) : base(message)
-        {
-            _message = message;
-            Expression = expression;
-            ExpressionErrorPoint = errorPoint;
-        }
-
-        public string Expression { get; protected set; } = string.Empty;
-        public string ExpressionErrorPoint { get; protected set; } = string.Empty;
-        public override string Message => _message ?? base.Message;
-    }
-
-    public partial class BindingNotification
-    {
-        public static readonly BindingNotification Null = new((object?)null);
-        public static readonly BindingNotification UnsetValue = new(AvaloniaProperty.UnsetValue);
-
-        private object? _value = AvaloniaProperty.UnsetValue;
-
-        public BindingNotification(object? value)
-        {
-            _value = value;
-            ErrorType = BindingErrorType.None;
-        }
-
-        public BindingNotification(Exception error, BindingErrorType errorType)
-        {
-            Error = error ?? throw new ArgumentNullException(nameof(error));
-            ErrorType = errorType;
-            _value = AvaloniaProperty.UnsetValue;
-        }
-
-        public BindingNotification(Exception error, BindingErrorType errorType, object? fallbackValue)
-        {
-            Error = error ?? throw new ArgumentNullException(nameof(error));
-            ErrorType = errorType;
-            _value = fallbackValue;
-        }
-
-        protected internal BindingNotification() { }
-
-        public Exception? Error { get; set; }
-        public BindingErrorType ErrorType { get; set; }
-        public bool HasValue => !ReferenceEquals(_value, AvaloniaProperty.UnsetValue);
-        public object? Value => _value;
-
-        public void AddError(Exception e, BindingErrorType type)
-        {
-            if (e is null) throw new ArgumentNullException(nameof(e));
-            Error = Error is null ? e : new AggregateException(Error, e);
-            if (type != BindingErrorType.None)
-                ErrorType = type;
-        }
-
-        public void ClearValue() => _value = AvaloniaProperty.UnsetValue;
-        public void SetValue(object? value) => _value = value;
-
-        public static object? ExtractValue(object? o) => o is BindingNotification bn ? bn.Value : o;
-        public static object? ExtractError(object? o) => o is BindingNotification bn ? bn.Error : null;
-
-        public bool Equals(BindingNotification? other)
-        {
-            if (other is null) return false;
-            if (ReferenceEquals(this, other)) return true;
-            return Equals(_value, other._value) && ErrorType == other.ErrorType && Equals(Error, other.Error);
-        }
-
-        public override bool Equals(object? obj) => Equals(obj as BindingNotification);
-        public override int GetHashCode() => HashCode.Combine(_value, ErrorType, Error);
-        public override string ToString() => ErrorType == BindingErrorType.None ? $"{{{_value}}}" : $"{{{ErrorType}: {Error?.Message}}}";
-
-        public static object? UpdateValue(object? o, object? value)
-        {
-            if (o is BindingNotification bn)
-            {
-                bn.SetValue(value);
-                return bn;
-            }
-            return value;
-        }
-
-        public static bool operator ==(BindingNotification? a, BindingNotification? b)
-            => ReferenceEquals(a, b) || (a is not null && a.Equals(b));
-
-        public static bool operator !=(BindingNotification? a, BindingNotification? b) => !(a == b);
     }
 
     public partial class ReflectionBinding
@@ -1871,7 +1763,7 @@ namespace Avalonia.Data
                             resolved = true;
                         }
                     }
-                    if (!resolved && Core.Plugins.BindingPlugins.AccessorOf(cur, step.MemberName) is { } accessor)
+                    if (!resolved && AccessorOf(cur, step.MemberName) is { } accessor)
                     {
                         cur = accessor.Value;
                         declaredPropertyType = accessor.PropertyType;
@@ -1951,6 +1843,15 @@ namespace Avalonia.Data
             }
 
             return new PathEvalResult { Value = cur };
+        }
+
+        /// <summary>The accessor of a member that only a plugin of the application knows to read.</summary>
+        private static Core.Plugins.IPropertyAccessor? AccessorOf(object source, string member)
+        {
+            foreach (var plugin in Core.Plugins.BindingPlugins.s_propertyAccessors)
+                if (plugin is not (Core.Plugins.AvaloniaPropertyAccessorPlugin or Core.Plugins.InpcPropertyAccessorPlugin or Core.Plugins.ReflectionMethodAccessorPlugin) && plugin.Match(source, member))
+                    return plugin.Start(new WeakReference<object?>(source), member);
+            return null;
         }
 
         private static object? UnwrapStream(object streamObj, FerroBindingExpression? owner)
@@ -2260,178 +2161,3 @@ namespace Avalonia.Data
     }
 }
 
-namespace Avalonia.Data.Converters
-{
-    public partial class FuncValueConverter<TIn, TOut>
-    {
-        private readonly Func<TIn?, TOut> _convert;
-        private readonly Func<TOut?, TIn>? _convertBack;
-
-        public FuncValueConverter(Func<TIn?, TOut> convert)
-        {
-            _convert = convert;
-        }
-
-        public FuncValueConverter(Func<TIn?, TOut> convert, Func<TOut?, TIn>? convertBack)
-        {
-            _convert = convert;
-            _convertBack = convertBack;
-        }
-
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (value is TIn tin) return _convert(tin);
-            if (value is null && (!typeof(TIn).IsValueType || Nullable.GetUnderlyingType(typeof(TIn)) != null))
-                return _convert(default);
-            return AvaloniaProperty.UnsetValue;
-        }
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (_convertBack is null) return BindingOperations.DoNothing;
-            if (value is TOut tout) return _convertBack(tout);
-            if (value is null && (!typeof(TOut).IsValueType || Nullable.GetUnderlyingType(typeof(TOut)) != null))
-                return _convertBack(default);
-            return AvaloniaProperty.UnsetValue;
-        }
-    }
-
-    public partial class FuncValueConverter<TIn, TParam, TOut>
-    {
-        private readonly Func<TIn?, TParam?, TOut>? _convert;
-        private readonly Func<TOut?, TParam?, TIn>? _convertBack;
-
-        protected internal FuncValueConverter() { }
-        public FuncValueConverter(Func<TIn?, TParam?, TOut> convert) { _convert = convert; }
-        public FuncValueConverter(Func<TIn?, TParam?, TOut> convert, Func<TOut?, TParam?, TIn>? convertBack = null)
-        {
-            _convert = convert;
-            _convertBack = convertBack;
-        }
-
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (_convert is null) return AvaloniaProperty.UnsetValue;
-            TIn? tin = value is TIn v ? v : default;
-            if (value != null && value is not TIn) return AvaloniaProperty.UnsetValue;
-            TParam? tp = parameter is TParam p ? p : default;
-            if (parameter != null && parameter is not TParam) return AvaloniaProperty.UnsetValue;
-            return _convert(tin, tp);
-        }
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (_convertBack is null) return BindingOperations.DoNothing;
-            TOut? tout = value is TOut v ? v : default;
-            if (value != null && value is not TOut) return AvaloniaProperty.UnsetValue;
-            TParam? tp = parameter is TParam p ? p : default;
-            if (parameter != null && parameter is not TParam) return AvaloniaProperty.UnsetValue;
-            return _convertBack(tout, tp);
-        }
-    }
-
-    public partial class FuncMultiValueConverter<TIn, TOut>
-    {
-        private readonly Func<IEnumerable<TIn?>, TOut>? _convertEnum;
-        private readonly Func<IReadOnlyList<TIn?>, TOut>? _convertList;
-
-        public FuncMultiValueConverter(Func<IEnumerable<TIn?>, TOut> convert) { _convertEnum = convert; }
-        public FuncMultiValueConverter(Func<IReadOnlyList<TIn?>, TOut> convert) { _convertList = convert; }
-
-        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
-        {
-            var list = new List<TIn?>(values.Count);
-            for (int i = 0; i < values.Count; i++)
-            {
-                var v = values[i];
-                if (v is TIn tin) list.Add(tin);
-                else if (v is null && (!typeof(TIn).IsValueType || Nullable.GetUnderlyingType(typeof(TIn)) != null)) list.Add(default);
-                else return AvaloniaProperty.UnsetValue;
-            }
-            if (_convertList != null) return _convertList(list);
-            if (_convertEnum != null) return _convertEnum(list);
-            return AvaloniaProperty.UnsetValue;
-        }
-    }
-
-    public static partial class ObjectConverters
-    {
-        public static readonly IValueConverter IsNull = new FuncValueConverter<object?, bool>(x => x is null);
-        public static readonly IValueConverter IsNotNull = new FuncValueConverter<object?, bool>(x => x is not null);
-        public static readonly IValueConverter Equal = new FuncValueConverter<object?, object?, bool>((a, b) => a?.Equals(b) ?? b is null);
-        public static readonly IValueConverter NotEqual = new FuncValueConverter<object?, object?, bool>((a, b) => !a?.Equals(b) ?? b is not null);
-        public static readonly IMultiValueConverter AreAllNull = new FuncMultiValueConverter<object?, bool>(xs => xs.All(item => item is null));
-        public static readonly IMultiValueConverter AreAnyNull = new FuncMultiValueConverter<object?, bool>(xs => xs.Any(item => item is null));
-        public static readonly IMultiValueConverter AreAllEqual = new FuncMultiValueConverter<object?, bool>(AllEqualHelper);
-
-        private static bool AllEqualHelper(IEnumerable<object?> values)
-        {
-            using var e = values.GetEnumerator();
-            if (!e.MoveNext()) return true;
-            var first = e.Current;
-            if (first is null) return false;
-            while (e.MoveNext())
-            {
-                var item = e.Current;
-                if (item is null || !item.Equals(first)) return false;
-            }
-            return true;
-        }
-    }
-
-    public static partial class StringConverters
-    {
-        public static readonly IValueConverter IsNullOrEmpty = new FuncValueConverter<string?, bool>(string.IsNullOrEmpty);
-        public static readonly IValueConverter IsNotNullOrEmpty = new FuncValueConverter<string?, bool>(s => !string.IsNullOrEmpty(s));
-    }
-
-    public static partial class BoolConverters
-    {
-        public static readonly IMultiValueConverter And = new FuncMultiValueConverter<bool, bool>(xs => xs.All(x => x));
-        public static readonly IMultiValueConverter Or = new FuncMultiValueConverter<bool, bool>(xs => xs.Any(x => x));
-        public static readonly IValueConverter Not = new BoolNotConverter();
-
-        private sealed class BoolNotConverter : IValueConverter
-        {
-            public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-                => value is bool b ? !b : AvaloniaProperty.UnsetValue;
-            public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-                => value is bool b ? !b : AvaloniaProperty.UnsetValue;
-        }
-    }
-
-    public partial class StringFormatValueConverter
-    {
-        protected internal StringFormatValueConverter() { }
-        public StringFormatValueConverter(string format, IValueConverter? inner) { Format = format; Inner = inner; }
-        public string Format { get; } = string.Empty;
-        public IValueConverter? Inner { get; }
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (Inner != null) value = Inner.Convert(value, targetType, parameter, culture);
-            if (value == AvaloniaProperty.UnsetValue || value == BindingOperations.DoNothing) return value;
-            return string.Format(culture, Format, value);
-        }
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-            => BindingOperations.DoNothing;
-    }
-
-    public partial class StringFormatMultiValueConverter
-    {
-        protected internal StringFormatMultiValueConverter() { }
-        public StringFormatMultiValueConverter(string format, IMultiValueConverter? inner) { Format = format; Inner = inner; }
-        public string Format { get; } = string.Empty;
-        public IMultiValueConverter? Inner { get; }
-        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
-        {
-            if (Inner != null)
-            {
-                var single = Inner.Convert(values, targetType, parameter, culture);
-                return string.Format(culture, Format, single);
-            }
-            var arr = new object?[values.Count];
-            for (int i = 0; i < values.Count; i++) arr[i] = values[i];
-            return string.Format(culture, Format, arr);
-        }
-    }
-}

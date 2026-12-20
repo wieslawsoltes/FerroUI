@@ -23,7 +23,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
-
     public partial class StyledElement
     {
         private static readonly AvaloniaList<ILogical> s_emptyLogical = new();
@@ -1972,24 +1971,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public static partial class NameScopeExtensions
-    {
-        public static INameScope? FindNameScope(this ILogical control)
-            => control is StyledElement se ? se.FindNameScope() : null;
-
-        public static T? Find<T>(this INameScope nameScope, string name) where T : class
-            => nameScope?.Find(name) as T;
-
-        public static T? Find<T>(this ILogical anchor, string name) where T : class
-            => anchor.FindNameScope()?.Find(name) as T;
-
-        public static T Get<T>(this INameScope nameScope, string name) where T : class
-            => nameScope.Find<T>(name) ?? throw new KeyNotFoundException($"Could not find control '{name}'.");
-
-        public static T Get<T>(this ILogical anchor, string name) where T : class
-            => anchor.Find<T>(name) ?? throw new KeyNotFoundException($"Could not find control '{name}'.");
-    }
-
     public static partial class ResourceNodeExtensions
     {
         public static bool TryGetResource(this IResourceHost control, object key, out object? value)
@@ -2456,97 +2437,8 @@ namespace Avalonia.Media
     }
 }
 
-namespace Avalonia
-{
-    public static partial class OptionalFeatureProviderExtensions
-    {
-        public static T? TryGetFeature<T>(this IOptionalFeatureProvider provider) where T : class
-            => provider?.TryGetFeature(typeof(T)) as T;
-
-        public static bool TryGetFeature<T>(this IOptionalFeatureProvider provider, out T rv) where T : class
-        {
-            rv = (provider?.TryGetFeature(typeof(T)) as T)!;
-            return rv != null;
-        }
-    }
-}
-
 namespace Avalonia.Threading
 {
-    public readonly partial struct DispatcherPriority
-    {
-        public int Value { get; }
-        private DispatcherPriority(int value) => Value = value;
-
-        public static readonly DispatcherPriority Default = new(0);
-        internal static readonly DispatcherPriority MinimumForegroundPriority = Default;
-        public static readonly DispatcherPriority Input = new(-1);
-        public static readonly DispatcherPriority Background = new(-2);
-        public static readonly DispatcherPriority ContextIdle = new(-3);
-        public static readonly DispatcherPriority ApplicationIdle = new(-4);
-        public static readonly DispatcherPriority SystemIdle = new(-5);
-        internal static readonly DispatcherPriority MinimumActiveValue = SystemIdle;
-        public static readonly DispatcherPriority Inactive = new(-6);
-        internal static readonly DispatcherPriority MinValue = Inactive;
-        public static readonly DispatcherPriority Invalid = new(-7);
-        public static readonly DispatcherPriority Loaded = new(1);
-        public static readonly DispatcherPriority UiThreadRender = new(2);
-        internal static readonly DispatcherPriority AfterRender = new(3);
-        public static readonly DispatcherPriority Render = new(4);
-        public static readonly DispatcherPriority BeforeRender = new(5);
-        public static readonly DispatcherPriority AsyncRenderTargetResize = new(6);
-        public static readonly DispatcherPriority DataBind = new(7);
-        public static readonly DispatcherPriority Normal = new(8);
-        public static readonly DispatcherPriority Send = new(9);
-        public static readonly DispatcherPriority MaxValue = Send;
-
-        public static DispatcherPriority FromValue(int value)
-        {
-            if (value < MinValue.Value || value > MaxValue.Value)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            return new DispatcherPriority(value);
-        }
-
-        public static implicit operator int(DispatcherPriority priority) => priority.Value;
-        public static implicit operator DispatcherPriority(int value) => FromValue(value);
-        public bool Equals(DispatcherPriority other) => Value == other.Value;
-        public override bool Equals(object? obj) => obj is DispatcherPriority other && Equals(other);
-        public override int GetHashCode() => Value.GetHashCode();
-        public static bool operator ==(DispatcherPriority left, DispatcherPriority right) => left.Value == right.Value;
-        public static bool operator !=(DispatcherPriority left, DispatcherPriority right) => left.Value != right.Value;
-        public static bool operator <(DispatcherPriority left, DispatcherPriority right) => left.Value < right.Value;
-        public static bool operator >(DispatcherPriority left, DispatcherPriority right) => left.Value > right.Value;
-        public static bool operator <=(DispatcherPriority left, DispatcherPriority right) => left.Value <= right.Value;
-        public static bool operator >=(DispatcherPriority left, DispatcherPriority right) => left.Value >= right.Value;
-        public int CompareTo(DispatcherPriority other) => Value.CompareTo(other.Value);
-        public static void Validate(DispatcherPriority priority, string parameterName)
-        {
-            if (priority < Inactive || priority > MaxValue)
-                throw new ArgumentException("Invalid DispatcherPriority value", parameterName);
-        }
-        public override string ToString() => Value switch
-        {
-            -7 => nameof(Invalid),
-            -6 => nameof(Inactive),
-            -5 => nameof(SystemIdle),
-            -4 => nameof(ApplicationIdle),
-            -3 => nameof(ContextIdle),
-            -2 => nameof(Background),
-            -1 => nameof(Input),
-            0 => nameof(Default),
-            1 => nameof(Loaded),
-            2 => nameof(UiThreadRender),
-            3 => nameof(AfterRender),
-            4 => nameof(Render),
-            5 => nameof(BeforeRender),
-            6 => nameof(AsyncRenderTargetResize),
-            7 => nameof(DataBind),
-            8 => nameof(Normal),
-            9 => nameof(Send),
-            _ => Value.ToString(),
-        };
-    }
-
     public partial class DispatcherFrame
     {
         private readonly Dispatcher _dispatcher;
@@ -2923,6 +2815,3 @@ namespace Avalonia.Threading
     }
 }
 
-namespace Avalonia.Platform
-{
-}

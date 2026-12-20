@@ -208,10 +208,12 @@ namespace Avalonia.Threading
         /// <summary>Asks the application about an exception of a job. False: nobody handled it.</summary>
         private bool Handle(Exception e)
         {
-            var filter = new DispatcherUnhandledExceptionFilterEventArgs(this, e);
+            var filter = new DispatcherUnhandledExceptionFilterEventArgs(this);
+            filter.Initialize(e, requestCatch: true);
             UnhandledExceptionFilter?.Invoke(this, filter);
             if (!filter.RequestCatch) return false;
-            var args = new DispatcherUnhandledExceptionEventArgs(this, e);
+            var args = new DispatcherUnhandledExceptionEventArgs(this);
+            args.Initialize(e, handled: false);
             UnhandledException?.Invoke(this, args);
             return args.Handled;
         }
@@ -273,57 +275,5 @@ namespace Avalonia.Threading
     {
         internal Action? Ended { get; set; }
     }
-
-    public partial class DispatcherEventArgs
-    {
-        private protected DispatcherEventArgs(Dispatcher dispatcher) => Dispatcher = dispatcher;
-        public Dispatcher? Dispatcher { get; }
-    }
-
-    public sealed partial class DispatcherUnhandledExceptionEventArgs
-    {
-        internal DispatcherUnhandledExceptionEventArgs(Dispatcher dispatcher, Exception exception) : base(dispatcher) => Exception = exception;
-        public Exception Exception { get; } = null!;
-    }
-
-    public sealed partial class DispatcherUnhandledExceptionFilterEventArgs
-    {
-        internal DispatcherUnhandledExceptionFilterEventArgs(Dispatcher dispatcher, Exception exception) : base(dispatcher) => (Exception, RequestCatch) = (exception, true);
-        public Exception Exception { get; } = null!;
-        public bool RequestCatch { get; set; }
-    }
-
-    public partial struct DispatcherPriorityAwaitable(Dispatcher dispatcher, Task? task, DispatcherPriority priority)
-    {
-        public DispatcherPriorityAwaiter GetAwaiter() => new(dispatcher, task, priority);
-    }
-
-    public partial struct DispatcherPriorityAwaitable<T>(Dispatcher dispatcher, Task<T> task, DispatcherPriority priority)
-    {
-        public DispatcherPriorityAwaiter<T> GetAwaiter() => new(dispatcher, task, priority);
-    }
-
-    public partial struct DispatcherPriorityAwaiter(Dispatcher dispatcher, Task? task, DispatcherPriority priority)
-    {
-        public bool IsCompleted => false;
-        public void GetResult() => task?.GetAwaiter().GetResult();
-        public void OnCompleted(Action continuation) => Continue(dispatcher, task, priority, continuation);
-
-        internal static void Continue(Dispatcher dispatcher, Task? task, DispatcherPriority priority, Action continuation)
-        {
-            if (task is null || task.IsCompleted) dispatcher.Post(continuation, priority);
-            else task.ConfigureAwait(false).GetAwaiter().OnCompleted(() => dispatcher.Post(continuation, priority));
-        }
-    }
-
-    public partial struct DispatcherPriorityAwaiter<T>(Dispatcher dispatcher, Task<T> task, DispatcherPriority priority)
-    {
-        public bool IsCompleted => false;
-        public T GetResult() => task.GetAwaiter().GetResult();
-        public void OnCompleted(Action continuation) => DispatcherPriorityAwaiter.Continue(dispatcher, task, priority, continuation);
-    }
 }
 
-namespace Avalonia
-{
-}

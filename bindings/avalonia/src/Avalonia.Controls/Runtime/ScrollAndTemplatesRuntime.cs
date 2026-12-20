@@ -18,45 +18,6 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
-namespace Avalonia.Controls.Templates
-{
-    public static partial class TemplateExtensions
-    {
-        public static IEnumerable<Control> GetTemplateChildren(this TemplatedControl control)
-        {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            foreach (var v in GetTemplateDescendants(control))
-            {
-                if (v is Control c)
-                    yield return c;
-            }
-        }
-
-        public static IEnumerable<Visual> GetTemplateDescendants(this TemplatedControl control)
-        {
-            if (control is null) throw new ArgumentNullException(nameof(control));
-            var stack = new Stack<Visual>();
-            PushChildren(control, stack);
-            while (stack.Count > 0)
-            {
-                var current = stack.Pop();
-                if (ReferenceEquals(current.TemplatedParent, control))
-                {
-                    yield return current;
-                }
-                PushChildren(current, stack);
-            }
-        }
-
-        private static void PushChildren(Visual visual, Stack<Visual> stack)
-        {
-            var vc = visual.VisualChildren;
-            for (int i = vc.Count - 1; i >= 0; i--)
-                stack.Push(vc[i]);
-        }
-    }
-}
-
 namespace Avalonia.Controls
 {
     public static partial class ControlExtensions
@@ -160,10 +121,6 @@ namespace Avalonia.Controls
             KeyDownEvent.AddClassHandler<GridSplitter>(Moved, handledEventsToo: true);
         }
     }
-}
-
-namespace Avalonia.Controls.Primitives
-{
 }
 
 namespace Avalonia.Controls.Presenters

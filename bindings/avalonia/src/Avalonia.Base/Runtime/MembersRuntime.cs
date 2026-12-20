@@ -70,11 +70,6 @@ namespace Avalonia
             }
         }
     }
-
-}
-
-namespace Avalonia.Reactive
-{
 }
 
 namespace Avalonia.Media
@@ -95,14 +90,6 @@ namespace Avalonia.Media
                 Value = match.Groups["on"].Value == "-" || match.Groups["value"].Value == "off" ? 0 : match.Groups["value"].Value == "on" ? 1 : Number("value", 1),
             };
         }
-    }
-
-    public partial class FontFeatureCollection
-    {
-        public FontFeatureCollection(IEnumerable<FontFeature> fontFeatures) : base(fontFeatures) { }
-
-        public static FontFeatureCollection Parse(string s)
-            => new(s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(FontFeature.Parse));
     }
 
     public sealed partial class FontManager
@@ -184,50 +171,6 @@ namespace Avalonia.Media
     {
         internal RenderOptions Render;
         internal TextOptions Text;
-    }
-}
-
-namespace Avalonia.Input
-{
-    public static partial class InputExtensions
-    {
-        private static bool Takes(Visual visual, bool enabledOnly)
-            => visual is InputElement { IsVisible: true, IsHitTestVisible: true } input && (!enabledOnly || input.IsEffectivelyEnabled);
-
-        public static IEnumerable<IInputElement> GetInputElementsAt(this IInputElement element, Point p) => element.GetInputElementsAt(p, true);
-
-        public static IEnumerable<IInputElement> GetInputElementsAt(this IInputElement element, Point p, bool enabledElementsOnly = true)
-            => element is Visual visual ? visual.GetVisualsAt(p, hit => Takes(hit, enabledElementsOnly)).OfType<IInputElement>() : Array.Empty<IInputElement>();
-
-        public static IEnumerable<GeometryHitTestResult> GetInputElementsAt(this IInputElement element, Geometry geometry, bool enabledElementsOnly = true)
-            => element is Visual visual ? visual.GetVisualsAt(geometry, hit => Takes(hit, enabledElementsOnly)) : Array.Empty<GeometryHitTestResult>();
-
-        public static IInputElement? InputHitTest(this IInputElement element, Point p) => element.GetInputElementsAt(p, true).FirstOrDefault();
-        public static IInputElement? InputHitTest(this IInputElement element, Point p, bool enabledElementsOnly = true) => element.GetInputElementsAt(p, enabledElementsOnly).FirstOrDefault();
-        public static GeometryHitTestResult? InputHitTest(this IInputElement element, Geometry geometry, bool enabledElementsOnly = true) => element.GetInputElementsAt(geometry, enabledElementsOnly).FirstOrDefault();
-        public static IInputElement? InputHitTest(this IInputElement element, Point p, Func<Visual, bool> filter) => element.InputHitTest(p, filter, true);
-
-        public static IInputElement? InputHitTest(this IInputElement element, Point p, Func<Visual, bool> filter, bool enabledElementsOnly = true)
-            => element is Visual visual ? visual.GetVisualsAt(p, hit => Takes(hit, enabledElementsOnly) && filter(hit)).OfType<IInputElement>().FirstOrDefault() : null;
-
-        public static IInputElement? InputHitTest(this IInputElement element, Geometry geometry, Func<Visual, bool> filter, bool enabledElementsOnly = true)
-            => element is Visual visual ? visual.GetVisualsAt(geometry, hit => Takes(hit, enabledElementsOnly) && filter(hit)).Select(hit => hit.VisualHit).OfType<IInputElement>().FirstOrDefault() : null;
-    }
-}
-
-namespace Avalonia.Utilities
-{
-}
-
-namespace Avalonia.LogicalTree
-{
-}
-
-namespace Avalonia.Platform.Storage
-{
-    public sealed partial class FilePickerFileType
-    {
-        public override string ToString() => Name;
     }
 }
 

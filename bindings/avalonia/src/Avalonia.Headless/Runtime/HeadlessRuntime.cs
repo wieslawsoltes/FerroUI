@@ -40,15 +40,12 @@ namespace Avalonia.Headless
             TopLevel.SupportsWindowPositioningProvider = () => AvaloniaHeadlessPlatform.ActiveOptions.SupportsWindowPositioning;
             TopLevel.UseLogicalDesktopCoordinatesProvider = () => AvaloniaHeadlessPlatform.ActiveOptions.UseLogicalDesktopCoordinates;
 
-            FerroBackendHost.ConfiguredWindowing = FerroWindowingBackend.Headless;
             if (effective.UseHeadlessDrawing)
                 FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
             else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto)
                 FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
 
-            return builder
-                .UseWindowingSubsystem(() => FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroBackendHost.ConfiguredRenderer), "FerroUI.Headless")
-                .UseRenderingSubsystem(() => { }, "FerroUI.HeadlessRenderer");
+            return builder.UseFerroWindowing(FerroWindowingBackend.Headless, "FerroUI.Headless");
         }
     }
 

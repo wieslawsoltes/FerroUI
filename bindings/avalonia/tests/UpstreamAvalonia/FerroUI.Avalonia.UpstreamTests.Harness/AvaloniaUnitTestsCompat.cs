@@ -606,7 +606,7 @@ namespace Avalonia.UnitTests
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
             AppBuilder.Configure<HeadlessUnitTestApplication>()
                 .UseHeadless(options ?? new AvaloniaHeadlessPlatformOptions())
-                .SetupWithoutStarting();
+                .SetupUnsafe();
             return new Scope(scope, oldCtx);
         }
 

@@ -146,11 +146,6 @@ namespace Avalonia.Threading
     }
 }
 
-namespace Avalonia.LogicalTree
-{
-
-}
-
 namespace Avalonia.VisualTree
 {
     public static partial class VisualExtensions

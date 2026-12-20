@@ -139,25 +139,6 @@ namespace Avalonia.Controls
         public override void Close() => FerroElementBridge.HideFlyout(FerroHandle);
     }
 
-    public partial class SizeChangedEventArgs
-    {
-        public bool HeightChanged => PreviousSize.Height != NewSize.Height;
-        public bool WidthChanged => PreviousSize.Width != NewSize.Width;
-    }
-
-    public partial class RefreshRequestedEventArgs
-    {
-        private readonly RefreshCompletionDeferral _deferral;
-
-        public RefreshRequestedEventArgs(Action deferredAction, Avalonia.Interactivity.RoutedEvent routedEvent)
-            : this(new RefreshCompletionDeferral(deferredAction), routedEvent) { }
-
-        public RefreshRequestedEventArgs(RefreshCompletionDeferral completionDeferral, Avalonia.Interactivity.RoutedEvent routedEvent)
-            : base(routedEvent) => _deferral = completionDeferral;
-
-        public RefreshCompletionDeferral GetDeferral() => _deferral;
-    }
-
     public partial class Spinner
     {
         static Spinner()
@@ -244,45 +225,3 @@ namespace Avalonia.Controls
     }
 }
 
-namespace Avalonia.Controls.Templates
-{
-    public static partial class DataTemplateExtensions
-    {
-        public static IDataTemplate? FindDataTemplate(this Control control, object? data, IDataTemplate? primary = null)
-            => primary?.Match(data!) == true ? primary : Presenters.ContentPresenter.FindDataTemplate(control, data!);
-    }
-
-    public partial class FuncTreeDataTemplate
-    {
-        private readonly Func<object, System.Collections.IEnumerable>? _children;
-
-        public FuncTreeDataTemplate(Type type, Func<object?, INameScope, Control?> build, Func<object?, System.Collections.IEnumerable> itemsSelector)
-            : this(data => data != null && type.IsInstanceOfType(data), build, itemsSelector) { }
-
-        public FuncTreeDataTemplate(Func<object?, bool> match, Func<object?, INameScope, Control?> build, Func<object?, System.Collections.IEnumerable> itemsSelector)
-            : base(match, build) => _children = itemsSelector;
-
-        public IDisposable BindChildren(AvaloniaObject target, AvaloniaProperty targetProperty, object item)
-            => target.Bind(targetProperty, new Single(_children!(item)));
-
-        /// <summary>An observable of one value, which never ends: the children stay bound.</summary>
-        private sealed class Single(object? value) : IObservable<object?>, IDisposable
-        {
-            public IDisposable Subscribe(IObserver<object?> observer)
-            {
-                observer.OnNext(value);
-                return this;
-            }
-
-            public void Dispose() { }
-        }
-    }
-
-    public partial class FuncTreeDataTemplate<T>
-    {
-        public FuncTreeDataTemplate(Func<T, INameScope, Control> build, Func<T, System.Collections.IEnumerable> itemsSelector) : this(static _ => true, build, itemsSelector) { }
-
-        public FuncTreeDataTemplate(Func<T, bool> match, Func<T, INameScope, Control> build, Func<T, System.Collections.IEnumerable> itemsSelector)
-            : base(data => data is T item && match(item), (data, names) => build((T)data!, names), data => itemsSelector((T)data!)) { }
-    }
-}

@@ -41,16 +41,6 @@ namespace Avalonia.Controls
         public static bool operator !=(ResourcesChangedEventArgs left, ResourcesChangedEventArgs right) => !left.Equals(right);
     }
 
-    public static partial class PseudoClassesExtensions
-    {
-        public static void Set(this IPseudoClasses classes, string name, bool value)
-        {
-            if (classes is null) throw new ArgumentNullException(nameof(classes));
-            if (value) classes.Add(name);
-            else classes.Remove(name);
-        }
-    }
-
     public abstract partial class ResourceProvider
     {
         private List<IResourceHost>? _owners;
@@ -424,29 +414,6 @@ namespace Avalonia.Controls
             public bool Remove(KeyValuePair<ThemeVariant, IThemeVariantProvider> item) => Remove(item.Key);
             public bool TryGetValue(ThemeVariant key, out IThemeVariantProvider value) => _map.TryGetValue(key, out value!);
         }
-    }
-}
-
-namespace Avalonia.Controls.Templates
-{
-    public partial class TemplateResult<T>
-    {
-        public TemplateResult(T result, INameScope nameScope)
-        {
-            Result = result;
-            NameScope = nameScope;
-        }
-
-        protected internal TemplateResult()
-        {
-            Result = default!;
-            NameScope = new NameScope();
-        }
-
-        public INameScope NameScope { get; }
-        public T Result { get; }
-        public void Deconstruct(out T result, out INameScope scope) { result = Result; scope = NameScope; }
-        object? ITemplateResult.Result => Result;
     }
 }
 
@@ -1371,7 +1338,6 @@ namespace Avalonia.Input
         private bool _isFocused;
         private bool _isKeyboardFocusWithin;
         private List<KeyBinding>? _keyBindings;
-
 
         protected virtual bool IsEnabledCore => IsEnabled;
 
