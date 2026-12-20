@@ -180,6 +180,38 @@ with `with_accessibility_settings()` of the builder extension of its platform (o
 `with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
 theirs for every application.
 
+Windows (#1832):
+
+- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), the `text_scale_factor`
+  of `get_accessibility_values`, read on first use and kept; `TextScaleFactorChanged` is
+  registered then. Text follows WinUI's curve, the default of
+  `text_scale`, in an application that turns text scaling on (`with_text_scaling()` of the desktop builder extension;
+  WinUI always follows it, FerroUI leaves the choice to a desktop application for binary size).
+- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
+  `auto_hide_scroll_bars` of `get_accessibility_values`, read on first use and kept; its change
+  raises `accessibility_settings_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
+  core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
+  scroll bars hide.
+- **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
+  the change to the dispatcher of the UI thread, which reads the setting again and raises
+  `accessibility_settings_changed` only when it changed. The message window of the platform has
+  nothing for them.
+- **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
+  `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
+  contrast theme reading of #560, reported by `contrast()` as forced colors.
+- **Cost.** Nothing at start-up: with text scaling on, the factor is read when the first window
+  is made (one `UISettings` activation, which also registers the events); the scroll bar setting
+  is read when the first scroll bar is attached. An application without text scaling and without
+  scroll bars reads neither and registers no event.
+- **Registration.** The text size and the scroll bar setting are the
+  `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
+  `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
+  `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the `ferroui`
+  prelude) calls it, `with_text_scaling()` includes that call, and nothing else names the
+  accessibility settings or the `UISettings` events, so an application that makes neither call
+  links none of it and reports the default values.
+  Motion and the contrast theme are reported either way.
+
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
 text setting, so the text scale factor stays 1. Motion and transparency stay members of the
 platform settings (`NativePlatformSettings`); the contrast and the scroller style are the
