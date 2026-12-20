@@ -569,6 +569,7 @@ dependencies = [
  "ferroui-controls-inking",
  "ferroui-controls-keytips",
  "ferroui-controls-livecharts",
+ "ferroui-controls-map",
  "ferroui-controls-markdown",
  "ferroui-controls-motion",
  "ferroui-controls-pdf",
@@ -2328,6 +2329,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-map"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ureq",
+]
+
+[[package]]
 name = "ferroui-controls-markdown"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3814,6 +3825,8 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-splat",
@@ -10316,6 +10329,7 @@ dependencies = [
  "ferroui-controls-inking",
  "ferroui-controls-items-view",
  "ferroui-controls-keytips",
+ "ferroui-controls-map",
  "ferroui-controls-motion",
  "ferroui-controls-password-box",
  "ferroui-controls-repeater",
