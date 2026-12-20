@@ -1521,12 +1521,12 @@ pub(crate) fn alive() -> (usize, usize, usize) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ferroui_capi::{ferro_create, ferro_init, ferro_retain, ferro_type_id};
 
-    #[test]
-    fn the_second_object_of_an_element_stays_when_the_first_is_released() {
+    /// Called by the test of what needs the UI thread.
+    pub(crate) fn the_second_object_of_an_element_stays_when_the_first_is_released() {
         assert_eq!(ferro_init(), FERRO_OK);
         // SAFETY: the name has its length.
         let element = ferro_create(unsafe { ferro_type_id(c"Border".as_ptr(), 6) });
