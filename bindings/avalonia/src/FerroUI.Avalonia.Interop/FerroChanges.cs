@@ -18,6 +18,8 @@ public struct FerroRecord
     [FieldOffset(24)] public uint Dirty;
     /// <summary>The number of the class in .NET (<see cref="FerroClasses"/>).</summary>
     [FieldOffset(52)] public int Class;
+    /// <summary>Those of <see cref="Watch"/> somebody in .NET listens to: FerroUI tells .NET no others.</summary>
+    [FieldOffset(56)] public ulong Heard;
 }
 
 /// <summary>The object of FerroUI for one of .NET, its record and its handle.</summary>

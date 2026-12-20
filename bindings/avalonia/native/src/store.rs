@@ -318,7 +318,7 @@ fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
     let Some(record) = record_of(this) else { return true };
     let (id, class) = (property.id(), record.class());
     class != 0
-        && record.watch.get() & 1 << (id % 64) == 0
+        && record.heard.get() & 1 << (id % 64) == 0
         && UNHEARD.with(|unheard| {
             let unheard = unheard.borrow();
             let classes = unheard.get(id as usize).and_then(|classes| classes.get(class as usize / 64));

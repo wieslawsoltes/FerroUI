@@ -245,7 +245,9 @@ namespace Avalonia
         /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
         private unsafe void Hear(ulong properties)
         {
-            if (_record != 0) ((FerroRecord*)_record)->Watch |= properties;
+            if (_record == 0) return;
+            ((FerroRecord*)_record)->Watch |= properties;
+            ((FerroRecord*)_record)->Heard |= properties;
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
@@ -503,7 +505,7 @@ namespace Avalonia
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
         internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
-            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
+            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync) SyncPropertyToFerroTyped(property, old, value);
