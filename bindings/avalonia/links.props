@@ -359,6 +359,7 @@
     <Linked Include="Avalonia.Controls/FlexPanel/FlexBasis.cs" />
     <Linked Include="Avalonia.Controls/Generators/ItemContainerGenerator.cs" />
     <Linked Include="Avalonia.Controls/GridLength.cs" />
+    <Linked Include="Avalonia.Controls/IContentControl.cs" />
     <Linked Include="Avalonia.Controls/ItemCollection.cs" />
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
@@ -397,6 +398,7 @@
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/RangeBaseValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TemplateAppliedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/Primitives/TextSearch.cs" />
     <Linked Include="Avalonia.Controls/PullToRefresh/RefreshCompletionDeferral.cs" />
     <Linked Include="Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ResolveByNameAttribute.cs" />
@@ -426,6 +428,7 @@
     <Linked Include="Avalonia.Controls/TransitionCompletedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/UrlOpenedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
+    <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />

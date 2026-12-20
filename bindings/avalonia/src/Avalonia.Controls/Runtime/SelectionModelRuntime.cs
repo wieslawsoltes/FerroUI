@@ -456,17 +456,12 @@ namespace Avalonia.Controls.Primitives
         private object? ValueOf(object? item)
         {
             if (item is null || SelectedValueBinding is not { } binding) return item;
-            using var subscription = (_value ??= new ValueReader()).Bind(ValueReader.ValueProperty, binding);
-            _value.DataContext = item;
-            return _value.GetValue(ValueReader.ValueProperty);
+            _value ??= new();
+            _value.UpdateBinding(binding);
+            return _value.Evaluate(item);
         }
 
-        private ValueReader? _value;
-
-        private sealed class ValueReader : StyledElement
-        {
-            public static readonly StyledProperty<object?> ValueProperty = AvaloniaProperty.Register<ValueReader, object?>("Value");
-        }
+        private Utils.BindingEvaluator<object?>? _value;
 
         /// <summary>The selected items, as a list that can be changed too.</summary>
         protected IList? SelectedItems
