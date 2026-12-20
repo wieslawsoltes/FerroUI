@@ -315,7 +315,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1222,
+      "fileCount": 1223,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -867,7 +867,7 @@
     {
       "path": "src/FerroUI.ReactiveUI.Controls",
       "domain": "dataReactiveDi",
-      "fileCount": 64,
+      "fileCount": 65,
       "primaryLaw": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"
     },
     {
