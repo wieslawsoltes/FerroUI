@@ -248,7 +248,8 @@ namespace Avalonia
         /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
         private unsafe void Hear(ulong properties)
         {
-            if (_record != 0) ((FerroRecord*)_record)->Watch |= properties;
+            // From any thread: FerroUI adds to it on its own.
+            if (_record != 0) System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
