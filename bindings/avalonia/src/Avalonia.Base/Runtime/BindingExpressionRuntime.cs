@@ -337,7 +337,8 @@ namespace Avalonia.Data
                 var value = given->Kind == 202 ? me.OfTarget() : me.ValueOf(*given);
                 if (ReferenceEquals(value, BindingOperations.DoNothing)) return 1;
                 if (accessor.PropertyType is { } type && !TypeUtilities.TryConvert(type, value, me._culture ?? CultureInfo.CurrentCulture, out value)) return 0;
-                if (value is not (null or ValueType) && me._errorType == BindingErrorType.None && ReferenceEquals(accessor.Value, value)) return 1;
+                // A value that is there already is not written: what it changes may come back here.
+                if (me._errorType == BindingErrorType.None && TypeUtilities.IdentityEquals(accessor.Value, value, accessor.PropertyType ?? typeof(object))) return 1;
                 return accessor.SetValue(value, BindingPriority.LocalValue) ? 1 : 0;
             }
             catch (Exception) { return 0; }
@@ -415,14 +416,19 @@ namespace Avalonia.Data
 
         private object? ForTarget(object? value)
         {
+            value = Formed(value);
+            if (value is BindingNotification || ReferenceEquals(value, AvaloniaProperty.UnsetValue) || ReferenceEquals(value, BindingOperations.DoNothing)) return value;
+            return AvaloniaObject.TryConvert(value, _targetProperty!, out value) ? value : throw new InvalidCastException();
+        }
+
+        /// <summary>What the converter makes of a value, with the value for null and the format.</summary>
+        private object? Formed(object? value)
+        {
             var type = _targetProperty!.PropertyType;
             if (_converter != null) value = _converter.Convert(value, type, _parameter, _culture ?? CultureInfo.CurrentCulture);
             if (value is BindingNotification || ReferenceEquals(value, AvaloniaProperty.UnsetValue) || ReferenceEquals(value, BindingOperations.DoNothing)) return value;
-            if (value == null && !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue)) value = _forNull;
-            else if (!string.IsNullOrWhiteSpace(_format) && (type == typeof(string) || type == typeof(object)))
-                return string.Format(_culture ?? CultureInfo.CurrentCulture, FormatOf(_format), value);
-            if (_targetProperty.IsValidValue(value) || AvaloniaObject.TryConvertForSetValue(value, type, out value)) return value;
-            throw new InvalidCastException();
+            if (value == null && !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue)) return _forNull;
+            return !string.IsNullOrWhiteSpace(_format) && (type == typeof(string) || type == typeof(object)) ? string.Format(_culture ?? CultureInfo.CurrentCulture, FormatOf(_format), value) : value;
         }
 
         private object? ForSource(object? value)
@@ -882,6 +888,9 @@ namespace Avalonia
 {
     public partial class AvaloniaObject
     {
+        /// <summary>Makes a value one the property takes, with the converters of both types.</summary>
+        internal static bool TryConvert(object? value, AvaloniaProperty property, out object? converted) => TryConvertForBinding(value, property, out converted);
+
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, Holder);
     }
