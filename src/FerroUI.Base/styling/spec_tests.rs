@@ -453,6 +453,12 @@ fn replay_all(shares: bool) {
             Ok(result) => result.err(),
             Err(error) => Some(error.downcast_ref::<String>().cloned().or_else(|| error.downcast_ref::<&str>().map(|text| text.to_string())).unwrap_or_default()),
         };
+        // A style nested below an OR selector: the original gives an element the instance, always on, of another that
+        // came first (`StyleBase::try_attach_instance`). The specification has the element's own.
+        if name == "chance-20" && file == known {
+            assert!(difference.is_some(), "the engines do not do what the original does any more: {name}");
+            continue;
+        }
         wrong.extend(difference.map(|difference| format!("{name}: {difference}")));
     }
     assert!(cases > 0, "no case in {file}");

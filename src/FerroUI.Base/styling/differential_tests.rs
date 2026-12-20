@@ -311,6 +311,21 @@ impl World {
         }
     }
 
+    /// The styles of each element, for a seed that is told.
+    fn say_styles(&self) {
+        if std::env::var("FERROUI_STYLE_SEED").is_err() {
+            return;
+        }
+        for (at, element) in self.elements.borrow().iter().enumerate() {
+            for frame in element.values().get_store_diagnostic().applied_frames() {
+                let values: Vec<String> = frame.values().iter().map(|value| format!("{}", value.property.name())).collect();
+                let of = frame.source().and_then(|source| (*source).downcast_ref::<Ref<StyleBase>>().cloned());
+                let of = of.map_or(String::new(), |style| format!("{} {:p}", style.to_display_string(), &*style));
+                self.say(format!("   {at} has {:?} {} {of}: {}", frame.priority(), frame.is_active(), values.join(" ")));
+            }
+        }
+    }
+
     fn step(self: &Rc<Self>, root: &Ref<TestRoot>) {
         self.steps.set(self.steps.get() + 1);
         let count = self.elements.borrow().len();
@@ -428,8 +443,10 @@ impl World {
         let first = world.elements.borrow()[first].clone();
         root.logical_children().add(first);
         world.look();
+        world.say_styles();
         for _ in 0..steps {
             world.step(&root);
+            world.say_styles();
         }
         world.log.take()
     }

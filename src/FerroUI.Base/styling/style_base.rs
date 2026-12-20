@@ -176,6 +176,10 @@ impl StyleBase {
     /// element, or when somebody asks for them. A style that never matches makes none.
     pub fn set_setters_source(&self, source: Rc<dyn Fn(&StyleBase)>) {
         self.source.set(Some(source));
+        // Setters made anew: the instance that elements share has those from before.
+        *self.shared_instance.borrow_mut() = None;
+        *self.shared_instances.borrow_mut() = None;
+        self.known.touched();
     }
 
     #[inline]
@@ -538,6 +542,23 @@ impl StyleBase {
         } else {
             None
         }
+    }
+
+    /// The entries of the instance that the style gives every element it always matches. The first of them has it made,
+    /// and it stays: setters that come to the style later are not in it. `None` when some setter needs the element.
+    pub(super) fn shared_entries(&self, type_: FrameType) -> Option<SharedEntries> {
+        if let Some(instance) = self.get_shared_instance(type_) {
+            let base = instance.base();
+            return Some((0..base.entry_count()).map(|at| base.get_entry(at)).collect());
+        }
+        let plan = self.setter_plan();
+        if !plan.others.is_empty() {
+            return None;
+        }
+        let instance = StyleInstance::new(self.to_ref().downgrade(), None, type_, plan.entries.clone());
+        instance.make_shared();
+        self.set_shared_instance(type_, instance);
+        Some(plan.entries.clone())
     }
 
     fn set_shared_instance(&self, type_: FrameType, instance: Rc<StyleInstance>) {

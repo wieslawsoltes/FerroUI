@@ -56,7 +56,7 @@ crate::ferro_thread_local! {
 
 /// The version of the setters styles have looked at.
 #[inline]
-pub(super) fn setters_version() -> u32 {
+pub(in crate::styling) fn setters_version() -> u32 {
     VERSION.with(Cell::get)
 }
 

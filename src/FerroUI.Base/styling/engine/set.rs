@@ -92,6 +92,8 @@ pub(crate) struct StyleSet {
     pub own_entry_count: u32,
     states: RefCell<Vec<(Mask, Mask, NonNull<StyleState>)>>,
     all: RefCell<Vec<Box<StyleState>>>,
+    /// The version of the setters that was looked at last, and whether one gives another value than the states have.
+    looked_at: Cell<(u32, bool)>,
     /// Some of the rules come from the styles of one element.
     pub is_single: Cell<bool>,
     /// The set without the rules of a kind.
@@ -172,10 +174,28 @@ impl StyleSet {
             own_entry_count,
             states: RefCell::default(),
             all: RefCell::default(),
+            looked_at: Cell::new((crate::styling::setter::setters_version(), false)),
             is_single: Cell::new(false),
             without: RefCell::default(),
             with: RefCell::default(),
         })
+    }
+
+    /// Whether a setter was given another value since the set was made. Elements have the value they were told; one that
+    /// looks at a property again gets the new one, as from a frame, whose entry is the setter.
+    #[inline]
+    pub fn is_stale(&self) -> bool {
+        let version = crate::styling::setter::setters_version();
+        let (known, is_stale) = self.looked_at.get();
+        if known == version {
+            return is_stale;
+        }
+        let is_stale = self.rules.iter().flat_map(|rule| rule.entries.iter()).any(|entry| match &entry.kind {
+            EntryKind::Shared { entry, value, .. } => !entry.get_value_boxed().is_some_and(|now| Rc::ptr_eq(&now, value)),
+            EntryKind::Own(_) => false,
+        });
+        self.looked_at.set((version, is_stale));
+        is_stale
     }
 
     /// Whether the two have the same rules in the same order.
@@ -401,7 +421,25 @@ impl PartialEq for StateRef {
     }
 }
 
-/// One side of a change: a value, or the default where the state has none.
+/// Where a change is told among the others: what gives the new value comes first from the strongest rule, then the
+/// properties that have none any more, by number downwards.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Place {
+    /// Where it stands.
+    Here,
+    /// Of a setter: the rule, as its distance from the strongest, and the setter in it.
+    Of(u32, u32),
+    /// Of a property without a value: its number, as the distance from the largest.
+    Lost(u32),
+}
+
+impl Place {
+    pub fn of(state: &StyleState, rule: u32, place: u32) -> Self {
+        Place::Of(state.set().rules.len() as u32 - 1 - rule, place)
+    }
+}
+
+/// A change of a property: the values before and after, or the default where the state has none.
 pub(crate) struct Change {
     pub property: &'static FerroProperty,
     /// The values before and after, `None` where the property has no value from the state there.
@@ -413,6 +451,7 @@ pub(crate) struct Change {
     default: Option<BoxedValue>,
     /// The property has an effective value at the elements, before or after.
     pub is_kept: bool,
+    pub place: Place,
 }
 
 impl Change {
@@ -439,8 +478,6 @@ impl Change {
 /// What changes when an element goes from one state to another, in the order in which it is told.
 pub(crate) struct Edge {
     pub changes: Box<[Change]>,
-    /// Every property was looked at, as after a change of frames.
-    pub is_full: bool,
 }
 
 fn change(
@@ -451,7 +488,7 @@ fn change(
     is_kept: bool,
 ) -> Change {
     let default = (!is_kept && (old.is_none() || new.is_none())).then(|| property.routes().route_get_default_value(class));
-    let mut change = Change { property, old, new, is_other: true, default, is_kept };
+    let mut change = Change { property, old, new, is_other: true, default, is_kept, place: Place::Here };
     if !is_kept {
         change.is_other = !change.old_value().value_eq(change.new_value());
     }
@@ -488,7 +525,13 @@ impl Edge {
         lost.retain(|property| !order.iter().any(|known| known.id() == property.id()));
         lost.sort_by_key(|property| std::cmp::Reverse(property.id()));
         order.extend(lost);
-        Edge { changes: order.into_iter().filter_map(|property| Self::of(property, from, to, class)).collect(), is_full: true }
+        let of = |property: &'static FerroProperty| {
+            let mut change = Self::of(property, from, to, class)?;
+            let giver = to.and_then(|to| to.on_for(property.id()).next().map(|(rule, place)| Place::of(to, rule, place)));
+            change.place = giver.unwrap_or(Place::Lost(u32::MAX - property.id()));
+            Some(change)
+        };
+        Edge { changes: order.into_iter().filter_map(of).collect() }
     }
 
     fn of(
@@ -557,48 +600,14 @@ impl Edge {
             }
             break;
         }
-        Edge { changes: changes.into(), is_full }
-    }
-
-    /// Adds the properties a state gives values for, in the order they are told, to those that are there.
-    pub fn order_of(state: &StyleState, properties: &mut Vec<&'static FerroProperty>) {
-        for property in in_order(state) {
-            if !properties.iter().any(|known| known.id() == property.id()) {
-                properties.push(property);
-            }
-        }
-    }
-
-    /// The change of a property from the value `old` that was told last, at an element on its way to `now` that goes
-    /// to `to` instead. `untold`: its change on that way is not told, and whether it has an effective value there.
-    pub fn changed(
-        property: &'static FerroProperty,
-        class: &'static TypeInfo,
-        old: Option<Winner>,
-        untold: Option<bool>,
-        now: Option<&StyleState>,
-        to: Option<&StyleState>,
-    ) -> Option<Change> {
-        let id = property.id();
-        let is_kept = |state: Option<&StyleState>| state.is_some_and(|state| state.set().is_kept(id));
-        let new = to.and_then(|state| state.winner(id)).cloned();
-        if untold == Some(true) || is_kept(now) || is_kept(to) {
-            let changes = untold.is_some() || givers(now, id) != givers(to, id);
-            return changes.then(|| change(property, class, old, new, true));
-        }
-        let is_same = match (&old, &new) {
-            (Some(old), Some(new)) => old.priority == new.priority && Rc::ptr_eq(&old.entry, &new.entry),
-            (None, None) => true,
-            _ => false,
-        };
-        (!is_same).then(|| change(property, class, old, new, false))
+        Edge { changes: changes.into() }
     }
 
     /// The values of a state, all of them untold.
     pub fn untold(to: &StyleState) -> Edge {
         let class = to.set().class;
         let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
-        Edge { changes: to.winners.iter().map(of).collect(), is_full: true }
+        Edge { changes: to.winners.iter().map(of).collect() }
     }
 
     /// The edge between two states. `turned`: the classes changed, the rules are the same.
@@ -606,7 +615,7 @@ impl Edge {
         let (keeper, other) = match (from, to) {
             (Some(from), to) => (from, to.map_or(0, |to| to.serial)),
             (None, Some(to)) => (to, 0),
-            (None, None) => return Rc::new(Edge { changes: Box::default(), is_full: true }),
+            (None, None) => return Rc::new(Edge { changes: Box::default() }),
         };
         // To the keeper itself is from nothing.
         let other = if from.is_none() { keeper.serial } else { other };

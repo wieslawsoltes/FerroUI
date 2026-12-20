@@ -12,7 +12,7 @@
 use super::*;
 use crate::controls::{Classes, IClassesChangedListener};
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
-use crate::styling::engine::{self, is_on, Edge, EntryKind, StateRef, StyleSet, StyleState, Winner};
+use crate::styling::engine::{self, is_on, Edge, EntryKind, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
 use std::rc::Rc;
@@ -188,7 +188,7 @@ impl ValueStore {
 
     fn keep_winner(&self, owner: &FerroObject, winner: &Winner) -> EffectiveValueRef {
         let effective = winner.property.styled_codec().create_effective_value(owner);
-        effective.adopt(&winner.entry, winner.priority);
+        effective.adopt(&winner.value, &winner.entry, winner.priority);
         self.insert_rare_effective_value(owner, winner.property, effective.clone(), true);
         effective
     }
@@ -270,18 +270,7 @@ impl ValueStore {
     /// The end of a styling pass. `is_pending`: something other than the set changed, and every value is looked at.
     pub(super) fn end_style_pass(&self, owner: &FerroObject, is_pending: bool) {
         let Some(next) = self.take_next().or_else(|| is_pending.then(|| self.style_now().map(StyleState::set_rc))) else { return };
-        self.go_to_set(owner, next);
-        if !is_pending || self.has_style_frames() {
-            return;
-        }
-        if !self.has_style() {
-            return self.reevaluate_effective_values(owner, None);
-        }
-        let values: Vec<EffectiveValueRef> =
-            self.rare.get().map_or(Vec::new(), |rare| rare.effective_values.borrow().iter().rev().map(|(_, value)| value.clone()).collect());
-        for value in values {
-            self.reevaluate_effective_value(owner, value.property(), Some(value), None, false);
-        }
+        self.go_to_set(owner, next, is_pending);
     }
 
     /// The frames and the rules of the element.
@@ -290,7 +279,7 @@ impl ValueStore {
         self.frames().len() + self.style_now().map_or(0, |state| state.set().rules.len())
     }
 
-    fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>) {
+    fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, is_pending: bool) {
         self.prepare_extra(owner, set.as_ref());
         let has_styles = |set: &StyleSet| set.rules.iter().any(|rule| rule.type_ == FrameType::Style);
         if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
@@ -299,6 +288,9 @@ impl ValueStore {
         }
         let parent = self.parent_classes();
         let state = set.map(|set| engine::state(&set, owner, parent.as_ref()));
+        if is_pending {
+            return self.go_by_looks(owner, self.rare.state(), state, false);
+        }
         self.go(owner, state, false);
     }
 
@@ -440,22 +432,23 @@ impl ValueStore {
     fn go(&self, owner: &FerroObject, to: Option<StateRef>, turned: bool) {
         let from = self.rare.state();
         // A look has an effect on values that were set over the value of a style, and each look has one.
-        if self.has_style_frames() || self.has_current_values() {
+        // So it has where a setter was given another value since the state was made.
+        let is_stale = |state: &Option<StateRef>| state.as_ref().is_some_and(|state| state.set().is_stale());
+        // And so has a change that a handler makes while another one is told.
+        let is_nested = self.flag(FLAG_STYLE_GOING);
+        if is_nested || self.has_style_frames() || self.has_current_values() || is_stale(&from) || is_stale(&to) {
             return self.go_by_looks(owner, from, to, turned);
         }
-        let edge = if self.flag(FLAG_STYLE_GOING) { self.edge_from_told(owner, to.as_ref()) } else { None };
-        let edge = edge.unwrap_or_else(|| {
-            if from == to {
-                return Rc::new(Edge { changes: Box::default(), is_full: true });
+        if from == to {
+            return;
+        }
+        let edge = match (turned, &from, &to) {
+            // Values the element holds on to decide how far a look goes.
+            (true, Some(from), Some(to)) if to.set().uncertain.iter().any(|id| self.held(*id).is_some()) => {
+                Rc::new(Edge::turned(from, to, &|id| self.held(id)))
             }
-            if let (true, Some(from), Some(to)) = (turned, &from, &to) {
-                // Values the element holds on to decide how far a look goes.
-                if to.set().uncertain.iter().any(|id| self.held(*id).is_some()) {
-                    return Rc::new(Edge::turned(from, to, &|id| self.held(id)));
-                }
-            }
-            Edge::between(from.as_deref(), to.as_deref(), turned)
-        });
+            _ => Edge::between(from.as_deref(), to.as_deref(), turned),
+        };
         crate::perf_count!(FullValueReevaluations);
         self.rare.set_state(to);
         self.bump_frame_generation();
@@ -463,19 +456,61 @@ impl ValueStore {
         self.rebuild_bloom_mask();
 
         if let [only] = &*edge.changes {
-            self.tell(owner, only);
-        } else if !edge.changes.is_empty() {
-            let (going, _end) = self.begin_going(edge.clone());
-            self.rebuild_bloom_mask();
-            for (index, change) in edge.changes.iter().enumerate() {
-                // A handler that changed the state of the element told the rest.
-                if going.told.get() > index {
-                    break;
+            return self.tell(owner, only);
+        }
+        if edge.changes.is_empty() {
+            return;
+        }
+        let (going, _end) = self.begin_going(edge.clone());
+        self.rebuild_bloom_mask();
+        // Changes that wait for their place: the setter that would give the value has none (a binding without one).
+        let mut waiting: SmallVec<[(Place, usize); 4]> = SmallVec::new();
+        for (index, change) in edge.changes.iter().enumerate() {
+            while let Some(next) = waiting.iter().position(|(place, _)| *place < change.place) {
+                let (_, next) = waiting.remove(next);
+                self.tell(owner, &edge.changes[next]);
+                if going.told.get() > edge.changes.len() {
+                    return;
                 }
-                going.told.set(index + 1);
-                self.tell(owner, change);
+            }
+            // A handler that changed the state of the element told the rest.
+            if going.told.get() > index {
+                return;
+            }
+            going.told.set(index + 1);
+            match self.place_without_value(owner, change) {
+                Some(place) => {
+                    if self.get_rare_effective_value(change.property).is_none() {
+                        change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
+                    }
+                    let at = waiting.partition_point(|(known, _)| *known < place);
+                    waiting.insert(at, (place, index));
+                }
+                None => self.tell(owner, change),
             }
         }
+        for (_, index) in waiting {
+            if going.told.get() > edge.changes.len() {
+                return;
+            }
+            self.tell(owner, &edge.changes[index]);
+        }
+    }
+
+    /// Where a change is told when the setter that would give the value has none now: with the next setter of the
+    /// property that has one, or with the properties that lose theirs. `None` where it has one.
+    fn place_without_value(&self, owner: &FerroObject, change: &engine::Change) -> Option<Place> {
+        if !change.is_kept || !matches!(change.place, Place::Of(..)) {
+            return None;
+        }
+        let state = self.rare.state()?;
+        let id = change.property.id();
+        for (index, (rule, place)) in state.on_for(id).enumerate() {
+            if self.rule_entry(owner, &state, rule, place).is_some_and(|entry| entry.has_value()) {
+                return (index > 0).then(|| Place::of(&state, rule, place));
+            }
+        }
+        Some(Place::Lost(u32::MAX - id))
     }
 
     fn begin_going(&self, edge: Rc<Edge>) -> (Rc<Going>, GoingEnds<'_>) {
@@ -529,35 +564,6 @@ impl ValueStore {
                 let values = rare.effective_values.borrow();
                 values.iter().any(|(_, value)| value.changes_by_a_look())
             })
-    }
-
-    /// The changes from what is told of the state the element is going to, when a handler gives it yet another one. The
-    /// outer change ends.
-    fn edge_from_told(&self, owner: &FerroObject, to: Option<&StateRef>) -> Option<Rc<Edge>> {
-        let going = self.going()?;
-        let class = owner.get_type();
-        let now = self.rare.state();
-        let mut properties: Vec<&'static FerroProperty> = Vec::new();
-        for state in [to, now.as_ref()].into_iter().flatten() {
-            Edge::order_of(state, &mut properties);
-        }
-        for change in going.edge.changes.iter() {
-            if !properties.iter().any(|known| known.id() == change.property.id()) {
-                properties.push(change.property);
-            }
-        }
-        let changes = properties
-            .into_iter()
-            .filter_map(|property| {
-                let id = property.id();
-                let old = self.with_told_winner(id, Winner::clone);
-                let untold = going.edge.changes.get(going.told.get()..).unwrap_or_default();
-                let untold = untold.iter().find(|change| change.property.id() == id).map(|change| change.is_kept);
-                Edge::changed(property, class, old, untold, now.as_deref(), to.map(|to| &**to))
-            })
-            .collect();
-        going.told.set(usize::MAX);
-        Some(Rc::new(Edge { changes, is_full: true }))
     }
 
     /// Goes to another state as an element with a frame for each style does: with an effective value for each property,

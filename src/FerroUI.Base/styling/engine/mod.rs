@@ -20,7 +20,7 @@ mod names;
 mod set;
 
 pub(crate) use names::{class_bit, epoch as names_epoch, Mask};
-pub(crate) use set::{is_on, Change, Edge, EntryKind, StateRef, StyleSet, StyleState, Winner};
+pub(crate) use set::{is_on, Change, Edge, EntryKind, Place, StateRef, StyleSet, StyleState, Winner};
 
 use super::activators::StyleClassActivator;
 use super::{
@@ -471,7 +471,7 @@ impl Making<'_> {
             && theme.has_setters_or_animations()
             && target.is_assignable_from(self.element.style_key())
         {
-            self.rule(theme, type_, None)?;
+            self.rule(theme, type_, None, true)?;
         }
         if theme.has_children() {
             self.candidates(theme.children().candidates(self.element), None, type_)?;
@@ -532,10 +532,11 @@ impl Making<'_> {
         if result < SelectorMatchResult::Sometimes {
             return Ok(());
         }
-        self.rule(style, type_, when)
+        let can_share = !style.selector().is_some_and(|selector| selector.node::<super::OrSelector>().is_some());
+        self.rule(style, type_, when, can_share)
     }
 
-    fn rule(&mut self, style: &StyleBase, type_: FrameType, when: Option<compile::When>) -> Result<(), Open> {
+    fn rule(&mut self, style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<(), Open> {
         style.load_setters();
         if !style.has_setters_or_animations() {
             return Ok(());
@@ -548,7 +549,7 @@ impl Making<'_> {
         let rule = match known {
             Some(rule) => rule,
             None => {
-                let rule = Rc::new(make_rule(style, type_, when)?);
+                let rule = Rc::new(make_rule(style, type_, when, can_share)?);
                 with_engine(|engine| engine.rules.entry(place).or_default().push(Rc::downgrade(&rule)));
                 rule
             }
@@ -558,14 +559,22 @@ impl Making<'_> {
     }
 }
 
-fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>) -> Result<Rule, Open> {
+fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<Rule, Open> {
     style.watch_setters();
     if style.has_animations() {
         return Err(Open);
     }
     let mut entries: Vec<RuleEntry> = Vec::new();
-    for setter in style.setters().snapshot().iter() {
-        let (property, kind) = match setter.clone().shared_entry() {
+    // What every element is given that the style always matches is what the first was given.
+    let shared = if when.is_none() && can_share { style.shared_entries(type_) } else { None };
+    let setters = style.setters().snapshot();
+    let count = shared.as_ref().map_or(setters.len(), |shared| shared.len());
+    for at in 0..count {
+        let entry = match &shared {
+            Some(shared) => Some(shared[at].clone()),
+            None => setters[at].clone().shared_entry(),
+        };
+        let (property, kind) = match entry {
             Some(entry) => {
                 let property = entry.property();
                 let value = entry.get_value_boxed().ok_or(Open)?;
@@ -576,7 +585,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>) -
                 (property, EntryKind::Shared { entry, value, plain })
             }
             None => {
-                let setter = setter.clone().as_shared_setter().ok_or(Open)?;
+                let setter = setters[at].clone().as_shared_setter().ok_or(Open)?;
                 let property = setter.property().ok_or(Open)?;
                 let is_own = !matches!(setter.value(), None | Some(SetterValue::Value(_)))
                     && !property.is_direct()

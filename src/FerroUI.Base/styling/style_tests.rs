@@ -1911,6 +1911,34 @@ fn a_style_with_a_binding_shares_the_plain_setters_beside_it() {
     assert_eq!(subscriptions.get(), 2);
 }
 
+/// A setter that is given another value: the next element gets it, and one that has the style when it looks again.
+#[test]
+fn a_setter_with_another_value_gives_it_to_the_next_element() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        let (always, by_class) = (foo_setter("one"), Setter::new(Class1::double_property(), 1.0));
+        let root = TestRoot::new();
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [always.clone()]));
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>().class("on"), [by_class.clone()]));
+        let (first, second) = (Class1::new(), Class1::new());
+        first.classes().add("on");
+        second.classes().add("on");
+        set_child(&root, &first);
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 1.0));
+
+        always.set_value(Some(SetterValue::Value(boxed("two".to_string()))));
+        by_class.set_value(Some(SetterValue::Value(boxed(2.0))));
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 1.0), "nothing looked again");
+        set_child(&root, &second);
+        assert_eq!((second.foo().as_str(), second.double()), ("two", 2.0));
+
+        first.classes().remove("on");
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 0.0));
+        first.classes().add("on");
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 2.0));
+    }
+}
+
 #[test]
 fn a_setter_that_becomes_a_binding_is_instanced_for_each_element() {
     let setter = foo_setter("Plain");
