@@ -163,7 +163,7 @@ macro_rules! kinds {
                 13 => None,
                 $($number => {
                     let property = property.as_styled::<$type>()?;
-                    Some((effects_on(object, property)?, slot_meta(property), is_validated(property)))
+                    Some((effects_on(object, property, crate::managed::is_managed)?, slot_meta(property), is_validated(property)))
                 })*
                 _ => None,
             }

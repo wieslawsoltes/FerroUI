@@ -507,6 +507,19 @@ pub struct ManagedClass {
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.
     style_key: Cell<&'static TypeInfo>,
+    /// What makes an object of the class and the table it gets, known from the first one.
+    maker: Cell<Option<Maker>>,
+}
+
+#[derive(Clone, Copy)]
+struct Maker {
+    make: fn() -> Ref<FerroObject>,
+    table: *const (),
+}
+
+/// Whether a type is a class of .NET.
+pub(crate) fn is_managed(class: &TypeInfo) -> bool {
+    std::ptr::eq(class.module_path().as_ptr(), MANAGED.as_ptr())
 }
 
 type StyledTable = <StyledElement as ObjectType>::VTable;
@@ -571,7 +584,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), maker: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -586,6 +599,28 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
         // SAFETY: the caller's.
         class.style_key.set(unsafe { &*key });
     }
+}
+
+/// Makes an object for a class of .NET the first time, and notes how, or one of the nearest class above it that can be made.
+fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>) -> Ref<FerroObject> {
+    let mut above = Some(made_as);
+    let make: fn() -> Ref<FerroObject> = loop {
+        match above {
+            Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.default_constructor() {
+                Some(constructor) => break constructor,
+                None => above = class.base_type(),
+            },
+            _ => break FerroObject::new,
+        }
+    };
+    let object = make();
+    if let Some(class) = managed {
+        if give_table(&object, 0, class) {
+            let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
+            class.maker.set(Some(Maker { make, table }));
+        }
+    }
+    object
 }
 
 /// An object made for .NET: where it is, its record, and its handle. .NET declares the same struct (`FerroMade`).
@@ -610,19 +645,16 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let mut ready = 0;
     status_of(|| {
         while ready < count {
-            let mut above = Some(made_as);
-            let object = loop {
-                match above {
-                    Some(class) if !std::ptr::eq(class, FerroObject::TYPE) => match class.create_instance() {
-                        Some(object) => break object,
-                        None => above = class.base_type(),
-                    },
-                    _ => break FerroObject::new(),
+            let object = match managed.and_then(|class| class.maker.get()) {
+                Some(maker) => {
+                    let object = (maker.make)();
+                    // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
+                    // the object is instantiated.
+                    unsafe { object.attach(Weak::<()>::new(), maker.table) };
+                    object
                 }
+                None => make_first(made_as, managed),
             };
-            if let Some(class) = managed {
-                give_table(&object, 0, class);
-            }
             let record = give_record(&object);
             let address: *const FerroObject = &*object;
             let Some(handle) = ferroui_capi::handle_of(object) else { return };

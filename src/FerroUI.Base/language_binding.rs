@@ -8,7 +8,7 @@
 
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
-use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, Upcast, Visual};
+use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -81,9 +81,10 @@ pub fn watched_by(object: &FerroObject) -> u64 {
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of
 /// them), when that is all that happens: no coercion or inheritance, and no handler of the class or of the property that
-/// does anything else. `None` where somebody has to hear the change, or may. What the object itself hears is not part of the answer
+/// does anything else. The classes `is_own` is true for are those of the binding, which answers for them itself. `None` where somebody has to
+/// hear the change, or may. What the object itself hears is not part of the answer
 /// ([`watched_by`]), and neither is whether FerroUI refuses some values ([`is_validated`]).
-pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>) -> Option<u8> {
+pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     let plain: &'static FerroProperty = property.as_property();
     if plain.is_direct() || plain.inherits() || plain.notifying().is_some() || property.has_any_coercion() {
         return None;
@@ -94,6 +95,7 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
     while let Some(current) = layer {
         match current.change_handler_layer() {
             ChangeHandlerLayer::Absent => {}
+            _ if is_own(current) => {}
             ChangeHandlerLayer::Stated(reactions) if reactions.never_reacts_to(plain) => {}
             _ => return None,
         }

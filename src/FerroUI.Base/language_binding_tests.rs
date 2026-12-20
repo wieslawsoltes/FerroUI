@@ -10,12 +10,12 @@ fn element() -> Ref<Layoutable> {
 #[test]
 fn sizes_have_an_effect_on_the_layout_alone() {
     let element = element();
-    assert_eq!(effects_on(&element, Layoutable::width_property()), Some(MEASURE));
-    assert_eq!(effects_on(&element, Layoutable::min_height_property()), Some(MEASURE));
+    assert_eq!(effects_on(&element, Layoutable::width_property(), |_| false), Some(MEASURE));
+    assert_eq!(effects_on(&element, Layoutable::min_height_property(), |_| false), Some(MEASURE));
     assert!(is_validated(Layoutable::width_property()) && !is_validated(Visual::is_visible_property()));
     // What a class reacts to itself, and what descendants inherit, is heard.
-    assert_eq!(effects_on(&element, Visual::is_visible_property()), None);
-    assert_eq!(effects_on(&element, Layoutable::use_layout_rounding_property()), None);
+    assert_eq!(effects_on(&element, Visual::is_visible_property(), |_| false), None);
+    assert_eq!(effects_on(&element, Layoutable::use_layout_rounding_property(), |_| false), None);
 }
 
 #[test]
@@ -24,9 +24,9 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
     let before = hearing_version().load(Ordering::Relaxed);
     let guard = Layoutable::max_height_property().as_property().changed().add_class_handler::<Layoutable>(|_, _| {});
     assert_ne!(hearing_version().load(Ordering::Relaxed), before);
-    assert_eq!(effects_on(&element, Layoutable::max_height_property()), None);
+    assert_eq!(effects_on(&element, Layoutable::max_height_property(), |_| false), None);
     drop(guard);
-    assert_eq!(effects_on(&element, Layoutable::max_height_property()), Some(MEASURE));
+    assert_eq!(effects_on(&element, Layoutable::max_height_property(), |_| false), Some(MEASURE));
 }
 
 #[test]
