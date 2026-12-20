@@ -73,6 +73,8 @@ pub struct ManagedCallbacks {
     pub scroll: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64, target: FerroHandle) -> i64,
     /// The text of item `index`, as UTF-8 into `capacity` bytes: how many bytes it has.
     pub item_text: unsafe extern "C" fn(*mut c_void, index: i32, text: *mut u8, capacity: i32) -> i32,
+    /// The element item `index` is, 0 where it is none.
+    pub item_control: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// Builds the item template of an items control for item `index` (0 for none).
     pub build_item: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// An event of the input, for the handlers of the object or for the member it overrides.
@@ -158,6 +160,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn item_text(_: *mut c_void, _: i32, _: *mut u8, _: i32) -> i32 {
             0
         }
+        unsafe extern "C" fn item_control(_: *mut c_void, _: i32) -> FerroHandle {
+            0
+        }
         unsafe extern "C" fn build_item(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
@@ -204,6 +209,7 @@ impl ManagedCallbacks {
             closed,
             scroll,
             item_text,
+            item_control,
             build_item,
             input,
             member,

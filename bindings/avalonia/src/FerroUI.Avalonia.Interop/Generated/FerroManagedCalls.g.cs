@@ -86,6 +86,9 @@ public partial interface IFerroElement
     /// <summary>The window is closed.</summary>
     void ElementClosed() { }
 
+    /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
+    ulong ElementItemControl(int index) { return default; }
+
     /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
     ulong ElementBuildItem(int index) { return default; }
 
@@ -244,6 +247,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void> Closed;
     public delegate* unmanaged[Cdecl]<void*, int, double*, ulong, long> Scroll;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> BuildItem;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
@@ -285,6 +289,7 @@ public static unsafe partial class FerroElementBridge
         Closed = &OnClosed,
         Scroll = &OnScroll,
         ItemText = &OnItemText,
+        ItemControl = &OnItemControl,
         BuildItem = &OnBuildItem,
         Input = &OnInput,
         Member = &OnMember,
@@ -424,6 +429,13 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementClosed(); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static ulong OnItemControl(void* data, int index)
+    {
+        try { return Of(data)?.ElementItemControl(index) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

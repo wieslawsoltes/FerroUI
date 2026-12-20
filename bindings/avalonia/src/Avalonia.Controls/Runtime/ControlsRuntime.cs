@@ -651,7 +651,7 @@ namespace Avalonia.Controls
         bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
     }
 
-    public partial class ItemsControl
+    public partial class ItemsControl : IFerroElement
     {
         private static readonly object s_defaultRecycleKey = new();
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<long>> s_recycleKeys = new();
@@ -809,6 +809,8 @@ namespace Avalonia.Controls
             AdoptLogicalChild(built);
             return built.EnsureElement();
         }
+
+        ulong IFerroElement.ElementItemControl(int index) => (ItemAt(index) as Control)?.EnsureElement() ?? 0;
 
         private object? ItemAt(int index) => (uint)index < (uint)ItemsView.Count ? ItemsView[index] : null;
 

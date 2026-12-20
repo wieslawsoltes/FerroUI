@@ -1290,6 +1290,13 @@ impl ManagedItem {
         Some((self.owner_peer()?, callbacks()?, self.index().unwrap_or(-1)))
     }
 
+    /// The element the item is.
+    fn element(&self) -> Option<Ref<FerroObject>> {
+        let (peer, calls, index) = self.place().filter(|place| place.2 >= 0)?;
+        // SAFETY: .NET gave the function and the data.
+        control_of(unsafe { (calls.item_control)(peer.data, index) }).map(Ref::upcast)
+    }
+
     /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
     pub(crate) fn index(&self) -> Option<i32> {
         let items = items_of(self.owner)?;
@@ -1412,6 +1419,8 @@ pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
     let first = NEXT_ITEM.with(|next| next.replace(next.get() + count as i64));
     if first == 0 {
         ferroui_base::data::core::ValueTypes::register_display::<ManagedItem>();
+        // An item that is an element is seen as that: its content, and whether it is enabled.
+        ferroui_base::data::core::ValueTypes::register_interface_object::<ManagedItem>(ManagedItem::element);
     }
     (0..count as i64).map(|offset| ManagedItem { id: first + offset, owner }).collect()
 }

@@ -283,6 +283,7 @@
     {"name": "closed", "doc": "The window is closed."},
     {"name": "scroll", "args": ["member i32", "values in_out f64", "target handle"], "returns": "i64", "custom": true, "doc": "A member of `ILogicalScrollable` (`managed_scroll`), with the four values it takes and returns."},
     {"name": "item_text", "args": ["index i32", "text out u8", "capacity i32"], "returns": "i32", "custom": true, "doc": "The text of item `index`, as UTF-8 into `capacity` bytes: how many bytes it has."},
+    {"name": "item_control", "args": ["index i32"], "returns": "handle", "doc": "The element item `index` is, 0 where it is none."},
     {"name": "build_item", "args": ["index i32"], "returns": "handle", "doc": "Builds the item template of an items control for item `index` (0 for none)."},
     {"name": "input", "args": ["input input"], "custom": true, "doc": "An event of the input, for the handlers of the object or for the member it overrides."},
     {"name": "member", "args": ["member i32"], "doc": "Calls the member a class overrides, by its number in `members`."},
