@@ -216,7 +216,7 @@ internal static class Program
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = emitter.EmitAssemblyTypes(asm);
-            if (asmName == "Avalonia.Controls" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable.Idle);
+            if (asmName == "Avalonia.Controls" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
 
             var genDir = Path.Combine(projDir, "Generated");
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);

@@ -323,16 +323,13 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
     public delegate* unmanaged[Cdecl]<ulong, int, void*> FocusFind;
-    public delegate* unmanaged[Cdecl]<ulong, int*, int, int, int, int> SelectionSet;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, int> SelectionUpdate;
-    public delegate* unmanaged[Cdecl]<ulong, int, byte, byte, byte> SelectionMove;
     public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int, byte, int> Listen;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
     public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
     public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
-    public delegate* unmanaged[Cdecl]<ulong, int> FlyoutHide;
+    public delegate* unmanaged[Cdecl]<ulong, byte, int> FlyoutHide;
     public delegate* unmanaged[Cdecl]<ulong, int> WatchAttachment;
     public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
@@ -794,16 +791,6 @@ public static unsafe partial class FerroNative
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void SetString16(ulong handle, long propertyId, string? value)
-    {
-        var s = value ?? string.Empty;
-        fixed (char* ptr = s)
-        {
-            Check(Api->SetStr16(handle, propertyId, ptr, s.Length));
-        }
-    }
-
     public static string GetString(ulong handle, long propertyId)
     {
         var api = Api;
@@ -829,9 +816,7 @@ public static unsafe partial class FerroNative
         return st == FerroOk ? Encoding.UTF8.GetString(stack, (int)len) : string.Empty;
     }
 
-    public static long ResolveTypeId(string name) => WithUtf8(name, static (ptr, len) => Api->TypeId(ptr, len));
     public static long ResolvePropertyId(string name) => WithUtf8(name, static (ptr, len) => Api->PropertyId(ptr, len));
-    public static long ResolveEventId(string name) => WithUtf8(name, static (ptr, len) => Api->EventId(ptr, len));
     public static ulong CreateByName(string typeName) => WithUtf8(typeName, static (ptr, len) => Api->CreateByName(ptr, len));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

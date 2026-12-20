@@ -212,8 +212,7 @@ namespace Avalonia.Controls
 
         protected override void OnOpening(System.ComponentModel.CancelEventArgs args)
         {
-            if (_flyoutPresenterClasses != null) SetPresenterClasses(Popup.Child, _flyoutPresenterClasses);
-            if (FlyoutPresenterTheme is { } theme && Popup.Child is { } presenter) presenter.Theme = theme;
+            DressPresenter(_flyoutPresenterClasses, FlyoutPresenterTheme);
             base.OnOpening(args);
         }
 

@@ -197,15 +197,20 @@ public unsafe struct FerroPlatformSettings
     public int WordModifiers;
 }
 
-/// <summary>A column or a row of a grid: its size with its unit (0 automatic, 1 pixels, 2 a share), its
-/// limits and the size it has.</summary>
-public unsafe struct FerroGridDefinition
+/// <summary>A screen, with all in pixels.</summary>
+public unsafe struct FerroScreenRow
 {
-    public double Size;
-    public double Minimum;
-    public double Maximum;
-    public double Actual;
-    public int Unit;
+    public int X;
+    public int Y;
+    public int Width;
+    public int Height;
+    public int WorkingX;
+    public int WorkingY;
+    public int WorkingWidth;
+    public int WorkingHeight;
+    public double Scaling;
+    public int Orientation;
+    public int IsPrimary;
 }
 
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
@@ -635,6 +640,19 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority, delegate* unmanaged[Cdecl]<int, void> run);
 
+    /// <summary>Writes the screens a window may be on, and the number of the one it is on, or -1: how many
+    /// there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]
+    public static partial int Screens(ulong window, FerroScreenRow* rows, int capacity, int* current);
+
+    /// <summary>Where a window is on the screens, in pixels. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_place")]
+    public static partial int WindowPlace(ulong window, int* x, int* y);
+
+    /// <summary>Moves a window. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_move")]
+    public static partial int WindowMove(ulong window, int x, int y);
+
     /// <summary>Starts a drag of the data object <c>data</c> with the effects it allows, for the press
     /// <c>event</c> of <c>element</c>: the operation of <c>ferro_drag_start</c>, or a negative status.
     /// <c>root</c> is the element the position of the press is in. UI thread only.</summary>
@@ -662,22 +680,13 @@ public static unsafe partial class FerroImports
 
     /// <summary>Gives a grid its columns, or with <c>rows</c> its rows. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions")]
-    public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, FerroGridDefinition* definitions, int count);
+    public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int count);
 
-    /// <summary>Changes a column or a row of a grid. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definition")]
-    public static partial int GridDefinition(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, int index, FerroGridDefinition* definition);
-
-    /// <summary>Has a column or a row of a grid share its size with those of the same <c>group</c> in the
-    /// scope around it; none for no text. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_group")]
-    public static partial int GridGroup(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, int index, char* group, int length);
-
-    /// <summary>Reads a column or a row of a grid, with the size the last layout gave it. False where there
-    /// is none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_read")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool GridRead(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, int index, FerroGridDefinition* into);
+    /// <summary>Writes the sizes of the columns of a grid, or with <c>rows</c> of its rows, and their units
+    /// (0 automatic, 1 pixels, 2 a share), as a splitter leaves them: how many there are; without room for
+    /// them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
+    public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
 
     /// <summary>Takes <c>removed</c> elements at <c>index</c> out of a list of a control, and puts
     /// <c>count</c> others there. The lists by number: 0 the commands of a command bar, 1 its secondary
@@ -696,6 +705,46 @@ public static unsafe partial class FerroImports
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_elements")]
     public static partial int WatchElements(ulong control);
+
+    /// <summary>Makes a model of its own for an object of .NET, <c>data</c>, which hears of it through
+    /// <c>event</c>. A handle .NET releases with <c>ferro_opaque_release</c>. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_new")]
+    public static partial int ModelNew(void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
+
+    /// <summary>The model of a control, for an object of .NET as in <c>ferro_avalonia_model_new</c>. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_of")]
+    public static partial int ModelOf(ulong control, void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
+
+    /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
+    public static partial void ModelForget(void* data);
+
+    /// <summary>Gives a model of an application its items: how many there are, or -1 for none. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_source")]
+    public static partial int ModelSource(ulong model, int count);
+
+    /// <summary>Tells a model of an application how its items changed, as
+    /// <c>ferro_avalonia_items_changed</c>(crate::managed::ferro_avalonia_items_changed). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_items")]
+    public static partial int ModelItems(ulong model, int change, int index, int count, int target);
+
+    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many,
+    /// which are written where there is room for them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_ranges")]
+    public static partial int ModelRanges(ulong model, int* ranges, int capacity);
+
+    /// <summary>Gives a control the model of an application, with what is selected in it: its items are now
+    /// those of the control. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_give")]
+    public static partial int ModelGive(ulong control, ulong model);
+
+    /// <summary>Gives a model the selection of another one: ranges of indexes, the selected index and the
+    /// anchor. Nothing happens where it has them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_set")]
+    public static partial int ModelSet(ulong model, int* ranges, int count, int selectedIndex, int anchor);
 
     /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,

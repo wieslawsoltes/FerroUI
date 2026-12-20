@@ -16,14 +16,8 @@ using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Utilities;
 
-namespace Avalonia.Media.Fonts
-{
-
-}
-
 namespace Avalonia.Media
 {
-
     public readonly partial struct Typeface
     {
         public Typeface(FontFamily fontFamily, FontStyle style = FontStyle.Normal, FontWeight weight = FontWeight.Normal, FontStretch stretch = FontStretch.Normal)
@@ -141,11 +135,6 @@ namespace Avalonia.Media
             }
         }
     }
-
-}
-
-namespace Avalonia.Media.Transformation
-{
 }
 
 namespace Avalonia.Media.Fonts

@@ -74,7 +74,6 @@ namespace Avalonia
 
 namespace Avalonia.Media
 {
-
     public sealed partial class FontManager
     {
         private SystemFontList? _systemFonts;

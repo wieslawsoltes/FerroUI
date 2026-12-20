@@ -1,3 +1,4 @@
+import FerroLean.Bindings.Avalonia.BoundaryPage
 import FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 import FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
@@ -189,9 +190,16 @@ def main (args : List String) : IO UInt32 := do
     IO.FS.writeFile path payload
     IO.println s!"[ferroui-conformance] Wrote {path}"
     return 0
+  | ["--boundary-map"] =>
+    IO.print FerroLean.Bindings.Avalonia.BoundaryPage.page
+    return 0
+  | ["--boundary-map", path] =>
+    IO.FS.writeFile path FerroLean.Bindings.Avalonia.BoundaryPage.page
+    IO.println s!"[ferroui-conformance] Wrote {path}"
+    return 0
   | [] =>
     IO.print payload
     return 0
   | _ =>
-    IO.eprintln "Usage: export_conformance [--write <output-path>]"
+    IO.eprintln "Usage: export_conformance [--write <output-path> | --boundary-map [<output-path>]]"
     return 1
