@@ -287,7 +287,7 @@ namespace Avalonia.Media
         /// <summary>The geometry of FerroUI behind a handle, which it takes over.</summary>
         internal static StreamGeometry Of(ulong handle) => Existing(handle, static () => new StreamGeometry())!;
 
-        public StreamGeometryContext Open() => new(this);
+        public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new FigureNumbers(this) as Platform.IGeometryContext);
 
         public override Geometry Clone()
         {
@@ -297,110 +297,38 @@ namespace Avalonia.Media
         }
     }
 
-    /// <summary>Takes the figures of a geometry as numbers and gives them to FerroUI at the end.</summary>
-    public partial class StreamGeometryContext
+    /// <summary>Takes the figures of a geometry as numbers and gives them to FerroUI at the end: each is its command and the numbers of it.</summary>
+    internal sealed class FigureNumbers(StreamGeometry owner) : Platform.IStreamGeometryContextImpl
     {
-        private readonly StreamGeometry? _owner;
-        private readonly Platform.IGeometryContext? _inner;
         [ThreadStatic] private static double[]? s_kept;
-        private double[]? _values;
+        private double[]? _values = System.Threading.Interlocked.Exchange(ref s_kept, null) ?? new double[256];
         private int _count;
 
-        internal StreamGeometryContext(StreamGeometry owner)
-        {
-            _owner = owner;
-            if (owner is PathGeometry path) _inner = new Visuals.Platform.PathGeometryContext(path);
-            else (_values, s_kept) = (s_kept ?? new double[256], null);
-        }
-
-        public StreamGeometryContext(Platform.IStreamGeometryContextImpl impl) => _inner = impl;
-
-        /// <summary>The place of a command and its numbers.</summary>
-        private Span<double> Next(int command, int count)
+        private void Add(int command, params ReadOnlySpan<double> numbers)
         {
             if (_values is not { } values) throw new ObjectDisposedException(nameof(StreamGeometryContext));
-            if (_count + count + 1 > values.Length) Array.Resize(ref _values, Math.Max(values.Length * 2, _count + count + 1));
+            if (_count + numbers.Length + 1 > values.Length) Array.Resize(ref _values, Math.Max(values.Length * 2, _count + numbers.Length + 1));
             _values![_count] = command;
-            var place = _values.AsSpan(_count + 1, count);
-            _count += count + 1;
-            return place;
+            numbers.CopyTo(_values.AsSpan(_count + 1));
+            _count += numbers.Length + 1;
         }
 
-        private static void Put(Span<double> place, int at, Point point) => (place[at], place[at + 1]) = (point.X, point.Y);
         private static double Flag(bool value) => value ? 1 : 0;
 
-        public void BeginFigure(Point startPoint, bool isFilled = true)
-        {
-            if (_inner != null) { _inner.BeginFigure(startPoint, isFilled); return; }
-            var place = Next(0, 3);
-            Put(place, 0, startPoint);
-            place[2] = Flag(isFilled);
-        }
-
-        public void LineTo(Point point, bool isStroked = true)
-        {
-            if (_inner != null) { _inner.LineTo(point, isStroked); return; }
-            var place = Next(1, 3);
-            Put(place, 0, point);
-            place[2] = Flag(isStroked);
-        }
-
-        public void CubicBezierTo(Point controlPoint1, Point controlPoint2, Point endPoint, bool isStroked = true)
-        {
-            if (_inner != null) { _inner.CubicBezierTo(controlPoint1, controlPoint2, endPoint, isStroked); return; }
-            var place = Next(2, 7);
-            Put(place, 0, controlPoint1);
-            Put(place, 2, controlPoint2);
-            Put(place, 4, endPoint);
-            place[6] = Flag(isStroked);
-        }
-
-        public void QuadraticBezierTo(Point controlPoint, Point endPoint, bool isStroked = true)
-        {
-            if (_inner != null) { _inner.QuadraticBezierTo(controlPoint, endPoint, isStroked); return; }
-            var place = Next(3, 5);
-            Put(place, 0, controlPoint);
-            Put(place, 2, endPoint);
-            place[4] = Flag(isStroked);
-        }
-
-        public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc, SweepDirection sweepDirection, bool isStroked = true)
-        {
-            if (_inner != null) { _inner.ArcTo(point, size, rotationAngle, isLargeArc, sweepDirection, isStroked); return; }
-            Arc(4, point, size, rotationAngle, isLargeArc, sweepDirection, isStroked);
-        }
-
-        public void PreciseArcTo(Point point, Size size, double rotationAngle, bool isLargeArc, SweepDirection sweepDirection)
-        {
-            if (_inner != null) { _inner.ArcTo(point, size, rotationAngle, isLargeArc, sweepDirection); return; }
-            Arc(5, point, size, rotationAngle, isLargeArc, sweepDirection, true);
-        }
-
-        private void Arc(int command, Point point, Size size, double angle, bool isLarge, SweepDirection direction, bool isStroked)
-        {
-            var place = Next(command, 8);
-            Put(place, 0, point);
-            (place[2], place[3], place[4], place[5], place[6], place[7]) = (size.Width, size.Height, angle, Flag(isLarge), Flag(direction == SweepDirection.Clockwise), Flag(isStroked));
-        }
-
-        public void EndFigure(bool isClosed)
-        {
-            if (_inner != null) _inner.EndFigure(isClosed);
-            else Next(6, 1)[0] = Flag(isClosed);
-        }
-
-        public void SetFillRule(FillRule fillRule)
-        {
-            if (_inner != null) _inner.SetFillRule(fillRule);
-            else Next(7, 1)[0] = (int)fillRule;
-        }
+        public void BeginFigure(Point startPoint, bool isFilled) => Add(0, startPoint.X, startPoint.Y, Flag(isFilled));
+        public void LineTo(Point point, bool isStroked) => Add(1, point.X, point.Y, Flag(isStroked));
+        public void CubicBezierTo(Point first, Point second, Point end, bool isStroked) => Add(2, first.X, first.Y, second.X, second.Y, end.X, end.Y, Flag(isStroked));
+        public void QuadraticBezierTo(Point control, Point end, bool isStroked) => Add(3, control.X, control.Y, end.X, end.Y, Flag(isStroked));
+        public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc, SweepDirection sweepDirection, bool isStroked)
+            => Add(4, point.X, point.Y, size.Width, size.Height, rotationAngle, Flag(isLargeArc), Flag(sweepDirection == SweepDirection.Clockwise), Flag(isStroked));
+        public void EndFigure(bool isClosed) => Add(6, Flag(isClosed));
+        public void SetFillRule(FillRule fillRule) => Add(7, (int)fillRule);
 
         public unsafe void Dispose()
         {
-            _inner?.Dispose();
             if (_values is not { } values) return;
             _values = null;
-            fixed (double* first = values) FerroImports.GeometrySetFigures(_owner!.FerroHandle, first, _count);
+            fixed (double* first = values) FerroImports.GeometrySetFigures(owner.FerroHandle, first, _count);
             if (values.Length <= 4096) s_kept = values;
         }
     }

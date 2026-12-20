@@ -5000,9 +5000,6 @@ namespace Avalonia.Media
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.StreamGeometry;
         public static global::Avalonia.Media.StreamGeometry Parse(string s) { global::System.ArgumentNullException.ThrowIfNull(s); ulong __result; fixed (byte* s_0 = FerroBound.Utf8(s, stackalloc byte[256], out long s_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_stream_geometry_parse(s_0, s_0_length, &__result)); return global::Avalonia.Media.StreamGeometry.Of(__result); }
     }
-    public partial class StreamGeometryContext : global::Avalonia.Platform.IGeometryContext, global::System.IDisposable
-    {
-    }
     public enum Stretch : int
     {
         None = unchecked((int)0),
@@ -5105,13 +5102,6 @@ namespace Avalonia.Media
         public static bool operator ==(global::Avalonia.Media.TextHitTestResult left, global::Avalonia.Media.TextHitTestResult right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Media.TextHitTestResult left, global::Avalonia.Media.TextHitTestResult right) => !left.Equals(right);
     }
-    public sealed partial class TextLeadingPrefixTrimming : global::Avalonia.Media.TextTrimming
-    {
-        public TextLeadingPrefixTrimming(string ellipsis, int prefixLength) { }
-        protected internal TextLeadingPrefixTrimming() { }
-        public override global::Avalonia.Media.TextFormatting.TextCollapsingProperties CreateCollapsingProperties(global::Avalonia.Media.TextCollapsingCreateInfo createInfo) { return default!; }
-        public override string ToString() => "PrefixCharacterEllipsis";
-    }
     public readonly unsafe partial struct TextOptions : global::System.IEquatable<global::Avalonia.Media.TextOptions>
     {
         private readonly int _text_rendering_mode;
@@ -5145,31 +5135,12 @@ namespace Avalonia.Media
         public override double Width { get; }
         public override global::Avalonia.Media.TextFormatting.TextRun[] Collapse(global::Avalonia.Media.TextFormatting.TextLine textLine) { return default!; }
     }
-    public sealed partial class TextPathSegmentTrimming : global::Avalonia.Media.TextTrimming
-    {
-        public TextPathSegmentTrimming(string ellipsis) { }
-        protected internal TextPathSegmentTrimming() { }
-        public override global::Avalonia.Media.TextFormatting.TextCollapsingProperties CreateCollapsingProperties(global::Avalonia.Media.TextCollapsingCreateInfo createInfo) { return default!; }
-        public override string ToString() => "PathSegmentEllipsis";
-    }
     public enum TextRenderingMode : byte
     {
         Unspecified = unchecked((byte)0),
         SubpixelAntialias = unchecked((byte)1),
         Antialias = unchecked((byte)2),
         Alias = unchecked((byte)3),
-    }
-    public sealed partial class TextTrailingTrimming : global::Avalonia.Media.TextTrimming
-    {
-        public TextTrailingTrimming(string ellipsis, bool isWordBased) { }
-        protected internal TextTrailingTrimming() { }
-        public override global::Avalonia.Media.TextFormatting.TextCollapsingProperties CreateCollapsingProperties(global::Avalonia.Media.TextCollapsingCreateInfo createInfo) { return default!; }
-        public override string ToString() { return base.ToString(); }
-    }
-    public abstract partial class TextTrimming
-    {
-        protected TextTrimming() { }
-        public abstract global::Avalonia.Media.TextFormatting.TextCollapsingProperties CreateCollapsingProperties(global::Avalonia.Media.TextCollapsingCreateInfo createInfo);
     }
     public enum TextWrapping : int
     {

@@ -140,6 +140,8 @@
     <Linked Include="Avalonia.Base/Media/Immutable/ImmutableTransform.cs" />
     <Linked Include="Avalonia.Base/Media/MaterialExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/PathGeometryCollections.cs" />
+    <Linked Include="Avalonia.Base/Media/PreciseEllipticArcHelper.cs" />
+    <Linked Include="Avalonia.Base/Media/StreamGeometryContext.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorationCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorations.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/GenericTextRunProperties.cs" />
@@ -147,6 +149,11 @@
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRun.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunBounds.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunProperties.cs" />
+    <Linked Include="Avalonia.Base/Media/TextLeadingPrefixTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextPathSegmentTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextTrailingTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextTrimming.cs" />
     <Linked Include="Avalonia.Base/Media/TransformConverter.cs" />
     <Linked Include="Avalonia.Base/Media/TransformExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Typeface.cs" />
@@ -233,11 +240,11 @@
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Utilities/AsyncEnumerableHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs" />
-    <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
+    <Linked Include="Avalonia.Base/Utilities/ByteSizeHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
-    <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/IWeakEventSubscriber.cs" />
+    <Linked Include="Avalonia.Base/Utilities/IdentifierParser.cs" />
     <Linked Include="Avalonia.Base/Utilities/ImmutableReadOnlyListStructEnumerator.cs" />
     <Linked Include="Avalonia.Base/Utilities/MathUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
