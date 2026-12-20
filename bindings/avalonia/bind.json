@@ -16,6 +16,26 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Media.StreamGeometry.Clone()": "=> CloneInFerro();",
+    "Avalonia.Media.GeometryGroup.Clone()": "=> CloneInFerro();",
+    "Avalonia.Media.PolylineGeometry.Clone()": "=> CloneInFerro();",
+    "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.AvaloniaObject.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PinchGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
+    "Avalonia.Input.PullGestureRecognizer.PointerPressed(PointerPressedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PullGestureRecognizer.PointerMoved(PointerEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PullGestureRecognizer.PointerReleased(PointerReleasedEventArgs)": "=> CallBase(e);",
+    "Avalonia.Input.PullGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
     "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);",
     "Avalonia.Input.KeyGesture.ToString(String,IFormatProvider)": "=> format switch { null or \"\" or \"g\" => ToString(), \"p\" => global::Avalonia.Input.Platform.KeyGestureFormatInfo.GetInstance(formatProvider).Format(this), _ => throw new global::System.FormatException(\"Unknown format specifier\") };",
@@ -48,7 +68,8 @@
     "Avalonia.Media.GlyphRun",
     "Avalonia.Media.GlyphTypeface",
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap",
-    "Avalonia.Media.TextFormatting.TextLayout"
+    "Avalonia.Media.TextFormatting.TextLayout",
+    "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -67,9 +88,12 @@
     "Avalonia.Media.GeometryGroup": "Children",
     "Avalonia.Media.PathGeometry": "Figures",
     "Avalonia.Media.PathFigure": "Segments",
-    "Avalonia.Media.PolylineGeometry": "Points"
+    "Avalonia.Media.PolylineGeometry": "Points",
+    "Avalonia.Media.PolyLineSegment": "Points",
+    "Avalonia.Media.PolyBezierSegment": "Points"
   },
   "asked": [
+    "Avalonia.Input.ScrollGestureEventArgs",
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",
     "Avalonia.Media.RectangleGeometry",
@@ -123,15 +147,18 @@
     "Avalonia.Media.RenderOptions"
   ],
   "handles": {
+    "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})"
   },
   "made": {
+    "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
-    "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
+    "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
+    "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
     "Avalonia.Styling.Selector": "global::Avalonia.Styling.Selector.Of({0})"
   },
   "temporary": {
@@ -147,9 +174,15 @@
   },
   "calls": {
     "Avalonia.Base": [
+      "ferro_gesture_recognizer_collection_add",
+      "ferro_gesture_recognizer_collection_new",
+      "ferro_gesture_recognizer_collection_remove",
+      "ferro_gesture_recognizer_collection_to_vec",
+      "ferro_gesture_recognizer_target",
+      "ferro_input_element_gesture_recognizers",
       "ferro_geometry_transform",
       "ferro_matrix_transform_matrix",
-      "ferro_polyline_geometry_fill_rule",
+      "ferro_polyline_geometry_set_fill_rule",
       "ferro_path_command_numbers_view",
       "ferro_selector_to_string_with_owner",
       "ferro_styled_element_apply_styling",
@@ -157,8 +190,12 @@
       "ferro_styled_element_styles",
       "ferro_font_manager_current",
       "ferro_font_manager_try_get_glyph_typeface",
-      "ferro_font_manager_try_match_character",
+      "ferro_font_manager_add_font_collection",
+      "ferro_font_manager_system_fonts",
       "ferro_typeface_font_family",
+      "ferro_typeface_style",
+      "ferro_typeface_weight",
+      "ferro_typeface_stretch",
       "ferro_typeface_with_style",
       "ferro_text_layout_text_lines",
       "ferro_text_layout_size",
@@ -174,7 +211,12 @@
   "through": {
     "Avalonia.Controls.Selection.SelectionModel`1": "Avalonia.Controls.Selection.ISelectionModel"
   },
+  "views": {
+    "Avalonia.Media.FontManager": "FontManager:Native()",
+    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
+  },
   "extends": {
+    "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },

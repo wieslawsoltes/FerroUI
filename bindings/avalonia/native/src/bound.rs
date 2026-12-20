@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 827] = [
+static TABLE: [Bound; 857] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -74,6 +74,8 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_controls::ferro_control_automation_peer_create_peer_for_element as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_children as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_parent as *const ()),
+    Bound(ferroui_capi_controls::ferro_control_bring_into_view as *const ()),
+    Bound(ferroui_capi_controls::ferro_control_bring_into_view_rect as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_is_uniform as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_parse as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
@@ -112,6 +114,10 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_base::ferro_family_name_collection_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_value_equals as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_value_hash as *const ()),
+    Bound(ferroui_capi_base::ferro_font_collection_base_try_add_glyph_typeface as *const ()),
+    Bound(ferroui_capi_base::ferro_font_collection_base_try_add_glyph_typeface_by_name as *const ()),
+    Bound(ferroui_capi_base::ferro_font_collection_base_try_add_glyph_typeface_with_key as *const ()),
+    Bound(ferroui_capi_base::ferro_font_collection_base_try_get_glyph_typeface_by_key as *const ()),
     Bound(ferroui_capi_base::ferro_font_family_default_family as *const ()),
     Bound(ferroui_capi_base::ferro_font_family_family_names as *const ()),
     Bound(ferroui_capi_base::ferro_font_family_key as *const ()),
@@ -130,7 +136,11 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_base::ferro_font_family_value_hash as *const ()),
     Bound(ferroui_capi_base::ferro_font_family_with_base_uri as *const ()),
     Bound(ferroui_capi_base::ferro_font_feature_collection_parse as *const ()),
+    Bound(ferroui_capi_base::ferro_font_manager_add_font_collection as *const ()),
     Bound(ferroui_capi_base::ferro_font_manager_current as *const ()),
+    Bound(ferroui_capi_base::ferro_font_manager_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_font_manager_remove_font_collection as *const ()),
+    Bound(ferroui_capi_base::ferro_font_manager_system_fonts as *const ()),
     Bound(ferroui_capi_base::ferro_font_manager_try_get_glyph_typeface as *const ()),
     Bound(ferroui_capi_base::ferro_font_manager_try_match_character as *const ()),
     Bound(ferroui_capi_base::ferro_font_metrics_line_spacing as *const ()),
@@ -205,6 +215,12 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_base::ferro_geometry_transform as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_add as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_count as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_new as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_remove as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_collection_to_vec as *const ()),
+    Bound(ferroui_capi_base::ferro_gesture_recognizer_target as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_baseline_origin as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_bidi_level as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_bounds as *const ()),
@@ -278,6 +294,13 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_base::ferro_hsv_color_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_try_parse as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_count as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_get as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_try_create_synthetic_glyph_typeface as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_try_get_glyph_typeface as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_try_get_nearest_match as *const ()),
+    Bound(ferroui_capi_base::ferro_i_font_collection_try_match_character as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_anchor_index as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_begin_batch_update as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_clear as *const ()),
@@ -294,6 +317,7 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_controls::ferro_i_selection_model_set_selected_index as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_set_single_select as *const ()),
     Bound(ferroui_capi_controls::ferro_i_selection_model_single_select as *const ()),
+    Bound(ferroui_capi_base::ferro_input_element_gesture_recognizers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_container_from_index as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_get_realized_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_index_from_container as *const ()),
@@ -381,6 +405,7 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_controls::ferro_panel_is_items_host as *const ()),
     Bound(ferroui_capi_base::ferro_path_command_numbers_view as *const ()),
     Bound(ferroui_capi_base::ferro_path_figure_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_path_geometry_parse as *const ()),
     Bound(ferroui_capi_base::ferro_path_geometry_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_bgra8888_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_bits_per_pixel_by_value as *const ()),
@@ -502,6 +527,7 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state_and_contact_rect as *const ()),
     Bound(ferroui_capi_base::ferro_polyline_geometry_fill_rule as *const ()),
+    Bound(ferroui_capi_base::ferro_polyline_geometry_set_fill_rule as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_close as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_inside_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_pointer_over_popup as *const ()),
@@ -589,6 +615,7 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_controls::ferro_row_definition_actual_height as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_bar_on_scroll as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_content_presenter_bring_descendant_into_view as *const ()),
+    Bound(ferroui_capi_base::ferro_scroll_gesture_event_args_get_next_free_id as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontal_scroll_percent as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontal_view_size as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_horizontally_scrollable as *const ()),
@@ -756,6 +783,9 @@ static TABLE: [Bound; 827] = [
     Bound(ferroui_capi_controls::ferro_tree_view_unselect_all as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_update_selection_from_container as *const ()),
     Bound(ferroui_capi_base::ferro_typeface_font_family as *const ()),
+    Bound(ferroui_capi_base::ferro_typeface_stretch as *const ()),
+    Bound(ferroui_capi_base::ferro_typeface_style as *const ()),
+    Bound(ferroui_capi_base::ferro_typeface_weight as *const ()),
     Bound(ferroui_capi_base::ferro_typeface_with_style as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_from_segments_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_is_in_range as *const ()),
@@ -841,7 +871,7 @@ static TABLE: [Bound; 827] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 5176084585396723923 {
+    if fingerprint == 214812952680746862 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

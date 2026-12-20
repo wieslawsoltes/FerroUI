@@ -6,6 +6,11 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>The recognizer of a class of .NET.</summary>
+public unsafe struct ManagedRecognizer
+{
+}
+
 /// <summary>What .NET keeps of a bitmap.</summary>
 public unsafe struct FerroBitmapInfo
 {
@@ -378,6 +383,34 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_listeners")]
     public static partial uint* EventListeners(byte* owner, long ownerLength, byte* name, long nameLength);
 
+    /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
+    /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
+    public static partial ulong FontCollection(byte* key, long length, ulong* filled);
+
+    /// <summary>Adds the font of a file to a collection. The handle of its typeface, or <c>0</c> where the
+    /// file has none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_add")]
+    public static partial ulong FontAdd(ulong collection, byte* bytes, long length);
+
+    /// <summary>Names a family among those of a collection. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_family_add")]
+    public static partial int FontFamilyAdd(ulong collection, ulong family);
+
+    /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
+    /// with, and for a lost capture the pointer. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_base")]
+    public static partial int RecognizerBase(ulong recognizer, int kind, long sequence, int pointer);
+
+    /// <summary>Captures a pointer to a recognizer. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_capture")]
+    public static partial int RecognizerCapture(ulong recognizer, int pointer, int kind, [MarshalAs(UnmanagedType.U1)] bool isPrimary);
+
+    /// <summary>The recognizer that captured a pointer, <c>0</c> for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
+    public static partial ulong PointerRecognizer(int pointer);
+
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
     /// figures of a path.</summary>
@@ -457,6 +490,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_path")]
     public static partial int GeometryPath(ulong geometry, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
+    /// <summary>Writes the parts of an object that has some (<c>ferro_avalonia_set_parts</c>), as handles
+    /// that are the caller's, or its points. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_parts")]
+    public static partial int Parts(ulong owner, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
     /// <summary>A copy of a geometry. The handle, or <c>0</c>.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_clone")]
     public static partial ulong GeometryClone(ulong geometry);
@@ -474,10 +512,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_point")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GeometryPoint(ulong geometry, double distance, double* point);
-
-    /// <summary>Gives the names of the fonts of the system to <c>write</c>, one in a line.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_system_fonts")]
-    public static partial int SystemFonts(delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
     /// <summary>Shows a window over its owner, which takes no input until a modal one closes.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_show_over")]
