@@ -20,6 +20,7 @@ using FerroUI.Avalonia.Interop;
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI searches, opens the list and selects. .NET knows what the items are, and has the functions and the list of an application.</summary>
+    [FerroHears("FilterMode")]
     public partial class AutoCompleteBox : IFerroElement
     {
         /// <summary>The filters of FerroUI, by their <see cref="AutoCompleteFilterMode"/>.</summary>

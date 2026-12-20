@@ -153,11 +153,7 @@ namespace Avalonia.Controls.Primitives
 
         public Avalonia.Controls.Presenters.ContentPresenter? HeaderPresenter { get; private set; }
 
-        private protected override void OnOwnTemplateApplied(TemplateAppliedEventArgs e)
-        {
-            base.OnOwnTemplateApplied(e);
-            if (e.NameScope.Find<Avalonia.Controls.Presenters.ContentPresenter>("PART_HeaderPresenter") is { } presenter) RegisterContentPresenter(presenter);
-        }
+        private protected override void RegisterPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter) => RegisterContentPresenter(presenter);
 
         protected virtual bool RegisterContentPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter)
         {

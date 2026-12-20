@@ -256,14 +256,7 @@ namespace Avalonia.Controls
             return false;
         }
 
-        private protected override void OnOwnTemplateApplied(TemplateAppliedEventArgs e)
-        {
-            base.OnOwnTemplateApplied(e);
-            if (e.NameScope.Find<ContentPresenter>("PART_ContentPresenter") is { } cp)
-            {
-                RegisterContentPresenter(cp);
-            }
-        }
+        private protected override void RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -737,6 +730,8 @@ namespace Avalonia.Controls
             if (h == 0 || !FerroNative.IsAvailable) return;
             if (change.Property == ItemsSourceProperty)
             {
+                // That the list of before is another one now is no change of the items for FerroUI.
+                if (_shownView != null) _shownView.CollectionChanged -= OnItemsViewChanged;
                 _items?.SetItemsSource(ItemsSource);
                 ShowItems(h);
             }
@@ -945,6 +940,8 @@ namespace Avalonia.Controls
             }
             if (item is not Control) container.DataContext = item;
             PrepareContainerForItemOverride(container, item, index);
+            // Its styles may say that it is selected, which FerroUI asks next.
+            container.EnsureStylingUpToDate();
         }
 
         internal override void ElementContainerPrepared(Visual? element, int index)
@@ -1532,6 +1529,7 @@ namespace Avalonia.Controls.Primitives
         {
             if (element.TemplatedParent != null) return;
             element.TemplatedParent = owner;
+            if (element is ContentPresenter presenter) owner.RegisterPresenter(presenter);
             // User content hosted by ContentPresenter/ItemsPresenter belongs to the consumer, not the template!
             if (element is ContentPresenter or ItemsPresenter) return;
             var logical = ((ILogical)element).LogicalChildren;
@@ -1559,6 +1557,9 @@ namespace Avalonia.Controls.Primitives
                     StyleTemplateSubtreeRecursive(vc[i]);
             }
         }
+
+        /// <summary>A presenter in the template, which may have no name in its scope.</summary>
+        private protected virtual void RegisterPresenter(ContentPresenter presenter) { }
 
         /// <summary>As <c>OnOwnPropertyChanged</c>, for <see cref="OnApplyTemplate"/>.</summary>
         private protected virtual void OnOwnTemplateApplied(TemplateAppliedEventArgs e) { }

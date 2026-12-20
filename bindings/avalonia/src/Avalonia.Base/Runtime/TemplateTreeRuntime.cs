@@ -36,6 +36,15 @@ namespace Avalonia
         }
 
         private bool _isWatched;
+        /// <summary>It is in the tree since somebody walked it.</summary>
+        private bool _isFound;
+
+        private protected override void OnTaken()
+        {
+            base.OnTaken();
+            // Before, nobody knew that it is one of FerroUI.
+            _isAsked = false;
+        }
 
         /// <summary>The template is another one: who walks the tree next asks again.</summary>
         private protected void ForgetShown()
@@ -53,11 +62,12 @@ namespace Avalonia
             var shown = Array.ConvertAll(handles, static handle => FerroObjects.Take<Visual>(handle));
             using var adoption = new AdoptionScope();
             var known = KnownVisuals;
-            foreach (var gone in known.Where(child => child._isOfFerro && !shown.Contains(child)).ToArray()) known.Remove(gone);
+            foreach (var gone in known.Where(child => child._isFound && !shown.Contains(child)).ToArray()) known.Remove(gone);
             for (int i = 0; i < count; i++)
             {
                 if (shown[i] is not { VisualParent: null } child || ReferenceEquals(child, this)) continue;
                 child.TemplatedParent ??= OwnerOfShown;
+                child._isFound = true;
                 known.Insert(Math.Min(i, known.Count), child);
             }
         }

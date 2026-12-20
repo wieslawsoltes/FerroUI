@@ -372,7 +372,7 @@ internal static partial class Program
         }
         var alone = new Window { Content = "Text" };
         alone.Show();
-        Assert(alone.Presenter is { Child: null }, "A window has its presenter");
+        Assert(alone.Presenter is { Child: TextBlock { Text: "Text" } }, "A window has its presenter");
         alone.Close();
     }
 
