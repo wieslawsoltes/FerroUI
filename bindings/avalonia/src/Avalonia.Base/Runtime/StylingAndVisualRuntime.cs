@@ -35,7 +35,6 @@ namespace Avalonia
         private StyledElement? _parent;
         private AvaloniaObject? _templatedParent;
         private ILogicalRoot? _logicalRoot;
-        private int _initCount;
         private bool _isInitialized;
         private bool _applyingStyling;
         private bool _stylesApplied;
@@ -83,7 +82,7 @@ namespace Avalonia
             set
             {
                 if (string.Equals(_name, value, StringComparison.Ordinal)) return;
-                if (((ILogical)this).IsAttachedToLogicalTree && _initCount == 0)
+                if (((ILogical)this).IsAttachedToLogicalTree && InitCount == 0)
                     throw new InvalidOperationException("Cannot set Name after control has been added to logical tree.");
                 var old = _name;
                 _name = value;
@@ -251,7 +250,7 @@ namespace Avalonia
             if (_logicalRoot != null && this is not ILogicalRoot) return;
             _logicalRoot = e.Root;
 
-            if (_initCount == 0)
+            if (InitCount == 0)
             {
                 ApplyStyling();
                 InitializeIfNeeded();
@@ -489,7 +488,7 @@ namespace Avalonia
 
         public bool ApplyStyling()
         {
-            if (_initCount > 0) return false;
+            if (InitCount > 0) return false;
             if (_applyingStyling) return true;
             _applyingStyling = true;
             try
@@ -520,7 +519,7 @@ namespace Avalonia
 
         internal void EnsureStylingUpToDate()
         {
-            if (_initCount > 0 || _isOfFerro) return;
+            if (InitCount > 0 || _isOfFerro) return;
             if (!_stylesApplied || _themeDirty || !ReferenceEquals(GetExpectedTemplatedParentTheme(), _appliedTemplatedParentTheme))
                 ApplyStyling();
         }
@@ -649,7 +648,7 @@ namespace Avalonia
 
         internal void AttachAdditionalStyles(IReadOnlyList<IStyle> styles)
         {
-            if (_initCount > 0 || !_stylesApplied) return;
+            if (InitCount > 0 || !_stylesApplied) return;
             _styleAttachments ??= new List<StyleAttachment>(4);
             for (int i = 0; i < styles.Count; i++)
                 Styles.AttachGenericIStyle(styles[i], this, _styleAttachments);
@@ -809,14 +808,14 @@ namespace Avalonia
             return false;
         }
 
-        public virtual void BeginInit() => _initCount++;
+        public virtual void BeginInit() => InitCount++;
 
         public virtual void EndInit()
         {
-            if (_initCount == 0)
+            if (InitCount == 0)
                 throw new InvalidOperationException("EndInit called without matching BeginInit.");
-            _initCount--;
-            if (_initCount == 0)
+            InitCount--;
+            if (InitCount == 0)
             {
                 if (((ILogical)this).IsAttachedToLogicalTree)
                     ApplyStyling();
@@ -826,7 +825,7 @@ namespace Avalonia
 
         protected void InitializeIfNeeded()
         {
-            if (_initCount == 0 && !_isInitialized)
+            if (InitCount == 0 && !_isInitialized)
             {
                 _isInitialized = true;
                 InitializeInFerro();

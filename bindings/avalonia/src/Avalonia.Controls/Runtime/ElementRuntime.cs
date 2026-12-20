@@ -151,7 +151,7 @@ namespace Avalonia.Controls
     {
         public void Open(Control? control) => FerroElementBridge.ShowFlyout(EnsureElement(), control?.EnsureElement() ?? 0, false);
         public override void Open() => Open(null);
-        public override void Close() => FerroElementBridge.HideFlyout(FerroHandle);
+        public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
     }
 
     public partial class Spinner

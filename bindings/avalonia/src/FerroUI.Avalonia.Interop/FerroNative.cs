@@ -92,6 +92,8 @@ public static unsafe partial class FerroNative
     public const string LibraryName = "ferroui_avalonia";
     public const int FerroOk = 0;
     public const int FerroBufferTooSmall = -14;
+    /// <summary>A handler of .NET threw below a write (<c>FERRO_AVALONIA_THROWN</c>).</summary>
+    private const int Thrown = -100;
 
     private static readonly Lock s_loadLock = new();
     private static nint _apiPtr;
@@ -464,6 +466,7 @@ public static unsafe partial class FerroNative
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ThrowError(int status)
     {
+        if (status == Thrown) { FerroElementBridge.ThrowPending(); return; }
         var ptr = Volatile.Read(ref _apiPtr);
         var msg = ptr != 0 ? Marshal.PtrToStringUTF8((IntPtr)((FerroAvaloniaApiTableNative*)ptr)->LastError()) : null;
         throw new FerroInteropException(status, msg ?? $"FerroUI C ABI error ({status})");
