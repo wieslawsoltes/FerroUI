@@ -763,15 +763,20 @@ fn headless_set_text_configures_contrast_gamma_and_outlines() {
 
     let outlines_ink = count_ink(0.0, 1.0, 1);
     let skia_default_ink = count_ink(-1.0, -1.0, 0);
-    let high_contrast_ink = count_ink(1.0, 0.0, 0);
+    let low_contrast_ink = count_ink(0.0, 1.0, 0);
+    let high_contrast_ink = count_ink(1.0, 1.0, 0);
     // Restore deterministic outlines for any subsequent scenario.
     ok(ferro_headless_set_text(0.0, 1.0, 1), "restore deterministic outlines");
 
     assert!(outlines_ink > 0, "outline text drew no ink");
     assert!(skia_default_ink > 0, "Skia default glyph mask text drew no ink");
+    assert_ne!(
+        skia_default_ink, outlines_ink,
+        "expected Skia default glyph masks ({skia_default_ink}) to differ from deterministic outlines ({outlines_ink})"
+    );
     assert!(
-        high_contrast_ink > outlines_ink,
-        "expected Skia contrast=1.0 gamma=0.0 glyph masks ({high_contrast_ink}) to carry more ink than linear outlines ({outlines_ink})"
+        high_contrast_ink > low_contrast_ink,
+        "expected contrast=1.0 glyph masks ({high_contrast_ink}) to carry more ink than contrast=0.0 ({low_contrast_ink})"
     );
 }
 

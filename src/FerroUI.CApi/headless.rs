@@ -1496,11 +1496,11 @@ mod text_config_tests {
 
     #[test]
     fn parse_args_rejects_invalid_values() {
-        assert_eq!(parse_headless_text_args(f64::NAN, 1.0, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
-        assert_eq!(parse_headless_text_args(1.1, 1.0, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
-        assert_eq!(parse_headless_text_args(0.5, 4.0, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
-        assert_eq!(parse_headless_text_args(0.5, f64::INFINITY, 0).unwrap_err().status, FERRO_INVALID_ARGUMENT);
-        assert_eq!(parse_headless_text_args(0.5, 1.0, 2).unwrap_err().status, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(f64::NAN, 1.0, 0).unwrap_err().code, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(1.1, 1.0, 0).unwrap_err().code, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(0.5, 4.0, 0).unwrap_err().code, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(0.5, f64::INFINITY, 0).unwrap_err().code, FERRO_INVALID_ARGUMENT);
+        assert_eq!(parse_headless_text_args(0.5, 1.0, 2).unwrap_err().code, FERRO_INVALID_ARGUMENT);
     }
 
     #[test]
