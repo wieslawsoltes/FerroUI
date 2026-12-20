@@ -10,7 +10,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::slots::boxed;
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::{Animatable, AnimationTask, IAnimation, IClock};
-use ferroui_base::controls::{IResourceHost, IResourceNode, IResourceProvider, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs, WeakResourceHost};
+use ferroui_base::controls::{IResourceNode, IResourceProvider, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs, WeakResourceHost};
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, ObservableExt};
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles, ThemeVariant};
@@ -26,8 +26,9 @@ use std::rc::Rc;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StyleCalls {
-    /// Gives the setters of a style, by its weak handle, with [`ferro_avalonia_style_setters`].
-    pub setters: unsafe extern "C" fn(*mut c_void, *const StyleBase),
+    /// Gives the setters of a style, by its weak handle, with [`ferro_avalonia_style_setters`]: 0 when that failed. Then the style has none
+    /// and asks again at the next element.
+    pub setters: unsafe extern "C" fn(*mut c_void, *const StyleBase) -> u8,
     /// Builds what the template of a setter makes for an element, which keeps it.
     pub build: unsafe extern "C" fn(*const Form, *mut c_void, *mut Form),
     /// Gives an element the value of a setter whose property .NET keeps (the last argument: whether the style has an activator), or starts
@@ -35,7 +36,8 @@ pub struct StyleCalls {
     pub apply: unsafe extern "C" fn(*const Form, *mut c_void, u8),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, *mut c_void, i32) -> u8,
-    /// Finds a resource of a host of .NET: whether it has one FerroUI can use.
+    /// Finds a resource of a host of .NET: 0 for none, 1 for one, 2 for one FerroUI has no form of, which ends the search all the same, and 3
+    /// when the search failed.
     pub find: unsafe extern "C" fn(*mut c_void, *const ResourceQuestion, *mut FoundResource) -> u8,
 }
 
@@ -94,7 +96,11 @@ pub(crate) fn connect(object: &FerroObject) {
         let object: &FerroObject = style.upcast();
         if let (Some((data, _)), Some(calls)) = (managed_of(object), CALLS.with(Cell::get)) {
             // SAFETY: .NET gave the function and the data; the style lives through the call.
-            unsafe { (calls.setters)(data, style) };
+            if unsafe { (calls.setters)(data, style) } == 0 {
+                style.clear_setters();
+                style.clear_animations();
+                connect(object);
+            }
         }
     }));
 }
@@ -342,9 +348,14 @@ impl IResourceNode for Resources {
         }
         let mut found = FoundResource::default();
         // SAFETY: .NET gave the function and the data; the texts and both structs live through the call.
-        if unsafe { (calls.find)(data, &question, &mut found) } == 0 {
-            self.missing.borrow_mut().insert(asked);
-            return None;
+        match unsafe { (calls.find)(data, &question, &mut found) } {
+            0 => {
+                self.missing.borrow_mut().insert(asked);
+                return None;
+            }
+            1 => {}
+            2 => return Some(None),
+            _ => return None,
         }
         if found.kind != 0 {
             // SAFETY: .NET wrote a value of that kind; the property matters for an enumeration only, which is none of them.
@@ -518,4 +529,16 @@ pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u
 pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeInfo {
     let selector = ferroui_capi_base::opaque::clone_value::<Selector>(selector).ok();
     selector.and_then(|selector| selector.target_type()).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+}
+
+/// Whether somebody beside .NET has an object: an element has its theme, or a frame. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object .NET holds.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_is_used(object: *const FerroObject) -> bool {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object }.to_ref();
+    // One is the handle of .NET, and one is this.
+    object.has_more_handles_than(2)
 }

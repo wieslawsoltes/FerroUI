@@ -310,7 +310,7 @@ public unsafe struct BindingCalls
 /// <summary>What .NET does for its styles.</summary>
 public unsafe struct StyleCalls
 {
-    public delegate* unmanaged[Cdecl]<void*, void*, void> Setters;
+    public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, FerroObjectForm*, void> Build;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -1028,6 +1028,12 @@ public static unsafe partial class FerroImports
     /// <summary>The type a selector is for, null for none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
     public static partial void* SelectorTarget(ulong selector);
+
+    /// <summary>Whether somebody beside .NET has an object: an element has its theme, or a frame. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_is_used")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool IsUsed(void* @object);
 
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with

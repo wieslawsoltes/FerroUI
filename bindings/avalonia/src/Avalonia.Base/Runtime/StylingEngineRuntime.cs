@@ -476,10 +476,10 @@ namespace Avalonia.Styling
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Setters(void* data, void* style)
+        private static byte Setters(void* data, void* style)
         {
-            try { (Of(data) as StyleBase)?.Give(style); }
-            catch (Exception e) { FerroElementBridge.Failed(e); }
+            try { (Of(data) as StyleBase)?.Give(style); return 1; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -517,9 +517,31 @@ namespace Avalonia.Styling
                 object? key = question->Class != null ? FerroClasses.ClassOf((nint)question->Class) : System.Text.Encoding.UTF8.GetString(question->Text, (int)question->Length);
                 var variant = question->Variant == null ? null : ThemeVariant.Named(System.Text.Encoding.UTF8.GetString(question->Variant, (int)question->VariantLength));
                 if (key is null || !host.TryGetResource(key, variant, out var value)) return 0;
-                return Write(value, found) ? (byte)1 : (byte)0;
+                if (value is ControlTheme theme) s_found.GetOrCreateValue(host).Add(theme);
+                return Write(value, found) ? (byte)1 : (byte)2;
             }
-            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return 3; }
+        }
+
+        private static readonly ConditionalWeakTable<IResourceNode, Found> s_found = new();
+
+        /// <summary>The themes FerroUI found at a host. Their brushes and templates are theirs, so the host keeps them as long as FerroUI uses them:
+        /// a dictionary does not when a theme is made anew for each question, or was taken out.</summary>
+        private sealed class Found
+        {
+            private readonly List<ControlTheme> _themes = new();
+            private int _room = 8;
+
+            public void Add(ControlTheme theme)
+            {
+                if (_themes.Contains(theme)) return;
+                if (_themes.Count >= _room)
+                {
+                    _themes.RemoveAll(static known => !FerroImports.IsUsed((void*)known.NativeAddress));
+                    _room = Math.Max(8, _themes.Count * 2);
+                }
+                _themes.Add(theme);
+            }
         }
 
         /// <summary>Writes a resource as FerroUI has it: a number, a struct, or an object of FerroUI.</summary>
@@ -539,7 +561,7 @@ namespace Avalonia.Styling
         private static bool Put<T>(FoundResource* found, T value) where T : unmanaged { *(T*)&found->Value = value; return true; }
 
         /// <summary>The style of FerroUI for one of any class: what another <see cref="IStyle"/> has loaded is in one of its own.</summary>
-        internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other => [.. other.Children]).FerroHandle;
+        internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other => [.. other.Children ?? []]).FerroHandle;
         private static readonly ConditionalWeakTable<IStyle, Styles> s_others = new();
 
         /// <summary>Tells FerroUI a change of a list of styles.</summary>
@@ -561,7 +583,15 @@ namespace Avalonia.Styling
         public Setter() { }
         public Setter(AvaloniaProperty property, object? value) { Property = property; Value = value; }
 
-        public AvaloniaProperty? Property { get; set; }
+        public AvaloniaProperty? Property { get; set { field = value; Changed(); } }
+
+        /// <summary>The styles FerroUI has this setter from: the next element they match gets what it is then.</summary>
+        internal List<StyleBase>? Givers;
+        private void Changed()
+        {
+            if (Givers is null) return;
+            foreach (var style in Givers.ToArray()) style.SettersChanged();
+        }
 
         [global::Avalonia.Metadata.Content]
         [global::Avalonia.Data.AssignBinding]
@@ -569,7 +599,11 @@ namespace Avalonia.Styling
         public object? Value
         {
             get => _value;
-            set => _value = value is StyledElement ? throw new InvalidOperationException("Cannot assign a control to Setter.Value. Wrap the control in a <Template>.") : value;
+            set
+            {
+                _value = value is StyledElement ? throw new InvalidOperationException("Cannot assign a control to Setter.Value. Wrap the control in a <Template>.") : value;
+                Changed();
+            }
         }
 
         public override string ToString() => $"Setter: {Property} = {Value}";
@@ -621,16 +655,18 @@ namespace Avalonia.Styling
         }
 
         /// <summary>FerroUI asks for the setters once; a change after that has it ask again.</summary>
-        private unsafe void OnSettersChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        private void OnSettersChanged(object? sender, NotifyCollectionChangedEventArgs e) => SettersChanged();
+
+        internal unsafe void SettersChanged()
         {
             if (!_isGiven) return;
             _isGiven = false;
+            foreach (var setter in _setters) (setter as Setter)?.Givers?.Remove(this);
             FerroImports.StyleChanged((void*)NativeAddress);
         }
 
         internal unsafe void Give(void* style)
         {
-            _isGiven = true;
             var forms = new SetterForm[_setters.Count + _animations.Count];
             fixed (SetterForm* first = forms)
             {
@@ -639,6 +675,9 @@ namespace Avalonia.Styling
                 foreach (var animation in _animations) { *(FerroObjectForm*)&first[count].Value = Keep(animation); first[count++].What = 4; }
                 NativeStyles.Check(FerroImports.StyleSetters(style, first, count));
             }
+            foreach (var setter in _setters) if (setter is Setter known) (known.Givers ??= new(1)).Add(this);
+            // Last: one that failed is asked for again.
+            _isGiven = true;
         }
 
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)

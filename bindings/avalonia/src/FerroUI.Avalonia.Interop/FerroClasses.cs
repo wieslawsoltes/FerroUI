@@ -51,10 +51,11 @@ public static unsafe partial class FerroClasses
     /// <summary>Whether a class is one of this package.</summary>
     public static Func<Type, bool>? IsOwn { get; set; }
 
-    /// <summary>Has the objects of a class take the theme of another.</summary>
+    /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
+    /// package is styled as the class of FerroUI of its name.</summary>
     public static void SetStyleKey(Type type, Type key)
     {
-        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other && one != other) StyleKey(one, other);
+        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) StyleKey(one, other);
     }
 
     /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for.</summary>
@@ -104,7 +105,11 @@ public static unsafe partial class FerroClasses
         int number = System.Threading.Interlocked.Increment(ref s_number);
         nint known = Of(type);
         bool canWait = CanWait?.Invoke(type) == true;
-        if (IsOwn?.Invoke(type) != true) return new Kind(known, number, canWait);
+        if (IsOwn?.Invoke(type) != true)
+        {
+            StyleKey(known, known);
+            return new Kind(known, number, canWait);
+        }
         var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
         fixed (byte* text = name) return new Kind(Class(text, name.Length, known), number, canWait);
     }
