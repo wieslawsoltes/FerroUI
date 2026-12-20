@@ -214,6 +214,7 @@ impl ManagedTypes {
             returned,
             parameters: reader.list(|reader| Parameter { system: self.rc(), id: reader.number(), attributes: reader.attributes(self) }),
             generics: reader.numbers(),
+            attributes: reader.attributes(self),
         })
     }
 }
@@ -577,6 +578,7 @@ pub struct Method {
     returned: i32,
     parameters: Vec<Parameter>,
     generics: Vec<i32>,
+    attributes: Vec<Rc<dyn IXamlCustomAttribute>>,
 }
 
 impl Method {
@@ -639,7 +641,7 @@ impl IXamlMethod for Method {
         }
     }
     fn custom_attributes(&self) -> Vec<Rc<dyn IXamlCustomAttribute>> {
-        Vec::new()
+        self.attributes.clone()
     }
     fn get_parameter_info(&self, index: usize) -> XamlResult<Rc<dyn IXamlParameterInfo>> {
         self.parameter(index)

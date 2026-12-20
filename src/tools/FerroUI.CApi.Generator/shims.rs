@@ -2253,12 +2253,17 @@ impl<'a> Generator<'a> {
                 mutable: false,
             } if matches!(**inner, Shape::Str) => self.text_param(&c, ty, used),
             Shape::String => self.text_param(&c, ty, used),
+            characters if is_characters(ty, characters) => {
+                let mut plan = self.sequence_param(&c, name, &Shape::Prim("u16"), false, false, area, used)?;
+                plan.argument = format!("{}::ferroui_base::utilities::ReadOnlyMemory::from_slice({c})", if ty.trim_start().starts_with('&') { "&" } else { "" });
+                Ok(plan)
+            }
             // An address crosses as its text.
             url if is_url(url) => {
                 let mut plan = self.text_param(&c, "&str", used)?;
                 let length = plan.params[1].name.clone();
                 plan.prelude = vec![format!(
-                    "let {c} = shim::parsed(unsafe {{ shim::text({c}, {length}) }}?)?;"
+                    "let {c} = shim::parsed({}unsafe {{ shim::text({c}, {length}) }}?{})?;", if foreign(url).is_some_and(crate::items::names_locale) { "shim::tag(" } else { "" }, if foreign(url).is_some_and(crate::items::names_locale) { ")" } else { "" }
                 )];
                 plan.argument = if ty.trim_start().starts_with('&') { format!("&{c}") } else { c.clone() };
                 Ok(plan)
@@ -2772,7 +2777,7 @@ impl<'a> Generator<'a> {
                                 CParam { name: length.clone(), ty: ctype("i64", "int64_t"), zero: "0".to_string() },
                             ],
                             prelude: vec![format!(
-                                "let {c} = if {has} {{ Some(shim::parsed(unsafe {{ shim::text({c}, {length}) }}?)?) }} else {{ None }};"
+                                "let {c} = if {has} {{ Some(shim::parsed({}unsafe {{ shim::text({c}, {length}) }}?{})?) }} else {{ None }};", if foreign(url).is_some_and(crate::items::names_locale) { "shim::tag(" } else { "" }, if foreign(url).is_some_and(crate::items::names_locale) { ")" } else { "" }
                             )],
                             wrappers: Vec::new(),
                             argument: if inner_ty.trim_start().starts_with('&') { format!("{c}.as_ref()") } else { c.clone() },
@@ -3350,6 +3355,7 @@ impl<'a> Generator<'a> {
             Enum(String),
             Class,
             Opaque { is_clone: bool, path: String },
+            Interface(String, &'static str),
         }
         let moved = ty.trim_start().starts_with("Vec<");
         let kind = match item {
@@ -3382,6 +3388,14 @@ impl<'a> Generator<'a> {
             Shape::Class {
                 by: ClassUse::Ref, ..
             } => SeqItem::Class,
+            Shape::Interface(path) => {
+                self.interface_reachable(path, area)?;
+                let pointer = ["Rc", "Arc"].into_iter().find(|pointer| ty.contains(&format!("{pointer}<dyn")));
+                match pointer {
+                    Some(pointer) if !ty.contains('+') => SeqItem::Interface(format!("dyn ::{path}"), pointer),
+                    _ => return Err(format!("a sequence of objects written as `{ty}` is not in this wave")),
+                }
+            }
             other => {
                 return Err(format!(
                     "a sequence of {} is not in this wave",
@@ -3392,7 +3406,7 @@ impl<'a> Generator<'a> {
         let (item_rust, item_c) = match &kind {
             SeqItem::Plain(r, c) | SeqItem::Mirror(r, c) => (r.clone(), c.clone()),
             SeqItem::Enum(_) => ("i32".to_string(), "int32_t".to_string()),
-            SeqItem::Class | SeqItem::Opaque { .. } => {
+            SeqItem::Class | SeqItem::Opaque { .. } | SeqItem::Interface(..) => {
                 ("FerroHandle".to_string(), "FerroHandle".to_string())
             }
         };
@@ -3446,6 +3460,10 @@ impl<'a> Generator<'a> {
             SeqItem::Enum(to) => format!("{buffer}.set(result.iter().copied().map({to}))?;"),
             SeqItem::Class => format!(
                 "let handles: Vec<FerroHandle> = result.iter().map(shim::handle).collect::<shim::Outcome<Vec<_>>>()?; {buffer}.copy(&handles)?;"
+            ),
+            SeqItem::Interface(dyn_ty, pointer) => format!(
+                "{buffer}.set(result.iter().map(|item| {opaque}::insert_{}_dyn::<{dyn_ty}>(item.clone())))?;",
+                pointer.to_lowercase()
             ),
             SeqItem::Opaque { is_clone, path } => {
                 if moved {
@@ -3649,10 +3667,17 @@ impl<'a> Generator<'a> {
                     writes: vec![format!("{name}.set(shim::microseconds(result));")],
                 })
             }
+            characters if is_characters(ty, characters) => {
+                let mut plan = self.sequence_output("&[u16]", &Shape::Prim("u16"), area, used)?;
+                for write in &mut plan.writes {
+                    *write = write.replace("(result)", "(result.span())").replace("result.to_vec()", "result.span().to_vec()");
+                }
+                Ok(plan)
+            }
             url if is_url(url) => {
                 let mut plan = self.output("String", &Shape::String, area, used)?;
                 let buffer = plan.params[0].name.clone();
-                plan.writes = vec![format!("{buffer}.set(result.as_str())?;")];
+                plan.writes = vec![format!("{buffer}.set({})?;", text_of(url, "result"))];
                 Ok(plan)
             }
             Shape::String | Shape::Ref { .. } if is_text(shape) => {
@@ -4065,7 +4090,9 @@ impl<'a> Generator<'a> {
                             "let {present} = unsafe {{ shim::optional_out({present}) }};"
                         ));
                         // `Option<&str>` is passed as it is; an owned text is borrowed.
-                        let text = if is_url(shape) {
+                        let text = if foreign(shape).is_some_and(crate::items::names_locale) {
+                            "result.as_ref().map(|locale| locale.to_string()).as_deref()"
+                        } else if is_url(shape) {
                             "result.as_ref().map(|url| url.as_str())"
                         } else if inner_ty.trim_start().starts_with('&') {
                             "result"
@@ -4223,13 +4250,28 @@ fn future_inner_ty(ty: &str) -> String {
     after[..end].trim().to_string()
 }
 
-/// Whether a type is the `Url` of the `url` crate, or a reference to one.
-fn is_url(shape: &Shape) -> bool {
+/// The path of a type of another crate, or of one a reference is of.
+fn foreign(shape: &Shape) -> Option<&str> {
     match shape {
-        Shape::Opaque(path) => crate::items::names_url(path),
-        Shape::Ref { inner, mutable: false } => matches!(&**inner, Shape::Opaque(path) if crate::items::names_url(path)),
-        _ => false,
+        Shape::Opaque(path) => Some(path),
+        Shape::Ref { inner, mutable: false } => foreign(inner),
+        _ => None,
     }
+}
+
+/// Whether a type crosses as its text: the `Url` of the `url` crate, or a `Locale`.
+fn is_url(shape: &Shape) -> bool {
+    foreign(shape).is_some_and(|path| crate::items::names_url(path) || crate::items::names_locale(path))
+}
+
+/// The text of a value of such a type.
+fn text_of(shape: &Shape, value: &str) -> String {
+    if foreign(shape).is_some_and(crate::items::names_locale) { format!("&{value}.to_string()") } else { format!("{value}.as_str()") }
+}
+
+/// Whether a type is the characters of a text as UTF-16.
+fn is_characters(ty: &str, shape: &Shape) -> bool {
+    foreign(shape).is_some_and(crate::items::names_memory) && ty.trim_end_matches('>').trim_end().ends_with("u16")
 }
 
 fn is_text(shape: &Shape) -> bool {

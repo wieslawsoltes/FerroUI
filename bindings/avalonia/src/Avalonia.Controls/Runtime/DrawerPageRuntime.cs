@@ -29,34 +29,7 @@ namespace Avalonia.Controls
         protected internal DrawerClosingEventArgs() { }
     }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears("Padding", "SafeAreaPadding")]
-    public abstract partial class Page
-    {
-        static Page()
-        {
-            PageNavigationSystemBackButtonPressedEvent.AddClassHandler<Page>((sender, e) =>
-            {
-                if (!e.Handled && sender.OnSystemBackButtonPressed())
-                    e.Handled = true;
-            });
-        }
-
-        internal void SendNavigatedTo(NavigatedToEventArgs args)
-        {
-            OnNavigatedTo(args);
-            NavigatedTo?.Invoke(this, args);
-        }
-
-        internal void SendNavigatedFrom(NavigatedFromEventArgs args)
-        {
-            OnNavigatedFrom(args);
-            NavigatedFrom?.Invoke(this, args);
-        }
-
-        protected virtual bool OnSystemBackButtonPressed() => false;
-    }
-
-    /// <summary>FerroUI keeps the page within the safe area. The events of the page are raised here, and it hears the button for going back.</summary>
+    /// <summary>FerroUI keeps the page within the safe area and tells it what happens. It hears the button for going back here.</summary>
     public partial class PageNavigationHost
     {
         private TopLevel? _root;
@@ -80,10 +53,7 @@ namespace Avalonia.Controls
         {
             base.OnPropertyChanged(change);
             if (change.Property != PageProperty) return;
-            var (before, now) = (change.OldValue as Page, change.NewValue as Page);
-            SetCurrentValue(ContentProperty, now);
-            before?.SendNavigatedFrom(new NavigatedFromEventArgs(now, NavigationType.Replace));
-            now?.SendNavigatedTo(new NavigatedToEventArgs(before, NavigationType.Replace));
+            SetCurrentValue(ContentProperty, change.NewValue);
         }
 
         private void OnBackRequested(object? sender, RoutedEventArgs e)
@@ -96,18 +66,9 @@ namespace Avalonia.Controls
     }
 
     /// <summary>FerroUI shows the two bars, and keeps them and the content within the safe area.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("AutomaticallyApplySafeAreaPadding")]
     public partial class ContentPage
     {
         protected override Type StyleKeyOverride => typeof(ContentPage);
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property != ContentProperty && change.Property != TopCommandBarProperty && change.Property != BottomCommandBarProperty) return;
-            if (change.OldValue is ILogical before) LogicalChildren.Remove(before);
-            if (change.NewValue is ILogical now) LogicalChildren.Add(now);
-        }
     }
 
     public partial class ToolTip

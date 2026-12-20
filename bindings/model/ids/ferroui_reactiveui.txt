@@ -359,3 +359,7 @@
 358	constructor ferroui_reactiveui::SingleInstanceView::value_default
 359	method ferroui_reactiveui::ViewContract::value_equals
 360	method ferroui_reactiveui::ViewContract::value_hash
+361	function ferroui_reactiveui::observers_for_property
+362	method ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters
+363	method ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters
+364	method ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters

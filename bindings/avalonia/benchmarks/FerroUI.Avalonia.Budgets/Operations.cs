@@ -109,6 +109,11 @@ internal static class Operations
             var (window, _) = Show([list]);
 return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
         }, .1),
+        new("select an item of a list", static n =>
+        {
+            var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList() };
+            return (() => { for (int i = 0; i < n; i++) list.SelectedIndex = ++s_value % (100 * n); }, static () => { });
+        }),
         new("show a window and close it", static n =>
         {
             return (() => { for (int i = 0; i < n / 10; i++) { var (window, _) = Show(Borders(10)); window.Close(); Dispatcher.UIThread.RunJobs(); } }, static () => { });

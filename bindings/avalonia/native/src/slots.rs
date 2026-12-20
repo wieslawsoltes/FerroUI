@@ -14,13 +14,13 @@ use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::ffi::c_void;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
 
 /// An enumeration: its number, in 64 bits.
@@ -81,18 +81,31 @@ unsafe fn taken<T: Shared>(at: *const c_void) -> T {
 
 /// The values of a source of .NET. Who listens later gets the last one.
 struct Values<T> {
+    this: Weak<Self>,
     last: RefCell<Option<BindingValue<T>>>,
     listeners: LightweightSubject<BindingValue<T>>,
 }
 
 impl<T: Clone + 'static> Values<T> {
-    fn new() -> Self {
-        Self { last: RefCell::new(None), listeners: LightweightSubject::new() }
+    fn new() -> Rc<Self> {
+        Rc::new_cyclic(|this| Self { this: this.clone(), last: RefCell::new(None), listeners: LightweightSubject::new() })
     }
 
     fn give(&self, value: BindingValue<T>) {
         *self.last.borrow_mut() = Some(value.clone());
         self.listeners.on_next(value);
+    }
+}
+
+/// What a listener of a source holds.
+struct Listening<T> {
+    _values: Option<Rc<Values<T>>>,
+    subscription: Rc<dyn IDisposable>,
+}
+
+impl<T> IDisposable for Listening<T> {
+    fn dispose(&self) {
+        self.subscription.dispose();
     }
 }
 
@@ -109,7 +122,8 @@ impl<T: Shared + Clone + 'static> Takes for Values<T> {
 impl<T: Clone + 'static> IObservable<BindingValue<T>> for Values<T> {
     fn subscribe(&self, observer: Rc<dyn IObserver<BindingValue<T>>>) -> Rc<dyn IDisposable> {
         let last = self.last.borrow().clone();
-        let subscription = self.listeners.subscribe(observer.clone());
+        // Who listens keeps the source: .NET knows it weakly.
+        let subscription = Rc::new(Listening { _values: self.this.upgrade(), subscription: self.listeners.subscribe(observer.clone()) });
         if let Some(last) = last {
             observer.on_next(last);
         }
@@ -193,7 +207,7 @@ macro_rules! kinds {
         pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
             match kind {
                 $($number => {
-                    let values = Rc::new(Values::<$type>::new());
+                    let values = Values::<$type>::new();
                     let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
                     Some(Source { next: values, lease, is_kept: false })
                 })*
@@ -265,6 +279,20 @@ macro_rules! kinds {
                     None => false,
                 },)*
                 _ => false,
+            }
+        }
+
+        /// Reads a value of the type of `kind`.
+        ///
+        /// # Safety
+        /// `value` is the address of a value of the type of `kind`.
+        pub(crate) unsafe fn take(property: &'static FerroProperty, kind: u32, value: *const c_void) -> Option<BoxedValue> {
+            match kind {
+                // SAFETY: the caller's.
+                $($number => Some(Rc::new(unsafe { taken::<$type>(value) })),)*
+                // SAFETY: the caller's; an enumeration is a number in 64 bits.
+                ENUMERATION => ferroui_base::language_binding::boxed_member(property, unsafe { value.cast::<i64>().read() }),
+                _ => None,
             }
         }
 

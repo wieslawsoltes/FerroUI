@@ -9,6 +9,7 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Headless;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -29,12 +30,50 @@ internal static class Lives
         return window;
     }
 
-    private sealed class Late
+    /// <summary>Knows an element, which is gone with it, and does something with it at its end: then, on another thread and after the finalizer of the
+    /// element may have run, somebody has the element again.</summary>
+    private sealed class Late(Action<Late> atTheEnd)
     {
         public static Border? Found;
         public Border? Kept;
-        /// <summary>An element that is used by a finalizer, which runs on another thread and after the one of the element may have run.</summary>
-        ~Late() { if (Kept != null) Found = Kept; }
+        ~Late() => atTheEnd(this);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Leave(Action<Late> atTheEnd) => _ = new Late(atTheEnd) { Kept = new Border { Width = 3, Tag = "kept" } };
+
+    /// <summary>The memory of an element is its own as long as somebody has the element: others that are made, and written, do not change it.</summary>
+    private static void IsItself(Border element, double width = 3)
+    {
+        var others = new Border[300];
+        for (int i = 0; i < others.Length; i++) others[i] = new Border { Width = 1000 + i, Height = 1000 + i, Tag = i };
+        if (element.Width != width || (string?)element.Tag != "kept") throw new InvalidOperationException($"The element has the values of another one: {element.Width}, {element.Tag}");
+        element.Width = 5;
+        element.Height = 6;
+        for (int i = 0; i < others.Length; i++)
+            if (others[i].Width != 1000 + i || others[i].Height != 1000 + i) throw new InvalidOperationException($"A write to the element changed another one: {others[i].Width} x {others[i].Height}");
+        element.Measure(new Size(100, 100));
+        if (element.DesiredSize != new Size(5, 6)) throw new InvalidOperationException($"{element.DesiredSize}");
+    }
+
+    private class Overriding : Border
+    {
+        public int Measured, Arranged, Heard, Sized;
+        protected override Size MeasureOverride(Size availableSize) { Measured++; return base.MeasureOverride(availableSize); }
+        protected override Size ArrangeOverride(Size finalSize) { Arranged++; return base.ArrangeOverride(finalSize); }
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); if (change.Property == WidthProperty) Heard++; }
+        protected override void OnSizeChanged(SizeChangedEventArgs e) { base.OnSizeChanged(e); Sized++; }
+        // Members of the same names that override nothing.
+        public void OnPropertyChanged(string name) => Heard += name.Length;
+        public Size MeasureOverride(double width) => new(width, width);
+    }
+
+    private sealed class Derived : Overriding;
+
+    private sealed class Drawing : Control
+    {
+        public int Drawn;
+        public override void Render(DrawingContext context) { Drawn++; base.Render(context); }
     }
 
     private static readonly (string Name, Action<List<WeakReference>> Tell)[] s_histories =
@@ -160,19 +199,69 @@ internal static class Lives
             b.Measure(new Size(100, 100));
             if (b.Width != 12 || b.DesiredSize.Width != 12) throw new InvalidOperationException($"{b.DesiredSize} after the window closed");
         }),
-        ("an element a finalizer finds", static gone =>
+        ("an element a finalizer keeps", static gone =>
         {
-            Leave();
+            Leave(static late => Late.Found = late.Kept);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             Jobs();
             if (Late.Found is not { } found) throw new InvalidOperationException("The finalizer did not run");
-            // It may have lost its element: using it is allowed to fail with an exception, and to nothing else.
-            try { found.Width = 5; _ = found.Width; found.Height = found.Width; _ = found.Bounds; _ = found.Parent; }
-            catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException or ArgumentException || e.GetType().Name == "FerroInteropException") { }
             Late.Found = null;
+            gone.Add(new(found));
+            IsItself(found);
+        }),
+        ("an element a finalizer gives to the thread of the interface", static gone =>
+        {
+            Border? got = null;
+            Leave(late => Dispatcher.UIThread.Post(() => got = late.Kept));
+            for (int i = 0; i < 4 && got is null; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); Jobs(); }
+            if (got is null) throw new InvalidOperationException("The job of the finalizer did not run");
+            gone.Add(new(got));
+            IsItself(got);
+        }),
+        ("bindings of an element a finalizer keeps", static gone =>
+        {
+            var source = new Border { Width = 3, Tag = "kept" };
+            Bind(source);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Jobs();
+            if (Late.Found is not { } found) throw new InvalidOperationException("The finalizer did not run");
+            Late.Found = null;
+            gone.Add(new(found));
+            source.Width = 9;
+            if (found.Width != 9) throw new InvalidOperationException($"The binding of the element ended: {found.Width}");
+            // Others take their place: the first ones end, once.
+            source.Height = 4;
+            found.Bind(Layoutable.WidthProperty, new Binding("Height") { Source = source });
+            found.Bind(Control.TagProperty, new Binding("Height") { Source = source, StringFormat = "{0}" });
+            source.Width = 11;
+            if (found.Width != 4) throw new InvalidOperationException($"The first binding goes on: {found.Width}");
+            IsItself(source, 11);
 
-            [MethodImpl(MethodImplOptions.NoInlining)] static void Leave() => _ = new Late { Kept = new Border { Width = 3 } };
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static void Bind(Border source)
+            {
+                var late = new Late(static late => Late.Found = late.Kept) { Kept = new Border() };
+                late.Kept.Bind(Layoutable.WidthProperty, new Binding("Width") { Source = source });
+                late.Kept.Bind(Control.TagProperty, new Binding("Tag") { Source = source, StringFormat = "{0}" });
+            }
+        }),
+        ("what a class of an application overrides", static gone =>
+        {
+            var one = new Overriding { Width = 20 };
+            gone.Add(new(one));
+            // A child without overrides is below one that has some, and one of a class derived from it.
+            var derived = new Derived { Child = one };
+            var drawing = new Drawing { Width = 20, Height = 20 };
+            var window = Show(new StackPanel { Children = { derived, drawing } });
+            window.UpdateLayout();
+            one.Width = 30;
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            foreach (var (name, count) in new[] { ("MeasureOverride", one.Measured), ("ArrangeOverride", one.Arranged), ("Render", drawing.Drawn), ("OnPropertyChanged", one.Heard), ("OnSizeChanged", one.Sized), ("the members of a base class", derived.Measured) })
+                if (count == 0) throw new InvalidOperationException($"{name} was not called");
+            window.Close();
         }),
         ("an element another thread touches", static gone =>
         {

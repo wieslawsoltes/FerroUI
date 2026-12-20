@@ -74,10 +74,10 @@ namespace Avalonia.Controls
             var wanted = new object?[items.Count];
             items.CopyTo(wanted, 0);
             if (others is null) UnselectAll();
-            foreach (var item in others ?? Array.Empty<object>()) if (TreeContainerFromItem(item!) is TreeViewItem container) container.IsSelected = false;
+            foreach (var item in others ?? Array.Empty<object>()) if (ContainerOf(item) is { } container) container.IsSelected = false;
             foreach (var item in wanted)
             {
-                if (TreeContainerFromItem(item!) is TreeViewItem container) container.IsSelected = true;
+                if (ContainerOf(item) is { } container) container.IsSelected = true;
                 if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
             }
             SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
@@ -93,6 +93,9 @@ namespace Avalonia.Controls
         {
             if (element is TreeViewItem container && parent.FindAncestorOfType<TreeView>(includeSelf: true) is { } tree && tree.SelectedItems.Contains(tree.TreeItemFromContainer(container))) container.IsSelected = true;
         }
+
+        /// <summary>An item may be its own container, also one FerroUI has not shown yet.</summary>
+        private TreeViewItem? ContainerOf(object? item) => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem);
 
         public Control? TreeContainerFromItem(object item)
         {

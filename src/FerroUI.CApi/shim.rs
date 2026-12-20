@@ -70,6 +70,12 @@ pub fn parsed<T: std::str::FromStr>(text: &str) -> Outcome<T> {
     text.parse().map_err(|_| fault(FERRO_INVALID_ARGUMENT, "the text is not what the function takes"))
 }
 
+/// The language tag of a culture: the one without a name has the tag of no language.
+#[inline]
+pub fn tag(name: &str) -> &str {
+    if name.is_empty() { "und" } else { name }
+}
+
 /// A number that is the same for equal values.
 #[inline]
 pub fn hash<T: std::hash::Hash>(value: &T) -> i32 {

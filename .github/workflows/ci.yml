@@ -254,6 +254,10 @@ jobs:
           python3 scripts/generate_zig_bindings.py --check
           python3 scripts/generate_avalonia_ids.py --check
           python3 scripts/generate_avalonia_bridge.py --check
+      - name: The C# of FerroUI.Avalonia that is written by hand only becomes less
+        run: |
+          python3 scripts/avalonia_handwritten.py --check
+          python3 -m unittest scripts/test_avalonia_handwritten.py
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |

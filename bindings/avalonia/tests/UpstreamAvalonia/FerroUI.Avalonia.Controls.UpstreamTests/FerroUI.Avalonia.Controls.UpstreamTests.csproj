@@ -59,7 +59,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/MaskedTextBoxTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/MenuItemTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/NameScopeTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/NavigationPageTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/NotificationsTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PanelTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Platform/DefaultMenuInteractionHandlerTests.cs" />

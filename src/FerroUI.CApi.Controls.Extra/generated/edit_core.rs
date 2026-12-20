@@ -11244,6 +11244,20 @@ pub unsafe extern "C" fn ferro_snippet_session_link(document: FerroHandle, main:
     })
 }
 
+/// Calls `ferroui_edit_core::snippets::SnippetSession::active_elements` (generated; see `include/ferroui_edit_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_snippet_session_active_elements(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit_core::snippets::SnippetSession, _>(this, |receiver| {
+            let result = ::ferroui_edit_core::snippets::SnippetSession::active_elements(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit_core::snippets::IActiveElement>(item.clone())))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit_core::snippets::SnippetSession::get_active_element` (generated; see `include/ferroui_edit_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_snippet_session_get_active_element(this: FerroHandle, owner: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

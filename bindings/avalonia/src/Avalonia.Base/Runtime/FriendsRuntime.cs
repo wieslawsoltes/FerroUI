@@ -38,6 +38,7 @@ namespace Avalonia.Media
         IImmutableBrush IMutableBrush.ToImmutable() => this switch
         {
             GradientBrush gradient => gradient.ToImmutable(),
+            ImageBrush image => image.ToImmutable(),
             ISolidColorBrush solid => new Immutable.ImmutableSolidColorBrush(solid),
             _ => throw new NotSupportedException($"A {GetType().Name} has no form that does not change."),
         };

@@ -19,8 +19,6 @@ public sealed unsafe class FerroSharedFrameBuffer
     private const uint OpBool = 6;
     private const uint OpOn = 7;
     private const uint OpText16 = 8;
-    private const uint OpMemo = 10;
-    private const uint OpReuse = 11;
     private const uint OpBind = 12;
 
     private byte[] _buffer;
@@ -138,34 +136,6 @@ public sealed unsafe class FerroSharedFrameBuffer
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 8), propertyId);
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 16), (long)signalSlot);
         _pos += 24;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Memo(ulong version, long tagBase = 0)
-    {
-        Ensure(24);
-        ref byte b = ref MemoryMarshal.GetArrayDataReference(_buffer);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos), OpMemo);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 4), 24u);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 8), version);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 16), tagBase);
-        _pos += 24;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool TryReuse(ulong rootHandle, long key, ulong version, long tagBase = 0)
-    {
-        if (FerroNative.Api->FrameReuse(rootHandle, key, unchecked((long)version), tagBase) == 0)
-            return false;
-        Ensure(32);
-        ref byte b = ref MemoryMarshal.GetArrayDataReference(_buffer);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos), OpReuse);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 4), 32u);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 8), key);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 16), version);
-        Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 24), tagBase);
-        _pos += 32;
-        return true;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -429,7 +399,7 @@ public static unsafe class FerroHandleRegistry
             while (n < 64 && s_pendingRelease.TryDequeue(out var entry))
                 (handles[n], peers[n++]) = entry;
             if (n == 0) return count;
-            FerroNative.Api->BatchRelease(handles, n);
+            FerroNative.Api->BatchRelease(handles, peers, n);
             // What went with them names their weak handles, which are freed next.
             FerroFreed.Take();
             for (int i = 0; i < n; i++)

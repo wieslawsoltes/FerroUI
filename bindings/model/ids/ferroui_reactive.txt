@@ -120,3 +120,4 @@
 119	method ferroui_reactive::linq::SequenceError::to_string
 120	method ferroui_reactive::linq::InvalidCastError::to_string
 121	assoc_const ferroui_reactive::concurrency::SchedulerOptimization::ALL
+122	method ferroui_reactive::disposables::CompositeDisposable::to_vec

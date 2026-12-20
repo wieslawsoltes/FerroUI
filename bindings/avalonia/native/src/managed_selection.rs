@@ -54,27 +54,41 @@ pub(crate) fn listen(object: &FerroObject) {
     listen_to(TreeView::TYPE, report_tree);
 }
 
-/// The places of items among others, by their numbers.
-struct Places(HashMap<i64, i32>);
-
-impl Places {
-    fn of(items: &[ManagedItem], first: i32, step: i32) -> Self {
-        Self(items.iter().zip(0..).map(|(item, at)| (item.id(), first + step * at)).collect())
+/// The indexes of items of the control or the model at `owner`, as a change of its selection tells them. `likely` has indexes of items that
+/// are selected: the numbers of items that came together go up with their indexes, so one known place gives those around it.
+fn indexes_of(owner: usize, items: &[Option<BoxedValue>], likely: &[i32], out: &mut Vec<i32>) {
+    if items.is_empty() {
+        return;
     }
-
-    /// The indexes of items of the control or the model at `owner`.
-    fn indexes(owner: usize, items: &[Option<BoxedValue>], out: &mut Vec<i32>) {
-        if items.is_empty() {
-            return;
-        }
-        let known = items_of(owner).map(|known| Places::of(&known.snapshot(), 0, 1));
-        let leaving = leaving_items(owner).map(|leaving| Places::of(&leaving, -1, -1));
-        out.extend(items.iter().map(|item| {
-            let id = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map(ManagedItem::id);
-            let at = |places: &Option<Places>| places.as_ref().and_then(|places| places.0.get(&id?).copied());
-            at(&known).or_else(|| at(&leaving)).unwrap_or(UNKNOWN)
-        }));
+    let (known, leaving) = (items_of(owner).map(|known| known.snapshot()), leaving_items(owner));
+    let known = known.as_ref().map_or(&[][..], |known| &known[..]);
+    let id_at = |at: i64| usize::try_from(at).ok().and_then(|at| known.get(at)).map(ManagedItem::id);
+    let mut shifts: Vec<i64> = likely.iter().filter_map(|at| Some(i64::from(*at) - id_at(i64::from(*at))?)).collect();
+    shifts.extend([0, known.len() as i64 - 1].into_iter().filter_map(|at| Some(at - id_at(at)?)));
+    // Made for what is at no likely place: the places of all items.
+    let mut all: Option<HashMap<i64, i32>> = None;
+    for item in items {
+        let Some(id) = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map(ManagedItem::id) else {
+            out.push(UNKNOWN);
+            continue;
+        };
+        let gone = || leaving.as_ref().and_then(|leaving| leaving.iter().position(|item| item.id() == id)).map(|at| -1 - at as i32);
+        let near = shifts.iter().map(|shift| id + shift).find(|at| id_at(*at) == Some(id)).map(|at| at as i32);
+        let index = near.or_else(gone).or_else(|| {
+            let all = all.get_or_insert_with(|| known.iter().zip(0..).map(|(item, at)| (item.id(), at)).collect());
+            let at = all.get(&id).copied()?;
+            shifts.push(i64::from(at) - id);
+            Some(at)
+        });
+        out.push(index.unwrap_or(UNKNOWN));
     }
+}
+
+/// Places where items of a change are likely: the selected one, the anchor and the ends of the selection.
+fn likely_of(model: &Rc<dyn ISelectionModel>) -> [i32; 4] {
+    let selected = model.selected_indexes();
+    let end = |at: usize| if at < selected.count() { selected.get(at) } else { -1 };
+    [model.selected_index(), model.anchor_index(), end(0), end(selected.count().saturating_sub(1))]
 }
 
 /// The selection of an items control changed.
@@ -85,9 +99,10 @@ fn report(object: &FerroObject, args: &SelectionChangedEventArgs) {
     };
     let owner = object as *const FerroObject as usize;
     let mut indexes = Vec::new();
-    Places::indexes(owner, args.added_items(), &mut indexes);
+    let likely = object.downcast_ref::<SelectingItemsControl>().map_or([-1; 4], |control| likely_of(&control.selection()));
+    indexes_of(owner, args.added_items(), &likely, &mut indexes);
     let added = indexes.len();
-    Places::indexes(owner, args.removed_items(), &mut indexes);
+    indexes_of(owner, args.removed_items(), &likely, &mut indexes);
     // SAFETY: .NET gave the function and the data; the indexes live through the call.
     unsafe { (calls.selection_changed)(data, indexes.as_ptr(), added as i32, (indexes.len() - added) as i32) };
 }
@@ -111,7 +126,7 @@ fn report_tree(object: &FerroObject, args: &SelectionChangedEventArgs) {
             owners.len() - 1
         });
         places.push(number as i32);
-        Places::indexes(token.owner(), std::slice::from_ref(item), &mut places);
+        indexes_of(token.owner(), std::slice::from_ref(item), &[], &mut places);
     }
     let added = args.added_items().len();
     // SAFETY: as above.
@@ -181,7 +196,7 @@ fn watch(model: &Rc<dyn ISelectionModel>, owner: usize, data: *mut c_void, event
             // What left with its item has no index any more.
             if e.deselected_indexes().is_empty() {
                 let first = values.len();
-                Places::indexes(owner, &e.deselected_items().to_vec(), &mut values);
+                indexes_of(owner, &e.deselected_items().to_vec(), &[], &mut values);
                 values[2] = (values.len() - first) as i32;
             }
             tell(SELECTION, &values);

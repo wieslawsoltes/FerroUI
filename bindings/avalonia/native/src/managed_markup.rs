@@ -20,8 +20,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI64, AtomicPtr, AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicI64, AtomicPtr, Ordering};
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{IXamlType, IXamlTypeSystem, XamlPseudoType};
 
@@ -396,20 +395,8 @@ fn markup() -> &'static Markup {
 }
 
 static NEXT: AtomicI64 = AtomicI64::new(1);
-static FREED_COUNT: AtomicUsize = AtomicUsize::new(0);
-static FREED: Mutex<Vec<i64>> = Mutex::new(Vec::new());
-
 fn keep(kept: Kept) -> i64 {
     let markup = markup();
-    // What the collector of .NET found unused meanwhile, on a thread of its own.
-    if FREED_COUNT.load(Ordering::Relaxed) > 0 {
-        let mut dropped = Vec::new();
-        if let Ok(mut freed) = FREED.lock() {
-            let mut known = markup.kept.borrow_mut();
-            freed.retain(|id| known.remove(id).map(|kept| dropped.push(kept)).is_none());
-            FREED_COUNT.store(freed.len(), Ordering::Relaxed);
-        }
-    }
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     markup.kept.borrow_mut().insert(id, kept);
     id
@@ -596,13 +583,12 @@ pub unsafe extern "C" fn ferro_avalonia_markup_problem(index: i32, problem: *mut
     true
 }
 
-/// Releases a group, or content that was left for later, by its number. Any thread.
+/// Releases a group, or content that was left for later, by its number. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_markup_free(id: i64) {
-    if let Ok(mut freed) = FREED.lock() {
-        freed.push(id);
-        FREED_COUNT.store(freed.len(), Ordering::Relaxed);
-    }
+    let freed = markup().kept.borrow_mut().remove(&id);
+    // It may call .NET, which may load more: nothing is borrowed any more.
+    drop(freed);
 }
 
 #[cfg(test)]
