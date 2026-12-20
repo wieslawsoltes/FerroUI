@@ -8,15 +8,16 @@
 //! enumerations by their number, structs with the layout of C, and the places of objects of .NET.
 
 use crate::managed::managed_of;
-use crate::managed_object::ManagedObject;
+use crate::managed_object::{Form, ManagedObject};
 use crate::store::Source;
-use ferroui_base::data::{BindingOperations, BindingPriority, BindingValue, BindingValueType};
+use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::reactive::{IDisposable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector};
+use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
+use ferroui_base::{CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector};
 use ferroui_capi::{call, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use std::any::{Any, TypeId};
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::mem::{offset_of, size_of};
@@ -31,6 +32,79 @@ const _: () = {
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
     assert!(size_of::<Point>() == 16 && size_of::<Size>() == 16 && size_of::<Vector>() == 16 && size_of::<Color>() == 4);
 };
+
+/// A type of values that cross: the form they have on the way.
+trait Shared: Sized {
+    type Form: Copy;
+    fn of(form: Self::Form) -> Self;
+    fn form(&self) -> Self::Form;
+}
+
+macro_rules! plain {
+    ($($type:ty)*) => {
+        $(impl Shared for $type {
+            type Form = Self;
+            #[inline(always)]
+            fn of(form: Self) -> Self {
+                form
+            }
+            #[inline(always)]
+            fn form(&self) -> Self {
+                *self
+            }
+        })*
+    };
+}
+
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+
+impl Shared for ManagedObject {
+    type Form = Form;
+    fn of(form: Form) -> Self {
+        Self::new(form)
+    }
+    fn form(&self) -> Form {
+        ManagedObject::form(self)
+    }
+}
+
+/// Reads a value from the form at `at`.
+///
+/// # Safety
+/// `at` is the address of a form of `T`.
+#[inline(always)]
+unsafe fn taken<T: Shared>(at: *const c_void) -> T {
+    // SAFETY: the caller's.
+    T::of(unsafe { at.cast::<T::Form>().read() })
+}
+
+/// The values of a source of .NET. Who listens later gets the last one.
+struct Values<T> {
+    last: RefCell<Option<BindingValue<T>>>,
+    listeners: LightweightSubject<BindingValue<T>>,
+}
+
+impl<T: Clone + 'static> Values<T> {
+    fn new() -> Self {
+        Self { last: RefCell::new(None), listeners: LightweightSubject::new() }
+    }
+
+    fn give(&self, value: BindingValue<T>) {
+        *self.last.borrow_mut() = Some(value.clone());
+        self.listeners.on_next(value);
+    }
+}
+
+impl<T: Clone + 'static> IObservable<BindingValue<T>> for Values<T> {
+    fn subscribe(&self, observer: Rc<dyn IObserver<BindingValue<T>>>) -> Rc<dyn IDisposable> {
+        let last = self.last.borrow().clone();
+        let subscription = self.listeners.subscribe(observer.clone());
+        if let Some(last) = last {
+            observer.on_next(last);
+        }
+        subscription
+    }
+}
 
 macro_rules! kinds {
     ($($number:literal => $type:ty),* $(,)?) => {
@@ -50,7 +124,7 @@ macro_rules! kinds {
                 $($number => {
                     let Some(property) = property.as_styled::<$type>() else { return FERRO_INVALID_ARGUMENT };
                     // SAFETY: the caller's.
-                    let value = unsafe { value.cast::<$type>().read() };
+                    let value = unsafe { taken::<$type>(value) };
                     call(|| if current { object.set_current_value(property, value) } else { object.set_value(property, value) })
                 })*
                 ENUMERATION => {
@@ -91,7 +165,7 @@ macro_rules! kinds {
         pub(crate) unsafe fn put(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, priority: BindingPriority) -> Option<Rc<dyn IDisposable>> {
             match kind {
                 // SAFETY: the caller's.
-                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { value.cast::<$type>().read() }, priority),)*
+                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { taken::<$type>(value) }, priority),)*
                 ENUMERATION => {
                     // SAFETY: the caller's.
                     let member = property.members()?.member(unsafe { value.cast::<i64>().read() })?;
@@ -108,30 +182,30 @@ macro_rules! kinds {
         pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
             match kind {
                 $($number => {
-                    let values = Rc::new(LightweightSubject::<BindingValue<$type>>::new());
+                    let values = Rc::new(Values::<$type>::new());
                     let lease = object.bind_value(property.as_styled::<$type>()?, values.clone(), priority);
                     // SAFETY: the caller's.
                     Some(Source { next: Box::new(move |value| match value {
-                        Some(value) => values.on_next(value.map(|value| unsafe { value.cast::<$type>().read() })),
-                        None => values.on_completed(),
+                        Some(value) => values.give(value.map(|value| unsafe { taken::<$type>(value) })),
+                        None => values.listeners.on_completed(),
                     }), lease })
                 })*
                 ENUMERATION => {
                     let members = property.members()?;
-                    let values = Rc::new(LightweightSubject::<BoxedValue>::new());
-                    let lease = object.bind_property_untyped(property, values.clone(), priority);
+                    let object = object.to_weak();
+                    let lease = Rc::new(EnumerationLease::default());
+                    let held = lease.clone();
                     Some(Source {
                         next: Box::new(move |value| {
-                            let Some(value) = value else { return values.on_completed() };
-                            let value = value.map(|value| {
-                                // SAFETY: the caller's.
-                                members.member(unsafe { value.cast::<i64>().read() })
-                            });
-                            values.on_next(match value.to_optional().flatten() {
-                                Some(member) => member,
-                                None if value.value_type() == BindingValueType::DO_NOTHING => BindingOperations::do_nothing(),
-                                None => FerroProperty::unset_value(),
-                            });
+                            let (Some(object), Some(value)) = (object.upgrade(), value) else { return };
+                            // SAFETY: the caller's.
+                            let member = value.to_optional().and_then(|value| members.member(unsafe { value.cast::<i64>().read() }));
+                            match member {
+                                Some(member) => held.replace(object.set_value_untyped(property, member, priority)),
+                                None if value.value_type() == BindingValueType::DO_NOTHING => {}
+                                None if priority == BindingPriority::LocalValue => object.clear_value_untyped(property),
+                                None => held.replace(None),
+                            }
                         }),
                         lease,
                     })
@@ -149,7 +223,7 @@ macro_rules! kinds {
             Some(match kind {
                 $($number => {
                     // SAFETY: the caller's.
-                    let default = unsafe { default.cast::<$type>().read() };
+                    let default = unsafe { taken::<$type>(default) };
                     let property = FerroProperty::register_with::<ManagedProperties, $type>(name, StyledPropertyOptions::new(default).inherits(inherits));
                     if let Some(owner) = owner {
                         FerroPropertyRegistry::instance().register(owner, property);
@@ -168,7 +242,7 @@ macro_rules! kinds {
             match kind {
                 $($number => match property.as_styled::<$type>() {
                     // SAFETY: the caller's.
-                    Some(property) => { property.override_default_value_for(class, unsafe { default.cast::<$type>().read() }); true }
+                    Some(property) => { property.override_default_value_for(class, unsafe { taken::<$type>(default) }); true }
                     None => false,
                 },)*
                 _ => false,
@@ -181,16 +255,17 @@ macro_rules! kinds {
             match kind {
                 $($number => match property.as_styled::<$type>() {
                     Some(styled) => {
-                        styled.override_metadata_for(class, StyledPropertyMetadata::<$type>::default().with_coerce(move |object, value| {
+                        styled.override_metadata_for(class, StyledPropertyMetadata::<$type>::new(None).with_coerce(move |object, value| {
+                            let Some((data, calls)) = managed_of(object) else { return value };
                             let mut room: Room = [0; 8];
-                            let at = room.as_mut_ptr().cast::<$type>();
-                            // SAFETY: the room takes a value of every kind, before and after the call; .NET gave the function and the data.
+                            let at = room.as_mut_ptr();
+                            let before = <$type as Shared>::form(&value);
+                            // SAFETY: the room takes the form of a value of every kind, before and after the call; .NET gave the function
+                            // and the data.
                             unsafe {
-                                at.write(value);
-                                if let Some((data, calls)) = managed_of(object) {
-                                    (calls.coerce)(data, number, at.cast());
-                                }
-                                at.read()
+                                at.cast::<<$type as Shared>::Form>().write(before);
+                                // A value .NET leaves as it is stays the one it is.
+                                if (calls.coerce)(data, number, at.cast()) { taken::<$type>(at.cast()) } else { value }
                             }
                         }));
                         true
@@ -209,7 +284,7 @@ macro_rules! kinds {
             match kind {
                 $($number => match value.downcast_ref::<$type>() {
                     // SAFETY: the caller's.
-                    Some(value) => { unsafe { out.cast::<$type>().write(*value) }; true }
+                    Some(value) => { unsafe { out.cast::<<$type as Shared>::Form>().write(value.form()) }; true }
                     None => false,
                 },)*
                 ENUMERATION => match property.members().and_then(|members| members.number_of(value)) {
@@ -238,6 +313,26 @@ kinds! {
     12 => i64,
     // The place of an object of .NET.
     13 => ManagedObject,
+}
+
+/// The value of an enumeration a source has given last, at its priority.
+#[derive(Default)]
+struct EnumerationLease(RefCell<Option<Rc<dyn IDisposable>>>);
+
+impl EnumerationLease {
+    fn replace(&self, lease: Option<Rc<dyn IDisposable>>) {
+        // The new one is there before the old one goes: the property does not change in between.
+        let before = std::mem::replace(&mut *self.0.borrow_mut(), lease);
+        if let Some(before) = before {
+            before.dispose();
+        }
+    }
+}
+
+impl IDisposable for EnumerationLease {
+    fn dispose(&self) {
+        self.replace(None);
+    }
 }
 
 /// Room for two values of every kind.
