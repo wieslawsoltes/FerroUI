@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>A parameter as the C header declares it.</summary>
+internal sealed record AbiParameter(string Type, string Name);
+
+/// <summary>A value of a Rust signature: its name and its shape (<c>f64</c>, <c>&amp;str</c>, <c>enum:ferroui_base::…</c>).</summary>
+internal sealed record AbiValue(string Name, string Shape);
+
+/// <summary>A member of a Rust type, or a free function, with the C function that calls it.</summary>
+internal sealed record AbiItem(string Kind, string Name, string Owner, string Path, string? Function, string? Receiver, AbiValue[] Parameters, string Output);
+
+/// <summary>A Rust type: a class of the object model, a struct with a C layout, an opaque struct or an interface.</summary>
+internal sealed record AbiType(string Kind, string Name, string Path, string? Struct, string? Handle, (string Name, long Value)[] Variants);
+
+/// <summary>The C ABI of FerroUI as the binder sees it: the API model with the Rust signatures, and the C declarations of the headers.</summary>
+internal sealed partial class AbiModel
+{
+    public Dictionary<string, AbiType> Types { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<AbiType>> TypesByName { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<AbiItem>> Members { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, AbiParameter[]> Functions { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, (string Type, string Name)[]> Structs { get; } = new(StringComparer.Ordinal);
+
+    public static AbiModel Load(string fullModelDirectory, string repoRoot, IReadOnlyList<string> crates)
+    {
+        var model = new AbiModel();
+        foreach (var crate in crates)
+        {
+            var path = Path.Combine(fullModelDirectory, crate + ".json");
+            if (File.Exists(path)) model.Read(path);
+        }
+        foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
+            model.ReadHeader(File.ReadAllText(header));
+        return model;
+    }
+
+    private void Read(string path)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        foreach (var item in doc.RootElement.GetProperty("items").EnumerateArray())
+        {
+            string kind = Text(item, "kind")!, name = Text(item, "name")!, full = Text(item, "path")!;
+            switch (kind)
+            {
+                case "struct" or "class" or "trait" or "enum":
+                    var variants = item.TryGetProperty("variants", out var list)
+                        ? list.EnumerateArray().Select(v => (v.GetProperty("name").GetString()!, v.TryGetProperty("value", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt64() : 0)).ToArray() : [];
+                    var type = new AbiType(kind, name, full, Text(item, "c_struct"), Text(item, "c_handle"), variants);
+                    Types[full] = type;
+                    if (!TypesByName.TryGetValue(name, out var same)) TypesByName[name] = same = [];
+                    same.Add(type);
+                    break;
+                case "method" or "static_method" or "constructor" or "trait_method" or "function" when item.TryGetProperty("signature", out var signature):
+                    int cut = full.LastIndexOf("::", StringComparison.Ordinal);
+                    var owner = full[..cut];
+                    var member = new AbiItem(kind, name, owner, full, Text(item, "c_function"), Text(signature, "receiver"),
+                        signature.TryGetProperty("params", out var ps) ? ps.EnumerateArray().Select(p => new AbiValue(Text(p, "name") ?? "", ShapeOf(p))).ToArray() : [],
+                        signature.TryGetProperty("output", out var output) ? ShapeOf(output) : "unit");
+                    if (!Members.TryGetValue(owner, out var members)) Members[owner] = members = [];
+                    members.Add(member);
+                    break;
+            }
+        }
+    }
+
+    private static string ShapeOf(JsonElement value) => Text(value, "shape") ?? Text(value, "type") ?? "";
+    private static string? Text(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private void ReadHeader(string text)
+    {
+        text = Comments().Replace(text, "");
+        foreach (Match m in StructPattern().Matches(text))
+            Structs[m.Groups[1].Value] = m.Groups[2].Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(static f => Split(f)).ToArray();
+        foreach (Match m in FunctionPattern().Matches(text))
+        {
+            var ps = m.Groups[2].Value.Trim();
+            Functions[m.Groups[1].Value] = ps is "" or "void" ? [] : SplitParameters(ps).Select(static p => { var (type, name) = Split(p); return new AbiParameter(type, name); }).ToArray();
+        }
+    }
+
+    /// <summary>The parameters at the commas that are not inside the parentheses of a function pointer.</summary>
+    private static List<string> SplitParameters(string text)
+    {
+        var parts = new List<string>();
+        int depth = 0, from = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '(') depth++;
+            else if (text[i] == ')') depth--;
+            else if (text[i] == ',' && depth == 0) { parts.Add(text[from..i]); from = i + 1; }
+        }
+        parts.Add(text[from..]);
+        return parts;
+    }
+
+    private static (string Type, string Name) Split(string declaration)
+    {
+        declaration = Spaces().Replace(declaration.Trim(), " ");
+        if (declaration.Contains("(*")) return ("callback", Regex.Match(declaration, @"\(\*\s*(\w+)").Groups[1].Value);
+        int at = declaration.Length;
+        while (at > 0 && (char.IsLetterOrDigit(declaration[at - 1]) || declaration[at - 1] is '_' or '[' or ']')) at--;
+        return (declaration[..at].Trim().Replace(" *", "*"), declaration[at..]);
+    }
+
+    public static string Snake(string name)
+    {
+        var sb = new StringBuilder(name.Length + 8);
+        for (int i = 0; i < name.Length; i++)
+        {
+            if (char.IsUpper(name[i]) && i > 0 && (!char.IsUpper(name[i - 1]) || i + 1 < name.Length && char.IsLower(name[i + 1]))) sb.Append('_');
+            sb.Append(char.ToLowerInvariant(name[i]));
+        }
+        return sb.ToString();
+    }
+
+    [GeneratedRegex(@"typedef struct (\w+) \{(.*?)\}", RegexOptions.Singleline)] private static partial Regex StructPattern();
+    [GeneratedRegex(@"^\w[\w \*]*?\b(ferro_\w+)\s*\(([^;]*)\)\s*;", RegexOptions.Multiline)] private static partial Regex FunctionPattern();
+    [GeneratedRegex(@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline)] private static partial Regex Comments();
+    [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
+}

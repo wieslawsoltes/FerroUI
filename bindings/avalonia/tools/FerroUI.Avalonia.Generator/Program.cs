@@ -59,6 +59,7 @@ internal static class Program
         bool cratesOnly = false;
         bool factsOnly = false;
         string? attributesOf = null;
+        string? fullModel = null;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -70,6 +71,7 @@ internal static class Program
                 case "--check": checkOnly = true; break;
                 case "--crates-only": cratesOnly = true; break;
                 case "--facts": factsOnly = true; break;
+                case "--bind-report": fullModel = args[++i]; break;
                 case "--check-attributes": attributesOf = args[++i]; break;
                 case "--check-references": return ReferenceCheck.Run(args[++i], upstreamDir);
                 default:
@@ -181,6 +183,8 @@ internal static class Program
         var coreDlls = Directory.GetFiles(coreDir, "*.dll");
         var resolver = new PathAssemblyResolver(coreDlls.Concat(upstreamDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));
         using var mlc = new MetadataLoadContext(resolver, "System.Private.CoreLib");
+
+        if (fullModel != null) return BindReport.Run(AbiModel.Load(fullModel, repoRoot, BindReport.Crates), TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])));
 
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
