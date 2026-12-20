@@ -211,24 +211,25 @@ fn split_any_thread(handle: FerroHandle) -> (usize, u32) {
     (((handle & 0xFFFF_FFFF) as usize).wrapping_sub(1), (handle >> 32) as u32 & GENERATIONS)
 }
 
-fn lookup_any_thread<T: 'static>(handle: FerroHandle) -> Outcome<AnyThreadValue> {
+fn lookup_any_thread(handle: FerroHandle) -> Outcome<AnyThreadValue> {
     let (index, generation) = split_any_thread(handle);
-    let value = {
-        let table = VALUES.read().unwrap_or_else(PoisonError::into_inner);
-        table
-            .slots
-            .get(index)
-            .filter(|slot| slot.generation == generation)
-            .and_then(|slot| slot.value.clone())
-            .ok_or_else(bad_handle)?
-    };
-    if value.is::<T>() { Ok(value) } else { Err(type_mismatch()) }
+    let table = VALUES.read().unwrap_or_else(PoisonError::into_inner);
+    table
+        .slots
+        .get(index)
+        .filter(|slot| slot.generation == generation)
+        .and_then(|slot| slot.value.clone())
+        .ok_or_else(bad_handle)
 }
 
 /// Inserts a value that does not change into the table of the process: its handle is taken on
 /// every thread.
+#[inline]
 pub fn insert_value<T: Send + Sync + 'static>(value: T) -> FerroHandle {
-    let value: AnyThreadValue = Arc::new(value);
+    insert_any_thread(Arc::new(value))
+}
+
+fn insert_any_thread(value: AnyThreadValue) -> FerroHandle {
     let mut guard = VALUES.write().unwrap_or_else(PoisonError::into_inner);
     let table = &mut *guard;
     let index = match table.free.pop() {
@@ -520,7 +521,7 @@ pub fn with<T: 'static, R>(
     body: impl FnOnce(&T) -> Outcome<R>,
 ) -> Outcome<R> {
     if is_any_thread(handle) {
-        let value = lookup_any_thread::<T>(handle)?;
+        let value = lookup_any_thread(handle)?;
         return body(value.downcast_ref::<T>().ok_or_else(type_mismatch)?);
     }
     let raw = lookup(handle)?;
