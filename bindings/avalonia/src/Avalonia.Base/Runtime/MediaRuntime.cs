@@ -102,7 +102,7 @@ namespace Avalonia.Media
 
     /// <summary>A collection that is the value of a property: the stops of a gradient, the parts of a group, dashes or points. FerroUI has the
     /// same one, and gets every change of it.</summary>
-    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
+    internal sealed unsafe class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
     {
         private static readonly ConditionalWeakTable<AvaloniaObject, List<MediaParts>> s_all = new();
         private readonly WeakReference<AvaloniaObject> _owner = new(owner);
@@ -125,7 +125,7 @@ namespace Avalonia.Media
         }
 
         /// <summary>Fills the collection of an object made for one FerroUI has with the parts that has. From then on FerroUI gets its changes.</summary>
-        internal static unsafe T Take<T>(AvaloniaObject owner, AvaloniaProperty property, T into) where T : class, IList, INotifyCollectionChanged
+        internal static T Take<T>(AvaloniaObject owner, AvaloniaProperty property, T into) where T : class, IList, INotifyCollectionChanged
         {
             var handle = owner.FerroHandle;
             var bytes = NativeBytes.Of((write, state) => FerroImports.Parts(handle, write, state)).ToArray();
@@ -148,7 +148,7 @@ namespace Avalonia.Media
         }
 
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
-        private unsafe void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
+        private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
             FerroSharedRing.FlushIfPending();
             if (parts is IEnumerable<double> or IEnumerable<Point>)

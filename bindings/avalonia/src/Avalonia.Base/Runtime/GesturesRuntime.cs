@@ -17,14 +17,7 @@ namespace Avalonia.Input
         private GestureRecognizers.GestureRecognizerCollection? _gestureRecognizers { get => _extra?.GestureRecognizers; set => Extra.GestureRecognizers = value; }
 
         public GestureRecognizers.GestureRecognizerCollection GestureRecognizers
-            => _gestureRecognizers ??= new GestureRecognizers.GestureRecognizerCollection(this, RecognizersOfFerro());
-
-        private unsafe ulong RecognizersOfFerro()
-        {
-            ulong recognizers;
-            FerroAbi.Check(FerroAbi.ferro_input_element_gesture_recognizers(FerroHandle, &recognizers));
-            return recognizers;
-        }
+            => _gestureRecognizers ??= global::Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.Of(this);
     }
 }
 
@@ -45,7 +38,22 @@ namespace Avalonia.Input.GestureRecognizers
             _ferro = new(made);
         }
 
-        internal GestureRecognizerCollection(StyledElement owner, ulong ferro) : this(ferro) => _owner = owner;
+        private GestureRecognizerCollection(StyledElement owner, ulong ferro) : this(ferro) => _owner = owner;
+
+        internal static GestureRecognizerCollection Of(StyledElement owner)
+        {
+            ulong recognizers;
+            FerroAbi.Check(FerroAbi.ferro_input_element_gesture_recognizers(owner.FerroHandle, &recognizers));
+            return new(owner, recognizers);
+        }
+
+        internal static IInputElement? TargetOf(GestureRecognizer recognizer)
+        {
+            ulong target;
+            FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_target(recognizer.FerroHandle, &target));
+            try { return FerroElementBridge.ElementOf(target) as IInputElement; }
+            finally { FerroElementBridge.Release(target); }
+        }
 
         public void Add(GestureRecognizer recognizer)
         {
@@ -76,20 +84,11 @@ namespace Avalonia.Input.GestureRecognizers
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    public abstract unsafe partial class GestureRecognizer : IFerroElement
+    public abstract partial class GestureRecognizer : IFerroElement
     {
         private static readonly Dictionary<Type, FerroHooks> s_hooks = new();
 
-        protected internal IInputElement? Target
-        {
-            get
-            {
-                ulong target;
-                FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_target(FerroHandle, &target));
-                try { return FerroElementBridge.ElementOf(target) as IInputElement; }
-                finally { FerroElementBridge.Release(target); }
-            }
-        }
+        protected internal IInputElement? Target => GestureRecognizerCollection.TargetOf(this);
 
         private protected override void OnNativeObjectCreated(ulong handle)
         {
