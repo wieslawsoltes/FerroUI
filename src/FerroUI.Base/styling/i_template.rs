@@ -7,6 +7,12 @@ pub trait ITemplate {
     /// When the template is the value of a [`Setter`](super::Setter), the
     /// result must hold exactly the value type of the setter's property.
     fn build(&self) -> BoxedValue;
+
+    /// Builds the object as the value of a setter on `target`, for a template that
+    /// has to know whose it is.
+    fn build_for(&self, _target: &crate::StyledElement) -> BoxedValue {
+        self.build()
+    }
 }
 
 /// Handles compare by identity (reference equality), so that they can be

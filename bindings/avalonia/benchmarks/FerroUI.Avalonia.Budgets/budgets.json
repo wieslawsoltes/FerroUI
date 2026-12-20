@@ -20,24 +20,44 @@
     "Bytes": 176
   },
   "a class that turns three values on or off (100)": {
-    "Calls": 4,
+    "Calls": 1,
     "Callbacks": 0,
-    "Bytes": 344
+    "Bytes": 0
   },
   "a class that turns three values on or off (1000)": {
-    "Calls": 4,
+    "Calls": 1,
     "Callbacks": 0,
-    "Bytes": 488
+    "Bytes": 0
+  },
+  "attach an element a style gives a brush, and take it away (100)": {
+    "Calls": 7,
+    "Callbacks": 2,
+    "Bytes": 1313.3
+  },
+  "attach an element a style gives a brush, and take it away (1000)": {
+    "Calls": 7,
+    "Callbacks": 2,
+    "Bytes": 1312.1
   },
   "attach an element a style gives two values, and take it away (100)": {
-    "Calls": 23,
+    "Calls": 4,
     "Callbacks": 0,
-    "Bytes": 1825.3
+    "Bytes": 1105.3
   },
   "attach an element a style gives two values, and take it away (1000)": {
-    "Calls": 23,
+    "Calls": 4,
     "Callbacks": 0,
-    "Bytes": 1824.1
+    "Bytes": 1104.1
+  },
+  "attach an element, and take it away (100)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 1105.3
+  },
+  "attach an element, and take it away (1000)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 1104.1
   },
   "bring an item of a list into view (100)": {
     "Calls": 186,

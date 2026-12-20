@@ -120,6 +120,11 @@ namespace Avalonia
         internal bool NeedsSync { get; private set; }
 
         internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
+        private void TakeNumber()
+        {
+            while (s_byNumber.Count <= Id) s_byNumber.Add(null);
+            s_byNumber[Id] = this;
+        }
 
         private void FindSlot()
         {
@@ -132,8 +137,7 @@ namespace Avalonia
             }
             if (slot.Address == 0) throw new InvalidOperationException($"FerroUI has no place for the values of {this}.");
             _slot = slot;
-            while (s_byNumber.Count <= Id) s_byNumber.Add(null);
-            s_byNumber[Id] = this;
+            TakeNumber();
             FerroSlots.Name(slot.Address, Id);
             SendCoercion(_ownerType);
             foreach (var type in _metadataByType.Keys) SendCoercion(type);
@@ -159,6 +163,38 @@ namespace Avalonia
         internal abstract IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority);
         internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
+
+        /// <summary>Writes a value for FerroUI, which is to have it apart from an object, and gives its kind. <paramref name="holder"/> keeps what is an object.</summary>
+        internal virtual unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
+        {
+            *(FerroObjectForm*)room = holder.KeepValue(value);
+            return FerroSlots.Object;
+        }
+
+        /// <summary>What selectors watch in place of a property .NET keeps: a number that another value moves.</summary>
+        private FerroSlotProperty _watched;
+        private static int s_changes;
+
+        internal unsafe nint Watched
+        {
+            get
+            {
+                int none = 0;
+                if (IsDirect && _watched.Address == 0)
+                {
+                    TakeNumber();
+                    _watched = FerroSlots.Register(Name, 0, 4, &none, false);
+                }
+                return IsDirect ? _watched.Address : Slot.Address;
+            }
+        }
+
+        internal unsafe void TellSelectors(nint target)
+        {
+            if (_watched.Address == 0 || target == 0) return;
+            int change = ++s_changes;
+            FerroNative.Check(FerroSlots.Write(target, _watched.Address, 4, &change, false));
+        }
 
         /// <summary>A value of any type as one this property takes.</summary>
         private protected object? Taken(object? value)
@@ -579,6 +615,14 @@ namespace Avalonia
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
             => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0);
         internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
+        internal override unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
+        {
+            var typed = (TValue)Taken(value)!;
+            if (_validate?.Invoke(typed) == false) throw new ArgumentException($"{value} is not a valid value for '{Name}.");
+            if (HasObjects) *(FerroObjectForm*)room = holder.KeepValue(typed);
+            else ToSlot(typed, Slot.Kind, (ulong*)room);
+            return Slot.Kind;
+        }
 
         /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);

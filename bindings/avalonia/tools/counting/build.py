@@ -44,8 +44,10 @@ def imports():
 
 def api_table():
     """The functions of the table `ferro_avalonia_api_table` gives, in their order."""
-    text = read("src/FerroUI.Avalonia.Interop/Generated/FerroApiTable.g.cs")
-    body = text[text.index("struct FerroAvaloniaApiTable"):]
+    # It is generated now; versions before have it by hand.
+    places = ["src/FerroUI.Avalonia.Interop/Generated/FerroApiTable.g.cs", "src/FerroUI.Avalonia.Interop/FerroNative.cs"]
+    text = next(text for text in map(read, filter(lambda path: os.path.exists(os.path.join(AVALONIA, path)), places)) if "struct FerroAvaloniaApiTableNative" in text)
+    body = text[text.index("struct FerroAvaloniaApiTableNative"):]
     body = body[: body.index("\n}")]
     return re.findall(r"(?:public|internal) delegate\* unmanaged.*?> (\w+);", body)
 

@@ -9,6 +9,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::managed::managed_of;
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, priority_of};
+use ferroui_base::language_binding::default_value;
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::expression_nodes::{ExpressionNode, ISettableNode, NodeSource, NodeState, SourceNode};
 use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
@@ -19,7 +20,7 @@ use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Su
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::media::Color;
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Ref, Size, StyledProperty, StyledValue, Thickness, Vector, WeakRef};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::{OnceCell, Cell, RefCell};
 use std::ffi::c_void;
@@ -75,7 +76,7 @@ pub struct BindingCalls {
     /// 1 for a value of the source, which the converter gets, and 0 for one of the binding itself.
     pub shape: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
     /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
-    pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> bool,
+    pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> u8,
 }
 
 /// An expression for the store: it, and the object of .NET it goes with, which the target keeps.
@@ -505,9 +506,15 @@ struct Shape {
 }
 
 impl Shape {
+    /// A value FerroUI refuses for the property is its default, as one .NET refuses is.
+    fn allowed(&self, value: BoxedValue) -> BoxedValue {
+        let given: &dyn AnyValue = &*value;
+        if self.property.is_valid_value(given.as_any()) { value } else { default_value(self.property, self.property.owner_type()) }
+    }
+
     fn of(&self, from: Option<&BoxedValue>, is_of_source: bool) -> Result<MarkupValue, BindingError> {
         if let Some(value) = from.filter(|value| self.is_plain && (***value).type_id() == self.property.property_type() && !value.is::<ManagedObject>()) {
-            return Ok(Some(value.clone()));
+            return Ok(Some(self.allowed(value.clone())));
         }
         let Some(owner) = self.owner.get() else { return Ok(Some(BindingOperations::do_nothing())) };
         let (mut room, mut failure) = ([0u64; 4], BindingFailure::none());
@@ -516,7 +523,7 @@ impl Shape {
         let state = unsafe { (calls().shape)(owner, i32::from(is_of_source), &item(&from.cloned()), at, &mut failure) };
         let made = match state {
             // SAFETY: .NET wrote a value of the kind of the property.
-            2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.unwrap_or_else(FerroProperty::unset_value)),
+            2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.map_or_else(FerroProperty::unset_value, |value| self.allowed(value))),
             3 => self.last.borrow().clone(),
             1 => Some(BindingOperations::do_nothing()),
             _ => Some(FerroProperty::unset_value()),
@@ -897,7 +904,7 @@ impl BindingBase for ManagedBinding {
         let mut made = BindingInstance { binding: std::ptr::null(), keeper: Form::default() };
         let number = property.map_or(0, number_of);
         // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-        let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&self.0.form(), data, number, &mut made) });
+        let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&self.0.form(), data, number, &mut made) } != 0);
         if is_made {
             // SAFETY: .NET gave back what `ferro_avalonia_binding_new` made.
             let binding = unsafe { held(made.binding) };

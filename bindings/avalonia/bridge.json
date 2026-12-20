@@ -238,6 +238,7 @@
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
     "bindings/avalonia/native/src/managed_theme.rs": [],
+    "bindings/avalonia/native/src/managed_styles.rs": [],
     "src/FerroUI.CApi/operation.rs": ["ferro_operation_on_complete", "ferro_operation_value", "ferro_operation_count", "ferro_operation_bytes", "ferro_operation_error", "ferro_operation_release"],
     "src/FerroUI.CApi/timer.rs": ["ferro_timer_start", "ferro_timer_stop"],
     "src/FerroUI.CApi/services.rs": ["ferro_launch_uri", "ferro_launch_file"],

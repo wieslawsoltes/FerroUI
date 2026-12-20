@@ -281,7 +281,7 @@ public unsafe struct BindingCalls
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, void*, BindingFailure*, int> Shape;
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, bool> Instance;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, byte> Instance;
 }
 
 /// <summary>An expression for the store: it, and the object of .NET it goes with, which the target
@@ -290,6 +290,52 @@ public unsafe struct BindingInstance
 {
     public void* Binding;
     public FerroObjectForm Keeper;
+}
+
+/// <summary>What .NET does for its styles.</summary>
+public unsafe struct StyleCalls
+{
+    public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, FerroObjectForm*, void> Build;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
+    public delegate* unmanaged[Cdecl]<void*, ResourceQuestion*, FoundResource*, byte> Find;
+}
+
+/// <summary>A resource that is looked for: a type, or a text. The variant of the theme is a text; null is
+/// none.</summary>
+public unsafe struct ResourceQuestion
+{
+    public void* Class;
+    public byte* Text;
+    public long Length;
+    public byte* Variant;
+    public long VariantLength;
+}
+
+/// <summary>A resource: a value of the type of <c>kind</c> at <c>value</c>, or the handle of an object there
+/// for the kind 0.</summary>
+public unsafe struct FoundResource
+{
+    public long Kind;
+    public ulong Value;
+    public ulong Second;
+    public ulong Third;
+    public ulong Fourth;
+}
+
+/// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
+/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 4 for an animation;
+/// the form of the object is there. <c>property</c> is null for the last two.</summary>
+public unsafe struct SetterForm
+{
+    public void* Property;
+    public uint Kind;
+    public uint What;
+    public ulong Value;
+    public ulong Second;
+    public ulong Third;
+    public ulong Fourth;
 }
 
 /// <summary>The memory of a locked object (<c>ferro_buffer_lock</c>): valid until
@@ -849,6 +895,67 @@ public static unsafe partial class FerroImports
     /// themselves. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_density")]
     public static partial int ThemeDensity([MarshalAs(UnmanagedType.U1)] bool isCompact);
+
+    /// <summary>Sets what .NET does for its styles. Once, before the first style. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_calls")]
+    public static partial void StyleCalls(StyleCalls* calls);
+
+    /// <summary>The setters of a style changed after it gave them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_changed")]
+    public static partial void StyleChanged(void* style);
+
+    /// <summary>Gives a style its setters, in their order. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_setters")]
+    public static partial int StyleSetters(void* style, SetterForm* setters, int count);
+
+    /// <summary>The list of a <c>Styles</c> or of the children of a style changed: <c>removed</c> styles at
+    /// <c>at</c> went, then <c>count</c> came there. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_styles_change")]
+    public static partial int StylesChange(void* owner, int at, int removed, ulong* added, int count);
+
+    /// <summary>Gives a style its selector, 0 for none, as an opaque handle. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_selector")]
+    public static partial int StyleSelector(void* style, ulong selector);
+
+    /// <summary>Sets the type a theme is for, null for none, and the theme it is based on, 0 for none. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_set")]
+    public static partial int ThemeSet(void* theme, void* @class, ulong basedOn);
+
+    /// <summary>Attaches a style to an element whatever collection it is in, as a test of a style does. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_attach")]
+    public static partial int StyleAttach(void* style, void* element);
+
+    /// <summary>The resources of a host of .NET changed: those of an element, or of the application. The
+    /// first time FerroUI begins to ask for them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_changed")]
+    public static partial int ResourcesChanged(void* host);
+
+    /// <summary>Puts the styles of the application of .NET after those of the themes of FerroUI, in the
+    /// place of those of the application before it; 0 takes them out. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_styles")]
+    public static partial int ApplicationStyles(ulong styles);
+
+    /// <summary>Makes the selector of a property with a value, after <c>previous</c>, 0 for none;
+    /// <c>text</c> is how the selector shows the value. With a <c>number</c> the property is one .NET keeps,
+    /// and <c>property</c> a number that moves when it changes. 0 for a failure. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_property")]
+    public static partial ulong SelectorProperty(ulong previous, void* property, uint kind, void* value, byte* text, int length, int number);
+
+    /// <summary>A handle of a type, for the functions of the C ABI that take one. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
+    public static partial ulong TypeHandle(void* @class);
+
+    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
+    public static partial void* SelectorTarget(ulong selector);
+
+    /// <summary>Whether somebody beside .NET has an object: an element has its theme, or a frame. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_is_used")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool IsUsed(void* @object);
 
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with

@@ -7,7 +7,7 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(12645208472773874841UL);
+        private static readonly nint* s_table = FerroBound.Table(7341384422777682417UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -24,8 +24,8 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
         internal static int ferro_dispatcher_ui_thread(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[84])(@out);
         internal static int ferro_opaque_release(ulong handle) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[328])(handle);
         internal static int ferro_release_any(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[385])(@object);
-        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[424])(token);
-        internal static int ferro_uri_ref_parse(byte* text, long text_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte*, long, ulong*, int>)s_table[534])(text, text_length, @out);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[535])(@this, buffer, capacity, length);
+        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[437])(token);
+        internal static int ferro_uri_ref_parse(byte* text, long text_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte*, long, ulong*, int>)s_table[550])(text, text_length, @out);
+        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[551])(@this, buffer, capacity, length);
     }
 }

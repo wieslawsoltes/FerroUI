@@ -18,7 +18,22 @@ public static unsafe partial class FerroClasses
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")] private static partial int Make(nint type, int count, FerroMade* made);
 
     /// <summary>The type of a class. A class of this package is the one of its name.</summary>
-    public static nint Of(Type type) => s_types.TryGetValue(type, out var known) ? known : s_types.GetOrAdd(type, Find);
+    public static nint Of(Type type) => s_types.TryGetValue(type, out var known) ? known : Named(type, s_types.GetOrAdd(type, Find));
+
+    private static readonly ConcurrentDictionary<nint, Type> s_classes = new();
+    private static nint Named(Type type, nint known)
+    {
+        // A class without a counterpart is the one above it, which has the name.
+        if (known != 0 && s_classes.GetOrAdd(known, type) is var other && other != type && other.IsSubclassOf(type)) s_classes[known] = type;
+        return known;
+    }
+
+    /// <summary>The class a type stands for, when .NET has used it.</summary>
+    public static Type? ClassOf(nint type) => s_classes.TryGetValue(type, out var known) ? known : null;
+
+    private static readonly ConcurrentDictionary<Type, ulong> s_handles = new();
+    /// <summary>A handle of the type of a class, for the calls that take one.</summary>
+    public static ulong HandleOf(Type type) => s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
 
     private static nint Find(Type type)
     {
@@ -44,10 +59,11 @@ public static unsafe partial class FerroClasses
     /// <summary>Whether a class is one of this package.</summary>
     public static Func<Type, bool>? IsOwn { get; set; }
 
-    /// <summary>Has the objects of a class take the theme of another.</summary>
+    /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
+    /// package is styled as the class of FerroUI of its name.</summary>
     public static void SetStyleKey(Type type, Type key)
     {
-        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other && one != other) StyleKey(one, other);
+        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) StyleKey(one, other);
     }
 
     /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for.</summary>
@@ -98,7 +114,11 @@ public static unsafe partial class FerroClasses
         int number = System.Threading.Interlocked.Increment(ref s_number);
         nint known = Of(type);
         bool canWait = CanWait?.Invoke(type) == true;
-        if (IsOwn?.Invoke(type) != true) return new Kind(known, number, canWait);
+        if (IsOwn?.Invoke(type) != true)
+        {
+            StyleKey(known, known);
+            return new Kind(known, number, canWait);
+        }
         var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
         fixed (byte* text = name) return new Kind(Class(text, name.Length, known), number, canWait);
     }

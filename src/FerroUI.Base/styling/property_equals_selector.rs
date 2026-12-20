@@ -4,19 +4,49 @@ use crate::data::core::{ValueType, ValueTypes};
 use crate::{AnyValue, BoxedValue, FerroProperty, StyledElement, TypeInfo};
 use std::any::Any;
 use std::cell::OnceCell;
+use std::rc::Rc;
+
+/// A test of a property in a way of its own, for values that are not compared as values of their type are
+/// ([`Selectors::property_test`](super::Selectors::property_test)).
+pub trait PropertyTest {
+    /// Whether the selector matches the element now.
+    fn is_match(&self, element: &StyledElement) -> bool;
+    /// The value as the text of the selector has it.
+    fn value_text(&self) -> String;
+}
+
+/// What a selector wants a property to be.
+#[derive(Clone)]
+pub(crate) enum ExpectedValue {
+    Value(BoxedValue),
+    Test(Rc<dyn PropertyTest>),
+}
+
+impl ExpectedValue {
+    pub fn is_match(&self, element: &StyledElement, property: &'static FerroProperty) -> bool {
+        match self {
+            Self::Value(value) => PropertyEqualsSelector::compare(&element.get_value_untyped(property), value),
+            Self::Test(test) => test.is_match(element),
+        }
+    }
+}
 
 /// A selector that matches the common case of a type and/or name followed by
 /// a collection of style classes and pseudoclasses.
 pub(crate) struct PropertyEqualsSelector {
     previous: Option<Selector>,
     property: &'static FerroProperty,
-    value: BoxedValue,
+    value: ExpectedValue,
     selector_string: OnceCell<String>,
 }
 
 impl PropertyEqualsSelector {
     pub fn new(previous: Option<Selector>, property: &'static FerroProperty, value: BoxedValue) -> Self {
-        Self { previous, property, value, selector_string: OnceCell::new() }
+        Self { previous, property, value: ExpectedValue::Value(value), selector_string: OnceCell::new() }
+    }
+
+    pub fn with_test(previous: Option<Selector>, property: &'static FerroProperty, test: Rc<dyn PropertyTest>) -> Self {
+        Self { previous, property, value: ExpectedValue::Test(test), selector_string: OnceCell::new() }
     }
 
     /// Compares a property value with the value of a selector.
@@ -56,7 +86,10 @@ impl PropertyEqualsSelector {
     }
 
     fn value_string(&self) -> String {
-        let value: &dyn AnyValue = &*self.value;
+        let value: &dyn AnyValue = match &self.value {
+            ExpectedValue::Value(value) => &**value,
+            ExpectedValue::Test(test) => return test.value_text(),
+        };
         if let Some(v) = value.downcast_ref::<String>() {
             v.clone()
         } else if let Some(v) = value.downcast_ref::<&'static str>() {
@@ -119,7 +152,7 @@ impl SelectorNode for PropertyEqualsSelector {
     fn evaluate(&self, control: &StyledElement, _parent: Option<&StyleBase>, subscribe: bool) -> SelectorMatch {
         if subscribe {
             SelectorMatch::sometimes(PropertyEqualsActivator::new(control, self.property, self.value.clone()))
-        } else if Self::compare(&control.get_value_untyped(self.property), &self.value) {
+        } else if self.value.is_match(control, self.property) {
             SelectorMatch::ALWAYS_THIS_INSTANCE
         } else {
             SelectorMatch::NEVER_THIS_INSTANCE

@@ -39,6 +39,8 @@ structure World where
   elements : List Element
   /-- The value of a property of an element: selectors may ask for it. -/
   prop : Nat → Nat → Int
+  /-- The elements as they are shown, for the query of a container, where `elements` has the parents of before. -/
+  shown : Option (List Element) := none
 
 def World.get (w : World) (e : Nat) : Element := w.elements.getD e default
 
@@ -86,6 +88,7 @@ def compare (op : Nat) (a b : Int) : Bool := match op with
 
 /-- `get_container`: the nearest ancestor with the name, or without a name the nearest one that has a size to ask. -/
 def World.container (w : World) (name : Option Nat) (e : Nat) : Option Box :=
+  let w := { w with elements := w.shown.getD w.elements }
   (w.ancestors e).findSome? (fun a => (w.get a).box.bind (fun b => match name with
     | none => if b.hasWidth || b.hasHeight then some b else none
     | some _ => if b.name == name then some b else none))

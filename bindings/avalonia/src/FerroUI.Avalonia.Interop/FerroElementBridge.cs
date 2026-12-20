@@ -154,6 +154,27 @@ public static unsafe partial class FerroElementBridge
         s_calls++;
     }
 
+    /// <summary>Adds a child or takes it away. It comes into the tree, so styles, templates and handlers run; what they throw is thrown here.</summary>
+    internal static void ChangeChildren(ulong parent, ulong child, bool isAdded)
+    {
+        Enter();
+        try
+        {
+            if (isAdded) FerroNative.Check(FerroNative.Api->AddChild(parent, child));
+            // One that FerroUI let go already is no error.
+            else _ = FerroNative.Api->RemoveChild(parent, child);
+        }
+        finally { Leave(); }
+    }
+
+    /// <summary>Removes the children from <paramref name="first"/> to <paramref name="last"/>; false where the panel does not have them there.</summary>
+    public static bool RemoveChildren(ulong panel, int index, int count, ulong first, ulong last)
+    {
+        Enter();
+        try { return FerroNative.Api->PanelRemoveRange(panel, index, count, first, last) == 0; }
+        finally { Leave(); }
+    }
+
     /// <summary>Makes a call that may run code of .NET, and throws what that threw.</summary>
     public static void Call(Func<int> call)
     {
