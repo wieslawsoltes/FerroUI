@@ -27754,6 +27754,10 @@ FerroStatus ferro_text_layout_line_origin(FerroHandle this, int64_t index, Ferro
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_layout_line_flow_direction(FerroHandle this, int64_t index, int32_t* out);
 
+// Calls `ferroui_base::media::text_formatting::TextLayout::size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_layout_size(FerroHandle this, FerroBaseSize* out);
+
 // Calls `ferroui_base::media::text_formatting::TextLayout::extent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_layout_extent(FerroHandle this, double* out);

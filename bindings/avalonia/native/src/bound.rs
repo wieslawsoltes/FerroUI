@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 701] = [
+static TABLE: [Bound; 738] = [
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_collapse as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_expand as *const ()),
@@ -594,6 +594,43 @@ static TABLE: [Bound; 701] = [
     Bound(ferroui_capi_controls::ferro_split_button_automation_peer_expand_collapse_state as *const ()),
     Bound(ferroui_capi_base::ferro_stream_geometry_parse as *const ()),
     Bound(ferroui_capi_base::ferro_text_decoration_collection_from_items as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_baseline as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_extent as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_get_line_index_from_character_index as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_hit_test_point_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_hit_test_text_position as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_hit_test_text_range as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_letter_spacing as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_line_height as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_max_height as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_max_lines as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_max_width as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_overhang_after as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_overhang_leading as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_overhang_trailing as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_size as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_text_lines as *const ()),
+    Bound(ferroui_capi_base::ferro_text_layout_width_including_trailing_whitespace as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_baseline as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_extent as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_first_text_source_index as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_get_backspace_caret_character_hit_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_get_character_hit_from_distance_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_get_distance_from_character_hit_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_get_next_caret_character_hit_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_get_previous_caret_character_hit_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_has_collapsed as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_has_overflowed as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_height as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_length as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_new_line_length as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_overhang_after as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_overhang_leading as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_overhang_trailing as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_start as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_trailing_whitespace_length as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_width as *const ()),
+    Bound(ferroui_capi_base::ferro_text_line_width_including_trailing_whitespace as *const ()),
     Bound(ferroui_capi_base::ferro_text_metrics_new as *const ()),
     Bound(ferroui_capi_base::ferro_text_options_get_baseline_pixel_alignment as *const ()),
     Bound(ferroui_capi_base::ferro_text_options_get_text_hinting_mode as *const ()),
@@ -715,7 +752,7 @@ static TABLE: [Bound; 701] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 1234581537059818651 {
+    if fingerprint == 2241858306043383060 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

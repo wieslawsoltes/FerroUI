@@ -13,69 +13,6 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media.TextFormatting
 {
-    /// <summary>A text FerroUI holds: a line, a layout of lines, a formatted text, a run of glyphs or a typeface.</summary>
-    internal sealed unsafe class NativeText
-    {
-        private static readonly ConcurrentQueue<long> s_released = new();
-        internal long Id { get; }
-        private readonly TextRun[] _drawn;
-
-        internal NativeText(long id, TextRun[]? drawn = null) => (Id, _drawn) = (id, drawn ?? Array.Empty<TextRun>());
-
-        ~NativeText()
-        {
-            if (Id != 0) s_released.Enqueue(Id);
-        }
-
-        internal static void ReleaseForgotten()
-        {
-            while (s_released.TryDequeue(out long id)) FerroImports.TextRelease(id);
-        }
-
-        internal FerroTextMetrics Metrics
-        {
-            get
-            {
-                FerroTextMetrics metrics = default;
-                FerroNative.Check(FerroImports.TextMetrics(Id, &metrics));
-                return metrics;
-            }
-        }
-
-        internal FerroTextHit Hit(int what, int index = 0, int trailing = 0, double x = 0, double y = 0)
-        {
-            FerroTextHit hit = default;
-            FerroNative.Check(FerroImports.TextHit(Id, what, index, trailing, x, y, &hit));
-            return hit;
-        }
-
-        internal CharacterHit HitOf(int what, CharacterHit from = default, double x = 0)
-        {
-            var hit = Hit(what, from.FirstCharacterIndex, from.TrailingLength, x);
-            return new CharacterHit(hit.Index, hit.Trailing);
-        }
-
-        internal T[] Read<T>(NativeBytes.Call call) where T : unmanaged => MemoryMarshal.Cast<byte, T>(NativeBytes.Of(call).ToArray()).ToArray();
-
-        /// <summary>Draws the text, and then the runs of an application in it at the places FerroUI has for them.</summary>
-        internal void Draw(DrawingContext context, Point origin, IBrush? foreground = null)
-        {
-            var paint = NativeMedia.Paint(foreground);
-            int own = context.DrawNativeText(Id, origin, &paint);
-            if (own <= 0) return;
-            var places = new double[own * 3];
-            fixed (double* first = places) FerroImports.TextPlaces(first, own);
-            for (int i = 0; i < own; i++)
-                if (_drawn.ElementAtOrDefault((int)places[i * 3]) is DrawableTextRun run) run.Draw(context, new Point(places[i * 3 + 1], places[i * 3 + 2]));
-        }
-
-        internal Geometry? Outline(Point origin, int start = 0, int count = 0)
-            => FerroImports.TextGeometry(Id, origin.X, origin.Y, start, count) is not 0 and var handle ? StreamGeometry.Of(handle) : null;
-
-        /// <summary>A line of the same runs.</summary>
-        internal NativeText With(long id) => new(id, _drawn);
-        internal TextRun? DrawnBy(int number) => _drawn.ElementAtOrDefault(number);
-    }
 
     /// <summary>What .NET tells FerroUI of a text: its characters, their runs and their looks.</summary>
     internal sealed unsafe class TextDescription : IDisposable
@@ -177,12 +114,25 @@ namespace Avalonia.Media.TextFormatting
             (text.LineHeight, text.Indent, text.LetterSpacing) = (paragraph.LineHeight, paragraph.Indent, paragraph.LetterSpacing);
         }
 
-        internal delegate long Use(FerroText* text);
+        internal delegate ulong Use(FerroText* text);
 
-        /// <summary>Gives the whole of it to FerroUI.</summary>
-        internal NativeText? Send(FerroText text, Use use)
+        /// <summary>The runs an application draws itself.</summary>
+        internal TextRun[] Drawn => _drawn.ToArray();
+
+        /// <summary>Draws a text, and then the runs of an application in it at the places FerroUI has for them.</summary>
+        internal static void Draw(DrawingContext context, ulong text, Point origin, TextRun[] drawn)
         {
-            NativeText.ReleaseForgotten();
+            int own = context.DrawNativeText(text, origin, null);
+            if (own <= 0) return;
+            var places = new double[own * 3];
+            fixed (double* first = places) FerroImports.TextPlaces(first, own);
+            for (int i = 0; i < own; i++)
+                if (drawn.ElementAtOrDefault((int)places[i * 3]) is DrawableTextRun run) run.Draw(context, new Point(places[i * 3 + 1], places[i * 3 + 2]));
+        }
+
+        /// <summary>Gives the whole of it to FerroUI: the handle of what it makes of it.</summary>
+        internal ulong Send(FerroText text, Use use)
+        {
             FerroSharedRing.FlushIfPending();
             fixed (char* characters = CollectionsMarshal.AsSpan(_characters))
             fixed (FerroTextRun* runs = CollectionsMarshal.AsSpan(_runs))
@@ -192,13 +142,10 @@ namespace Avalonia.Media.TextFormatting
                 text.Runs = runs;
                 text.Styles = styles;
                 (text.Length, text.RunCount, text.StyleCount) = (_characters.Count, _runs.Count, _styles.Count);
-                long id = use(&text);
-                return id == 0 ? null : new NativeText(id, _drawn.ToArray());
+                return use(&text);
             }
         }
 
-        internal NativeText Create(int kind, FerroText text)
-            => Send(text, t => FerroImports.TextCreate(kind, t)) ?? throw new InvalidOperationException("The text can not be formatted.");
     }
 
     public abstract partial class TextFormatter
@@ -211,7 +158,7 @@ namespace Avalonia.Media.TextFormatting
                 var text = new FerroText { First = firstTextSourceIndex, Style = description.StyleOf(paragraphProperties.DefaultTextRunProperties), MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity };
                 TextDescription.SetParagraph(ref text, paragraphProperties);
                 description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
-                unsafe { return description.Send(text, t => FerroImports.TextCreate(0, t)) is { } line ? new NativeTextLine(line, textSource, paragraphProperties) : null; }
+                unsafe { return description.Send(text, t => FerroImports.TextCreate(0, t)) is not 0 and var line ? new NativeTextLine(line, description.Drawn, textSource, paragraphProperties) : null; }
             }
         }
 
@@ -219,42 +166,23 @@ namespace Avalonia.Media.TextFormatting
 
     }
 
-    /// <summary>A line of text, which FerroUI has.</summary>
-    internal sealed unsafe class NativeTextLine : TextLine
+    /// <summary>A line of text, which FerroUI has, with the runs of .NET in it.</summary>
+    internal sealed unsafe partial class NativeTextLine
     {
-        private NativeText? _text;
-        private readonly FerroTextMetrics _metrics;
         private readonly ITextSource _source;
         private readonly TextParagraphProperties _paragraph;
+        private readonly TextRun[] _drawn;
         private IReadOnlyList<TextRun>? _runs;
 
-        internal NativeTextLine(NativeText text, ITextSource source, TextParagraphProperties paragraph)
-            => (_text, _metrics, _source, _paragraph) = (text, text.Metrics, source, paragraph);
-
-        private NativeText Text => _text ?? throw new ObjectDisposedException(nameof(TextLine));
-
-        public override double Baseline => _metrics.Baseline;
-        public override double Extent => _metrics.Extent;
-        public override int FirstTextSourceIndex => _metrics.First;
-        public override bool HasCollapsed => _metrics.HasCollapsed != 0;
-        public override bool HasOverflowed => _metrics.HasOverflowed != 0;
-        public override double Height => _metrics.Height;
-        public override int Length => _metrics.Length;
-        public override int NewLineLength => _metrics.NewLineLength;
-        public override double OverhangAfter => _metrics.OverhangAfter;
-        public override double OverhangLeading => _metrics.OverhangLeading;
-        public override double OverhangTrailing => _metrics.OverhangTrailing;
-        public override double Start => _metrics.Start;
-        public override int TrailingWhitespaceLength => _metrics.TrailingWhitespaceLength;
-        public override double Width => _metrics.Width;
-        public override double WidthIncludingTrailingWhitespace => _metrics.WidthWithWhitespace;
+        internal NativeTextLine(ulong line, TextRun[] drawn, ITextSource source, TextParagraphProperties paragraph) : this(line)
+            => (_drawn, _source, _paragraph) = (drawn, source, paragraph);
 
         public override TextLineBreak? TextLineBreak
         {
             get
             {
                 var end = TextRuns.LastOrDefault() as TextEndOfLine;
-                return end is null && _source.GetTextRun(FirstTextSourceIndex + Length) is null ? null : new TextLineBreak(end, (FlowDirection)_metrics.Flow);
+                return end is null && _source.GetTextRun(FirstTextSourceIndex + Length) is null ? null : new TextLineBreak(end, _paragraph.FlowDirection);
             }
         }
 
@@ -262,7 +190,7 @@ namespace Avalonia.Media.TextFormatting
 
         private TextRun[] ReadRuns()
         {
-            var known = Text.Read<FerroTextRun>((write, state) => FerroImports.TextRuns(Text.Id, write, state));
+            var known = MemoryMarshal.Cast<byte, FerroTextRun>(NativeBytes.Of((write, state) => FerroImports.TextRuns(FerroHandle, write, state)).ToArray());
             var runs = new TextRun[known.Length];
             int index = FirstTextSourceIndex;
             for (int i = 0; i < runs.Length; i++)
@@ -270,7 +198,7 @@ namespace Avalonia.Media.TextFormatting
                 var own = _source.GetTextRun(index);
                 runs[i] = known[i].Kind switch
                 {
-                    3 => Text.DrawnBy(known[i].Number)!,
+                    3 => _drawn[known[i].Number],
                     1 => own as TextEndOfLine ?? new TextEndOfLine(known[i].Length),
                     _ when own is { Text.Length: > 0 } => new TextCharacters(own.Text[..Math.Min(own.Text.Length, known[i].Length)], own.Properties ?? _paragraph.DefaultTextRunProperties),
                     _ => own ?? new TextEndOfParagraph(known[i].Length),
@@ -280,17 +208,12 @@ namespace Avalonia.Media.TextFormatting
             return runs;
         }
 
-        public override void Draw(DrawingContext drawingContext, Point lineOrigin) => Text.Draw(drawingContext, lineOrigin);
-        public override CharacterHit GetCharacterHitFromDistance(double distance) => Text.HitOf(0, x: distance);
-        public override double GetDistanceFromCharacterHit(CharacterHit characterHit) => Text.Hit(1, characterHit.FirstCharacterIndex, characterHit.TrailingLength).X;
-        public override CharacterHit GetNextCaretCharacterHit(CharacterHit characterHit) => Text.HitOf(2, characterHit);
-        public override CharacterHit GetPreviousCaretCharacterHit(CharacterHit characterHit) => Text.HitOf(3, characterHit);
-        public override CharacterHit GetBackspaceCaretCharacterHit(CharacterHit characterHit) => Text.HitOf(4, characterHit);
+        public override void Draw(DrawingContext drawingContext, Point lineOrigin) => TextDescription.Draw(drawingContext, FerroHandle, lineOrigin, _drawn);
 
         public override IReadOnlyList<TextBounds> GetTextBounds(int firstTextSourceCharacterIndex, int textLength)
         {
             var all = new List<TextBounds>();
-            foreach (var hit in Text.Read<FerroTextHit>((write, state) => FerroImports.TextBounds(Text.Id, firstTextSourceCharacterIndex, textLength, write, state)))
+            foreach (var hit in MemoryMarshal.Cast<byte, FerroTextHit>(NativeBytes.Of((write, state) => FerroImports.TextBounds(FerroHandle, firstTextSourceCharacterIndex, textLength, write, state)).ToArray()))
             {
                 var rect = new Rect(hit.X, hit.Y, hit.Width, hit.Height);
                 if (hit.IsInside == 0) all.Add(new TextBounds(rect, (FlowDirection)hit.Flow, new List<TextRunBounds>()));
@@ -305,13 +228,11 @@ namespace Avalonia.Media.TextFormatting
             using var description = new TextDescription();
             description.StyleOf(how.Symbol?.Properties ?? _paragraph.DefaultTextRunProperties);
             var text = new FerroText { Trimming = how is TextTrailingWordEllipsis ? 2 : 1, Flow = (int)how.FlowDirection, MaxWidth = how.Width, MaxHeight = double.PositiveInfinity };
-            long id = Text.Id;
-            return description.Send(text, t => FerroImports.TextCollapse(id, t)) is { } made ? new NativeTextLine(made, _source, _paragraph) : this;
+            return description.Send(text, t => FerroImports.TextCollapse(FerroHandle, t)) is not 0 and var made ? new NativeTextLine(made, _drawn, _source, _paragraph) : this;
         }
 
-        public override void Justify(JustificationProperties justificationProperties) => FerroNative.Check(FerroImports.TextJustify(Text.Id, justificationProperties.Width));
-
-        public override void Dispose() => _text = null;
+        public override void Justify(JustificationProperties justificationProperties) => FerroNative.Check(FerroImports.TextJustify(FerroHandle, justificationProperties.Width));
+        public override void Dispose() { }
     }
 
     public unsafe partial class TextLayout
@@ -335,8 +256,7 @@ namespace Avalonia.Media.TextFormatting
             }
         }
 
-        private readonly NativeText _text = null!;
-        private readonly FerroTextMetrics _metrics;
+        private readonly TextRun[] _drawn = null!;
         private readonly ITextSource _source = null!;
         private readonly TextParagraphProperties _paragraph = null!;
         private TextLine[]? _lines;
@@ -344,13 +264,13 @@ namespace Avalonia.Media.TextFormatting
         public TextLayout(ITextSource textSource, TextParagraphProperties paragraphProperties, TextTrimming? textTrimming = null, double maxWidth = double.PositiveInfinity,
             double maxHeight = double.PositiveInfinity, int maxLines = 0, TextRunCache? textRunCache = null)
         {
-            (_source, _paragraph, MaxWidth, MaxHeight, MaxLines) = (textSource, paragraphProperties, maxWidth, maxHeight, maxLines);
+            (_source, _paragraph) = (textSource, paragraphProperties);
             using var description = new TextDescription();
             var text = new FerroText { Style = description.StyleOf(paragraphProperties.DefaultTextRunProperties), Trimming = textTrimming?.FerroMode ?? 0, MaxWidth = maxWidth, MaxHeight = maxHeight, MaxLines = maxLines };
             TextDescription.SetParagraph(ref text, paragraphProperties);
             description.Read(textSource, 0, paragraphProperties.DefaultTextRunProperties, onlyLine: false);
-            _text = description.Create(1, text);
-            _metrics = _text.Metrics;
+            ulong made = description.Send(text, t => FerroImports.TextCreate(1, t));
+            (_ferro, _drawn) = (made != 0 ? new(made) : throw new InvalidOperationException("The text can not be formatted."), description.Drawn);
         }
 
         public TextLayout(string? text, Typeface typeface, double fontSize = 12, IBrush? foreground = null, TextAlignment textAlignment = TextAlignment.Left, TextWrapping textWrapping = TextWrapping.NoWrap,
@@ -363,38 +283,23 @@ namespace Avalonia.Media.TextFormatting
             double lineHeight, double letterSpacing, int maxLines, IReadOnlyList<ValueSpan<TextRunProperties>>? parts)
             : this(new StyledSource(text, look, parts), new GenericTextParagraphProperties(flow, alignment, true, false, look, wrapping, lineHeight, 0, letterSpacing), trimming, maxWidth, maxHeight, maxLines, null) { }
 
-        public double LineHeight => _paragraph.LineHeight;
-        public double LetterSpacing => _paragraph.LetterSpacing;
-        public double Baseline => _metrics.Baseline;
-        public double Extent => _metrics.Extent;
-        public double Height => _metrics.Height;
-        public double OverhangAfter => _metrics.OverhangAfter;
-        public double OverhangLeading => _metrics.OverhangLeading;
-        public double OverhangTrailing => _metrics.OverhangTrailing;
-        public double Width => _metrics.Width;
-        public double WidthIncludingTrailingWhitespace => _metrics.WidthWithWhitespace;
+        private Size Size { get { Size size; FerroNative.Check(FerroAbi.ferro_text_layout_size(FerroHandle, &size)); return size; } }
+        public double Height => Size.Height;
+        public double Width => Size.Width;
 
-        public IReadOnlyList<TextLine> TextLines => _lines ??= Enumerable.Range(0, _metrics.LineCount)
-            .Select(index => (TextLine)new NativeTextLine(_text.With(FerroImports.TextLine(_text.Id, index)), _source, _paragraph)).ToArray();
+        public IReadOnlyList<TextLine> TextLines => _lines ??= Array.ConvertAll(ReadLines(), line => (TextLine)new NativeTextLine(line, _drawn, _source, _paragraph));
 
-        public void Draw(DrawingContext context, Point origin) => _text.Draw(context, origin);
-        public int GetLineIndexFromCharacterIndex(int charIndex, bool trailingEdge) => _text.Hit(7, charIndex, trailingEdge ? 1 : 0).Index;
-
-        public TextHitTestResult HitTestPoint(in Point point)
+        private ulong[] ReadLines()
         {
-            var hit = _text.Hit(5, x: point.X, y: point.Y);
-            return new TextHitTestResult(new CharacterHit(hit.Index, hit.Trailing), hit.Position, hit.IsInside != 0, hit.IsTrailing != 0);
+            ulong* room = stackalloc ulong[16];
+            var lines = new FerroBound.List<ulong>(room, 16);
+            int status;
+            do status = FerroAbi.ferro_text_layout_text_lines(FerroHandle, lines.Room, lines.Size, lines.Count); while (lines.Grow(status));
+            FerroNative.Check(status);
+            return lines.Take();
         }
 
-        public Rect HitTestTextPosition(int textPosition)
-        {
-            var hit = _text.Hit(6, textPosition);
-            return new Rect(hit.X, hit.Y, hit.Width, hit.Height);
-        }
-
-        public IEnumerable<Rect> HitTestTextRange(int start, int length)
-            => _text.Read<FerroTextHit>((write, state) => FerroImports.TextBounds(_text.Id, start, length, write, state)).Select(hit => new Rect(hit.X, hit.Y, hit.Width, hit.Height));
-
+        public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, FerroHandle, origin, _drawn);
         public void Dispose() { }
     }
 }

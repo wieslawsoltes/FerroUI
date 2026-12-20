@@ -106,28 +106,6 @@ public unsafe struct FerroText
     public double MaxHeight;
 }
 
-/// <summary>What a text measures.</summary>
-public unsafe struct FerroTextMetrics
-{
-    public double Width;
-    public double WidthWithWhitespace;
-    public double Height;
-    public double Extent;
-    public double Baseline;
-    public double OverhangLeading;
-    public double OverhangTrailing;
-    public double OverhangAfter;
-    public double Start;
-    public int First;
-    public int Length;
-    public int NewLineLength;
-    public int TrailingWhitespaceLength;
-    public int HasCollapsed;
-    public int HasOverflowed;
-    public int LineCount;
-    public int Flow;
-}
-
 /// <summary>A character and where it is.</summary>
 public unsafe struct FerroTextHit
 {
@@ -141,35 +119,6 @@ public unsafe struct FerroTextHit
     public double Y;
     public double Width;
     public double Height;
-}
-
-/// <summary>A glyph of a run.</summary>
-public unsafe struct FerroGlyph
-{
-    public int Index;
-    public int Cluster;
-    public double Advance;
-    public double OffsetX;
-    public double OffsetY;
-}
-
-/// <summary>The measures of a typeface, in units of its design.</summary>
-public unsafe struct FerroTypeface
-{
-    public int EmHeight;
-    public int Ascent;
-    public int Descent;
-    public int LineGap;
-    public int UnderlinePosition;
-    public int UnderlineThickness;
-    public int StrikethroughPosition;
-    public int StrikethroughThickness;
-    public int IsFixedPitch;
-    public int Weight;
-    public int Style;
-    public int Stretch;
-    public int Simulations;
-    public int GlyphCount;
 }
 
 /// <summary>The settings of the platform: sizes for touch and for other pointers, times in milliseconds,
@@ -435,90 +384,40 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_drag")]
     public static partial int WindowDrag(ulong window, int edge);
 
-    /// <summary>Forgets what a number is of. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_release")]
-    public static partial void TextRelease(long text);
-
-    /// <summary>Makes a line (<c>kind</c> 0), a layout of lines (1) or a formatted text (2) of a
-    /// description: its number, or <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes a line (<c>kind</c> 0) or a layout of lines (1) of a description: the handle the
+    /// caller owns, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
-    public static partial long TextCreate(int kind, FerroText* text);
-
-    /// <summary>Writes what a text measures. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_metrics")]
-    public static partial int TextMetrics(long text, FerroTextMetrics* metrics);
-
-    /// <summary>The number of a line of a layout, or <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line")]
-    public static partial long TextLine(long text, int index);
-
-    /// <summary>Finds a character and its place, what is asked by <c>what</c>: in a line or a glyph run the
-    /// character at a distance (0), the distance of a character (1), the next place of a caret (2), the one
-    /// before (3), the one a backspace goes to (4); in a layout the character at a point (5), the rectangle
-    /// of a position (6) and the line of a character (7). UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_hit")]
-    public static partial int TextHit(long text, int what, int index, int trailing, double x, double y, FerroTextHit* hit);
+    public static partial ulong TextCreate(int kind, FerroText* text);
 
     /// <summary>Gives <c>write</c> the rectangles of a range of characters, as <c>FerroTextHit</c>s: in a
     /// line one for each direction, with those of its runs after it (<c>is_inside</c> 1). UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_bounds")]
-    public static partial int TextBounds(long text, int start, int length, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+    public static partial int TextBounds(ulong text, int start, int length, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
     /// <summary>Gives <c>write</c> the runs of a line as <c>FerroTextRun</c>s: the <c>number</c> of one .NET
     /// draws, else <c>-1</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_runs")]
-    public static partial int TextRuns(long text, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+    public static partial int TextRuns(ulong text, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
     /// <summary>A line cut to a width with the trimming of a description: its number, or that of the line
     /// where it fits. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_collapse")]
-    public static partial long TextCollapse(long text, FerroText* how);
+    public static partial ulong TextCollapse(ulong text, FerroText* how);
 
     /// <summary>Widens the spaces of a line to a width. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_justify")]
-    public static partial int TextJustify(long text, double width);
+    public static partial int TextJustify(ulong text, double width);
 
     /// <summary>Draws a text at a point; a glyph run with a brush. Returns how many runs .NET has to draw
     /// itself (<c>ferro_avalonia_text_places</c>), or a negative status. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_draw")]
-    public static partial int TextDraw(long token, long text, double x, double y, FerroPaint* foreground);
+    public static partial int TextDraw(long token, ulong text, double x, double y, FerroPaint* foreground);
 
     /// <summary>Writes the runs the last text drawn has that .NET draws: the number of each, and its place.
     /// UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_places")]
     public static partial void TextPlaces(double* places, int count);
-
-    /// <summary>The outline of a text at a point, or of the highlight of <c>count</c> characters of a
-    /// formatted text: the handle of a geometry, or <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_geometry")]
-    public static partial ulong TextGeometry(long text, double x, double y, int start, int count);
-
-    /// <summary>The typeface FerroUI has for the family, the style, the weight and the stretch of a look:
-    /// its number, or <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface")]
-    public static partial long Typeface(FerroTextStyle* style);
-
-    /// <summary>The typeface that has a character, for a look where its own family lacks it: its number, or
-    /// <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_for")]
-    public static partial long TypefaceFor(int codepoint, FerroTextStyle* style);
-
-    /// <summary>Writes the measures of a typeface, and gives its family name to <c>write</c>. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_info")]
-    public static partial int TypefaceInfo(long typeface, FerroTypeface* info, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
-
-    /// <summary>The glyphs of characters (<c>glyphs</c>, <c>0</c> where the typeface has none) and how far
-    /// each goes on (<c>advances</c>, in units of the design); for null <c>characters</c> the advances of
-    /// the glyphs. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_glyphs")]
-    public static partial int TypefaceGlyphs(long typeface, int* characters, char* glyphs, char* advances, int count);
-
-    /// <summary>A run of glyphs: its number, or <c>0</c>. Without glyphs of its own (<c>advance</c> NaN)
-    /// each goes as far as the typeface says. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_run")]
-    public static partial long GlyphRun(long typeface, double size, char* characters, int length, FerroGlyph* glyphs, int count, double x, double y, int level);
 
     /// <summary>Writes the settings of the platform, and gives its language and its key gestures to
     /// <c>write</c>: a line <c>name=gesture,gesture</c> for each, the language first. UI thread

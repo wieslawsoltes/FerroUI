@@ -202,6 +202,7 @@ internal sealed partial class ShimEmitter
             foreach (var t in group)
             {
                 EmitType(sb, t, indent);
+                if (_table.Backed.TryGetValue(t.FullName ?? "", out var backed)) EmitBacked(sb, t, backed, indent);
             }
             if (hasNs)
             {
@@ -211,6 +212,23 @@ internal sealed partial class ShimEmitter
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>The class behind an abstract class: it owns the object of FerroUI and asks it for what the abstract class leaves open.</summary>
+    private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
+    {
+        string inner = indent + "    ", key = t.Namespace + "." + name;
+        sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
+        sb.AppendLine($"{inner}internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;");
+        sb.AppendLine($"{inner}internal {name}(ulong ferro) {{ _ferro = new(ferro); }}");
+        sb.AppendLine($"{inner}internal ulong FerroHandle => _ferro.Handle;");
+        foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is { IsAbstract: true } && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
+            if (Binder!.Getter(t, p) is { } reads) sb.AppendLine($"{inner}public override {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
+            else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+        foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
+            if (Binder!.Method(t, m) is { } asks) sb.AppendLine($"{inner}public override {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
+            else Binder.Unbound.Add($"{t.FullName}.{m.Name}: {Binder.Why}");
+        sb.AppendLine($"{indent}}}");
     }
 
     private void EmitType(StringBuilder sb, Type t, string indent)

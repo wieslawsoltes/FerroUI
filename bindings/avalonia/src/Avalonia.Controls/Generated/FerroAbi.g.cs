@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Controls
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(1234581537059818651UL);
+        private static readonly nint* s_table = FerroBound.Table(2241858306043383060UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -91,12 +91,12 @@ namespace FerroUI.Abi.Avalonia_Controls
         internal static int ferro_split_button_automation_peer_collapse(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[580])(@object);
         internal static int ferro_split_button_automation_peer_expand(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[581])(@object);
         internal static int ferro_split_button_automation_peer_expand_collapse_state(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[582])(@object, @out);
-        internal static int ferro_time_picker_automation_peer_set_value(ulong @object, byte has_value, byte* value, long value_length_) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int>)s_table[603])(@object, has_value, value, value_length_);
-        internal static int ferro_time_picker_automation_peer_value(ulong @object, byte* buffer, long capacity, long* length, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, byte*, int>)s_table[604])(@object, buffer, capacity, length, present);
-        internal static int ferro_toggle_button_automation_peer_toggle(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[605])(@object);
-        internal static int ferro_tree_view_item_automation_peer_is_selected(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[629])(@object, @out);
-        internal static int ferro_tree_view_item_automation_peer_select(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[630])(@object);
-        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[699])(@object);
-        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[700])(@object);
+        internal static int ferro_time_picker_automation_peer_set_value(ulong @object, byte has_value, byte* value, long value_length_) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int>)s_table[640])(@object, has_value, value, value_length_);
+        internal static int ferro_time_picker_automation_peer_value(ulong @object, byte* buffer, long capacity, long* length, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, byte*, int>)s_table[641])(@object, buffer, capacity, length, present);
+        internal static int ferro_toggle_button_automation_peer_toggle(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[642])(@object);
+        internal static int ferro_tree_view_item_automation_peer_is_selected(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[666])(@object, @out);
+        internal static int ferro_tree_view_item_automation_peer_select(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[667])(@object);
+        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[736])(@object);
+        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[737])(@object);
     }
 }

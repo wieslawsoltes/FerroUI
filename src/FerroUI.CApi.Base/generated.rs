@@ -82160,6 +82160,20 @@ pub unsafe extern "C" fn ferro_text_layout_line_flow_direction(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextLayout::size` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_layout_size(this: FerroHandle, out: *mut crate::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::text_formatting::TextLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextLayout::size(receiver);
+            out.set(crate::FerroBaseSize::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextLayout::extent` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_layout_extent(this: FerroHandle, out: *mut f64) -> FerroStatus {

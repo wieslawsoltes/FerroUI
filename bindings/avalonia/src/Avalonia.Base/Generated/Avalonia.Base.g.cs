@@ -5788,13 +5788,28 @@ namespace Avalonia.Media.TextFormatting
         public abstract global::Avalonia.Media.TextFormatting.TextLine FormatLine(global::Avalonia.Media.TextFormatting.ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, global::Avalonia.Media.TextFormatting.TextParagraphProperties paragraphProperties, global::Avalonia.Media.TextFormatting.TextLineBreak previousLineBreak = null);
         public virtual global::Avalonia.Media.TextFormatting.TextLine FormatLine(global::Avalonia.Media.TextFormatting.ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, global::Avalonia.Media.TextFormatting.TextParagraphProperties paragraphProperties, global::Avalonia.Media.TextFormatting.TextLineBreak previousLineBreak, global::Avalonia.Media.TextFormatting.TextRunCache textRunCache) => this.FormatLine(textSource, firstTextSourceIndex, paragraphWidth, paragraphProperties, previousLineBreak);
     }
-    public partial class TextLayout : global::System.IDisposable
+    public unsafe partial class TextLayout : global::System.IDisposable
     {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal TextLayout(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
         public TextLayout(global::Avalonia.Media.TextFormatting.ITextSource textSource, global::Avalonia.Media.TextFormatting.TextParagraphProperties paragraphProperties, global::Avalonia.Media.TextTrimming textTrimming, double maxWidth, double maxHeight, int maxLines) : this(textSource, paragraphProperties, textTrimming, maxWidth, maxHeight, maxLines, null) { }
         public TextLayout(string text, global::Avalonia.Media.Typeface typeface, double fontSize, global::Avalonia.Media.IBrush foreground, global::Avalonia.Media.TextAlignment textAlignment, global::Avalonia.Media.TextWrapping textWrapping, global::Avalonia.Media.TextTrimming textTrimming, global::Avalonia.Media.TextDecorationCollection textDecorations, global::Avalonia.Media.FlowDirection flowDirection, double maxWidth, double maxHeight, double lineHeight, double letterSpacing, int maxLines, global::Avalonia.Media.FontFeatureCollection fontFeatures, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Utilities.ValueSpan<global::Avalonia.Media.TextFormatting.TextRunProperties>> textStyleOverrides) : this(text, typeface, fontSize, foreground, textAlignment, textWrapping, textTrimming, textDecorations, flowDirection, maxWidth, maxHeight, lineHeight, letterSpacing, maxLines, fontFeatures, textStyleOverrides, null) { }
-        public double MaxHeight { get; }
-        public int MaxLines { get; }
-        public double MaxWidth { get; }
+        public double Baseline { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_baseline(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double Extent { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_extent(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double LetterSpacing { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_letter_spacing(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double LineHeight { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_line_height(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double MaxHeight { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_max_height(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public int MaxLines { get { int __result; FerroAbi.Check(FerroAbi.ferro_text_layout_max_lines(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double MaxWidth { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_max_width(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double OverhangAfter { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_overhang_after(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double OverhangLeading { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_overhang_leading(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double OverhangTrailing { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_overhang_trailing(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double WidthIncludingTrailingWhitespace { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_layout_width_including_trailing_whitespace(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public int GetLineIndexFromCharacterIndex(int charIndex, bool trailingEdge) { int __result; FerroAbi.Check(FerroAbi.ferro_text_layout_get_line_index_from_character_index(FerroHandle, charIndex, (byte)(trailingEdge ? 1 : 0), &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public global::Avalonia.Media.TextHitTestResult HitTestPoint(in global::Avalonia.Point point) { global::Avalonia.Media.TextHitTestResult __result; FerroAbi.Check(FerroAbi.ferro_text_layout_hit_test_point_by_value(FerroHandle, point, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public global::Avalonia.Rect HitTestTextPosition(int textPosition) { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_text_layout_hit_test_text_position(FerroHandle, textPosition, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public global::System.Collections.Generic.IEnumerable<global::Avalonia.Rect> HitTestTextRange(int start, int length) { global::Avalonia.Rect* __room = stackalloc global::Avalonia.Rect[16]; var __text = new FerroBound.List<global::Avalonia.Rect>(__room, 16); int __status; do __status = FerroAbi.ferro_text_layout_hit_test_text_range(FerroHandle, start, length, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.Take(); }
     }
     public sealed partial class TextLeadingPrefixCharacterEllipsis : global::Avalonia.Media.TextFormatting.TextCollapsingProperties
     {
@@ -5835,6 +5850,32 @@ namespace Avalonia.Media.TextFormatting
         public abstract global::Avalonia.Media.CharacterHit GetPreviousCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit);
         public abstract global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.TextFormatting.TextBounds> GetTextBounds(int firstTextSourceCharacterIndex, int textLength);
         public abstract void Justify(global::Avalonia.Media.TextFormatting.JustificationProperties justificationProperties);
+    }
+    internal sealed unsafe partial class NativeTextLine : global::Avalonia.Media.TextFormatting.TextLine
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal NativeTextLine(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        public override int FirstTextSourceIndex { get { int __result; FerroAbi.Check(FerroAbi.ferro_text_line_first_text_source_index(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override int Length { get { int __result; FerroAbi.Check(FerroAbi.ferro_text_line_length(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double Baseline { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_baseline(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double Extent { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_extent(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override bool HasCollapsed { get { byte __result; FerroAbi.Check(FerroAbi.ferro_text_line_has_collapsed(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } }
+        public override bool HasOverflowed { get { byte __result; FerroAbi.Check(FerroAbi.ferro_text_line_has_overflowed(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } }
+        public override double Height { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_height(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override int NewLineLength { get { int __result; FerroAbi.Check(FerroAbi.ferro_text_line_new_line_length(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double OverhangAfter { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_overhang_after(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double OverhangLeading { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_overhang_leading(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double OverhangTrailing { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_overhang_trailing(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double Start { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_start(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override int TrailingWhitespaceLength { get { int __result; FerroAbi.Check(FerroAbi.ferro_text_line_trailing_whitespace_length(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double Width { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_width(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override double WidthIncludingTrailingWhitespace { get { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_width_including_trailing_whitespace(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public override global::Avalonia.Media.CharacterHit GetCharacterHitFromDistance(double distance) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_character_hit_from_distance_by_value(FerroHandle, distance, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public override double GetDistanceFromCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { double __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_distance_from_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public override global::Avalonia.Media.CharacterHit GetNextCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_next_caret_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public override global::Avalonia.Media.CharacterHit GetPreviousCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_previous_caret_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
+        public override global::Avalonia.Media.CharacterHit GetBackspaceCaretCharacterHit(global::Avalonia.Media.CharacterHit characterHit) { global::Avalonia.Media.CharacterHit __result; FerroAbi.Check(FerroAbi.ferro_text_line_get_backspace_caret_character_hit_by_value(FerroHandle, characterHit, &__result)); global::System.GC.KeepAlive(_ferro); return __result; }
     }
     public partial class TextLineBreak
     {

@@ -12,7 +12,7 @@ use crate::media::{
     TextCollapsingCreateInfo, TextDecorationCollection, TextHitTestResult, TextTrimming, TextWrapping, Typeface,
 };
 use crate::utilities::{MathUtilities, ReadOnlyMemory, ValueSpan};
-use crate::{FerroLocator, LocatorExtensions, Point, Rect};
+use crate::{FerroLocator, LocatorExtensions, Point, Rect, Size};
 
 /// The optional parameters of [`TextLayout::new`]. `Default` gives upstream's
 /// parameter defaults.
@@ -509,6 +509,11 @@ impl TextLayout {
     pub fn line_flow_direction(&self, index: usize) -> FlowDirection {
         self.line_placements.get(index).map_or_else(|| self.paragraph_properties.flow_direction(),
             |line| line.properties.flow_direction())
+    }
+
+    /// The [`width`](Self::width) and the [`height`](Self::height).
+    pub fn size(&self) -> Size {
+        Size::new(self.metrics.width, self.metrics.height)
     }
 
     /// The distance from the top of the first line to the bottom of the last line.

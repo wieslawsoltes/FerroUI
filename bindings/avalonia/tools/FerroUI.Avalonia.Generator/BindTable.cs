@@ -18,6 +18,8 @@ internal sealed class BindTable
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
+    public Dictionary<string, string> Backed { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
     public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
@@ -45,6 +47,6 @@ internal sealed class BindTable
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
+        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

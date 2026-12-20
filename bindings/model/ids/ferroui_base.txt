@@ -12339,3 +12339,4 @@
 12338	constructor ferroui_base::media::GlyphRun::from_glyphs
 12339	method ferroui_base::media::GlyphRun::glyph_list
 12340	method ferroui_base::media::GlyphRun::set_glyph_list
+12341	method ferroui_base::media::text_formatting::TextLayout::size

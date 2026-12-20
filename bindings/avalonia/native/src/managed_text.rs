@@ -2,6 +2,7 @@
 //! with their styles, and holds the numbers of what is made of them.
 
 use crate::custom_draw::with_context;
+use ferroui_capi_base::opaque;
 use crate::managed_media::{brush_of, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, GlyphInfo, ITextDrawingSink, ITextSource,
@@ -89,29 +90,6 @@ pub struct FerroText {
     pub max_height: f64,
 }
 
-/// What a text measures.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroTextMetrics {
-    pub width: f64,
-    pub width_with_whitespace: f64,
-    pub height: f64,
-    pub extent: f64,
-    pub baseline: f64,
-    pub overhang_leading: f64,
-    pub overhang_trailing: f64,
-    pub overhang_after: f64,
-    pub start: f64,
-    pub first: i32,
-    pub length: i32,
-    pub new_line_length: i32,
-    pub trailing_whitespace_length: i32,
-    pub has_collapsed: i32,
-    pub has_overflowed: i32,
-    pub line_count: i32,
-    pub flow: i32,
-}
-
 /// A character and where it is.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -128,68 +106,28 @@ pub struct FerroTextHit {
     pub height: f64,
 }
 
-/// A glyph of a run.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroGlyph {
-    pub index: i32,
-    pub cluster: i32,
-    pub advance: f64,
-    pub offset_x: f64,
-    pub offset_y: f64,
-}
-
-/// The measures of a typeface, in units of its design.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroTypeface {
-    pub em_height: i32,
-    pub ascent: i32,
-    pub descent: i32,
-    pub line_gap: i32,
-    pub underline_position: i32,
-    pub underline_thickness: i32,
-    pub strikethrough_position: i32,
-    pub strikethrough_thickness: i32,
-    pub is_fixed_pitch: i32,
-    pub weight: i32,
-    pub style: i32,
-    pub stretch: i32,
-    pub simulations: i32,
-    pub glyph_count: i32,
-}
-
-#[derive(Clone)]
-enum TextObject {
-    Formatted(Rc<FormattedText>),
-    Layout(Rc<TextLayout>),
-    Line(Rc<dyn TextLine>),
-    Glyphs(Rc<GlyphRun>),
-    Typeface(Rc<GlyphTypeface>),
-}
-
 ferroui_base::ferro_thread_local! {
-    static TEXTS: RefCell<HashMap<i64, TextObject>> = RefCell::new(HashMap::new());
-    static NEXT: Cell<i64> = const { Cell::new(1) };
     /// The runs .NET draws itself that the last text drawn has: the number of each and its place.
     static PLACES: RefCell<Vec<[f64; 3]>> = const { RefCell::new(Vec::new()) };
 }
 
-fn keep(text: TextObject) -> i64 {
-    let number = NEXT.with(|next| next.replace(next.get() + 1));
-    TEXTS.with(|texts| texts.borrow_mut().insert(number, text));
-    number
+/// The line of a handle .NET owns.
+fn line_of(line: FerroHandle) -> Option<Rc<dyn TextLine>> {
+    opaque::get_rc_dyn(line).ok()
 }
 
-fn text_of(number: i64) -> Option<TextObject> {
-    TEXTS.with(|texts| texts.borrow().get(&number).cloned())
-}
-
-/// Forgets what a number is of. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_text_release(text: i64) {
-    let known = TEXTS.with(|texts| texts.borrow_mut().remove(&text));
-    drop(known);
+/// Draws what .NET owns the handle of: a line, a run of glyphs with a brush, a layout of lines or a formatted text.
+fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point, brush: Option<&Rc<dyn IBrush>>) -> bool {
+    if let Some(line) = line_of(text) {
+        line.draw(context, origin);
+        return true;
+    }
+    if let Ok(run) = opaque::get_rc::<GlyphRun>(text) {
+        context.draw_glyph_run(brush, &run);
+        return true;
+    }
+    opaque::with::<TextLayout, _>(text, |text| Ok(text.draw(context, origin))).is_ok()
+        || opaque::with::<FormattedText, _>(text, |text| Ok(text.draw(context, origin))).is_ok()
 }
 
 // ---- what .NET describes ------------------------------------------------------------------------
@@ -456,13 +394,13 @@ unsafe fn describe(text: &FerroText) -> Option<Described> {
     })
 }
 
-/// Makes a line (`kind` 0), a layout of lines (1) or a formatted text (2) of a description: its number, or `0`. UI
+/// Makes a line (`kind` 0) or a layout of lines (1) of a description: the handle the caller owns, or `0`. UI
 /// thread only.
 ///
 /// # Safety
 /// `text` is a description whose pointers have what their lengths say.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_create(kind: i32, text: *const FerroText) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_text_create(kind: i32, text: *const FerroText) -> FerroHandle {
     // SAFETY: as the caller says.
     let Some(text) = (unsafe { text.as_ref() }) else {
         return 0;
@@ -472,240 +410,24 @@ pub unsafe extern "C" fn ferro_avalonia_text_create(kind: i32, text: *const Ferr
         let Some(described) = (unsafe { describe(text) }) else {
             return 0;
         };
-        match kind {
-            0 => <dyn TextFormatter>::current()
+        if kind == 0 {
+            return <dyn TextFormatter>::current()
                 .format_line(&*described.source, text.first, text.max_width, &described.paragraph, None)
-                .map_or(0, |line| keep(TextObject::Line(line))),
-            1 => keep(TextObject::Layout(Rc::new(TextLayout::from_text_source(
-                described.source,
-                described.paragraph,
-                described.trimming,
-                text.max_width,
-                text.max_height,
-                text.max_lines,
-                None,
-            )))),
-            // SAFETY: as the caller says.
-            _ => unsafe { formatted(text, &described) }.map_or(0, |text| keep(TextObject::Formatted(Rc::new(text)))),
+                .map_or(0, opaque::insert_rc_dyn::<dyn TextLine>);
         }
+        opaque::insert(TextLayout::from_text_source(
+            described.source,
+            described.paragraph,
+            described.trimming,
+            text.max_width,
+            text.max_height,
+            text.max_lines,
+            None,
+        ))
     })
 }
 
-/// # Safety
-/// As [`describe`].
-unsafe fn formatted(text: &FerroText, described: &Described) -> Option<FormattedText> {
-    // SAFETY: as the caller says.
-    let (characters, runs) = unsafe { (string_of(text.characters, text.length), slice(text.runs, i64::from(text.run_count))) };
-    let style = described.styles.get(usize::try_from(text.style).ok()?)?;
-    let made = FormattedText::new(
-        &characters,
-        style.culture_info().cloned().unwrap_or(Locale::UNKNOWN),
-        flow_of(text.flow),
-        style.typeface().clone(),
-        style.font_rendering_em_size(),
-        style.foreground_brush().cloned(),
-    );
-    let mut start = 0;
-    for run in runs {
-        let Some(own) = usize::try_from(run.style).ok().and_then(|at| described.styles.get(at)) else {
-            continue;
-        };
-        let length = run.length;
-        if length > 0 && !Rc::ptr_eq(own, style) {
-            made.set_font_typeface_range(own.typeface().clone(), start, length);
-            made.set_font_size_range(own.font_rendering_em_size(), start, length);
-            made.set_foreground_brush_range(own.foreground_brush().cloned(), start, length);
-            if let Some(culture) = own.culture_info() {
-                made.set_culture_range(culture.clone(), start, length);
-            }
-        }
-        if length > 0 {
-            if let Some(decorations) = own.text_decorations() {
-                made.set_text_decorations_range(decorations.clone(), start, length);
-            }
-            if own.font_features().is_some() {
-                made.set_font_features_range(own.font_features().cloned(), start, length);
-            }
-        }
-        start += length;
-    }
-    if text.alignment != 0 {
-        made.set_text_alignment(alignment_of(text.alignment));
-    }
-    if text.line_height > 0.0 {
-        made.set_line_height(text.line_height);
-    }
-    if text.max_width.is_finite() {
-        made.set_max_text_width(text.max_width);
-    }
-    if text.max_height.is_finite() {
-        made.set_max_text_height(text.max_height);
-    }
-    if text.max_lines > 0 {
-        made.set_max_line_count(text.max_lines);
-    }
-    made.set_trimming(described.trimming.clone().unwrap_or_else(<dyn TextTrimming>::none));
-    Some(made)
-}
-
 // ---- measures -----------------------------------------------------------------------------------
-
-/// Writes what a text measures. UI thread only.
-///
-/// # Safety
-/// `metrics` is writable.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_metrics(text: i64, metrics: *mut FerroTextMetrics) -> FerroStatus {
-    let Some(known) = text_of(text) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let measured = guarded(None, || {
-        Some(match known {
-            TextObject::Formatted(text) => FerroTextMetrics {
-                width: text.width(),
-                width_with_whitespace: text.width_including_trailing_whitespace(),
-                height: text.height(),
-                extent: text.extent(),
-                baseline: text.baseline(),
-                overhang_leading: text.overhang_leading(),
-                overhang_trailing: text.overhang_trailing(),
-                overhang_after: text.overhang_after(),
-                ..Default::default()
-            },
-            TextObject::Layout(text) => FerroTextMetrics {
-                width: text.width(),
-                width_with_whitespace: text.width_including_trailing_whitespace(),
-                height: text.height(),
-                extent: text.extent(),
-                baseline: text.baseline(),
-                overhang_leading: text.overhang_leading(),
-                overhang_trailing: text.overhang_trailing(),
-                overhang_after: text.overhang_after(),
-                line_count: text.text_lines().len() as i32,
-                ..Default::default()
-            },
-            TextObject::Line(line) => FerroTextMetrics {
-                width: line.width(),
-                width_with_whitespace: line.width_including_trailing_whitespace(),
-                height: line.height(),
-                extent: line.extent(),
-                baseline: line.baseline(),
-                overhang_leading: line.overhang_leading(),
-                overhang_trailing: line.overhang_trailing(),
-                overhang_after: line.overhang_after(),
-                start: line.start(),
-                first: line.first_text_source_index(),
-                length: line.length(),
-                new_line_length: line.new_line_length(),
-                trailing_whitespace_length: line.trailing_whitespace_length(),
-                has_collapsed: i32::from(line.has_collapsed()),
-                has_overflowed: i32::from(line.has_overflowed()),
-                line_count: 1,
-                flow: line.text_line_break().map_or(0, |at| i32::from(at.flow_direction() == FlowDirection::RightToLeft)),
-            },
-            TextObject::Glyphs(run) => {
-                let (metrics, bounds, ink) = (run.metrics(), run.bounds(), run.ink_bounds());
-                FerroTextMetrics {
-                    width: metrics.width,
-                    width_with_whitespace: metrics.width_including_trailing_whitespace,
-                    height: metrics.height,
-                    baseline: metrics.baseline,
-                    extent: ink.height,
-                    start: bounds.x,
-                    overhang_leading: ink.x,
-                    overhang_after: ink.y,
-                    overhang_trailing: ink.width,
-                    trailing_whitespace_length: metrics.trailing_whitespace_length,
-                    new_line_length: metrics.new_line_length,
-                    first: metrics.first_cluster,
-                    length: metrics.last_cluster,
-                    ..Default::default()
-                }
-            }
-            TextObject::Typeface(_) => return None,
-        })
-    });
-    let Some(measured) = measured.filter(|_| !metrics.is_null()) else {
-        return FERRO_INVALID_VALUE;
-    };
-    // SAFETY: as the caller says.
-    unsafe { metrics.write(measured) };
-    FERRO_OK
-}
-
-/// The number of a line of a layout, or `0`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_text_line(text: i64, index: i32) -> i64 {
-    match text_of(text) {
-        Some(TextObject::Layout(text)) => {
-            usize::try_from(index).ok().and_then(|at| text.text_lines().get(at)).map_or(0, |line| keep(TextObject::Line(line.clone())))
-        }
-        _ => 0,
-    }
-}
-
-/// Finds a character and its place, what is asked by `what`: in a line or a glyph run the character at a distance (0), the
-/// distance of a character (1), the next place of a caret (2), the one before (3), the one a backspace goes to (4); in a
-/// layout the character at a point (5), the rectangle of a position (6) and the line of a character (7). UI thread only.
-///
-/// # Safety
-/// `hit` is writable.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_hit(text: i64, what: i32, index: i32, trailing: i32, x: f64, y: f64, hit: *mut FerroTextHit) -> FerroStatus {
-    let Some(known) = text_of(text).filter(|_| !hit.is_null()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let at = CharacterHit::with_trailing_length(index, trailing);
-    let found = guarded(None, || {
-        let of = |hit: CharacterHit| FerroTextHit { index: hit.first_character_index(), trailing: hit.trailing_length(), ..Default::default() };
-        Some(match known {
-            TextObject::Line(line) => match what {
-                0 => of(line.get_character_hit_from_distance(x)),
-                1 => FerroTextHit { x: line.get_distance_from_character_hit(at), ..Default::default() },
-                2 => of(line.get_next_caret_character_hit(at)),
-                3 => of(line.get_previous_caret_character_hit(at)),
-                4 => of(line.get_backspace_caret_character_hit(at)),
-                _ => return None,
-            },
-            TextObject::Glyphs(run) => match what {
-                0 => {
-                    let (hit, is_inside) = run.get_character_hit_from_distance(x);
-                    FerroTextHit { is_inside: i32::from(is_inside), ..of(hit) }
-                }
-                1 => FerroTextHit { x: run.get_distance_from_character_hit(at), ..Default::default() },
-                2 => of(run.get_next_caret_character_hit(at)),
-                3 => of(run.get_previous_caret_character_hit(at)),
-                8 => FerroTextHit { index: run.find_glyph_index(index) as i32, ..Default::default() },
-                9 => {
-                    let (hit, width) = run.find_nearest_character_hit(index);
-                    FerroTextHit { width, ..of(hit) }
-                }
-                _ => return None,
-            },
-            TextObject::Layout(text) => match what {
-                5 => {
-                    let result = text.hit_test_point(Point::new(x, y));
-                    FerroTextHit {
-                        position: result.text_position(),
-                        is_inside: i32::from(result.is_inside()),
-                        is_trailing: i32::from(result.is_trailing()),
-                        ..of(result.character_hit())
-                    }
-                }
-                6 => placed(text.hit_test_text_position(index)),
-                7 => FerroTextHit { index: text.get_line_index_from_character_index(index, trailing != 0), ..Default::default() },
-                _ => return None,
-            },
-            _ => return None,
-        })
-    });
-    let Some(found) = found else {
-        return FERRO_INVALID_VALUE;
-    };
-    // SAFETY: as the caller says.
-    unsafe { hit.write(found) };
-    FERRO_OK
-}
 
 fn placed(rect: Rect) -> FerroTextHit {
     FerroTextHit { x: rect.x, y: rect.y, width: rect.width, height: rect.height, ..Default::default() }
@@ -718,32 +440,28 @@ fn placed(rect: Rect) -> FerroTextHit {
 /// `write` takes `state`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_text_bounds(
-    text: i64,
+    text: FerroHandle,
     start: i32,
     length: i32,
     write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
     state: *mut c_void,
 ) -> FerroStatus {
-    let Some(known) = text_of(text) else {
+    let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
-    let found: Option<Vec<FerroTextHit>> = guarded(None, || match known {
-        TextObject::Layout(text) => Some(text.hit_test_text_range(start, length).into_iter().map(placed).collect()),
-        TextObject::Line(line) => {
-            let mut all = Vec::new();
-            for bounds in line.get_text_bounds(start, length) {
-                let flow = i32::from(bounds.flow_direction() == FlowDirection::RightToLeft);
-                all.push(FerroTextHit { flow, ..placed(bounds.rectangle()) });
-                all.extend(bounds.text_run_bounds().iter().map(|run| FerroTextHit {
-                    index: run.text_source_character_index(),
-                    trailing: run.length(),
-                    is_inside: 1,
-                    ..placed(run.rectangle())
-                }));
-            }
-            Some(all)
+    let found: Option<Vec<FerroTextHit>> = guarded(None, || {
+        let mut all = Vec::new();
+        for bounds in line.get_text_bounds(start, length) {
+            let flow = i32::from(bounds.flow_direction() == FlowDirection::RightToLeft);
+            all.push(FerroTextHit { flow, ..placed(bounds.rectangle()) });
+            all.extend(bounds.text_run_bounds().iter().map(|run| FerroTextHit {
+                index: run.text_source_character_index(),
+                trailing: run.length(),
+                is_inside: 1,
+                ..placed(run.rectangle())
+            }));
         }
-        _ => None,
+        Some(all)
     });
     let Some(found) = found else {
         return FERRO_INVALID_VALUE;
@@ -758,8 +476,8 @@ pub unsafe extern "C" fn ferro_avalonia_text_bounds(
 /// # Safety
 /// `write` takes `state`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_runs(text: i64, write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
-    let Some(TextObject::Line(line)) = text_of(text) else {
+pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
+    let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
     let runs: Vec<FerroTextRun> = line
@@ -789,9 +507,9 @@ pub unsafe extern "C" fn ferro_avalonia_text_runs(text: i64, write: unsafe exter
 /// # Safety
 /// As `ferro_avalonia_text_create`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_collapse(text: i64, how: *const FerroText) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_text_collapse(text: FerroHandle, how: *const FerroText) -> FerroHandle {
     // SAFETY: as the caller says.
-    let (Some(TextObject::Line(line)), Some(how)) = (text_of(text), unsafe { how.as_ref() }) else {
+    let (Some(line), Some(how)) = (line_of(text), unsafe { how.as_ref() }) else {
         return 0;
     };
     guarded(0, || {
@@ -805,14 +523,14 @@ pub unsafe extern "C" fn ferro_avalonia_text_collapse(text: i64, how: *const Fer
         let properties = trimming.create_collapsing_properties(
             &ferroui_base::media::TextCollapsingCreateInfo::new(how.max_width, style.clone(), flow_of(how.flow)),
         );
-        keep(TextObject::Line(line.clone().collapse(&[Some(properties)])))
+        opaque::insert_rc_dyn::<dyn TextLine>(line.clone().collapse(&[Some(properties)]))
     })
 }
 
 /// Widens the spaces of a line to a width. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_text_justify(text: i64, width: f64) -> FerroStatus {
-    let Some(TextObject::Line(line)) = text_of(text) else {
+pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle, width: f64) -> FerroStatus {
+    let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
     guarded(FERRO_INVALID_VALUE, || {
@@ -823,51 +541,25 @@ pub extern "C" fn ferro_avalonia_text_justify(text: i64, width: f64) -> FerroSta
 
 // ---- drawing ------------------------------------------------------------------------------------
 
-/// Draws a formatted text or a run of glyphs that .NET owns the handle of.
-fn draw_owned(token: i64, text: FerroHandle, origin: Point, brush: Option<Rc<dyn IBrush>>) -> FerroStatus {
-    if let Ok(run) = opaque::get_rc::<GlyphRun>(text) {
-        return with_context(token, |context| context.draw_glyph_run(brush.as_ref(), &run));
-    }
-    let mut status = FERRO_BAD_HANDLE;
-    let _ = opaque::with::<FormattedText, _>(text, |text| {
-        status = with_context(token, |context| text.draw(context, origin));
-        Ok(())
-    });
-    status
-}
-
 /// Draws a text at a point; a glyph run with a brush. Returns how many runs .NET has to draw itself
 /// (`ferro_avalonia_text_places`), or a negative status. UI thread only.
 ///
 /// # Safety
 /// `foreground` is a brush or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: i64, x: f64, y: f64, foreground: *const FerroPaint) -> i32 {
-    if opaque::is_opaque(text as FerroHandle) {
-        PLACES.with(|places| places.borrow_mut().clear());
-        return guarded(FERRO_INVALID_VALUE, || {
-            // SAFETY: as the caller says.
-            let brush: Option<Rc<dyn IBrush>> = unsafe { brush_of(foreground) };
-            draw_owned(token, text as FerroHandle, Point::new(x, y), brush)
-        });
-    }
-    let Some(known) = text_of(text) else {
-        return FERRO_BAD_HANDLE;
-    };
+pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64, foreground: *const FerroPaint) -> i32 {
     PLACES.with(|places| places.borrow_mut().clear());
-    let origin = Point::new(x, y);
+    let mut is_known = false;
     let status = guarded(FERRO_INVALID_VALUE, || {
         // SAFETY: as the caller says.
         let brush: Option<Rc<dyn IBrush>> = unsafe { brush_of(foreground) };
-        with_context(token, |context| match &known {
-            TextObject::Formatted(text) => text.draw(context, origin),
-            TextObject::Layout(text) => text.draw(context, origin),
-            TextObject::Line(line) => line.draw(context, origin),
-            TextObject::Glyphs(run) => context.draw_glyph_run(brush.as_ref(), run),
-            TextObject::Typeface(_) => {}
-        })
+        with_context(token, |context| is_known = draw_text(text, context, Point::new(x, y), brush.as_ref()))
     });
-    if status < 0 { status } else { PLACES.with(|places| places.borrow().len() as i32) }
+    match status {
+        0.. if is_known => PLACES.with(|places| places.borrow().len() as i32),
+        0.. => FERRO_BAD_HANDLE,
+        _ => status,
+    }
 }
 
 /// Writes the runs the last text drawn has that .NET draws: the number of each, and its place. UI thread only.
@@ -888,163 +580,5 @@ pub unsafe extern "C" fn ferro_avalonia_text_places(places: *mut f64, count: i32
     });
 }
 
-/// The outline of a text at a point, or of the highlight of `count` characters of a formatted text: the handle of a
-/// geometry, or `0`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_text_geometry(text: i64, x: f64, y: f64, start: i32, count: i32) -> FerroHandle {
-    let origin = Point::new(x, y);
-    guarded(0, || {
-        let made: Option<Ref<Geometry>> = match text_of(text) {
-            Some(TextObject::Formatted(text)) if count > 0 => text.build_highlight_geometry_range(origin, start, count),
-            Some(TextObject::Formatted(text)) => text.build_geometry(origin),
-            Some(TextObject::Layout(text)) => text.try_build_geometry(origin),
-            Some(TextObject::Glyphs(run)) => run.try_build_geometry(),
-            _ => None,
-        };
-        made.and_then(|geometry| handle_of(geometry.upcast())).unwrap_or(0)
-    })
-}
-
 // ---- typefaces and glyphs -----------------------------------------------------------------------
 
-/// The typeface FerroUI has for the family, the style, the weight and the stretch of a look: its number, or `0`. UI
-/// thread only.
-///
-/// # Safety
-/// The pointers of the look have what their lengths say.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface(style: *const FerroTextStyle) -> i64 {
-    // SAFETY: as the caller says.
-    let Some(style) = (unsafe { style.as_ref() }) else {
-        return 0;
-    };
-    guarded(0, || {
-        // SAFETY: as the caller says.
-        let typeface = unsafe { style.typeface() };
-        FontManager::current().try_get_glyph_typeface(&typeface).map_or(0, |known| keep(TextObject::Typeface(known)))
-    })
-}
-
-/// The typeface that has a character, for a look where its own family lacks it: its number, or `0`. UI thread only.
-///
-/// # Safety
-/// As `ferro_avalonia_typeface`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_for(codepoint: i32, style: *const FerroTextStyle) -> i64 {
-    // SAFETY: as the caller says.
-    let Some(style) = (unsafe { style.as_ref() }) else {
-        return 0;
-    };
-    guarded(0, || {
-        // SAFETY: as the caller says.
-        let (wanted, culture) = unsafe { (style.typeface(), style.culture()) };
-        let manager = FontManager::current();
-        manager
-            .try_match_character(codepoint, wanted.style(), wanted.weight(), wanted.stretch(), Some(wanted.font_family()), culture.as_ref())
-            .and_then(|found| manager.try_get_glyph_typeface(&found))
-            .map_or(0, |known| keep(TextObject::Typeface(known)))
-    })
-}
-
-/// Writes the measures of a typeface, and gives its family name to `write`. UI thread only.
-///
-/// # Safety
-/// `info` is writable; `write` takes `state`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_info(
-    typeface: i64,
-    info: *mut FerroTypeface,
-    write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
-    state: *mut c_void,
-) -> FerroStatus {
-    let Some(TextObject::Typeface(known)) = text_of(typeface).filter(|_| !info.is_null()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let metrics = known.metrics();
-    let name = known.family_name();
-    // SAFETY: as the caller says; the name lives through the call.
-    unsafe {
-        info.write(FerroTypeface {
-            em_height: i32::from(metrics.design_em_height),
-            ascent: metrics.ascent,
-            descent: metrics.descent,
-            line_gap: metrics.line_gap,
-            underline_position: metrics.underline_position,
-            underline_thickness: metrics.underline_thickness,
-            strikethrough_position: metrics.strikethrough_position,
-            strikethrough_thickness: metrics.strikethrough_thickness,
-            is_fixed_pitch: i32::from(metrics.is_fixed_pitch),
-            weight: known.weight().value(),
-            style: known.style() as i32,
-            stretch: known.stretch() as i32,
-            simulations: i32::from(known.font_simulations().bits()),
-            glyph_count: known.glyph_count(),
-        });
-        write(state, name.as_ptr(), name.len() as i64);
-    }
-    FERRO_OK
-}
-
-/// The glyphs of characters (`glyphs`, `0` where the typeface has none) and how far each goes on (`advances`, in units of
-/// the design); for null `characters` the advances of the glyphs. UI thread only.
-///
-/// # Safety
-/// The pointers have `count` values, or are null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_glyphs(typeface: i64, characters: *const i32, glyphs: *mut u16, advances: *mut u16, count: i32) -> FerroStatus {
-    let Some(TextObject::Typeface(known)) = text_of(typeface).filter(|_| !glyphs.is_null() && count >= 0) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: as the caller says.
-    let (characters, glyphs) = unsafe { (slice(characters, i64::from(count)), std::slice::from_raw_parts_mut(glyphs, count as usize)) };
-    for (glyph, character) in glyphs.iter_mut().zip(characters) {
-        *glyph = known.character_to_glyph_map().get_glyph(*character);
-    }
-    if !advances.is_null() {
-        // SAFETY: as the caller says.
-        let advances = unsafe { std::slice::from_raw_parts_mut(advances, count as usize) };
-        if !known.try_get_horizontal_glyph_advances(glyphs, advances) {
-            return FERRO_INVALID_VALUE;
-        }
-    }
-    FERRO_OK
-}
-
-/// A run of glyphs: its number, or `0`. Without glyphs of its own (`advance` NaN) each goes as far as the typeface says.
-/// UI thread only.
-///
-/// # Safety
-/// `characters` has `length` units and `glyphs` `count` glyphs.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_run(
-    typeface: i64,
-    size: f64,
-    characters: *const u16,
-    length: i32,
-    glyphs: *const FerroGlyph,
-    count: i32,
-    x: f64,
-    y: f64,
-    level: i32,
-) -> i64 {
-    let Some(TextObject::Typeface(typeface)) = text_of(typeface) else {
-        return 0;
-    };
-    // SAFETY: as the caller says.
-    let (characters, glyphs) = unsafe { (slice(characters, i64::from(length)), slice(glyphs, i64::from(count))) };
-    let origin = (!x.is_nan()).then(|| Point::new(x, y));
-    guarded(0, || {
-        let characters = ReadOnlyMemory::from(characters.to_vec());
-        let run = if glyphs.first().is_some_and(|glyph| glyph.advance.is_nan()) {
-            let indices: Vec<u16> = glyphs.iter().map(|glyph| glyph.index as u16).collect();
-            GlyphRun::from_glyph_indices(typeface, size, characters, &indices, origin, level)
-        } else {
-            let infos: Vec<GlyphInfo> = glyphs
-                .iter()
-                .map(|glyph| GlyphInfo::with_offset(glyph.index as u16, glyph.cluster, glyph.advance, Vector::new(glyph.offset_x, glyph.offset_y)))
-                .collect();
-            GlyphRun::new(typeface, size, characters, GlyphInfoList::from(infos), origin, level)
-        };
-        keep(TextObject::Glyphs(run))
-    })
-}
