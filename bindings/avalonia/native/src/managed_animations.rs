@@ -11,7 +11,7 @@ use crate::store::call;
 use crate::values::opaque_value;
 use ferroui_base::animation::easings::{Easing, IEasing, SharedEasing};
 use ferroui_base::animation::{
-    Animatable, Animation, AnimationTask, Cue, FillMode, IAnimation, IAnimationSetter, IClock, IterationCount, KeyFrame, KeySpline, PlaybackBehavior, PlaybackDirection,
+    Animatable, Animation, AnimationTask, Cue, FillMode, IAnimation, IAnimationSetter, IClock, InterpolatingAnimator, IterationCount, KeyFrame, KeySpline, PlaybackBehavior, PlaybackDirection,
     SignedDuration,
 };
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable};
@@ -71,7 +71,8 @@ pub struct AnimationFrame {
 
 /// A setter of a key frame, with the animator of .NET for it, where it has one. As a [`SetterForm`] it has a value or a binding for a
 /// property both sides have, and for the property of FerroUI beside one of .NET, whose ID is `second`, what it stands for: with 5 for
-/// `what` the handle `value`, with 6 the text at `value` with `third` bytes.
+/// `what` the handle `value`, with 6 the text at `value` with `third` bytes. That of .NET, where it is in the store, has the object
+/// `animator` as long as the other is animated: .NET reads the value of FerroUI in its place.
 #[repr(C)]
 pub struct FrameSetter {
     pub setter: SetterForm,
@@ -140,6 +141,17 @@ pub(crate) fn own_easing(handle: &str) -> Option<Easing> {
     Some(Easing::new(ManagedEasing(handle.parse().ok()?)))
 }
 
+/// The same object at every step.
+struct Held(ManagedObject);
+
+impl InterpolatingAnimator for Held {
+    type Value = ManagedObject;
+
+    fn interpolate(&self, _: f64, _: &ManagedObject, _: &ManagedObject) -> ManagedObject {
+        self.0.clone()
+    }
+}
+
 /// The value of a setter for an object, and the property it is for.
 ///
 /// # Safety
@@ -147,7 +159,7 @@ pub(crate) fn own_easing(handle: &str) -> Option<Easing> {
 unsafe fn setter_of(given: &SetterForm, target: &Ref<FerroObject>, texts: &[u8]) -> Option<(&'static FerroProperty, SetterValue)> {
     let place: *const c_void = std::ptr::addr_of!(given.value).cast();
     // SAFETY: the caller's; a property lives as long as the program.
-    if let Some(property) = unsafe { given.property.as_ref::<'static>() } {
+    if let Some(property) = unsafe { given.property.as_ref::<'static>() }.filter(|_| given.what < 5) {
         if given.what == 1 {
             // SAFETY: the form of the binding is there.
             let binding = ManagedObject::new(unsafe { place.cast::<Form>().read() });
@@ -232,15 +244,24 @@ pub unsafe extern "C" fn ferro_avalonia_animation_set(
             let (own, rest) = setters.split_at(given.count as usize);
             setters = rest;
             for given in own {
-                let custom = (given.has_animator != 0).then(|| ManagedObject::new(given.animator));
+                let mut custom = (given.has_animator != 0).then(|| ManagedObject::new(given.animator));
+                let is_beside = given.setter.what >= 5;
                 // SAFETY: the caller's.
                 let (property, value) = unsafe { setter_of(&given.setter, &target, texts) }.expect("The value of a key frame is none of its property.");
                 let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, value);
+                // SAFETY: the caller's.
+                let beside = unsafe { given.setter.property.as_ref::<'static>() }.filter(|_| is_beside).zip(if is_beside { custom.take() } else { None });
                 if let Some(custom) = custom {
                     let custom = animator(property, given.setter.kind, custom).expect("The property has no values an animator of .NET takes.");
                     Animation::set_animator(&setter, custom);
                 }
                 frame.setters().add(setter);
+                if let Some((property, held)) = beside {
+                    // After the other one: .NET reads that when it is told of this.
+                    let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, SetterValue::Value(Rc::new(held.clone())));
+                    Animation::set_animator(&setter, Rc::new(Held(held)));
+                    frame.setters().add(setter);
+                }
             }
             children.add(frame);
         }

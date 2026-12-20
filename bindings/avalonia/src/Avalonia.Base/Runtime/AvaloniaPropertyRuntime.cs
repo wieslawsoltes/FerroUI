@@ -635,7 +635,7 @@ namespace Avalonia
         internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
         internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source, priority);
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
-            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0, (flags & 4) != 0);
+            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
         internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
         internal override unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {

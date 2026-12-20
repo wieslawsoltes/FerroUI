@@ -775,6 +775,16 @@ internal static partial class Program
         Assert(target.Width == 80 && seen.Count > 0 && seen.TrueForAll(width => width is >= 20 and <= 80), $"The width grows to the last key frame: {string.Join(", ", seen)}");
         Play(Of(Visual.OpacityProperty, 1.0, 0.5, FillMode.None).RunAsync(target));
         Assert(target.Opacity == 0.25, $"An animation that fills nothing leaves the value as it was: {target.Opacity}");
+        var background = Of(Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Blue), FillMode.None);
+        background.Duration = TimeSpan.FromMinutes(1);
+        using (var later = new CancellationTokenSource())
+        {
+            run = background.RunAsync(target, later.Token);
+            Assert(Until(() => target.Background is ISolidColorBrush { Color: var now } && now != Colors.Red && now != Colors.Blue), $"The animated brush is read: {target.Background}");
+            later.Cancel();
+            Play(run);
+        }
+        Assert(target.Background == Brushes.Red, $"After it the value below is read again: {target.Background}");
         Play(Of(Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Blue)).RunAsync(target));
         Play(Of(Gauge.LevelProperty, 1f, 3f).RunAsync(gauge));
         Assert(gauge.Level == 3f, $"A property of an application is animated: {gauge.Level}");
