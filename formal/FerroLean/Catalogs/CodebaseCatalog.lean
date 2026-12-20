@@ -185,7 +185,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.Reactive", .dataReactiveDi, 170, "FerroLean.Src.FerroUIReactive.Disposables.rx_refcount_disposes_on_last_release"⟩,
   ⟨"src/FerroUI.Reactive.Testing", .dataReactiveDi, 1, "FerroLean.Src.FerroUIReactiveTesting.Root.reactive_testing_due_time_strict_forward_progress"⟩,
   ⟨"src/FerroUI.ReactiveUI", .dataReactiveDi, 303, "FerroLean.Src.FerroUIReactiveUI.ReactiveCommand.rxui_command_mutual_exclusivity"⟩,
-  ⟨"src/FerroUI.ReactiveUI.Controls", .dataReactiveDi, 64, "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"⟩,
+  ⟨"src/FerroUI.ReactiveUI.Controls", .dataReactiveDi, 65, "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"⟩,
   ⟨"src/FerroUI.ReactiveUI.Testing", .dataReactiveDi, 9, "FerroLean.Src.FerroUIReactiveUITesting.Root.reactiveui_testing_scheduler_bracket_restores_exact"⟩,
   ⟨"src/FerroUI.ReloadProtocol", .markupAndReload, 2, "FerroLean.Src.FerroUIReloadProtocol.Root.reload_fnv1a64_last_byte_injective"⟩,
   ⟨"src/FerroUI.Remote.Protocol", .designerAndDevTools, 32, "FerroLean.Src.FerroUIRemoteProtocol.Root.remote_bson_checked_advance_safe"⟩,

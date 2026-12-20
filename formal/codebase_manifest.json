@@ -837,7 +837,7 @@
     {
       "path": "src/FerroUI.ReactiveUI.Controls",
       "domain": "dataReactiveDi",
-      "fileCount": 64,
+      "fileCount": 65,
       "primaryLaw": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"
     },
     {
