@@ -168,6 +168,26 @@ macro_rules! kinds {
             }
         }
 
+        /// Writes the value an object has for a property to `out`, whatever gives it: whether it is of the type of `kind`.
+        ///
+        /// # Safety
+        /// `out` has room for a value of the type of `kind`.
+        unsafe fn read(object: &FerroObject, property: &'static FerroProperty, kind: u32, out: *mut c_void) -> bool {
+            match kind {
+                $($number => match property.as_styled::<$type>() {
+                    Some(property) => {
+                        let form = object.with_value(property, Shared::form);
+                        // SAFETY: the caller's.
+                        unsafe { out.cast::<<$type as Shared>::Form>().write(form) };
+                        true
+                    }
+                    None => false,
+                },)*
+                // SAFETY: the caller's.
+                _ => unsafe { give(property, kind, &*object.get_value_untyped(property), out) },
+            }
+        }
+
         /// What a change of the property has an effect on, where that is all that happens on an object of the class of
         /// `object`, and the meta word of a slot for it, where .NET may make one, and whether FerroUI refuses some values.
         pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<(u8, Option<u16>, bool)> {
@@ -387,6 +407,8 @@ pub struct SlotProperty {
     property: *const FerroProperty,
     id: u32,
     kind: u32,
+    /// How many objects hold a value of it, where it is inherited: without one all have the default.
+    holders: *const u32,
 }
 
 /// The owner of the properties .NET registers: a class of its own, so that no class of FerroUI finds them by name.
@@ -416,7 +438,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         return false;
     }
     // SAFETY: the caller's.
-    unsafe { out.write(SlotProperty { property, id: property.id(), kind }) };
+    unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address() }) };
     true
 }
 
@@ -469,7 +491,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
         return false;
     }
     // SAFETY: the caller's.
-    unsafe { out.write(SlotProperty { property, id: property.id(), kind }) };
+    unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address() }) };
     true
 }
 
@@ -494,17 +516,11 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut given = false;
     let status = call(|| {
-        let value = object.get_value_untyped(property);
         // SAFETY: the caller's.
-        given = unsafe { give(property, kind, &*value, out) };
+        given = unsafe { read(object, property, kind, out) };
     });
     match (status, given) {
         (FERRO_OK, false) => FERRO_INVALID_ARGUMENT,
-        (FERRO_OK, true) => match object.value_priority(property) {
-            BindingPriority::Unset => 0,
-            BindingPriority::Inherited => 1,
-            _ => 2,
-        },
         (status, _) => status,
     }
 }

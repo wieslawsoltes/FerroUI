@@ -45,7 +45,8 @@ namespace Avalonia
         private Dictionary<int, object?>? _directStore;
         private Dictionary<int, IDisposable>? _bindings;
         private AvaloniaObject? _inheritanceParent;
-        private List<WeakReference<AvaloniaObject>>? _inheritanceChildren;
+        private Heirs? _heirs;
+        private int _heirPlace;
         private PropertyChangedEventHandler? _inpcHandler;
         private List<StyleValueFrame>? _styleFrames;
 
@@ -177,8 +178,47 @@ namespace Avalonia
         }
 
         /// <summary>The objects that inherit values from this one.</summary>
-        internal int InheritanceChildCount => _inheritanceChildren?.Count ?? 0;
-        internal AvaloniaObject? InheritanceChildAt(int index) => _inheritanceChildren![index].TryGetTarget(out var child) ? child : null;
+        internal int InheritanceChildCount => _heirs?.Count ?? 0;
+        internal AvaloniaObject? InheritanceChildAt(int index) => _heirs!.At(this, index);
+
+        /// <summary>The objects that inherit from one, in the order they came, by the weak handles they have. Each knows its place, so that one among
+        /// many leaves without a search; a place nobody has any more goes when there is no room.</summary>
+        private sealed class Heirs
+        {
+            private nint[] _handles = new nint[2];
+            public int Count;
+
+            /// <summary>The handle of an object that is gone may be that of another one.</summary>
+            public AvaloniaObject? At(AvaloniaObject owner, int place)
+                => _handles[place] is not 0 and var handle && GCHandle.FromIntPtr(handle).Target is AvaloniaObject heir && ReferenceEquals(heir._inheritanceParent, owner) && heir._heirPlace == place ? heir : null;
+
+            public void Add(AvaloniaObject owner, AvaloniaObject heir)
+            {
+                if (Count == _handles.Length) MakeRoom(owner);
+                _handles[Count] = GCHandle.ToIntPtr(heir._weak);
+                heir._heirPlace = Count++;
+            }
+
+            public void Remove(int place)
+            {
+                _handles[place] = 0;
+                while (Count > 0 && _handles[Count - 1] == 0) Count--;
+            }
+
+            private void MakeRoom(AvaloniaObject owner)
+            {
+                int kept = 0;
+                for (int i = 0; i < Count; i++)
+                {
+                    if (At(owner, i) is not { } heir) continue;
+                    _handles[kept] = _handles[i];
+                    heir._heirPlace = kept++;
+                }
+                Array.Clear(_handles, kept, Count - kept);
+                Count = kept;
+                if (kept > _handles.Length / 2) Array.Resize(ref _handles, _handles.Length * 2);
+            }
+        }
 
         protected internal AvaloniaObject? InheritanceParent
         {
@@ -186,9 +226,9 @@ namespace Avalonia
             set
             {
                 if (ReferenceEquals(_inheritanceParent, value)) return;
-                _inheritanceParent?._inheritanceChildren?.RemoveAll(child => !child.TryGetTarget(out var target) || ReferenceEquals(target, this));
+                _inheritanceParent?._heirs!.Remove(_heirPlace);
                 _inheritanceParent = value;
-                if (value is not null) (value._inheritanceChildren ??= new(4)).Add(new WeakReference<AvaloniaObject>(this));
+                if (value is not null) (value._heirs ??= new()).Add(value, this);
                 if (_address != 0) FerroNative.Check(FerroSlots.Inherit(_address, value?._address ?? 0));
                 OnInheritanceParentChanged();
             }
@@ -305,7 +345,7 @@ namespace Avalonia
             if (property is null) throw new ArgumentNullException(nameof(property));
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
-            return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits ? ReadElsewhere(property) : property.GetDefaultValue(this);
+            return value != null ? StyledProperty<T>.HasObjects ? Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property) : property.GetDefaultValue(this);
         }
 
         /// <summary>A value that is in no slot of this object: one it inherits, one of a style or an animation, or one too many.</summary>
@@ -354,7 +394,7 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
-            return !property.IsDirect && (StateOf(property) & 512) != 0;
+            return !property.IsDirect && FerroSlots.MayHave(Address, property.Slot.Id) && (StateOf(property) & 512) != 0;
         }
 
         public bool IsAnimating(AvaloniaProperty property)

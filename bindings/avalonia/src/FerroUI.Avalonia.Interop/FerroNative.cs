@@ -349,7 +349,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 9;
+    private const uint ApiTableVersion = 10;
 
     public static bool TryEnsureLoaded()
     {
