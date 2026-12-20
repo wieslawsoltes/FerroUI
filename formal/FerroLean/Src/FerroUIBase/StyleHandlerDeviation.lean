@@ -70,32 +70,31 @@ theorem same_set (n : Nat) (value : Int) (k : Nat) (c : Bool) (g : Option Nat) :
       simp only [write, this, ite_false, Function.comp_apply]; rfl⟩
 
 theorem same_end (n : Nat) : Same (finish tell · n) (finish tell' · n) := by
-  refine same_of (fun s _ => ?_)
-  let o := object s n
-  by_cases c : o.priority = 99 ∧ o.current = false
-  · have first : Same (fun s => { s with values := s.values.filter (·.1 ≠ o.property) }) (fun s => { s with values := s.values.filter (·.1 ≠ o.property) }) :=
-      same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
-    have last : Same (change · n (fun x => { x with value := default_ x.property, giver := none })) (change · n (fun x => { x with value := default_ x.property, giver := none })) :=
-      same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
-    have c' : (object (up s) n).priority = 99 ∧ (object (up s) n).current = false := c
-    by_cases d : o.value = default_ o.property
-    · refine ⟨_, _, same_then first last, ?_, ?_⟩
-      · have c : (object s n).priority = 99 ∧ (object s n).current = false := c
-        have d : (object s n).value = default_ (object s n).property := d
-        simp only [finish, c, d, and_self, ite_true, Function.comp_apply]; rfl
+  intro s hs
+  by_cases c : (object s n).priority = 99 ∧ (object s n).current = false
+  · have c' : (object (up s) n).priority = 99 ∧ (object (up s) n).current = false := c
+    have never : ¬ ((up s).asUpstream = false ∧ (objectOf (up s) (object (up s) n).property).any (· != n) = true) := fun x => by cases x.1
+    by_cases other : (objectOf s (object s n).property).any (· != n) = true
+    · simp only [finish, c, c', and_self, ite_true, hs, other, true_and]
+      exact ⟨fun _ => trivial, fun h => by cases h⟩
+    · have mine : ¬ (s.asUpstream = false ∧ (objectOf s (object s n).property).any (· != n) = true) := fun x => other x.2
+      have first : Same (fun t => { t with values := t.values.filter (·.1 ≠ (object s n).property) }) (fun t => { t with values := t.values.filter (·.1 ≠ (object s n).property) }) :=
+        same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
+      have last : Same (change · n (fun x => { x with value := default_ x.property, giver := none })) (change · n (fun x => { x with value := default_ x.property, giver := none })) :=
+        same_write _ (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl)
+      simp only [finish, c, c', and_self, ite_true]
+      rw [ite_eq_right mine, ite_eq_right never]
+      by_cases d : (object s n).value = default_ (object s n).property
       · have d' : (object (up s) n).value = default_ (object (up s) n).property := d
-        simp only [finish, c', d', and_self, ite_true, Function.comp_apply]; rfl
-    · refine ⟨_, _, same_then first (same_then (tells o.property (default_ o.property)) last), ?_, ?_⟩
-      · have c : (object s n).priority = 99 ∧ (object s n).current = false := c
-        have d : ¬ (object s n).value = default_ (object s n).property := d
-        simp only [finish, c, d, and_self, ite_true, ite_false, Function.comp_apply]; rfl
+        rw [ite_eq_left d, ite_eq_left d']
+        exact same_then first last s hs
       · have d' : ¬ (object (up s) n).value = default_ (object (up s) n).property := d
-        simp only [finish, c', d', and_self, ite_true, ite_false, Function.comp_apply]; rfl
-  · refine ⟨_, _, same_id, ?_, ?_⟩
-    · have c : ¬ ((object s n).priority = 99 ∧ (object s n).current = false) := c
-      simp only [finish, c, ite_false, id]
-    · have c' : ¬ ((object (up s) n).priority = 99 ∧ (object (up s) n).current = false) := c
-      simp only [finish, c', ite_false, id]
+        rw [ite_eq_right d, ite_eq_right d']
+        exact same_then first (same_then (tells (object s n).property (default_ (object s n).property)) last) s hs
+  · have c' : ¬ ((object (up s) n).priority = 99 ∧ (object (up s) n).current = false) := c
+    simp only [finish]
+    rw [ite_eq_right c, ite_eq_right c']
+    exact ⟨hs, id, fun _ => rfl⟩
 
 omit tells in
 theorem same_look (i : Nat) : Same (fun s => (look s i).1) (fun s => (look s i).1) := by
@@ -126,16 +125,16 @@ theorem same_give (p i k : Nat) (v : Int) : Same (give tell · p i k v) (give te
     exact ⟨_, _, same_then made (same_set tell tell' tells s.objects.length v k false (some i)), by simp only [give, h]; rfl, by
       unfold give; rw [show objectOf (up s) p = none from h]; rfl⟩
 
-theorem same_offer (g i : Nat) (f : Frame) (x : Nat × Int) : Same (offer tell g i f · x) (offer tell' g i f · x) := by
+theorem same_offer (g : Nat) (f : Frame) (x : Nat × Int) : Same (offer tell g f · x) (offer tell' g f · x) := by
   intro s hs
   by_cases old : s.generation = g
   · have old' : (up s).generation = g := old
     have on' : stillOn (up s) f = true := by simp [stillOn, up]
-    have see : stronger (up s) (objectOf (up s) x.1) i f.rule.priority = stronger s (objectOf s x.1) i f.rule.priority := rfl
+    have see : stronger (up s) (objectOf (up s) x.1) f.key f.rule.priority = stronger s (objectOf s x.1) f.key f.rule.priority := rfl
     by_cases on : stillOn s f = true
-    · by_cases st : stronger s (objectOf s x.1) i f.rule.priority = true
+    · by_cases st : stronger s (objectOf s x.1) f.key f.rule.priority = true
       · simp only [offer, old, old', ne_eq, not_true_eq_false, ite_false, on, on', see, st, ite_true]
-        exact same_give tell tell' tells x.1 i f.rule.priority x.2 s hs
+        exact same_give tell tell' tells x.1 f.key f.rule.priority x.2 s hs
       · simp only [offer, old, old', ne_eq, not_true_eq_false, on, on', see, st, ite_true, Bool.false_eq_true, ite_false]
         exact ⟨hs, id, fun _ => trivial⟩
     · simp only [offer, old, ne_eq, not_true_eq_false, on, Bool.false_eq_true, ite_false]
@@ -150,12 +149,12 @@ theorem same_ask (g i : Nat) : Same (ask tell g · i) (ask tell' g · i) := by
   · have old' : (up s).generation = g := old
     have seen := looks_see_the_same s i
     by_cases on : (look s i).2.1 = true
-    · have next : Same (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell g i f) s)
-          (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell' g i f) s) := by
+    · have next : Same (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell g f) s)
+          (fun s => match s.frames[i]? with | none => s | some f => f.rule.setters.foldl (offer tell' g f) s) := by
         refine same_of (fun s _ => ?_)
         cases h : s.frames[i]? with
         | none => exact ⟨_, _, same_id, rfl, by rw [show (up s).frames[i]? = none from h]; rfl⟩
-        | some f => exact ⟨_, _, same_fold _ _ f.rule.setters (same_offer tell tell' tells g i f), rfl, by rw [show (up s).frames[i]? = some f from h]⟩
+        | some f => exact ⟨_, _, same_fold _ _ f.rule.setters (same_offer tell tell' tells g f), rfl, by rw [show (up s).frames[i]? = some f from h]⟩
       exact ⟨_, _, same_then (same_look i) next, by simp only [ask, old, ne_eq, not_true_eq_false, ite_false, on, ite_true]; rfl,
         by simp only [ask, old', ne_eq, not_true_eq_false, ite_false, seen, on, ite_true]; rfl⟩
     · exact ⟨_, _, same_look i, by simp only [ask, old, ne_eq, not_true_eq_false, ite_false, on]; rfl,

@@ -18,16 +18,15 @@ def elementBytes : Nat := 336
 def nativeElementBytes : Nat := 1024 + 64
 /-- The arguments of `PropertyChanged`. -/
 def argsBytes : Nat := 80
-/-- `ValueSource` with its weak reference. -/
-def sourceBytes : Nat := 104
-/-- `StyleSetterEntry` with its place in the list. -/
-def setterBytes : Nat := 48
-/-- `StyleAttachment`, `StyleValueFrame`, the list of entries and its array. -/
-def attachmentBytes : Nat := 80 + 48 + 56
+/-- A value of a style that is an object .NET keeps beside FerroUI, as a brush: what the budgets count more for an element that
+    is attached and taken away. -/
+def objectOfAStyle : Cost := { calls := 3, callbacks := 2, netShort := 208 }
+/-- What they count for any element, with or without a style of plain values. -/
+def attachedAndTakenAway : Cost := { calls := 4, netShort := 1104 }
 /-- The two lists of children of a parent with their arrays, for each child. -/
 def childPlaceBytes : Nat := 16
-/-- `FerroLayoutInfo`. -/
-def layoutInfoBytes : Nat := 104
+/-- The bounds: four numbers. -/
+def boundsBytes : Nat := 32
 /-- The object of an element in an island, with its place there. -/
 def thinElementBytes : Nat := 58
 /-- An object of FerroUI whose layout is in the columns of a record: 240 bytes less in the object, 136 more in the record.
@@ -48,7 +47,7 @@ structure Design where
   updateBinding : Cost
   /-- A class that turns `setters` values of `styles` styles on, of which `heard` are listened to. -/
   changeClass (styles setters heard : Nat) : Cost
-  /-- `n` elements, for each `styles` styles that match with `setters` values in all. -/
+  /-- `n` elements, for each `styles` styles that match with `setters` plain values in all. -/
   attachTree (n styles setters : Nat) : Cost
   /-- `n` elements, of which `overrides` have a class that measures and arranges `kids` children in all. -/
   layout (n overrides kids : Nat) : Cost
@@ -86,15 +85,12 @@ def today : Design where
   readFromElsewhere := { calls := 1, copied := 8 }
   -- FerroUI runs the path and writes the property. The bytes are those of the source that tells the change.
   updateBinding := { calls := 1, copied := 48, netShort := 168 }
-  -- The class, and a source of .NET for each value.
-  changeClass _ setters heard := ({ calls := 1, copied := 16 } : Cost) + setters * ({ calls := 1, copied := 8, netKept := sourceBytes } : Cost)
-    + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
-  attachTree n styles setters :=
-    -- The child, and the parent it inherits from.
-    n * (({ calls := 2, netKept := childPlaceBytes } : Cost) + styles * ({ netKept := attachmentBytes } : Cost)
-      + setters * ({ calls := 1, copied := 8, netKept := setterBytes + sourceBytes } : Cost))
+  -- The class as a text. FerroUI turns the values of its styles.
+  changeClass _ _ heard := ({ calls := 1, copied := 16 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
+  -- The child, and the parent it inherits from.
+  attachTree n _ _ := n * ({ calls := 2, netKept := childPlaceBytes } : Cost)
   layout _ overrides kids := overrides * ({ callbacks := 2, copied := 64 } : Cost) + kids * ({ calls := 2, copied := 48 } : Cost)
-  readBounds := { leafCalls := 1, copied := layoutInfoBytes }
+  readBounds := { inPlace := 1, copied := boundsBytes }
   scroll rows bindings :=
     -- Needs, prepares, is prepared, is cleared; the data of the row, which is an object, and its bindings.
     rows * (({ callbacks := 4 } : Cost) + toldWrite + bindings * ({ calls := 1, copied := 48 } : Cost))

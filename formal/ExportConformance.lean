@@ -186,7 +186,7 @@ private def formatJson : String := Id.run do
     "}\n"
 
 /-- What is written from the model of FerroUI.Avalonia, by its path in the repository. -/
-private def avaloniaFiles : List (String × String) := [
+private def bindingFiles : List (String × String) := [
   ("docs/avalonia-boundary-map.md", FerroLean.Bindings.Avalonia.BoundaryPage.page),
   ("docs/performance-map.md", FerroLean.Performance.WorkloadPage.page),
   ("formal/avalonia_budgets.json", FerroLean.Bindings.Avalonia.Operations.budgets),
@@ -201,12 +201,12 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"[ferroui-conformance] Wrote {path}"
     return 0
   | ["--avalonia", root] =>
-    for (path, text) in avaloniaFiles do
+    for (path, text) in bindingFiles do
       IO.FS.writeFile (root ++ "/" ++ path) text
       IO.println s!"[ferroui-conformance] Wrote {path}"
     return 0
   | ["--avalonia-file", path] =>
-    match avaloniaFiles.lookup path with
+    match bindingFiles.lookup path with
     | some text => IO.print text; return 0
     | none => IO.eprintln s!"No file {path}"; return 1
   | ["--styles", first, count] =>

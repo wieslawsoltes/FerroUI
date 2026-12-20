@@ -18,7 +18,7 @@ def remedyText : Remedy → String
   | .writeSlots => ".NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured)" | .changeSets => "sets of changes alone (step 2)"
   | .islands => "islands: one .NET object for a tree (step 3)" | .birthBlocks => "blocks of new elements (step 4)"
   | .columns => "layout of closed kinds in columns (step 5)" | .quads => "plain boxes as records for the renderer (step 6)"
-  | .oneStyleEngine => "one engine for styles" | .oneStore => "one property for a value that is an object"
+  | .oneStyleEngine => "one engine for styles (done, but not in the packages that were measured)" | .oneStore => "one property for a value that is an object"
   | .collectorSize => "a collector that does not run beside the program while a window is built" | .measureHolds => "measures that are held over more sizes (#802)"
   | .shorterRecording => "a shorter commit: fewer visuals and objects sent for a frame" | .glyphReplay => "runs of glyphs that are kept for the renderer, not replayed"
   | .bands => "the number of bands follows what a frame costs" | .treeOrder => "memory of elements in the order of the tree"

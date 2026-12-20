@@ -106,6 +106,8 @@ import FerroLean.Src.FerroUIBase.StyleLooking
 import FerroLean.Src.FerroUIBase.StyleMachine
 import FerroLean.Src.FerroUIBase.StyleMemory
 import FerroLean.Src.FerroUIBase.StyleNesting
+import FerroLean.Src.FerroUIBase.StylePlaceBatches
+import FerroLean.Src.FerroUIBase.StylePlacePasses
 import FerroLean.Src.FerroUIBase.StylePositions
 import FerroLean.Src.FerroUIBase.StyleSelectors
 import FerroLean.Src.FerroUIBase.StyleSets

@@ -7,7 +7,7 @@ use crate::tree_tests::{TestRoot, TestSource};
 use crate::Ref;
 use std::cell::{Cell, RefCell};
 
-thread_local! {
+crate::ferro_thread_local! {
     static WRITTEN: RefCell<Option<(Ref<Layoutable>, fn(&Layoutable))>> = const { RefCell::new(None) };
     static LOOKS: Cell<u32> = const { Cell::new(0) };
 }

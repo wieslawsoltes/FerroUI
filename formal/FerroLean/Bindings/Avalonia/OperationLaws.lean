@@ -57,19 +57,26 @@ theorem collector_work_for_elements (n : Nat) :
     ((planned.makeElements n).gcHandles = 1 ∧ (planned.makeElements n).finalizers = 1) := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add]
 
-/-- Attaching a tree: today the values of styles cross one by one, and stay as objects for each element. -/
+/-- A tree crosses twice for each element, in the plan once in all. -/
 theorem attach_crossings (n styles setters : Nat) :
-    (today.attachTree n styles setters).crossings = n * (2 + setters) ∧
-    (planned.attachTree n styles setters).crossings = 1 := by
-  constructor
-  · simp [today, times_eq, add_eq, Cost.times, Cost.add, Cost.crossings]
-  · simp [planned, times_eq, add_eq, Cost.times, Cost.add, Cost.crossings]
+    (today.attachTree n styles setters).crossings = n * 2 ∧ (planned.attachTree n styles setters).crossings = 1 := by
+  simp [today, planned, times_eq, add_eq, Cost.times, Cost.add, Cost.crossings]
 
 theorem attach_memory (n styles setters : Nat) :
-    (today.attachTree n styles setters).netKept = n * (16 + styles * 184 + setters * 152) ∧
-    (planned.attachTree n styles setters).netKept = 0 := by
-  constructor
-  · simp [today, times_eq, add_eq, Cost.times, Cost.add, childPlaceBytes, attachmentBytes, setterBytes, sourceBytes]
-  · simp [planned, times_eq, add_eq, Cost.times, Cost.add]
+    (today.attachTree n styles setters).netKept = n * 16 ∧ (planned.attachTree n styles setters).netKept = 0 := by
+  simp [today, planned, times_eq, add_eq, Cost.times, Cost.add, childPlaceBytes]
+
+/-- Styles of plain values cost .NET nothing, however many match and however many values they give: neither when a tree is
+    attached nor when a class turns them. -/
+theorem plain_styles_cost_net_nothing (n styles setters : Nat) :
+    today.attachTree n styles setters = today.attachTree n 0 0 ∧ today.changeClass styles setters 0 = today.changeClass 0 0 0 := ⟨rfl, rfl⟩
+
+/-- A value of a style that is an object of .NET does: it nearly doubles the calls of an element that comes and goes. -/
+theorem an_object_of_a_style_costs_each_element :
+    (attachedAndTakenAway + objectOfAStyle).calls = 7 ∧ (attachedAndTakenAway + objectOfAStyle).callbacks = 2 ∧
+    (attachedAndTakenAway + objectOfAStyle).netShort = 1312 := by decide
+
+/-- The bounds are read where FerroUI has them. -/
+theorem bounds_cost_no_call : today.readBounds.crossings = 0 ∧ today.readBounds.netBytes = 0 := by decide
 
 end FerroLean.Bindings.Avalonia.OperationLaws

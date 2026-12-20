@@ -24,6 +24,8 @@ def Rule.priority (r : Rule) : Nat := if r.asks.isEmpty then 3 else 1
 /-- A style at the element. `told` is the last value its activator told, none before anybody asked it. -/
 structure Frame where
   rule : Rule
+  /-- Which style it is of. A style that is applied again gives its values from the same setters. -/
+  key : Nat := 0
   seen : Bool := false
   told : Option Bool := none
   /-- Its style was removed. -/
@@ -35,7 +37,7 @@ structure Object where
   value : Int
   priority : Nat := 99
   current : Bool := false
-  /-- The place of the frame that gave the value. -/
+  /-- The style that gave the value. -/
   giver : Option Nat := none
   deriving DecidableEq, Repr
 
@@ -50,6 +52,9 @@ inductive Event where
   | removeParentClass (c : Nat)
   /-- The style at this place among the frames is removed from its list. -/
   | removeRule (i : Nat)
+  /-- A style comes first in the list. All styles are taken from the element until they are applied again. -/
+  | addRule (r : Rule)
+  | apply
   deriving DecidableEq, Repr
 
 /-- When the property is told to have the value, the event happens, once. -/
@@ -64,6 +69,9 @@ structure State where
   frames : List Frame
   classes : List Nat := []
   parentClasses : List Nat := []
+  /-- The styles of the list with their keys, and whether the element has them. -/
+  rules : List (Nat × Rule) := []
+  applied : Bool := true
   /-- Counts the changes of the frames (`frame_generation`): a look that sees it move begins again. -/
   generation : Nat := 0
   objects : List Object := []
@@ -75,8 +83,8 @@ structure State where
   changes : List (Nat × Int) := []
   /-- As upstream: a frame that was on when it was asked gives all of its setters. -/
   asUpstream : Bool := false
-  /-- FerroUI did something else than upstream: a setter was not offered, because a handler had turned its frame off, or a
-      look was made for an answer that was never told. -/
+  /-- FerroUI did something else than upstream: a setter was not offered, because a handler had turned its frame off, a
+      look was made for an answer that was never told, or a value that a handler began was left. -/
   held : Bool := false
   deriving Repr
 
@@ -123,13 +131,15 @@ def stronger (s : State) (n : Option Nat) (i priority : Nat) : Bool := match n w
 def begin_ (clearsLocal : Bool) (o : Object) : Object :=
   if clearsLocal ∨ (o.priority ≠ 0 ∧ o.current = false) then { o with priority := 99 } else o
 
-/-- The end of a look for one object, which takes whatever the store has for the property with it. -/
+/-- The end of a look for one object. A handler may have ended it by now and begun another one for the property: that one
+    stays. Upstream takes it away without telling anybody. -/
 def finish (s : State) (n : Nat) : State :=
   let o := object s n
   if o.priority = 99 ∧ o.current = false then
-    let s := { s with values := s.values.filter (·.1 ≠ o.property) }
-    let s := if o.value = default_ o.property then s else tell s o.property (default_ o.property)
-    change s n (fun o => { o with value := default_ o.property, giver := none })
+    if s.asUpstream = false ∧ (objectOf s o.property).any (· != n) then { s with held := true } else
+      let s := { s with values := s.values.filter (·.1 ≠ o.property) }
+      let s := if o.value = default_ o.property then s else tell s o.property (default_ o.property)
+      change s n (fun o => { o with value := default_ o.property, giver := none })
   else s
 
 /-- A property gets a value from the frame `i`, in the object it has or in a new one. -/
@@ -137,10 +147,10 @@ def give (s : State) (p i k : Nat) (v : Int) : State := match objectOf s p with
   | some n => write tell s n v k false (some i)
   | none => write tell (make s p).1 (make s p).2 v k false (some i)
 
-/-- A setter of the frame `i`, in a look that began in the generation `g`. -/
-def offer (g i : Nat) (f : Frame) (s : State) (setter : Nat × Int) : State :=
+/-- A setter of a frame, in a look that began in the generation `g`. -/
+def offer (g : Nat) (f : Frame) (s : State) (setter : Nat × Int) : State :=
   if s.generation ≠ g then s else if stillOn s f then
-    if stronger s (objectOf s setter.1) i f.rule.priority then give tell s setter.1 i f.rule.priority setter.2 else s
+    if stronger s (objectOf s setter.1) f.key f.rule.priority then give tell s setter.1 f.key f.rule.priority setter.2 else s
   else { s with held := true }
 
 /-- All that the frame `i` gives. A handler may turn it off while its setters are offered: it gives nothing from then on. -/
@@ -148,7 +158,7 @@ def ask (g : Nat) (s : State) (i : Nat) : State :=
   if s.generation ≠ g then s else
     if (look s i).2.1 then match (look s i).1.frames[i]? with
       | none => (look s i).1
-      | some f => f.rule.setters.foldl (offer tell g i f) (look s i).1
+      | some f => f.rule.setters.foldl (offer tell g f) (look s i).1
     else (look s i).1
 
 def beginAll (s : State) : State := s.values.foldl (fun s v => change s v.2 (begin_ false)) s
@@ -174,9 +184,9 @@ def lookDown (again : Option Nat → State → State) (g p : Nat) : List Nat →
         | some v =>
           let (s, on, turned) := look s i
           if turned && f.rule.setters.length > 1 then lookAll tell s
-          else if on && stronger s n i f.rule.priority then
+          else if on && stronger s n f.key f.rule.priority then
             let (s, m) := match n with | some m => (s, m) | none => make s p
-            let s := write tell s m v f.rule.priority false (some i)
+            let s := write tell s m v f.rule.priority false (some f.key)
             if s.generation = g then lookDown again g p rest (some m) s else again (some m) s
           else lookDown again g p rest n s
 
@@ -210,6 +220,10 @@ def put (s : State) (p : Nat) (v : Int) (current : Bool) : State :=
   let (s, n) := match objectOf s p with | some n => (s, n) | none => make s p
   write tell s n v (if current then (object s n).priority else 0) current (object s n).giver
 
+/-- The frames of styles, from the weakest to the strongest. -/
+def framesOf (rules : List (Nat × Rule)) : List Frame :=
+  (rules.filter (·.2.asks.isEmpty) ++ rules.filter (!·.2.asks.isEmpty)).map (fun (key, rule) => { rule, key })
+
 def happen (s : State) : Event → State
   | .enter => lookAll tell s
   | .addClass c => if s.classes.contains c then s else classesChanged tell false { s with classes := s.classes ++ [c] }
@@ -217,7 +231,14 @@ def happen (s : State) : Event → State
   | .addParentClass c => if s.parentClasses.contains c then s else classesChanged tell true { s with parentClasses := s.parentClasses ++ [c] }
   | .removeParentClass c => if s.parentClasses.contains c then classesChanged tell true { s with parentClasses := s.parentClasses.filter (· ≠ c) } else s
   | .removeRule i => if (s.frames[i]?.map (!·.gone)).getD false then lookAll tell { s with
-      frames := s.frames.modify i (fun f => { f with gone := true }), generation := s.generation + 1, listeners := s.listeners.filter (· ≠ i) } else s
+      frames := s.frames.modify i (fun f => { f with gone := true }), generation := s.generation + 1, listeners := s.listeners.filter (· ≠ i)
+      rules := s.rules.filter (fun x => some x.1 ≠ s.frames[i]?.map (·.key)) } else s
+  | .addRule r =>
+    let s := { s with rules := (s.rules.length + 100, r) :: s.rules, applied := false }
+    if s.frames.all (·.gone) then s else
+      lookAll tell { s with frames := s.frames.map (fun f => { f with gone := true }), generation := s.generation + 1, listeners := [] }
+  | .apply => if s.applied then s else
+    lookAll tell { s with frames := framesOf s.rules, generation := s.generation + 1, applied := true }
   | .set p v => put tell s p v false
   | .current p v => put tell s p v true
   | .clear p => match objectOf s p with
@@ -243,7 +264,8 @@ def State.styled (s : State) (p : Nat) : Int := (s.frames.reverse.findSome? (fun
   if isOn s f then f.rule.setters.lookup p else none)).getD (default_ p)
 
 def start (rules : List Rule) (handlers : List Handler) (asUpstream : Bool := false) : State :=
-  { asUpstream, frames := (rules.filter (·.asks.isEmpty) ++ rules.filter (!·.asks.isEmpty)).map ({ rule := · }), handlers }
+  let rules := rules.zipIdx.map (fun (r, i) => (i, r))
+  { asUpstream, rules, frames := framesOf rules, handlers }
 
 /-- A handler of the first value takes the class away again. The second one is not given any more. Upstream gives it all the
     same, and it stays while the style is off. -/
@@ -257,5 +279,12 @@ theorem what_was_seen_and_never_told_goes_too :
     let run := fun up => [.enter, .addClass 2, .addClass 0].foldl (act 1)
       (start [⟨[0, 2], [(0, 2), (1, 2)], false⟩, ⟨[0], [(2, 3), (1, 0)], false⟩] [⟨0, 2, .removeClass 2⟩] up)
     ((run false).value 0, (run true).value 0, (run true).styled 0) = ((100, 99, false), (2, 1, false), 100) := by decide
+
+/-- A handler of a value turns its style off, and one of the default turns it on again: the look that began first ends the
+    value it knows, and upstream takes the new one away with it, without telling anybody. -/
+theorem a_value_that_a_handler_began_stays :
+    let run := fun up => [.enter, .addClass 0].foldl (act 2) (start [⟨[0], [(0, 5)], false⟩] [⟨0, 5, .removeClass 0⟩, ⟨0, 100, .addClass 0⟩] up)
+    ((run false).value 0, (run true).value 0, (run true).styled 0, (run true).changes) =
+      ((5, 1, false), (100, 99, false), 5, [(0, 5), (0, 100), (0, 5)]) := by decide
 
 end FerroLean.Src.FerroUIBase.StyleHandlers

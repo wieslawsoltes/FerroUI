@@ -14,18 +14,18 @@ What a user waits for, by what is lost against the best that is known. A step is
 
 | Workload | Now | Best | Lost | Explained | Limited by | What would change it |
 | --- | --- | --- | --- | --- | --- | --- |
-| [The wall of tiles appears (.NET)](#the-wall-of-tiles-appears-net) | 3300 ms | 1300 ms | 60 % | 90 % | collector | a collector that does not run beside the program while a window is built, islands: one .NET object for a tree (step 3), .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured), one engine for styles, blocks of new elements (step 4) |
+| [The wall of tiles appears (.NET)](#the-wall-of-tiles-appears-net) | 3300 ms | 1300 ms | 60 % | 90 % | collector | a collector that does not run beside the program while a window is built, islands: one .NET object for a tree (step 3), .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured), one engine for styles (done, but not in the packages that were measured), blocks of new elements (step 4) |
 | [The wall of tiles appears](#the-wall-of-tiles-appears) | 1300 ms | 600 ms | 53 % | 66 % | measure and arrange | memory of elements in the order of the tree, layout of closed kinds in columns (step 5) |
 | [The patchwork: pictures, text and a chat](#the-patchwork-pictures-text-and-a-chat) | 23.0 ms | 16.0 ms | 30 % | 1 % | render thread | runs of glyphs that are kept for the renderer, not replayed, plain boxes as records for the renderer (step 6), the number of bands follows what a frame costs |
 | [A page of many rows opens](#a-page-of-many-rows-opens) | 296 ms | 213 ms | 28 % | 90 % | application | a shorter start of the platform, the renderer and the theme, memory of elements in the order of the tree |
 | [The patchwork (.NET)](#the-patchwork-net) | 31.0 ms | 23.0 ms | 25 % | no counts yet | render thread | runs of glyphs that are kept for the renderer, not replayed, plain boxes as records for the renderer (step 6), the number of bands follows what a frame costs |
-| [A grid of rows and cells is made (.NET)](#a-grid-of-rows-and-cells-is-made-net) | 2822 us | 2243 us | 20 % | 80 % | boundary | one engine for styles, islands: one .NET object for a tree (step 3), blocks of new elements (step 4) |
+| [A grid of rows and cells is made (.NET)](#a-grid-of-rows-and-cells-is-made-net) | 2822 us | 2243 us | 20 % | 80 % | boundary | one engine for styles (done, but not in the packages that were measured), islands: one .NET object for a tree (step 3), blocks of new elements (step 4) |
 | [A window of controls appears](#a-window-of-controls-appears) | 199 ms | 165 ms | 17 % | 27 % | application | a shorter start of the platform, the renderer and the theme |
 | [The widths of columns are found (.NET)](#the-widths-of-columns-are-found-net) | 1288 us | 1083 us | 15 % | 100 % | measure and arrange | layout of closed kinds in columns (step 5) |
 | [A grid is scrolled by a column (.NET)](#a-grid-is-scrolled-by-a-column-net) | 183 us | 168 us | 8 % | no counts yet | measure and arrange |  |
 | [A panel lays out its children](#a-panel-lays-out-its-children) | 89.0 us | 11.0 us | 87 % | no counts yet | measure and arrange | layout of closed kinds in columns (step 5) |
 | [A border with five values is made (.NET)](#a-border-with-five-values-is-made-net) | 359.7 ns | 119.0 ns | 66 % | 86 % | collector | islands: one .NET object for a tree (step 3), blocks of new elements (step 4) |
-| [An element with a style is attached and taken away (.NET)](#an-element-with-a-style-is-attached-and-taken-away-net) | 9.3 us | 1.0 us | 89 % | 10 % | styles (supposed) | one engine for styles |
+| [An element with a style is attached and taken away (.NET)](#an-element-with-a-style-is-attached-and-taken-away-net) |  |  | 0 % | no counts yet | boundary (supposed) | islands: one .NET object for a tree (step 3) |
 
 ## What Is Worth Doing
 
@@ -37,7 +37,7 @@ What a user waits for, by what is lost against the best that is known. A step is
 | blocks of new elements (step 4) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
 | layout of closed kinds in columns (step 5) | The wall of tiles appears, The widths of columns are found (.NET) | yes |
 | plain boxes as records for the renderer (step 6) | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
-| one engine for styles | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
+| one engine for styles (done, but not in the packages that were measured) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
 | one property for a value that is an object |  | no: nothing here names it |
 | a collector that does not run beside the program while a window is built | The wall of tiles appears (.NET) | yes |
 | measures that are held over more sizes (#802) |  | no: nothing here names it |
@@ -95,7 +95,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 | What the design takes away | Of a run | From | State |
 | --- | --- | --- | --- |
 | blocks of new elements (step 4) | 6.4 % | elements made 64 with a call, with their record: 96 for the handle, the call and the defaults, of which about a third stays | done, not measured here |
-| one engine for styles | 3.3 % | the styles of 21 rows matched in FerroUI, their frame shared | supposed |
+| one engine for styles (done, but not in the packages that were measured) | 3.3 % | the styles of 21 rows matched in FerroUI, their frame shared | done, not measured here |
 | islands: one .NET object for a tree (step 3) | 6.8 % | no finalizer and no release for each element: 40 for finalizers, half of 56 for the releases | supposed |
 | .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured) | 0.5 % | values written without a call: a cell sets none, a row two | done, not measured here |
 
@@ -119,7 +119,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Measured:** first frame, first start: 4400 ms; the official packages, second start: 8700 ms; from the start of Main to the second callback of a frame: 2703 ms; the same without a collector beside the program (System.GC.Concurrent=false): 2032 ms; the same with GCSettings.LatencyMode = Batch until the first frame: 2529 ms.
 - **Limited by:** collector, as measured.
 - **Best:** the same program in Rust, 1300 ms.
-- **Remedies:** a collector that does not run beside the program while a window is built; islands: one .NET object for a tree (step 3); .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); one engine for styles; blocks of new elements (step 4).
+- **Remedies:** a collector that does not run beside the program while a window is built; islands: one .NET object for a tree (step 3); .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); one engine for styles (done, but not in the packages that were measured); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** the same run with the packages of today: an element takes 336 bytes of .NET instead of 1,320 and its values no call, so both halves of the collector should shrink. What the setting does to pauses while a program runs, where a whole collection of 490 MB stops the thread, is not measured.
 - **Benchmarks:** benchmarks/comparison: wall, tier 20, with FerroUI.Avalonia.
@@ -132,7 +132,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Limited by:** render thread, as measured.
 - **Best:** the same program in Rust, 43.0 a second, 23.0 ms.
 - **Remedies:** runs of glyphs that are kept for the renderer, not replayed; plain boxes as records for the renderer (step 6); the number of bands follows what a frame costs.
-- **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles; one property for a value that is an object; a collector that does not run beside the program while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
+- **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles (done, but not in the packages that were measured); one property for a value that is an object; a collector that does not run beside the program while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
 - **What decides:** what the render thread does in a frame that it does not do for the program in Rust: it sets the time, and nothing on the side of .NET shortens a frame.
 - **Benchmarks:** benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.Avalonia.
 
@@ -150,7 +150,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Limited by:** render thread, as measured.
 - **Best:** a frame of the display, 16.0 ms.
 - **Remedies:** runs of glyphs that are kept for the renderer, not replayed; plain boxes as records for the renderer (step 6); the number of bands follows what a frame costs.
-- **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles; one property for a value that is an object; a collector that does not run beside the program while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
+- **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles (done, but not in the packages that were measured); one property for a value that is an object; a collector that does not run beside the program while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
 - **What decides:** runs of glyphs, rounded rectangles and ovals drawn for a frame, to give the 47, 15 and 7 % of a band a weight each.
 - **Benchmarks:** benchmarks/comparison: patchwork, tiers 12, 17 and 20; gate: patchwork/17.
 
@@ -270,7 +270,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Measured:** the official packages: 2243 us; in Rust: 634 us.
 - **Limited by:** boundary, as measured.
 - **Best:** the official packages, 2243 us.
-- **Remedies:** one engine for styles; islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
+- **Remedies:** one engine for styles (done, but not in the packages that were measured); islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.Avalonia.Budgets gives the second.
 - **Benchmarks:** bindings/avalonia: TreeDataGrid CreateAndLayoutGrid with both kinds of source.
@@ -328,21 +328,18 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 
 ### An element with a style is attached and taken away (.NET)
 
-1 element. Compared with: attached and taken away, 9.3 us.
+1 element. No counts yet, so nothing is predicted.
 
 | Phase | Predicted |  |
 | --- | --- | --- |
-| boundary | 8.4 ns |  |
-| styles | 996.0 ns | ███ |
-| **not explained** | 8.3 us | ███████████████████████████ |
+| boundary | 8.4 ns | ██████████████████████████████ |
+| **not explained** | 0.0 ns |  |
 
-- **Counts and weights:** the child and the parent it inherits from, in and out: 4 at 2.1 ns; values a style gives and takes: 4 at 249.0 ns.
-- **Measured:** attached and taken away: 9.3 us.
-- **Limited by:** styles, supposed until it is measured.
-- **Best:** the model, with the styles as they are, 1.0 us.
-- **Remedies:** one engine for styles.
-- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
-- **What decides:** the names of the 23 calls, which the budgets print, and a profile of the nine tenths the model does not know. The 1,824 bytes it allocates are those of the attachment, twice.
+- **Counts and weights:** the child and the parent it inherits from, in and out: 4 at 2.1 ns.
+- **Measured:** before FerroUI had the styles: 9.3 us.
+- **Limited by:** boundary, supposed until it is measured.
+- **Remedies:** islands: one .NET object for a tree (step 3).
+- **What decides:** the time since FerroUI has the styles. Counted are 4 calls and 1,104 bytes, the same with a style of two plain values and without one, instead of 23 calls and 1,824 bytes; with a brush 7 calls, 2 calls of .NET and 1,312 bytes. Whose the 1,104 bytes are is not known.
 - **Benchmarks:** bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro.
 
 ### A grid of rows and cells is made

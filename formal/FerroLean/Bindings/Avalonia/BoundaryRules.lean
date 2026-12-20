@@ -61,12 +61,10 @@ inductive Step where
 def debts : List ((Area × Rule) × Step) := [
   ((.objectValues, .oneStore), .oneStore), ((.objectValues, .reasonToCross), .oneStore),
   ((.directProperties, .oneStore), .oneStore), ((.directProperties, .reasonToCross), .oneStore),
-  ((.styles, .oneStore), .oneStyleEngine), ((.styles, .light), .oneStyleEngine),
-  ((.styles, .reasonToCross), .oneStyleEngine),
   ((.classes, .oneStore), .oneStyleEngine), ((.classes, .reasonToCross), .oneStyleEngine),
   ((.tree, .oneStore), .birthBlocks), ((.tree, .reasonToCross), .birthBlocks),
   ((.nativeEvents, .noStrongHandle), .handlersAtSender),
-  ((.layoutResults, .reasonToCross), .columns),
+  ((.layoutResults, .proven), .law),
   ((.pixels, .proven), .law),
   ((.peers, .light), .islands),
   ((.startUp, .proven), .law), ((.signals, .proven), .law)]
