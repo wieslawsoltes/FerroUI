@@ -2,6 +2,10 @@
 //! reference).
 
 pub(crate) mod android_activatable_lifetime;
+#[cfg(feature = "autofill")]
+pub(crate) mod android_autofill;
+#[cfg(feature = "passkeys")]
+pub(crate) mod android_credentials;
 pub(crate) mod android_app_notification_manager;
 #[cfg(target_os = "android")]
 pub(crate) mod android_jump_list;
@@ -20,6 +24,7 @@ pub(crate) mod android_native_control_host_impl;
 #[cfg(feature = "alerts")]
 pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
+pub(crate) mod android_platform_menu;
 #[cfg(feature = "system-pickers")]
 pub(crate) mod android_platform_pickers;
 pub(crate) mod android_text_magnifier;
