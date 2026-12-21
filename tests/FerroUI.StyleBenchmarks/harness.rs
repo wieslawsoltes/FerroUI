@@ -82,6 +82,13 @@ struct Figures {
     blocks: f64,
 }
 
+/// The measured operations of a case, by a name of its own: a profiler collects them alone
+/// (`valgrind --tool=callgrind --toggle-collect='*run_measured*'`).
+#[inline(never)]
+fn run_measured(case: &mut Case) {
+    (case.run)();
+}
+
 fn measure(case: &mut Case, rounds: usize, budget: u128) -> Figures {
     let mut times = Vec::new();
     let per = case.operations as f64;
@@ -97,7 +104,7 @@ fn measure(case: &mut Case, rounds: usize, budget: u128) -> Figures {
         let blocks = BLOCKS.with(Cell::get);
         let work = instructions();
         let start = Instant::now();
-        (case.run)();
+        run_measured(case);
         let time = start.elapsed().as_nanos() as f64;
         let work = instructions() - work;
         let after = BLOCKS.with(Cell::get);
