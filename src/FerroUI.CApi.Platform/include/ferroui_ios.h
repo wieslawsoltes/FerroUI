@@ -69,9 +69,41 @@
 #define FERRO_IOS_NOTIFICATION_KIND_WARNING 1
 #define FERRO_IOS_NOTIFICATION_KIND_ERROR 2
 
+/* The members of `ferroui_ios::ios_platform_menu::Presentation`. */
+#define FERRO_IOS_PRESENTATION_CLOSED 0
+#define FERRO_IOS_PRESENTATION_AWAITING 1
+#define FERRO_IOS_PRESENTATION_CONTEXT_MENU 2
+#define FERRO_IOS_PRESENTATION_EDIT_MENU 3
+
+/* The members of `ferroui_ios::ios_platform_menu::ShowAction`. */
+#define FERRO_IOS_SHOW_ACTION_CAPTURED 0
+#define FERRO_IOS_SHOW_ACTION_REPLACED 1
+#define FERRO_IOS_SHOW_ACTION_AWAIT 2
+#define FERRO_IOS_SHOW_ACTION_PRESENT_EDIT_MENU 3
+
 /* The members of `ferroui_ios::ios_pointer_interaction::PointerKind`. */
 #define FERRO_IOS_POINTER_KIND_BUTTON 0
 #define FERRO_IOS_POINTER_KIND_TEXT 1
+
+/* The members of `ferroui_ios::text_input_responder::AutofillTextContentType`. */
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_USERNAME 0
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_PASSWORD 1
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_NEW_PASSWORD 2
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_ONE_TIME_CODE 3
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_EMAIL_ADDRESS 4
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_TELEPHONE_NUMBER 5
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_URL 6
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_NAME 7
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_GIVEN_NAME 8
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_MIDDLE_NAME 9
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_FAMILY_NAME 10
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_FULL_STREET_ADDRESS 11
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_STREET_ADDRESS_LINE1 12
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_STREET_ADDRESS_LINE2 13
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_ADDRESS_CITY 14
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_ADDRESS_STATE 15
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_POSTAL_CODE 16
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_COUNTRY_NAME 17
 
 /* The members of `ferroui_ios::text_input_responder::ReturnKeyAction`. */
 #define FERRO_IOS_RETURN_KEY_ACTION_NONE 0
@@ -435,6 +467,30 @@ FerroStatus ferro_ios_feedback_haptic_plan(FerroHandle feedback, int32_t type_, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_feedback_to_haptic(FerroHandle feedback, FerroHandle* out);
 
+// Calls `ferroui_ios::ios_platform_menu::key_input`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_key_input(int32_t key, FerroHandle* out);
+
+// Calls `ferroui_ios::ios_platform_menu::menu_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_menu_title(const char* header, int64_t header_length, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::ios_platform_menu::action_identifier`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_action_identifier(uint32_t id, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::ios_platform_menu::item_of_action_identifier`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_item_of_action_identifier(const char* identifier, int64_t identifier_length, uint32_t* out, bool* present);
+
+// The time a context menu that took the menu of a long press keeps it
+// against a close of the framework: the interaction cancels the touches
+// of the press, which ends the press as cancelled. Any thread.
+//
+// Calls `ferroui_ios::ios_platform_menu::ADOPTION_GRACE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_adoption_grace(int64_t* out);
+
 // Calls `ferroui_ios::ios_pointer_interaction::kind_of_cursor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_kind_of_cursor(int32_t cursor_type, int32_t* out, bool* present);
@@ -568,6 +624,10 @@ FerroStatus ferro_ios_keyboard_type_of(FerroHandle options, int64_t* out);
 // Calls `ferroui_ios::text_input_responder::keyboard_type_with_scope`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_keyboard_type_with_scope(FerroHandle options, bool has_scope, int32_t scope, int64_t* out);
+
+// Calls `ferroui_ios::text_input_responder::autofill_text_content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_autofill_text_content_type(int32_t content_type, bool is_password, int32_t* out, bool* present);
 
 // Calls `ferroui_ios::text_input_responder::return_key_type_of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -781,6 +841,28 @@ FerroStatus ferro_i_ferro_view_controller_safe_area_padding_changed(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_safe_area_padding_of(FerroBaseSize size, FerroBaseRect frame, FerroBaseThickness* out);
 
+// Calls `ferroui_ios::webauthn_json::base64url_encode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_base64url_encode(const uint8_t* bytes, int64_t bytes_count, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::webauthn_json::attachment_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_attachment_name(bool has_attachment, int64_t attachment, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_ios::webauthn_json::registration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_registration(const uint8_t* credential_id, int64_t credential_id_count, const uint8_t* client_data_json, int64_t client_data_json_count, const uint8_t* attestation_object, int64_t attestation_object_count, bool has_attachment, const char* attachment, int64_t attachment_length, FerroHandle* out);
+
+// `ASAuthorizationErrorDomain`. Any thread.
+//
+// Calls `ferroui_ios::webauthn_json::AUTHORIZATION_ERROR_DOMAIN`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_authorization_error_domain(char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::webauthn_json::credential_error`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_credential_error(const char* domain, int64_t domain_length, int64_t code, const char* description, int64_t description_length, FerroHandle* out);
+
 // Calls `ferroui_ios::activatable_lifetime::ActivatableLifetime::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_activatable_lifetime_new(FerroHandle app_delegate, FerroHandle* out);
@@ -857,6 +939,46 @@ FerroStatus ferro_insets_manager_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, void (*handler)(void*, bool), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
 
+// Calls `ferroui_ios::ios_platform_menu::MenuState::presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_presentation(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::is_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_is_open(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_generation(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::request`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_request(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::capture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_capture(FerroHandle this, void (*ask)(void*), void* ask_data, FerroReleaseFn ask_release);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::show`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_show(FerroHandle this, FerroHandle request, bool has_interaction, int32_t* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::abandon`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_abandon(FerroHandle this);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::adopt`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_adopt(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::await_elapsed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_await_elapsed(FerroHandle this, uint64_t generation, bool* out);
+
+// Calls `ferroui_ios::ios_platform_menu::MenuState::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_menu_state_hide(FerroHandle this, int32_t* out, bool* present);
+
 // Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_scale_curve_is_identity(FerroHandle this, bool* out);
@@ -920,6 +1042,26 @@ FerroStatus ferro_view_controller_state_prefers_status_bar_hidden_or(FerroHandle
 // Calls `ferroui_ios::view_controller::ViewControllerState::view_did_layout_subviews`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_view_controller_state_view_did_layout_subviews(FerroHandle this, FerroBaseSize size, FerroBaseRect frame);
+
+// Calls `ferroui_ios::webauthn_json::Json::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_parse(const char* text, int64_t text_length, FerroHandle* out);
+
+// Calls `ferroui_ios::webauthn_json::Json::get`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_get(FerroHandle this, const char* key, int64_t key_length, FerroHandle* out);
+
+// Calls `ferroui_ios::webauthn_json::Json::as_str`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_as_str(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_ios::webauthn_json::CreationRequest::from_json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_creation_request_from_json(const char* json, int64_t json_length, FerroHandle* out);
+
+// Calls `ferroui_ios::webauthn_json::AssertionRequest::from_json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_assertion_request_from_json(const char* json, int64_t json_length, FerroHandle* out);
 
 #ifdef __cplusplus
 }
