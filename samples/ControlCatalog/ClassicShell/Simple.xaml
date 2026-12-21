@@ -59,8 +59,7 @@
     ListViewItemDisabledThemeOpacity.
 -->
 <Styles xmlns="https://github.com/ferroui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:converters="using:FerroUI.Controls.Converters">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
@@ -215,7 +214,7 @@
 
       <!-- The right corners of the corner radius of the navigation view (the converter of the
            Simple theme, under the same key, so that the document does not depend on it). -->
-      <converters:CornerRadiusFilterConverter x:Key="RightCornerRadiusFilterConverter" Filter="TopRight, BottomRight" />
+      <CornerRadiusFilterConverter x:Key="RightCornerRadiusFilterConverter" Filter="TopRight, BottomRight" />
 
       <!-- A path icon as WinUI's, unscaled, so that the Viewbox of an item scales its geometry
            (Controls/PathIcon.xaml of the WinUI theme). -->
