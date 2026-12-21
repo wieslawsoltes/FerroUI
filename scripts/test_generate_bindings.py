@@ -488,6 +488,16 @@ class DartTests(unittest.TestCase):
                 self.assertEqual(file.read(), DART.generate(self.model, manifest),
                                  f"{directory} is stale: python3 scripts/generate_dart_bindings.py")
 
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f"'{fn['name']}'", self.text, f"missing C ABI function {fn['name']} in ferroui.dart")
+        self.assertIn("abstract final class FerroAbiCore {", self.text)
+        self.assertIn("abstract final class FerroConstants {", self.text)
+        self.assertIn("static const int FERRO_ABI_VERSION = 1;", self.text)
+        self.assertIn("class FerroSignalTable {", self.text)
+        self.assertIn("class FerroFrameEncoder {", self.text)
+        self.assertIn("static late final _", self.text)
+
 
 def up_to_date(test, backend):
     for directory, manifest_path in backend.targets():
