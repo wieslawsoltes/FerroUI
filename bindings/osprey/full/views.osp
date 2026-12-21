@@ -3543,6 +3543,11 @@ fn systemNavigationManagerIsBackGestureEnabled(value) = AttrBool { attrBoolPrope
 // platformPickerUseSystemPicker(value: bool) -> Attr<M>: sets PlatformPicker.UseSystemPicker
 // (PlatformPicker).
 fn platformPickerUseSystemPicker(value) = AttrBool { attrBoolProperty: 1165, attrBoolValue: value }
+// textMenuUseSystemMenu(value: bool) -> Attr<M>: sets TextMenu.UseSystemMenu (TextMenu).
+fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1166, attrBoolValue: value }
+// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
+// (TopLevel).
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1167, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

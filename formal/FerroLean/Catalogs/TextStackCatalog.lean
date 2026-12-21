@@ -130,7 +130,7 @@ private def textChunk0 : List FerroTextUnit := [
   ⟨"src/FerroUI.Controls/documents", .controlsDocuments, 45, "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para"⟩,
   ⟨"src/FerroUI.Controls/presenters/text_presenter", .controlsText, 5, "FerroLean.Src.FerroUIControls.Presenters.line_content_end_reachable"⟩,
   ⟨"src/FerroUI.Controls/rich_text", .controlsRichText, 58, "FerroLean.Src.FerroUIControls.Documents.doc_map_position_monotone"⟩,
-  ⟨"src/FerroUI.Controls/text_controls", .controlsText, 62, "FerroLean.Src.FerroUIControls.RootPart02.password_select_word_isolates_secret"⟩,
+  ⟨"src/FerroUI.Controls/text_controls", .controlsText, 64, "FerroLean.Src.FerroUIControls.RootPart02.password_select_word_isolates_secret"⟩,
   ⟨"src/FerroUI.Controls/utils/text_utils", .controlsText, 3, "FerroLean.Src.FerroUIControls.Utils.evict_to_limit_bounded"⟩
 ]
 

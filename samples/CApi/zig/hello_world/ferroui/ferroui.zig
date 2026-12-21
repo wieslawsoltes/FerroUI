@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 7029391422108295918;
-const selection_fingerprint: i64 = -1581527175107048195;
+const api_fingerprint: i64 = 4201737001785795328;
+const selection_fingerprint: i64 = 7856413753712188688;
 
 const builtin = @import("builtin");
 
@@ -859,6 +859,11 @@ pub const props = struct {
     /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
     /// Registered on its first use, and with the class where the build looks properties up by name.
     pub const is_text_scale_factor_enabled = Property(bool, .boolean, 1162, &.{"TemplatedControl", "TextBlock"}, false, false);
+    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
+    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
+    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
+    /// the original.
+    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1167, &.{"TopLevel"}, true, false);
 };
 
 /// The events of the selection, by name.

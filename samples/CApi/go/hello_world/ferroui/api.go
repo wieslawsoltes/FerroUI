@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = 7029391422108295918
-const selectionFingerprint int64 = -1581527175107048195
+const apiFingerprint int64 = 4201737001785795328
+const selectionFingerprint int64 = 7856413753712188688
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -1103,6 +1103,14 @@ func (o TopLevel) ClientSize() string { return getString(o.h, 154) }
 
 // FrameSize reads FrameSize. Defines the `FrameSize` property.
 func (o TopLevel) FrameSize() string { return getString(o.h, 336) }
+
+// TopLevelAutoInputPanePadding reads the attached property TopLevel.AutoInputPanePadding.
+// Defines the AutoInputPanePadding attached property: whether the main view of the top-level
+// gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that
+// the focused element can be scrolled above it (#1810). Not in the original.
+func TopLevelAutoInputPanePadding(target Wrapper) bool { return getBool(target.Handle(), 1167) }
+// TopLevelSetAutoInputPanePadding writes the attached property TopLevel.AutoInputPanePadding.
+func TopLevelSetAutoInputPanePadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1167, value) }
 
 // TopLevelAutoSafeAreaPadding reads the attached property TopLevel.AutoSafeAreaPadding.
 // Defines the AutoSafeAreaPadding attached property.

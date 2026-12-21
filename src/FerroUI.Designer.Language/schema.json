@@ -38618,6 +38618,29 @@
     ]
   },
   {
+    "name": "TextMenu",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TextMenu",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemMenu": {
+        "name": "UseSystemMenu",
+        "type_name": "bool",
+        "documentation": "TextMenu.UseSystemMenu: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "TextPresenter",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::presenters::TextPresenter",
@@ -40243,6 +40266,16 @@
         "type_name": "Option<Ref<SolidColorBrush>>",
         "documentation": "TopLevel.SystemBarColor: Option<Ref<SolidColorBrush>>",
         "values": [],
+        "attached": true
+      },
+      "AutoInputPanePadding": {
+        "name": "AutoInputPanePadding",
+        "type_name": "bool",
+        "documentation": "TopLevel.AutoInputPanePadding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
         "attached": true
       },
       "AutoSafeAreaPadding": {

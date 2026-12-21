@@ -1164,3 +1164,5 @@
 1163	TextElement.IsTextScaleFactorEnabled
 1164	SystemNavigationManager.IsBackGestureEnabled
 1165	PlatformPicker.UseSystemPicker
+1166	TextMenu.UseSystemMenu
+1167	TopLevel.AutoInputPanePadding
