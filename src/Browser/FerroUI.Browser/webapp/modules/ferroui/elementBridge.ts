@@ -1,5 +1,13 @@
 import { FerroExports } from "./ferroExports";
 import { viewBoxOf } from "./pointerPosition";
+import {
+    devicePixelRatioOf,
+    errorNameOf,
+    isInputElementLike,
+    isSelectElementLike,
+    ownerDocumentOf,
+    ownerWindowOf
+} from "./realm";
 
 // Not in the original. The element bridge of a view (#1870, docs/porting/native-os-integration.md,
 // section 3.11): real elements of the page placed over controls for the native features that need
@@ -91,7 +99,7 @@ function hasShowPicker(element: BridgeElement): element is BridgeElement & { sho
 
 export class ElementBridge {
     public static createLayer(container: HTMLElement, topLevelId: number): HTMLElement {
-        const layer = document.createElement("div");
+        const layer = ownerDocumentOf(container).createElement("div");
         layer.classList.add(LAYER_CLASS);
         // No size of its own, like the native and accessibility hosts of dom.ts: its elements are
         // positioned from its corner and overflow it, and the rest of the view is the canvas.
@@ -124,7 +132,7 @@ export class ElementBridge {
     public static createElement(layer: HTMLElement, id: number, tag: string): void {
         const state = stateOf(layer);
         if (!state || state.elements.has(id)) return;
-        const element = document.createElement(tag) as BridgeElement;
+        const element = ownerDocumentOf(layer).createElement(tag) as BridgeElement;
         element.style.cssText = ELEMENT_STYLE;
         element.tabIndex = -1;
         element.setAttribute("aria-hidden", "true");
@@ -178,12 +186,17 @@ export class ElementBridge {
 
     public static clearOptions(layer: HTMLElement, id: number): void {
         const element = stateOf(layer)?.elements.get(id);
-        if (element instanceof HTMLSelectElement) element.replaceChildren();
+        if (isSelectElementLike(element)) element.replaceChildren();
     }
 
     public static addOption(layer: HTMLElement, id: number, value: string, label: string): void {
         const element = stateOf(layer)?.elements.get(id);
-        if (element instanceof HTMLSelectElement) element.add(new Option(label, value));
+        if (isSelectElementLike(element)) {
+            const option = ownerDocumentOf(element).createElement("option");
+            option.value = value;
+            option.text = label;
+            element.add(option);
+        }
     }
 
     // The box of the canvas against the layer: the offset of the canvas's border-box corner from the
@@ -194,10 +207,10 @@ export class ElementBridge {
         if (!state) return [];
         const box = viewBoxOf(state.container);
         const corner = layer.getBoundingClientRect();
-        const ratio = window.devicePixelRatio;
+        const ratio = devicePixelRatioOf(layer);
         return [
             box.left - corner.left, box.top - corner.top, box.scaleX, box.scaleY, box.insetLeft, box.insetTop,
-            box.unitsX, box.unitsY, Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+            box.unitsX, box.unitsY, ratio
         ];
     }
 
@@ -244,7 +257,7 @@ export class ElementBridge {
             return element.ownerDocument.activeElement === element ? RUN_RAN : RUN_FAILED;
         }
         if (action !== ACTION_SHOW_PICKER && action !== ACTION_CLICK) return RUN_NOT_SUPPORTED;
-        if (ElementBridge.userActivation() === 0) return RUN_NO_ACTIVATION;
+        if (ElementBridge.userActivation(layer) === 0) return RUN_NO_ACTIVATION;
         if (action === ACTION_CLICK) {
             element.click();
             return RUN_RAN;
@@ -254,7 +267,7 @@ export class ElementBridge {
             element.showPicker();
             return RUN_RAN;
         } catch (error) {
-            const name = error instanceof DOMException ? error.name : "";
+            const name = errorNameOf(error);
             if (name === "NotAllowedError") return RUN_NO_ACTIVATION;
             // A picker the browser does not have for the element, or one it refuses in a
             // cross-origin frame: the element's own action of a press may still have it.
@@ -271,10 +284,17 @@ export class ElementBridge {
         }
     }
 
-    public static userActivation(): number {
-        const activation = (navigator as Navigator & { userActivation?: UserActivation }).userActivation;
+    public static userActivation(target?: Node | null): number {
+        const win = ownerWindowOf(target);
+        const winNav = win.navigator as (Navigator & { userActivation?: UserActivation }) | undefined;
+        const primaryNav = globalThis.navigator as (Navigator & { userActivation?: UserActivation }) | undefined;
+        const activation = winNav?.userActivation ?? primaryNav?.userActivation;
         if (!activation) return -1;
-        return activation.isActive ? 1 : 0;
+        if (activation.isActive) return 1;
+        if (primaryNav?.userActivation && primaryNav.userActivation !== activation && primaryNav.userActivation.isActive) {
+            return 1;
+        }
+        return 0;
     }
 
     public static reset(layer: HTMLElement, id: number): void {
@@ -295,8 +315,8 @@ export class ElementBridge {
             }
         }
         element.setAttribute("aria-hidden", "true");
-        if (element instanceof HTMLSelectElement) element.replaceChildren();
-        if (element instanceof HTMLInputElement) element.value = "";
+        if (isSelectElementLike(element)) element.replaceChildren();
+        if (isInputElementLike(element)) element.value = "";
         element.style.cssText = ELEMENT_STYLE;
     }
 }

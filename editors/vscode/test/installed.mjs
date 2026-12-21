@@ -81,7 +81,8 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
         await writeFile(join(profile, 'User/settings.json'), JSON.stringify({
             'workbench.startupEditor': 'none', 'telemetry.telemetryLevel': 'off', ...runtime?.settings,
             ...(gesturesEnabled ? {
-                'chat.disableAIFeatures': true, 'window.zoomLevel': -1, 'window.newWindowDimensions': 'maximized',
+                'chat.disableAIFeatures': true, 'workbench.secondarySideBar.defaultVisibility': 'hidden',
+                'window.zoomLevel': -1, 'window.newWindowDimensions': 'maximized',
             } : {}),
             ...(gestureMode === '1' ? { 'files.simpleDialog.enable': true } : {}),
         }));

@@ -1238,6 +1238,11 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         } else {
             self.state.finish_unset(owner, &old_value, &new_value, priority, false, clear_data_validation);
         }
+        // Release any strong reference retained inside this detached EffectiveValue (for example,
+        // a cleared DataContext or Image.Source still referenced by a descendant's inherited
+        // lookup cache) so the previous object can drop immediately.
+        self.set_value_alone(self.metadata.default_value().clone());
+        self.set_base_to_value();
     }
 }
 

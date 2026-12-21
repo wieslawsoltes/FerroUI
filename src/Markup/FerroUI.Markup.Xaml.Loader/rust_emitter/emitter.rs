@@ -43,7 +43,7 @@ use crate::compiler_extensions::transformers::{
 use crate::compiler_extensions::transformers::x_bind::{XBindEventKind, XBindEventSetter};
 use crate::compiler_extensions::{
     BindingSetter, BindingWithPrioritySetter, SetValueWithPrioritySetter, UnsetValueSetter, XBindEventHandlerPathElementNode,
-    XBindFunctionArgument, XBindFunctionPathElementNode, XBindLiteral, XamlIlBindingPathElementNode, XamlIlBindingPathNode,
+    XBindFunctionArgument, XBindFunctionPathElementNode, XBindLiteral, XamlIlBindingPathElementNode, XamlIlBindingPathNode, XamlIlClrPropertyPathElementNode,
     XamlIlClrIndexerPathElementNode, XamlIlClrMethodAsCommandPathElementNode, XamlIlFerroClassProperty, XamlIlFerroPropertyFieldNode,
     XamlIlFerroPropertyHelper, XamlIlFerroPropertyNode, XamlIlProvideValueTargetProperty,
 };
@@ -768,6 +768,26 @@ pub fn set_compile_time_declared_properties(enabled: bool) -> bool {
 
 fn compile_time_declared_properties() -> bool {
     COMPILE_TIME_DECLARED_PROPERTIES.with(std::cell::Cell::get)
+}
+
+ferroui_base::ferro_thread_local! {
+    /// Whether the emitter writes the plain properties of compiled binding paths through the typed
+    /// functions of their declarations ([`set_typed_path_properties`]).
+    static TYPED_PATH_PROPERTIES: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// Turns off (or on) the plain properties of compiled binding paths written through the typed
+/// functions of their declarations on this thread (#1492), and returns what it was. On, the
+/// default, the emitter writes `rt::typed_path_property` wherever the declaration of the property
+/// has typed accessor functions, and the by-name forms (`rt::path_property`, or
+/// `rt::declared_path_property` with [`set_compile_time_declared_properties`]) only for the other
+/// properties. Off, every plain property of a path is written by name, as before #1492.
+pub fn set_typed_path_properties(enabled: bool) -> bool {
+    TYPED_PATH_PROPERTIES.with(|cell| cell.replace(enabled))
+}
+
+fn typed_path_properties() -> bool {
+    TYPED_PATH_PROPERTIES.with(std::cell::Cell::get)
 }
 
 /// The arguments of `rt::clr_property_info` for `Setter.Value`, which
@@ -4083,6 +4103,96 @@ impl<'a> Emitter<'a> {
 
 
 
+    /// The element of a binding path for a plain instance property through the typed functions
+    /// its declaration generated (#1492): `rt::typed_path_property` over `__markup_get_<Name>`
+    /// (and `__markup_set_<Name>`), which names neither the metadata of the declaring type nor
+    /// the property for a search at run time. A path that is this single property (`typed`)
+    /// takes the typed element first, as `rt::path_property` does: the generated code selects it
+    /// with the probe of the declaration's own hook (`metadata::typed_path`). `None` (the
+    /// element by name) for a static property and a getter or setter without a typed function or
+    /// with one that can fail.
+    fn typed_path_property(
+        &self,
+        node: &Rc<dyn IXamlAstNode>,
+        element: &XamlIlClrPropertyPathElementNode,
+    ) -> EmitResult<Option<String>> {
+        if !typed_path_properties() {
+            return Ok(None);
+        }
+        let property = &element.property;
+        let name = property.name();
+        let Some(getter) = property.getter() else { return Ok(None) };
+        let Some(runtime) = self.types.method(getter.as_ref()) else { return Ok(None) };
+        if runtime.is_static {
+            return Ok(None);
+        }
+        let typed_function = |method: &MethodInfo<'_>, kind: DeclaredKind| {
+            method
+                .declared()
+                .filter(|declared| declared.kind == kind)
+                .and_then(|declared| declared.emit())
+                .filter(|emit| !emit.fallible)
+                .map(|emit| emit.function.clone())
+        };
+        let Some(get) = typed_function(&runtime, DeclaredKind::Getter) else { return Ok(None) };
+        let set = match property.setter() {
+            None => None,
+            Some(setter) => {
+                let setter = self.types.method(setter.as_ref());
+                match setter.as_ref().and_then(|setter| typed_function(setter, DeclaredKind::Setter)) {
+                    Some(set) => Some(set),
+                    None => return Ok(None),
+                }
+            }
+        };
+        // A path that is this single property selects its typed element with the probe of
+        // `metadata::typed_path`, as the hook the declaration macro generates does: the probe
+        // makes the same choice from the instance and property types (a typed element for a
+        // shared `Rc<S>` instance, none for a value type, a contract or a class of the object
+        // model), and a setter that can fail, which has no hook, is not written here.
+        let typed = element.emit_typed.get();
+        let Ok(owner) = self.owner_path(node, &runtime) else { return Ok(None) };
+        // The type `rt::path_property` is given; `None` where it is the Rust type the
+        // declaration states for the getter, which the run-time library takes from the function.
+        let property_type = property.property_type();
+        let property_type = match self.types.handle_of(&*property_type) {
+            Some(handle) if !handle.is_object() => match self.handle_expr(node, &property_type) {
+                Ok(expr) => format!("::core::option::Option::Some({expr})"),
+                Err(error) => {
+                    let declared = runtime.declared().and_then(|declared| declared.returns);
+                    if declared != Some(handle.id()) {
+                        return Err(error);
+                    }
+                    "::core::option::Option::None".to_string()
+                }
+            },
+            _ => "::core::option::Option::Some(::ferroui_base::data::core::ValueType::object())".to_string(),
+        };
+        let cached_boxed_boolean = getter.return_type().is("System", "Boolean");
+        let get = format!("{owner}::{get}");
+        let set = match set {
+            Some(set) => format!("::core::option::Option::Some({owner}::{set})"),
+            None => "::core::option::Option::None".to_string(),
+        };
+        let name = rust_string_literal(&name);
+        let accepts_null = element.accepts_null;
+        let untyped =
+            format!("rt::typed_path_property(&builder, {name}, {property_type}, {cached_boxed_boolean}, {accepts_null}, {get}, {set})");
+        if !typed {
+            return Ok(Some(untyped));
+        }
+        // The probe is called through `&&` on purpose (autoref specialization picks the typed
+        // trait the getter's type implements). It is bound first: written inline, `(&&probe)`
+        // reads to clippy as a needless borrow in the crates that compile the generated code.
+        Ok(Some(format!(
+            "{{ #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}}; \
+             let (probe, get, set) = rt::typed_path_parts({get}, {set}); \
+             let probe = &&probe; \
+             match probe.typed_path_element(&builder, {accepts_null}, {name}, get, set) {{ \
+             ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => {untyped} }} }}"
+        )))
+    }
+
     /// The builder call of one element of a binding path (`builder` is the
     /// builder so far).
     fn path_element(&mut self, node: &Rc<dyn IXamlAstNode>, element: &XamlIlBindingPathElementNode) -> EmitResult<String> {
@@ -4127,16 +4237,19 @@ impl<'a> Emitter<'a> {
                     false => format!("builder.ferro_property(rt::property({definition}))"),
                 }
             }
-            XamlIlBindingPathElementNode::ClrProperty(e) => match self.property_info_parts(node, &e.property)? {
-                // The declared property resolved at compile time (#603), with the option on.
-                (markup, rest, Some(index)) => format!(
-                    "rt::declared_path_property(&builder, {markup}, {index}, {rest}, {}, {})",
-                    e.accepts_null,
-                    e.emit_typed.get()
-                ),
-                (markup, rest, None) => {
-                    format!("rt::path_property(&builder, {markup}, {rest}, {}, {})", e.accepts_null, e.emit_typed.get())
-                }
+            XamlIlBindingPathElementNode::ClrProperty(e) => match self.typed_path_property(node, e)? {
+                Some(typed) => typed,
+                None => match self.property_info_parts(node, &e.property)? {
+                    // The declared property resolved at compile time (#603), with the option on.
+                    (markup, rest, Some(index)) => format!(
+                        "rt::declared_path_property(&builder, {markup}, {index}, {rest}, {}, {})",
+                        e.accepts_null,
+                        e.emit_typed.get()
+                    ),
+                    (markup, rest, None) => {
+                        format!("rt::path_property(&builder, {markup}, {rest}, {}, {})", e.accepts_null, e.emit_typed.get())
+                    }
+                },
             },
             XamlIlBindingPathElementNode::ArrayIndexer(e) => {
                 let indices: Vec<String> = e.values.iter().map(|value| format!("{value}_i32")).collect();
@@ -5912,25 +6025,89 @@ fn statements(lines: &[String]) -> Vec<Statement<'_>> {
     statements
 }
 
+/// Length (in `char`s) of a Rust character literal starting at `chars[i] == '\''`,
+/// or `None` when `'` introduces a lifetime (`'a`, `'static`).
+pub(super) fn rust_char_literal_len(chars: &[char], i: usize) -> Option<usize> {
+    if chars.get(i) != Some(&'\'') {
+        return None;
+    }
+    match chars.get(i + 1) {
+        Some(&'\\') => match chars.get(i + 2) {
+            Some(&'u') if chars.get(i + 3) == Some(&'{') => {
+                let mut j = i + 4;
+                while j < chars.len() && (chars[j].is_ascii_hexdigit() || chars[j] == '_') {
+                    j += 1;
+                }
+                if j > i + 4 && chars.get(j) == Some(&'}') && chars.get(j + 1) == Some(&'\'') {
+                    Some(j + 2 - i)
+                } else {
+                    None
+                }
+            }
+            Some(&'x') => {
+                if chars.get(i + 3).is_some_and(char::is_ascii_hexdigit)
+                    && chars.get(i + 4).is_some_and(char::is_ascii_hexdigit)
+                    && chars.get(i + 5) == Some(&'\'')
+                {
+                    Some(6)
+                } else {
+                    None
+                }
+            }
+            Some(_) if chars.get(i + 3) == Some(&'\'') => Some(4),
+            _ => None,
+        },
+        Some(&c) if c != '\'' && c != '\n' && c != '\r' && chars.get(i + 2) == Some(&'\'') => Some(3),
+        _ => None,
+    }
+}
+
 /// The opening braces of a line of Rust minus its closing braces, outside
-/// string literals.
+/// string and character literals.
 fn brace_balance(text: &str) -> i64 {
+    let chars: Vec<char> = text.chars().collect();
     let mut balance = 0;
     let mut in_string = false;
     let mut escaped = false;
-    for character in text.chars() {
-        match (in_string, character) {
-            (true, _) if escaped => escaped = false,
-            (true, '\\') => escaped = true,
-            (true, '"') => in_string = false,
-            (true, _) => {}
-            (false, '"') => in_string = true,
-            (false, '{') => balance += 1,
-            (false, '}') => balance -= 1,
-            (false, _) => {}
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else if character == '"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
         }
+        if character == '\'' {
+            if let Some(len) = rust_char_literal_len(&chars, i) {
+                i += len;
+                continue;
+            }
+        }
+        match character {
+            '"' => in_string = true,
+            '{' => balance += 1,
+            '}' => balance -= 1,
+            _ => {}
+        }
+        i += 1;
     }
     balance
+}
+
+#[cfg(test)]
+pub(crate) fn brace_balance_for_test(text: &str) -> i64 {
+    brace_balance(text)
+}
+
+#[cfg(test)]
+pub(crate) fn without_strings_for_test(text: &str) -> String {
+    theme_styles::without_strings(text)
 }
 
 /// `let name = ..` or `let name: Type = ..`: the name, and the type if the
@@ -5947,16 +6124,20 @@ fn declared_local(text: &str) -> Option<(String, Option<String>)> {
 }
 
 /// The identifiers a line of Rust names as locals: words outside string
-/// literals that are not a segment of a path or a field or method name
-/// (preceded by `::` or `.`).
+/// and character literals that are not a segment of a path or a field or
+/// method name (preceded by `::` or `.`).
 fn identifiers(text: &str) -> Vec<String> {
+    let mut chars: Vec<char> = text.chars().collect();
+    chars.push(' ');
     let mut found = Vec::new();
     let mut in_string = false;
     let mut escaped = false;
     let mut word = String::new();
     let mut before_word = ' ';
     let mut previous = ' ';
-    for character in text.chars().chain(std::iter::once(' ')) {
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
         if in_string {
             match character {
                 _ if escaped => escaped = false,
@@ -5965,7 +6146,19 @@ fn identifiers(text: &str) -> Vec<String> {
                 _ => {}
             }
             previous = character;
+            i += 1;
             continue;
+        }
+        if character == '\'' {
+            if let Some(len) = rust_char_literal_len(&chars, i) {
+                if !word.is_empty() && before_word != ':' && before_word != '.' && before_word != '\'' {
+                    found.push(std::mem::take(&mut word));
+                }
+                word.clear();
+                previous = '\'';
+                i += len;
+                continue;
+            }
         }
         if character.is_ascii_alphanumeric() || character == '_' {
             if word.is_empty() {
@@ -5982,6 +6175,7 @@ fn identifiers(text: &str) -> Vec<String> {
             }
         }
         previous = character;
+        i += 1;
     }
     found
 }
