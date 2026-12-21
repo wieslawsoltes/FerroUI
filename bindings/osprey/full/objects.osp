@@ -9,7 +9,7 @@
 
 namespace ferroobjects;
 
-import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
+import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, decodePixelTypeName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, navigationViewShoulderNavigationEnabledName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
 
 // ---- constructors --------------------------------------------------------------------------
 
@@ -432,12 +432,13 @@ fn flyoutPresenter() = ferro_create(typeId: 133)
 // WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an
 // application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's
 // `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the
-// template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md,
-// FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
+// template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property
+// of the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI,
+// the glyph keeps its size and weight with the text size and bold text settings of the system:
+// the text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 fn fontIcon() = ferro_create(typeId: 134)
 // fontIconSource() -> int: creates a FontIconSource. The description of a [`FontIcon`]
-// (WinUI's `FontIconSource`). Missing (docs/porting/winui-controls.md, FontIcon):
-// `IsTextScaleFactorEnabled`.
+// (WinUI's `FontIconSource`).
 fn fontIconSource() = ferro_create(typeId: 135)
 // frame() -> int: creates a Frame. A content control that navigates between pages of the WinUI
 // model (WinUI's `Frame`): it shows a [`FramePage`] of the type of a navigation and keeps a
@@ -758,9 +759,13 @@ fn navigationPage() = ferro_create(typeId: 248)
 // `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 // order, the selected item stays in the pane, and an item selected in the menu moves into the
 // pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-// hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-// section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-// bar, the shoulder navigation and the selectors of templates and styles.
+// hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+// `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+// animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+// panes clear of the title bar of a window extended into its decorations
+// (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+// top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+// 10.4): the selectors of templates and styles.
 fn navigationView() = ferro_create(typeId: 250)
 // navigationViewItem() -> int: creates a NavigationViewItem. A selectable item of a
 // [`NavigationView`](crate::NavigationView), with an icon, an info badge and child items
@@ -1732,6 +1737,29 @@ fn xamlAmbientLight() = ferro_create(typeId: 540)
 // `AutomationProperties.HelpText` and tool tip. None of this code runs in an application that
 // creates no `XamlUICommand`.
 fn xamlUiCommand() = ferro_create(typeId: 543)
+// bitmapImage() -> int: creates a BitmapImage. An image loaded from a URI (WinUI's
+// `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is
+// asynchronous and starts when something asks for the image: an `Image` that shows it, or a
+// handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or
+// [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are
+// fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator,
+// else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher);
+// the framework crates have no HTTP client), and the bitmap is published on the UI thread. A
+// load is cancelled when the URI or the decode size changes, and when the last subscription
+// goes away (the last `Image` showing the image unloads); a later subscription loads it again.
+// Neither the image nor the load keeps an `Image` alive. Unless
+// [`create_options`](Self::create_options) has
+// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+// bitmap, and their loads that run at the same time share one download and one decode.
+// [`decode_pixel_width`](Self::decode_pixel_width) and
+// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
+// one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
+// With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
+// render scaling of the `Image` that shows the bitmap. In XAML, `<Image
+// Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
+// image source converts it to one.
+fn bitmapImage() = ferro_create(typeId: 544)
 
 // ---- properties ----------------------------------------------------------------------------
 
@@ -11173,46 +11201,148 @@ fn scrollViewerScrollPhysics(object, value) = {
     let _ = ferro_set_str(object: object, property: 1159, text: scrollPhysicsKindName(value: value), length: -1)
     object
 }
-// autofillGroup(object: int, value: string) -> int: sets Autofill.Group (Autofill). Defines
-// the `Group` attached property.
-fn autofillGroup(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1160, text: value, length: -1)
+// isTitleBarAutoPaddingEnabled(object: int, value: bool) -> int: sets
+// IsTitleBarAutoPaddingEnabled (NavigationView). Defines the `IsTitleBarAutoPaddingEnabled`
+// property: whether the panes keep clear of the title bar of a window extended into its
+// decorations (`TemplateSettings.TopPadding`). `true` by default.
+fn isTitleBarAutoPaddingEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1160, value: value)
     object
 }
-// getAutofillGroup(object: int) -> string: reads Autofill.Group (Autofill); the fallback of
-// its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getAutofillGroup(object) = "${ferro_get_cstr_or(object: object, property: 1160, fallback: "")}"
-// autofillIsEnabled(object: int, value: bool) -> int: sets Autofill.IsEnabled (Autofill).
-// Defines the `IsEnabled` attached property.
-fn autofillIsEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1161, value: value)
+// getIsTitleBarAutoPaddingEnabled(object: int) -> bool: reads IsTitleBarAutoPaddingEnabled
+// (NavigationView); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getIsTitleBarAutoPaddingEnabled(object) = ferro_get_bool_or(object: object, property: 1160, fallback: false)
+// shoulderNavigationEnabled(object: int, value: NavigationViewShoulderNavigationEnabled) ->
+// int: sets ShoulderNavigationEnabled (NavigationView). Defines the
+// `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the
+// selection in the top pane. `WhenSelectionFollowsFocus` by default.
+fn shoulderNavigationEnabled(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1161, text: navigationViewShoulderNavigationEnabledName(value: value), length: -1)
     object
 }
-// getAutofillIsEnabled(object: int) -> bool: reads Autofill.IsEnabled (Autofill); the fallback
+// isTextScaleFactorEnabled(object: int, value: bool) -> int: sets IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock). Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+fn isTextScaleFactorEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1162, value: value)
+    object
+}
+// getIsTextScaleFactorEnabled(object: int) -> bool: reads IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getAutofillIsEnabled(object) = ferro_get_bool_or(object: object, property: 1161, fallback: false)
+fn getIsTextScaleFactorEnabled(object) = ferro_get_bool_or(object: object, property: 1162, fallback: false)
+// textElementIsTextScaleFactorEnabled(object: int, value: bool) -> int: sets
+// TextElement.IsTextScaleFactorEnabled (TextElement). Defines the `IsTextScaleFactorEnabled`
+// property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
+// `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system
+// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
+// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
+// accessor of the property, and with the properties of the class where the build looks
+// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+// [`PlatformAccessibilityValues::bold_text_enabled`]:
+// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+fn textElementIsTextScaleFactorEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1163, value: value)
+    object
+}
+// getTextElementIsTextScaleFactorEnabled(object: int) -> bool: reads
+// TextElement.IsTextScaleFactorEnabled (TextElement); the fallback of its kind when the read
+// fails (`failure()` tells): a plain value, no Result.
+fn getTextElementIsTextScaleFactorEnabled(object) = ferro_get_bool_or(object: object, property: 1163, fallback: false)
+// systemNavigationManagerIsBackGestureEnabled(object: int, value: bool) -> int: sets
+// SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager). Defines the
+// `IsBackGestureEnabled` attached property.
+fn systemNavigationManagerIsBackGestureEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1164, value: value)
+    object
+}
+// getSystemNavigationManagerIsBackGestureEnabled(object: int) -> bool: reads
+// SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager); the fallback of its
+// kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getSystemNavigationManagerIsBackGestureEnabled(object) = ferro_get_bool_or(object: object, property: 1164, fallback: false)
+// platformPickerUseSystemPicker(object: int, value: bool) -> int: sets
+// PlatformPicker.UseSystemPicker (PlatformPicker). Defines the `UseSystemPicker` attached
+// property.
+fn platformPickerUseSystemPicker(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1165, value: value)
+    object
+}
+// getPlatformPickerUseSystemPicker(object: int) -> bool: reads PlatformPicker.UseSystemPicker
+// (PlatformPicker); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getPlatformPickerUseSystemPicker(object) = ferro_get_bool_or(object: object, property: 1165, fallback: false)
+// createOptions(object: int, value: string) -> int: sets CreateOptions (BitmapImage). Defines
+// the `CreateOptions` property.
+fn createOptions(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1166, text: value, length: -1)
+    object
+}
+// getCreateOptions(object: int) -> string: reads CreateOptions (BitmapImage); the fallback of
+// its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getCreateOptions(object) = "${ferro_get_cstr_or(object: object, property: 1166, fallback: "")}"
+// decodePixelHeight(object: int, value: int) -> int: sets DecodePixelHeight (BitmapImage).
+// Defines the `DecodePixelHeight` property.
+fn decodePixelHeight(object, value) = {
+    let _ = ferro_set_i64(object: object, property: 1167, value: value)
+    object
+}
+// getDecodePixelHeight(object: int) -> int: reads DecodePixelHeight (BitmapImage); the
+// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getDecodePixelHeight(object) = ferro_get_i64_or(object: object, property: 1167, fallback: 0)
+// decodePixelType(object: int, value: DecodePixelType) -> int: sets DecodePixelType
+// (BitmapImage). Defines the `DecodePixelType` property.
+fn decodePixelType(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1168, text: decodePixelTypeName(value: value), length: -1)
+    object
+}
+// decodePixelWidth(object: int, value: int) -> int: sets DecodePixelWidth (BitmapImage).
+// Defines the `DecodePixelWidth` property.
+fn decodePixelWidth(object, value) = {
+    let _ = ferro_set_i64(object: object, property: 1169, value: value)
+    object
+}
+// getDecodePixelWidth(object: int) -> int: reads DecodePixelWidth (BitmapImage); the fallback
+// of its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getDecodePixelWidth(object) = ferro_get_i64_or(object: object, property: 1169, fallback: 0)
+// uriSource(object: int, value: string) -> int: sets UriSource (BitmapImage). Defines the
+// `UriSource` property.
+fn uriSource(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1170, text: value, length: -1)
+    object
+}
+// getUriSource(object: int) -> string: reads UriSource (BitmapImage); the fallback of its kind
+// when the read fails (`failure()` tells): a plain value, no Result.
+fn getUriSource(object) = "${ferro_get_cstr_or(object: object, property: 1170, fallback: "")}"
 // textMenuUseSystemMenu(object: int, value: bool) -> int: sets TextMenu.UseSystemMenu
 // (TextMenu). Defines the `UseSystemMenu` attached property.
 fn textMenuUseSystemMenu(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1162, value: value)
+    let _ = ferro_set_bool(object: object, property: 1171, value: value)
     object
 }
 // getTextMenuUseSystemMenu(object: int) -> bool: reads TextMenu.UseSystemMenu (TextMenu); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTextMenuUseSystemMenu(object) = ferro_get_bool_or(object: object, property: 1162, fallback: false)
+fn getTextMenuUseSystemMenu(object) = ferro_get_bool_or(object: object, property: 1171, fallback: false)
 // topLevelAutoInputPanePadding(object: int, value: bool) -> int: sets
 // TopLevel.AutoInputPanePadding (TopLevel). Defines the AutoInputPanePadding attached
 // property: whether the main view of the top-level gets bottom padding for the part of it the
 // input pane (the soft keyboard) covers, so that the focused element can be scrolled above it
 // (#1810). Not in the original.
 fn topLevelAutoInputPanePadding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1163, value: value)
+    let _ = ferro_set_bool(object: object, property: 1172, value: value)
     object
 }
 // getTopLevelAutoInputPanePadding(object: int) -> bool: reads TopLevel.AutoInputPanePadding
 // (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
 // no Result.
-fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1163, fallback: false)
+fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1172, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 
@@ -12533,5 +12663,44 @@ fn onTextInputMethodClientRequeryRequested(object, tag) = {
 // scripts).
 fn raiseTextInputMethodClientRequeryRequested(object) = {
     let _ = ferro_raise(object: object, event: 104)
+    object
+}
+// onBackGestureCancelled(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureCancelled (TopLevel). Defines the `BackGestureCancelled`
+// event: a running back gesture is cancelled.
+fn onBackGestureCancelled(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 105, tag: tag)
+    object
+}
+// raiseBackGestureCancelled(object: int) -> int: raises BackGestureCancelled on the object, as
+// the control does (for tests and scripts).
+fn raiseBackGestureCancelled(object) = {
+    let _ = ferro_raise(object: object, event: 105)
+    object
+}
+// onBackGestureProgressed(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureProgressed (TopLevel). Defines the
+// `BackGestureProgressed` event: a running back gesture moves.
+fn onBackGestureProgressed(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 106, tag: tag)
+    object
+}
+// raiseBackGestureProgressed(object: int) -> int: raises BackGestureProgressed on the object,
+// as the control does (for tests and scripts).
+fn raiseBackGestureProgressed(object) = {
+    let _ = ferro_raise(object: object, event: 106)
+    object
+}
+// onBackGestureStarted(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureStarted (TopLevel). Defines the `BackGestureStarted`
+// event: a back gesture of the platform starts.
+fn onBackGestureStarted(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 107, tag: tag)
+    object
+}
+// raiseBackGestureStarted(object: int) -> int: raises BackGestureStarted on the object, as the
+// control does (for tests and scripts).
+fn raiseBackGestureStarted(object) = {
+    let _ = ferro_raise(object: object, event: 107)
     object
 }

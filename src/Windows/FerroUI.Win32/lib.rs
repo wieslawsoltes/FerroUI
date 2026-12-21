@@ -46,15 +46,19 @@ mod sync_root;
 mod win32_credentials;
 mod win32_dispatcher_impl;
 mod win32_gl_manager;
+mod win32_image_fetcher;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
+#[cfg(feature = "share")]
+mod win32_share;
 mod tray_icon_impl;
 mod win32_native_control_host;
 mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
 mod windows_mounted_volume_info_provider;
+mod win32_text_menu;
 mod win32_text_rendering;
 mod win32_top_level_scene_info;
 mod win32_type_extensions;
@@ -62,7 +66,9 @@ mod window_impl;
 mod window_impl_app_wnd_proc;
 mod window_impl_custom_caption_proc;
 
-#[cfg(windows)]
+// The parts of the app notifications that are not calls of the system are compiled and tested
+// everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod app_notification_manager;
 #[cfg(windows)]
 mod badge_notification_manager;
@@ -143,7 +149,7 @@ pub use win32_dispatcher_impl::Win32DispatcherImpl;
 #[cfg(windows)]
 pub use win32_platform::{Win32ApplicationExtensions, Win32Platform};
 #[cfg(windows)]
-pub use win32_platform_settings::Win32PlatformSettings;
+pub use win32_platform_settings::{register_accessibility_settings, Win32PlatformSettings};
 #[cfg(windows)]
 pub use win_screen::WinScreen;
 #[cfg(windows)]

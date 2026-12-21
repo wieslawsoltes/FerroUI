@@ -37,6 +37,7 @@ import FerroLean.Registry.Performance
 import FerroLean.Registry.PlatformOsPart01
 import FerroLean.Registry.PlatformOsPart02
 import FerroLean.Registry.PlatformOsPart03
+import FerroLean.Registry.PlatformOsPart04
 import FerroLean.Registry.TextAndEdit
 import FerroLean.Registry.Tooling
 
@@ -82,6 +83,7 @@ def allLaws : List LawEntry := List.flatten [
   PlatformOsPart01.laws,
   PlatformOsPart02.laws,
   PlatformOsPart03.laws,
+  PlatformOsPart04.laws,
   TextAndEdit.laws,
   Tooling.laws
 ]

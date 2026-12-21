@@ -2427,6 +2427,12 @@
       "pattern": "\\(radius\\ >=\\ 0\\.0\\ \\&\\&\\ radius\\ <=\\ min_edge\\ /\\ 3\\.0\\)\\.then_some\\(radius\\)"
     },
     {
+      "id": "src.ferro_ui_vello.vello_box_shadow_offset_scales_in_local_space",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_offset_scales_in_local_space",
+      "pattern": "self\\.current_transform\\ =\\ Matrix::create_translation\\(shadow\\.offset_x,\\ shadow\\.offset_y\\)\\ \\*\\ old_transform;"
+    },
+    {
       "id": "native.ferro_ui_native.macos_autofit_titlebar_geometry_and_underline",
       "file": "native/FerroUI.Native/src/OSX/AutoFitContentView.mm",
       "law": "FerroLean.Native.FerroUINative.OSX.macos_autofit_titlebar_geometry_and_underline",
@@ -6440,7 +6446,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -10899,6 +10905,51 @@
       "file": "src/FerroUI.Controls/navigation_view.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart04.navigation_view_visual_state_display_mode_discriminants_valid",
       "pattern": "enum\\ VisualStateDisplayMode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_title_bar_auto_padding",
+      "file": "src/FerroUI.Controls/navigation_view.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub fn is_title_bar_auto_padding_enabled\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_shoulder_nav_enum",
+      "file": "src/FerroUI.Controls/navigation_view_events.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub enum NavigationViewShoulderNavigationEnabled \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Base/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_remote_protocol.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Remote.Protocol/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.gamepad_shoulder_keycodes",
+      "file": "src/Android/FerroUI.Android/platform/input/android_keyboard_device.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub const BUTTON_L1: i32 = 102;\\s*pub const BUTTON_R1: i32 = 103;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_winui.shoulder_nav_migration",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "\"NavigationViewShoulderNavigationEnabled\""
+    },
+    {
+      "id": "src.ferro_ui_view.shoulder_navigation_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "fn shoulder_navigation_enabled<M>"
     },
     {
       "id": "src.ferro_ui_controls.navigation_view_events_navigation_view_display_mode_discriminants_valid",
@@ -17115,7 +17166,7 @@
       "id": "src.ferro_ui_themes_fluent.fluent_theme_density_style_discriminants_valid",
       "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
+      "pattern": "pub\\ use\\ ferroui_controls::DensityStyle;"
     },
     {
       "id": "src.ferro_ui_themes_fluent.keys_color_premul8_bounds",
@@ -17182,6 +17233,12 @@
       "file": "src/FerroUI.Themes.MacOS/register_types.rs",
       "law": "FerroLean.Src.FerroUIThemesMacOS.RootFiles.register_types_module_exports_contract",
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.default_xmlns_mapping",
+      "file": "src/FerroUI.Themes.MacOS/register_types.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.Themes\\.MacOS\\\""
     },
     {
       "id": "src.ferro_ui_themes_mac_os.rust_paths_module_exports_contract",
@@ -17361,7 +17418,7 @@
       "id": "src.ferro_ui_themes_material.material_theme_density_style_discriminants_valid",
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
+      "pattern": "pub\\ use\\ ferroui_controls::DensityStyle;"
     },
     {
       "id": "src.ferro_ui_themes_material.motion_material_motion_scheme_discriminants_valid",
@@ -17584,6 +17641,12 @@
       "file": "src/FerroUI.Themes.WinUI/register_types.rs",
       "law": "FerroLean.Src.FerroUIThemesWinUI.RootFiles.register_types_module_exports_contract",
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.default_xmlns_mapping",
+      "file": "src/FerroUI.Themes.WinUI/register_types.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.Themes\\.WinUI\\\""
     },
     {
       "id": "src.ferro_ui_themes_win_ui.rust_paths_module_exports_contract",
@@ -26552,6 +26615,12 @@
       "pattern": "pub\\ enum\\ ModelTypeKind\\ \\{"
     },
     {
+      "id": "src.ferro_ui_build_tasks.model_assembly_xmlns_type_aliases",
+      "file": "src/FerroUI.Build.Tasks/type_system/types.rs",
+      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.deterministic_id_positive_below_i32_max",
+      "pattern": "fn\\ xmlns_type_aliases\\(&self\\)\\ ->\\ Vec<XmlnsTypeAlias>"
+    },
+    {
       "id": "src.ferro_ui_motion.src_animatable_clamp_bounds_and_mono",
       "file": "src/FerroUI.Motion/src/animatable.rs",
       "law": "FerroLean.Src.FerroUIMotion.RootFiles.src_animatable_clamp_bounds_and_mono",
@@ -26903,7 +26972,7 @@
       "id": "src.ferro_ui_c_api.capi_event_table_append_only_preserves_prefix",
       "file": "src/FerroUI.CApi/api_ids.rs",
       "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_table_append_only_preserves_prefix",
-      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 104;"
+      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 107;"
     },
     {
       "id": "src.ferro_ui_c_api.api_types_module_exports_contract",
@@ -26921,7 +26990,7 @@
       "id": "src.ferro_ui_c_api.capi_headless_env_enables_os_independent_text_outlines",
       "file": "src/FerroUI.CApi/app.rs",
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
-      "pattern": "ferroui_skia::set_text_as_outlines\\(true\\);"
+      "pattern": "crate::headless::apply_headless_text_settings\\(\\);"
     },
     {
       "id": "src.ferro_ui_c_api.build_module_exports_contract",
@@ -32637,6 +32706,12 @@
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
     },
     {
+      "id": "src.ferro_ui_reactive_ui_controls.default_xmlns_mapping",
+      "file": "src/FerroUI.ReactiveUI.Controls/register_types.rs",
+      "law": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"ReactiveUI\\.FerroUI\\\""
+    },
+    {
       "id": "src.ferro_ui_reactive_ui_controls.routed_view_host_property_slot_precedence",
       "file": "src/FerroUI.ReactiveUI.Controls/routed_view_host.rs",
       "law": "FerroLean.Src.FerroUIReactiveUIControls.RootFilesPart01.routed_view_host_property_slot_precedence",
@@ -38091,6 +38166,12 @@
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
     },
     {
+      "id": "src.ferro_ui_diagnostics.internal_xmlns_namespace_split",
+      "file": "src/FerroUI.Diagnostics/register_types.rs",
+      "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_behaviors_mod_module_exports_contract",
+      "pattern": "FerroUI\\.Diagnostics\\.Internal"
+    },
+    {
       "id": "src.ferro_ui_diagnostics.rust_paths_module_exports_contract",
       "file": "src/FerroUI.Diagnostics/rust_paths.rs",
       "law": "FerroLean.Src.FerroUIDiagnostics.RootFiles.rust_paths_module_exports_contract",
@@ -40994,6 +41075,12 @@
       "file": "src/FerroUI.LiveCharts/register_types.rs",
       "law": "FerroLean.Src.FerroUILiveCharts.RootFiles.register_types_module_exports_contract",
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_live_charts.core_default_xmlns_mapping",
+      "file": "src/FerroUI.LiveCharts/register_types.rs",
+      "law": "FerroLean.Src.FerroUILiveCharts.Easing.cubic_easing_endpoints_duality_and_midpoint",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.LiveCharts\\.Core\\\""
     },
     {
       "id": "src.ferro_ui_live_charts.sankey_chart_engine_sankey_label_position_discriminants_valid",
@@ -44288,6 +44375,12 @@
       "pattern": "pub\\ struct\\ XamlLanguageTypeMappings\\ \\{"
     },
     {
+      "id": "external.xamlx.unambiguous_xml_namespaces_field",
+      "file": "external/XamlX/src/XamlX/transform/xaml_language_type_mappings.rs",
+      "law": "FerroLean.External.XamlX.XamlX.Ast.ns_inner_shadows_outer",
+      "pattern": "pub\\ unambiguous_xml_namespaces:\\ Vec<String>,"
+    },
+    {
       "id": "external.xaml_x_xaml_x.transform_xaml_transform_helpers_buffer_capacity_and_subslice_safe",
       "file": "external/XamlX/src/XamlX/transform/xaml_transform_helpers.rs",
       "law": "FerroLean.External.XamlX.XamlX.TransformFilesPart02.transform_xaml_transform_helpers_buffer_capacity_and_subslice_safe",
@@ -45914,6 +46007,12 @@
       "pattern": "pub\\ enum\\ XamlBackend\\ \\{"
     },
     {
+      "id": "src.ferro_ui_markup_xaml_loader.unambiguous_default_xmlns_enforcement",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/transform.rs",
+      "law": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback",
+      "pattern": "mappings\\.unambiguous_xml_namespaces\\.push\\(FERRO_XML_NAMESPACE\\.to_owned\\(\\)\\);"
+    },
+    {
       "id": "src.ferro_ui_markup_xaml_win_ui.build_module_exports_contract",
       "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/build.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.RootFiles.build_module_exports_contract",
@@ -47286,7 +47385,7 @@
       "id": "src.ferro_ui_android.platform_android_app_notification_manager_entry_type_contract",
       "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_android_app_notification_manager_entry_type_contract",
-      "pattern": "struct\\ Entry\\ \\{"
+      "pattern": "pub\\ struct\\ AndroidAppNotificationManager\\ \\{"
     },
     {
       "id": "src.ferro_ui_android.platform_android_data_format_helper_android_data_format_helper_type_cont",
@@ -47328,7 +47427,7 @@
       "id": "src.ferro_ui_android.platform_android_platform_feedback_i32_const_bound",
       "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_android_platform_feedback_i32_const_bound",
-      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_KEY_CLICK:\\ i32\\ =\\ 0;"
+      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_CLICK:\\ i32\\ =\\ 0;"
     },
     {
       "id": "src.ferro_ui_android.platform_android_platform_settings_accent_colors_discriminants_valid",
@@ -47584,7 +47683,7 @@
       "id": "src.ferro_ui_browser.browser_app_notification_manager_lifecycle_close_fail_closed",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_app_notification_manager_lifecycle_close_fail_closed",
-      "pattern": "fn\\ close\\(this:\\ \\&JsNotification\\);"
+      "pattern": "pub\\ struct\\ BrowserAppNotificationManager"
     },
     {
       "id": "src.ferro_ui_browser.browser_badge_notification_manager_type_contract",
@@ -50465,7 +50564,7 @@
       "id": "src.ferro_ui_win32.app_notification_manager_buffer_capacity_and_subslice_safe",
       "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart01.app_notification_manager_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ text\\ =\\ String::from_utf16_lossy\\(std::slice::from_raw_parts\\(id,\\ length\\)\\);"
+      "pattern": "String::from_utf16_lossy\\(unsafe\\ \\{\\ std::slice::from_raw_parts\\(text,\\ length\\)\\ \\}\\)"
     },
     {
       "id": "src.ferro_ui_win32.badge_notification_manager_i32_const_bound",
@@ -54320,24 +54419,6 @@
       "description": "iPadOS pointer_shape bounds corner radius and beam length."
     },
     {
-      "id": "autofill.ios.rs",
-      "file": "src/iOS/FerroUI.iOS/ios_autofill.rs",
-      "pattern": "pub\\(crate\\) struct IosAutofill",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
-    },
-    {
-      "id": "passkeys.ios.rs",
-      "file": "src/iOS/FerroUI.iOS/ios_credentials.rs",
-      "pattern": "pub use uikit::IosCredentials;",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
-    },
-    {
-      "id": "passkeys.ios.webauthn_json",
-      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
-      "pattern": "pub const AUTHORIZATION_ERROR_DOMAIN",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
-    },
-    {
       "id": "src.ferro_ui_edit_core.avl_heavy_branch_linear_leaf_cap",
       "file": "src/FerroUI.Edit.Core/utils/rope.rs",
       "pattern": "fn merge_or_branch\\(left: Arc<Node>, right: Arc<Node>\\) -> Arc<Node>",
@@ -54587,6 +54668,12 @@
       "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
       "pattern": "#define FERROUI_CONTROLS_H",
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_header_enum_discriminants_distinct"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.density_style_header_constants",
+      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_header_enum_discriminants_distinct",
+      "pattern": "#define\\ FERRO_CONTROLS_DENSITY_STYLE_NORMAL\\ 0"
     },
     {
       "id": "src.ferro_ui_c_api_generator.capi_gen_ids_20bit_pack_bijection",
@@ -54963,6 +55050,24 @@
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_compare_frame_bounds_empty_iff_zero_diffs"
     },
     {
+      "id": "src.ferro_ui_c_api.headless_set_text_and_precedence",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "pub extern \"C\" fn ferro_headless_set_text\\(contrast: f64, gamma: f64, outlines: i32\\) -> FerroStatus",
+      "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_text_precedence_and_deterministic_default"
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_set_text_api_table",
+      "file": "src/FerroUI.CApi/api_table.rs",
+      "pattern": "entry!\\(table, headless_set_text, ferro_headless_set_text\\);",
+      "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_text_precedence_and_deterministic_default"
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_set_text_header",
+      "file": "src/FerroUI.CApi/include/ferroui.h",
+      "pattern": "FerroStatus ferro_headless_set_text\\(double contrast, double gamma, int32_t outlines\\);",
+      "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_text_precedence_and_deterministic_default"
+    },
+    {
       "id": "src.ferro_ui_c_api.images_bitmap_of",
       "file": "src/FerroUI.CApi/images.rs",
       "pattern": "fn bitmap_of\\(",
@@ -55041,12 +55146,6 @@
       "law": "FerroLean.Native.FerroUINative.MetalLiveResize.metal_zoom_restore_synchronous_paint_releases_presentation"
     },
     {
-      "id": "passkeys.osx.mm",
-      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
-      "pattern": "@implementation FrnPasskeyDelegate",
-      "law": "FerroLean.Native.FerroUINative.OSXPasskeys.osx_passkeys_min_macos_version"
-    },
-    {
       "id": "src.cargo_ferro.cargo_ferro_coherence_ansi_strip_bound",
       "file": "src/tools/cargo-ferro/coherence.rs",
       "pattern": "fn strip_ansi_escapes\\(input: &str\\) -> String[\\s\\S]*?cmd\\.args\\(\\[\"tree\", \"--color=never\"\\]\\)",
@@ -55097,7 +55196,7 @@
     {
       "id": "src.ferro_ui_skia.skia_two_level_cache_bounded_2",
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
-      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
+      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\", \"async-bitmap-decode\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -55473,6 +55572,12 @@
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_columnar_kinds_exact"
     },
     {
+      "id": "src.ferro_ui_c_api_controls_extra.livecharts_abi1_compat_aliases",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_livecharts.h",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_charts_contract",
+      "pattern": "FerroStatus\\ ferro_live_chart_new\\("
+    },
+    {
       "id": "src.ferro_ui_c_api_app.capi_app_controls_extra_areas_pay_for_use",
       "file": "src/FerroUI.CApi.App/lib.rs",
       "pattern": "pub use ferroui_capi_controls_extra as controls_extra;",
@@ -55573,28 +55678,10 @@
       "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
     },
     {
-      "id": "autofill.android.rs",
-      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
-      "pattern": "pub\\(crate\\) fn autofill_hint\\(",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_autofill_password_hint_preserves_secret"
-    },
-    {
-      "id": "autofill.android.java",
-      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/FerroAutofill.java",
-      "pattern": "final class FerroAutofill",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_autofill_password_hint_preserves_secret"
-    },
-    {
-      "id": "passkeys.android.rs",
-      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
-      "pattern": "pub\\(crate\\) const MIN_SDK: i32 = 34;",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_credential_sdk_and_kinds_valid"
-    },
-    {
-      "id": "passkeys.android.java",
-      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/CredentialHelper.java",
-      "pattern": "final class CredentialHelper",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_credential_sdk_and_kinds_valid"
+      "id": "src.ferro_ui_android.android_share_spec",
+      "file": "src/Android/FerroUI.Android/platform/android_share.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one",
+      "pattern": "pub\\(crate\\) fn share_spec\\(package: &DataPackage\\)"
     },
     {
       "id": "src.ferro_ui_browser.browser_app_state_browser_window_snapshot_type_contract",
@@ -55880,42 +55967,6 @@
       "dotall": true
     },
     {
-      "id": "autofill.browser.rs",
-      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
-      "pattern": "pub\\(crate\\) fn webauthn_token\\(",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
-    },
-    {
-      "id": "autofill.browser.interop",
-      "file": "src/Browser/FerroUI.Browser/interop/autofill_helper.rs",
-      "pattern": "pub fn on_fill\\(",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
-    },
-    {
-      "id": "autofill.browser.ts",
-      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/autofill.ts",
-      "pattern": "export const AUTOFILL_ATTRIBUTE",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
-    },
-    {
-      "id": "passkeys.browser.rs",
-      "file": "src/Browser/FerroUI.Browser/browser_credential_impl.rs",
-      "pattern": "pub struct BrowserCredentialImpl",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
-    },
-    {
-      "id": "passkeys.browser.interop",
-      "file": "src/Browser/FerroUI.Browser/interop/passkeys_helper.rs",
-      "pattern": "pub fn is_conditional_mediation_available\\(",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
-    },
-    {
-      "id": "passkeys.browser.ts",
-      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/passkeys.ts",
-      "pattern": "export function toBase64Url\\(",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
-    },
-    {
       "id": "src.ferro_ui_skia.image_memory_vt_s3_fifo_caps_and_managed_ids",
       "file": "src/Skia/FerroUI.Skia/image_memory.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_vt_s3_fifo_inactive_caps_strictly_below_gpui",
@@ -55961,6 +56012,12 @@
       "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
       "pattern": "effective_text_options\\.for_device_transform\\(m\\.scale_x\\(\\), m\\.skew_y\\(\\), m\\.skew_x\\(\\), m\\.scale_y\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_skia.drawing_context_shadow_offset_local_space",
+      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "pattern": "Matrix::create_translation\\(offset_x, offset_y\\) \\* old_transform",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_shadow_offset_transform_scales_in_local_space"
     },
     {
       "id": "src.skia.ferro_ui_skia.memory_counters_share_drop",
@@ -56043,18 +56100,6 @@
       "file": "src/FerroUI.Base/platform/web_resources/cache.rs",
       "pattern": "pub\\(crate\\) fn trim_memory",
       "law": "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_cache_budget_and_trim_levels"
-    },
-    {
-      "id": "autofill.base.ids",
-      "file": "src/FerroUI.Base/platform/i_autofill_impl.rs",
-      "pattern": "pub struct AutofillFieldId\\(pub u64\\);",
-      "law": "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.autofill_ids_injective"
-    },
-    {
-      "id": "passkeys.base.trait",
-      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
-      "pattern": "pub trait ICredentialImpl",
-      "law": "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.default_credential_impl_fails_closed"
     },
     {
       "id": "src.ferro_ui_base.async_bitmap_image_dispose_cancel",
@@ -56147,12 +56192,6 @@
       "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {
-      "id": "passkeys.win32.rs",
-      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
-      "pattern": "pub\\(crate\\) fn transports_of\\(",
-      "law": "FerroLean.Src.Windows.FerroUIWin32.Win32Credentials.win32_webauthn_transports_disjoint"
-    },
-    {
       "id": "src.windows.ferro_ui_direct2d.memory_counters_slots",
       "file": "src/Windows/FerroUI.Direct2D/memory_counters.rs",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct",
@@ -56170,6 +56209,12 @@
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_fonts_web.h",
       "pattern": "ferro_web_resource_font_fetcher_new",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.themes_density_style_abi1_compat",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_themes_fluent.h",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_diagnostics_contract",
+      "pattern": "#define\\ FERRO_THEMES_FLUENT_DENSITY_STYLE_NORMAL\\ 0"
     },
     {
       "id": "components.ferroboard_src_ferroboard_controls.subscription_guard",
@@ -56261,6 +56306,12 @@
       "pattern": "subscriptions\\.push\\(visual\\.property_changed\\(move\\ \\|_\\|\\ \\{",
       "law": "FerroLean.Src.FerroUISystem.SubscriptionGuards.subscription_guard_single_ending",
       "description": "src/FerroUI.Controls.LiveCharts: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "src.ferro_ui_controls_live_charts.live_chart_default_xmlns_name",
+      "file": "src/FerroUI.Controls.LiveCharts/chart.rs",
+      "law": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe",
+      "pattern": "pub\\ struct\\ LiveChart\\ \\{"
     },
     {
       "id": "src.ferroui_controls_motion.subscription_guard",
@@ -57862,7 +57913,7 @@
       "id": "src.ferro_dock.controls_drag_preview_window_drag_preview_window_type_contract",
       "file": "src/Dock/FerroDock/controls/drag_preview_window.rs",
       "law": "FerroLean.Src.Dock.FerroDock.ControlsFilesPart02.controls_drag_preview_window_drag_preview_window_type_contract",
-      "pattern": "pub\\ struct\\ DragPreviewWindow\\ \\{"
+      "pattern": "pub\\ struct\\ DockDragPreviewWindow\\ \\{"
     },
     {
       "id": "src.ferro_dock.controls_generated_theme_module_exports_contract",
@@ -59798,6 +59849,12 @@
       "pattern": "fn\\ try_get_cached_resource_for_target\\("
     },
     {
+      "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
+      "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub\\(crate\\) const PANE_OVERLAY_SHADOW_DEPTH: f64 = 16\\.0;"
+    },
+    {
       "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
       "file": "src/Markup/FerroUI.Markup.Xaml/data/dynamic_resource_expression.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.Data.dynamic_resource_seq_gate_rejects_stale_and_dup",
@@ -59826,6 +59883,2644 @@
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
       "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.shared_density_style_enum",
+      "file": "src/FerroUI.Controls/density_style.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.density_style_discriminants_valid",
+      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.build_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/build.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.build_module_exports_contract",
+      "pattern": "fn main\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.elements_map_element_discriminants_valid",
+      "file": "src/FerroUI.Controls.Map/elements.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.elements_map_element_discriminants_valid",
+      "pattern": "pub enum MapElement \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.geo_tile_size_and_max_latitude",
+      "file": "src/FerroUI.Controls.Map/geo.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped",
+      "pattern": "pub const TILE_SIZE: f64 = 256\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.lib_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/lib.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.lib_module_exports_contract",
+      "pattern": "mod register_types;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.map_control_rect_extents_nonneg",
+      "file": "src/FerroUI.Controls.Map/map_control.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.map_control_rect_extents_nonneg",
+      "pattern": "pub struct MapControl"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.register_types_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/register_types.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.register_types_module_exports_contract",
+      "pattern": "pub static ASSEMBLY: MarkupAssembly"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.rust_paths_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/rust_paths.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.rust_paths_module_exports_contract",
+      "pattern": "ferroui_base::ferro_rust_paths!"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.tiles_cache_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Controls.Map/tiles.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.tiles_cache_capacity_and_subslice_safe",
+      "pattern": "pub struct TileSource \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.automation_scroll_peer_type_contract",
+      "file": "src/FerroUI.Controls.Map/automation.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.automation_scroll_peer_type_contract",
+      "pattern": "const SMALL_STEP: f64 = 64\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.http_tile_loader_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Controls.Map/http.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.http_tile_loader_lifecycle_close_fail_closed",
+      "pattern": "pub struct HttpTileLoader \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.osm_cache_age_and_policy",
+      "file": "src/FerroUI.Controls.Map/osm.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_automation_scroll_and_osm_cache_policy",
+      "pattern": "pub const OPEN_STREET_MAP_CACHE_AGE: Duration = Duration::from_secs\\(7 \\* 24 \\* 60 \\* 60\\);"
+    },
+    {
+      "id": "os_settings.capi_controls.text_block_scale_factor_enabled",
+      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+      "pattern": "FerroStatus ferro_text_block_is_text_scale_factor_enabled\\(FerroHandle object, bool\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_lib_area_isolation"
+    },
+    {
+      "id": "ossettings.base.contrast_enum",
+      "file": "src/FerroUI.Base/platform/platform_color_values.rs",
+      "pattern": "Normal = 0,\\s*More = 1,\\s*ForcedColors = 2,",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.accessibility_defaults",
+      "description": "The three contrasts and their values."
+    },
+    {
+      "id": "ossettings.base.default_values",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "text_scale_factor: 1\\.0,\\s*bold_text_enabled: false,\\s*contrast: PlatformContrast::Normal,\\s*auto_hide_scroll_bars: true,",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.accessibility_defaults",
+      "description": "The values of a platform that reports none."
+    },
+    {
+      "id": "ossettings.base.contrast_of",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "PlatformContrast::Normal if color_values\\.contrast_preference\\(\\) == ColorContrastPreference::High => \\{\\s*PlatformContrast::ForcedColors",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.contrast_reported_first",
+      "description": "Forced colours only where none is reported and the colour values ask for high contrast."
+    },
+    {
+      "id": "ossettings.base.contract_contrast",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "\\.map_or\\(PlatformContrast::Normal, \\|settings\\| settings\\.get_accessibility_values\\(\\)\\.contrast\\);\\s*contrast_of\\(reported, &self\\.get_color_values\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.contrast_reported_first",
+      "description": "Without registered settings the contrast follows the colour values."
+    },
+    {
+      "id": "ossettings.base.scaled_identity",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "if text_scale_factor == 1\\.0 \\|\\| font_size <= 0\\.0 \\{\\s*return font_size;",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.scaled_font_size_identity_cases"
+    },
+    {
+      "id": "ossettings.base.scaled_clamp",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "let input = font_size\\.max\\(1\\.0\\);",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.scaled_font_size_identity_cases",
+      "description": "A size below 1 is scaled as 1."
+    },
+    {
+      "id": "ossettings.base.scaled_curve",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "input \\+ \\(-std::f64::consts::E \\* input\\.ln\\(\\) \\+ 18\\.0\\)\\.max\\(0\\.0\\) \\* \\(text_scale_factor - 1\\.0\\)",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.scaled_font_size_never_shrinks",
+      "description": "The curve term is clamped at 0."
+    },
+    {
+      "id": "ossettings.base.text_scale_default",
+      "file": "src/FerroUI.Base/platform/i_platform_settings.rs",
+      "pattern": "fn text_scale\\(&self, font_size: f64\\) -> f64 \\{\\s*scaled_font_size\\(font_size, self\\.get_accessibility_values\\(\\)\\.text_scale_factor\\)",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.winui_curve_vectors",
+      "description": "The default text scale is the WinUI curve of the reported factor."
+    },
+    {
+      "id": "ossettings.base.reexports",
+      "file": "src/FerroUI.Base/platform/mod.rs",
+      "pattern": "scaled_font_size, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues,",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.scaled_font_size_identity_cases"
+    },
+    {
+      "id": "ossettings.base.lookup_by_name",
+      "file": "src/FerroUI.Base/type_system.rs",
+      "pattern": "pub const LOOKUP_BY_NAME: bool = cfg!\\(any\\(feature = \"type-tables\", feature = \"compiler-metadata\", test\\)\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "IsTextScaleFactorEnabled is registered with the class only where names are looked up."
+    },
+    {
+      "id": "ossettings.controls.bolder_steps",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "const STEPS: \\[i32; 9\\] = \\[100, 200, 300, 400, 600, 700, 800, 900, 950\\];",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.bolder_next_weight",
+      "description": "The weights of bold text."
+    },
+    {
+      "id": "ossettings.controls.bolder_find",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "STEPS\\.iter\\(\\)\\.copied\\(\\)\\.find\\(\\|step\\| \\*step > weight\\.0\\)\\.map_or\\(weight, FontWeight\\)",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.bolder_next_weight"
+    },
+    {
+      "id": "ossettings.controls.refresh_factor",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "\\(if factor\\.is_finite\\(\\) && factor > 0\\.0 \\{ factor \\} else \\{ 1\\.0 \\}, values\\.bold_text_enabled\\)",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.refresh_normalises",
+      "description": "An invalid factor is the normal size."
+    },
+    {
+      "id": "ossettings.controls.refresh_inactive",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "let active = factor != 1\\.0 \\|\\| bold;\\s*if !active && !EVER_ACTIVE\\.load\\(Ordering::Relaxed\\) \\{\\s*return \\(factor, bold\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.refresh_normalises"
+    },
+    {
+      "id": "ossettings.controls.refresh_keeps_curve",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "\\*state\\.settings\\.borrow_mut\\(\\) = if factor != 1\\.0 \\{ settings \\} else \\{ None \\};",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.refresh_normalises"
+    },
+    {
+      "id": "ossettings.controls.apply_flag",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "if !EVER_ACTIVE\\.load\\(Ordering::Relaxed\\) \\{\\s*return \\(font_size, font_weight\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "One load of the process flag at the normal size."
+    },
+    {
+      "id": "ossettings.controls.apply_normal",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "if factor == 1\\.0 && !bold \\{\\s*return \\(font_size, font_weight\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "ossettings.controls.apply_enabled",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "if !element\\.get_value\\(TextElement::is_text_scale_factor_enabled_property\\(\\)\\) \\{\\s*return \\(font_size, font_weight\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "ossettings.controls.apply_valid_scale",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "if scaled\\.is_finite\\(\\) && scaled > 0\\.0 \\{\\s*scaled\\s*\\} else \\{\\s*font_size",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "A size the platform cannot scale is drawn as it is."
+    },
+    {
+      "id": "ossettings.controls.apply_bold",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "\\(font_size, if bold \\{ bolder\\(font_weight\\) \\} else \\{ font_weight \\}\\)",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "ossettings.controls.subscribe_relayout",
+      "file": "src/FerroUI.Controls/text_scaling.rs",
+      "pattern": "if applied\\.replace\\(now\\) != now \\{\\s*invalidate_text\\(&top_level\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.relayout_only_on_text_change",
+      "description": "Text is laid out again only when the factor or bold text changed."
+    },
+    {
+      "id": "ossettings.controls.enable",
+      "file": "src/FerroUI.Controls/app_builder.rs",
+      "pattern": "pub fn with_controls_text_scaling\\(&self\\) -> AppBuilder \\{\\s*crate::text_scaling::enable\\(\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "ossettings.controls.text_scale_property",
+      "file": "src/FerroUI.Controls/documents/text_element.rs",
+      "pattern": "\"IsTextScaleFactorEnabled\",\\s*StyledPropertyOptions::new\\(true\\)\\.inherits\\(true\\),",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "IsTextScaleFactorEnabled is true by default and inherited."
+    },
+    {
+      "id": "ossettings.controls.scroll_bar_auto_hides",
+      "file": "src/FerroUI.Controls/primitives/scroll_bar.rs",
+      "pattern": "self\\.allow_auto_hide\\(\\) && !platform_shows_scroll_bars\\(\\)",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.scroll_bars_follow_platform",
+      "description": "A scroll bar hides only where the platform does not show scroll bars."
+    },
+    {
+      "id": "ossettings.controls.scroll_bar_read_once",
+      "file": "src/FerroUI.Controls/primitives/scroll_bar.rs",
+      "pattern": "Some\\(shows\\) => shows,\\s*None => read_platform_scroll_bars\\(\\),",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.scroll_bars_follow_platform"
+    },
+    {
+      "id": "ossettings.controls.scroll_bar_changed",
+      "file": "src/FerroUI.Controls/primitives/scroll_bar.rs",
+      "pattern": "if state\\.shows\\.replace\\(Some\\(shows\\)\\) == Some\\(shows\\) \\{\\s*return Vec::new\\(\\);",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.scroll_bars_follow_platform",
+      "description": "The same setting again updates no tree."
+    },
+    {
+      "id": "ossettings.android.values_short",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "if values\\.len\\(\\) < 4 \\{\\s*return TextSettings::default\\(\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.from_values_defaults"
+    },
+    {
+      "id": "ossettings.android.values_scale",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "font_scale: if values\\[0\\] > 0\\.0 \\{ values\\[0\\] \\} else \\{ 1\\.0 \\},",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.from_values_defaults",
+      "description": "A font scale of 0 or less is 1."
+    },
+    {
+      "id": "ossettings.android.default",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "Self \\{ font_scale: 1\\.0, font_weight_adjustment: 0, nonlinear_font_scale: false, animators_enabled: true \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.from_values_defaults"
+    },
+    {
+      "id": "ossettings.android.update_text",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "let text_changed = !old\\.same_text\\(&new\\);\\s*if text_changed \\{\\s*self\\.text_sizes\\.borrow_mut\\(\\)\\.clear\\(\\);\\s*\\}\\s*text_changed \\|\\| old\\.animators_enabled != new\\.animators_enabled",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_change_announced",
+      "description": "A text change empties the cache; text and animations are announced."
+    },
+    {
+      "id": "ossettings.android.bold",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "bold_text_enabled: self\\.text_settings\\.get\\(\\)\\.font_weight_adjustment > 0,",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_change_announced",
+      "description": "Bold text is a positive weight adjustment."
+    },
+    {
+      "id": "ossettings.android.contrast",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "ColorContrastPreference::High => PlatformContrast::More,",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_change_announced"
+    },
+    {
+      "id": "ossettings.android.cache_limit",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "const TEXT_SIZE_CACHE_LIMIT: usize = 256;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_scale_cache_bounded"
+    },
+    {
+      "id": "ossettings.android.cache_clear",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "if sizes\\.len\\(\\) >= TEXT_SIZE_CACHE_LIMIT \\{\\s*sizes\\.clear\\(\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_scale_cache_bounded",
+      "description": "The cache is emptied at its limit."
+    },
+    {
+      "id": "ossettings.android.linear",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_settings.rs",
+      "pattern": "Some\\(context\\) if settings\\.nonlinear_font_scale && factor != 1\\.0 && font_size > 0\\.0 => context,\\s*_ => return font_size \\* factor,",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_scale_vectors"
+    },
+    {
+      "id": "ossettings.android.register",
+      "file": "src/Android/FerroUI.Android/android_platform.rs",
+      "pattern": "\\.bind::<dyn IPlatformAccessibilitySettings>\\(\\)\\s*\\.to_constant\\(accessibility_settings\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformSettings.text_change_announced",
+      "description": "Every Android application registers the accessibility settings."
+    },
+    {
+      "id": "ossettings.browser.contrast_of",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_settings.rs",
+      "pattern": "if forced_colors \\{\\s*PlatformContrast::ForcedColors\\s*\\} else if more_contrast \\{\\s*PlatformContrast::More\\s*\\} else \\{\\s*PlatformContrast::Normal",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.browser_contrast_forced_first"
+    },
+    {
+      "id": "ossettings.browser.media_announced",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_settings.rs",
+      "pattern": "if self\\.contrast_now\\(\\) != old_contrast \\{\\s*self\\.base\\.on_accessibility_settings_changed\\(\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.browser_media_change_announced"
+    },
+    {
+      "id": "ossettings.browser.motion_announced",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_settings.rs",
+      "pattern": "let changed = self\\.animations_enabled\\.get\\(\\) != Some\\(enabled\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.browser_media_change_announced"
+    },
+    {
+      "id": "ossettings.browser.values_length",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_settings.rs",
+      "pattern": "if values\\.len\\(\\) == 2 \\|\\| values\\.len\\(\\) == 3 \\{",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.dom_media_values_roundtrip"
+    },
+    {
+      "id": "ossettings.browser.values_more",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_settings.rs",
+      "pattern": "self\\.is_more_contrast\\.set\\(values\\.get\\(2\\)\\.is_some_and\\(\\|more\\| \\*more > 0\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.dom_media_values_roundtrip"
+    },
+    {
+      "id": "ossettings.browser.dom_no_media",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
+      "pattern": "if \\(globalThis\\.matchMedia === undefined\\) return \\[0, 0, 0\\];",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.dom_media_values_roundtrip"
+    },
+    {
+      "id": "ossettings.browser.dom_values",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
+      "pattern": "forcedColorsMedia\\.matches \\? 1 : 0,\\s*prefersContrastMedia\\.matches \\? 1 : 0",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.dom_media_values_roundtrip",
+      "description": "Forced colours and more contrast are reported apart."
+    },
+    {
+      "id": "ossettings.browser.dom_helper",
+      "file": "src/Browser/FerroUI.Browser/interop/dom_helper.rs",
+      "pattern": "settings\\.on_media_changed\\(is_dark_mode, is_forced_colors, is_more_contrast\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.browser_media_change_announced"
+    },
+    {
+      "id": "ossettings.browser.builder",
+      "file": "src/Browser/FerroUI.Browser/browser_app_builder.rs",
+      "pattern": "self\\.with_accessibility_settings\\(\\)\\.with_controls_text_scaling\\(\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.OsSettings.browser_contrast_forced_first"
+    },
+    {
+      "id": "ossettings.freedesktop.reduced_motion",
+      "file": "src/FerroUI.FreeDesktop/dbus_platform_settings.rs",
+      "pattern": "pub\\(crate\\) fn to_reduced_motion\\(value: &Variant<\\'_>\\) -> Option<bool> \\{\\s*let Variant::U32\\(value\\) = unwrap_variant\\(value\\) else \\{\\s*return None;\\s*\\};\\s*Some\\(\\*value == 1\\)",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.OsSettings.to_reduced_motion_values"
+    },
+    {
+      "id": "ossettings.freedesktop.first_read",
+      "file": "src/FerroUI.FreeDesktop/dbus_platform_settings.rs",
+      "pattern": "contrast == Some\\(ColorContrastPreference::High\\) \\|\\| reduced_motion == Some\\(true\\)",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.OsSettings.reduced_motion_announced_once"
+    },
+    {
+      "id": "ossettings.freedesktop.changed",
+      "file": "src/FerroUI.FreeDesktop/dbus_platform_settings.rs",
+      "pattern": "let old = self\\.reduced_motion\\.replace\\(Some\\(reduced_motion\\)\\)\\.unwrap_or\\(false\\);\\s*if old != reduced_motion \\{",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.OsSettings.reduced_motion_announced_once"
+    },
+    {
+      "id": "ossettings.freedesktop.animations",
+      "file": "src/FerroUI.FreeDesktop/dbus_platform_settings.rs",
+      "pattern": "!self\\.reduced_motion\\.get\\(\\)\\.unwrap_or\\(false\\)",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.OsSettings.reduced_motion_announced_once",
+      "description": "Animations play until the portal says reduced motion."
+    },
+    {
+      "id": "ossettings.mac.contrast_of",
+      "file": "src/FerroUI.Native/mac_os_accessibility_settings.rs",
+      "pattern": "if increase_contrast \\{\\s*PlatformContrast::More\\s*\\} else if color_values\\.contrast_preference\\(\\) == ColorContrastPreference::High \\{\\s*PlatformContrast::ForcedColors",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+    },
+    {
+      "id": "ossettings.mac.overlay_style",
+      "file": "src/FerroUI.Native/mac_os_accessibility_settings.rs",
+      "pattern": "const NS_SCROLLER_STYLE_OVERLAY: isize = 1;",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+    },
+    {
+      "id": "ossettings.mac.overlay_scrollers",
+      "file": "src/FerroUI.Native/mac_os_accessibility_settings.rs",
+      "pattern": "let Some\\(scroller\\) = AnyClass::get\\(c\"NSScroller\"\\) else \\{ return true \\};",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars",
+      "description": "Without NSScroller scroll bars hide."
+    },
+    {
+      "id": "ossettings.mac.values",
+      "file": "src/FerroUI.Native/mac_os_accessibility_settings.rs",
+      "pattern": "auto_hide_scroll_bars: Self::overlay_scrollers\\(\\),\\s*\\.\\.PlatformAccessibilityValues::DEFAULT",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+    },
+    {
+      "id": "ossettings.mac.dispose_both",
+      "file": "src/FerroUI.Native/mac_os_accessibility_settings.rs",
+      "pattern": "platform\\.dispose\\(\\);\\s*handlers\\.remove\\(token\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_subscription_both_sources"
+    },
+    {
+      "id": "ossettings.mac.export",
+      "file": "src/FerroUI.Native/lib.rs",
+      "pattern": "mac_os_accessibility_settings::register_accessibility_settings,",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+    },
+    {
+      "id": "ossettings.win32.factor_from",
+      "file": "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+      "pattern": "if value\\.is_finite\\(\\) && value >= 1\\.0 \\{\\s*value\\s*\\} else \\{\\s*1\\.0",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.text_scale_factor_at_least_one"
+    },
+    {
+      "id": "ossettings.win32.animation_action",
+      "file": "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+      "pattern": "if action == SPI_SETCLIENTAREAANIMATION \\{\\s*return Some\\(SettingChange::Accessibility\\);",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.setting_change_by_action_first"
+    },
+    {
+      "id": "ossettings.win32.animation_constant",
+      "file": "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+      "pattern": "pub\\(crate\\) const SPI_SETCLIENTAREAANIMATION: usize = 0x1043;",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.setting_change_by_action_first"
+    },
+    {
+      "id": "ossettings.win32.auto_hide_read",
+      "file": "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+      "pattern": "Ok\\(settings\\) => !matches!\\(settings\\.auto_hide_scroll_bars\\(\\), Ok\\(0\\)\\),\\s*Err\\(_\\) => true,",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.ui_settings_cached_and_announced"
+    },
+    {
+      "id": "ossettings.win32.text_scale_changed",
+      "file": "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+      "pattern": "let old = self\\.text_scale_factor\\.take\\(\\);\\s*old != Some\\(self\\.text_scale_factor\\(\\)\\)",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.ui_settings_cached_and_announced"
+    },
+    {
+      "id": "ossettings.win32.cache_with_events",
+      "file": "src/Windows/FerroUI.Win32/win32_platform_settings.rs",
+      "pattern": "if self\\.follows_ui_settings_events\\(\\) \\{\\s*self\\.text_scale_factor\\.set\\(Some\\(factor\\)\\);",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.ui_settings_cached_and_announced",
+      "description": "The factor is kept only while the change events are followed."
+    },
+    {
+      "id": "ossettings.win32.platform_accessibility",
+      "file": "src/Windows/FerroUI.Win32/win32_platform.rs",
+      "pattern": "Some\\(SettingChange::Accessibility\\) => win32_platform_settings\\.on_accessibility_settings_changed\\(\\),",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.setting_change_by_action_first"
+    },
+    {
+      "id": "ossettings.win32.export",
+      "file": "src/Windows/FerroUI.Win32/lib.rs",
+      "pattern": "pub use win32_platform_settings::\\{register_accessibility_settings, Win32PlatformSettings\\};",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.text_scale_factor_at_least_one"
+    },
+    {
+      "id": "ossettings.ios.body_size",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "pub const BODY_TEXT_SIZE: f64 = 17\\.0;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.text_scale_curve_vectors"
+    },
+    {
+      "id": "ossettings.ios.curve_valid",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "let valid = \\|value: f64\\| value\\.is_finite\\(\\) && value > 0\\.0;\\s*if valid\\(size\\) && valid\\(scaled\\) && !points\\.iter\\(\\)\\.any\\(\\|\\(existing, _\\)\\| \\*existing == size\\) \\{",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.curve_points_valid"
+    },
+    {
+      "id": "ossettings.ios.curve_sorted",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "points\\.sort_by\\(\\|a, b\\| a\\.0\\.total_cmp\\(&b\\.0\\)\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.text_scale_curve_vectors"
+    },
+    {
+      "id": "ossettings.ios.scale_below",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "if font_size <= first\\.0 \\{\\s*return font_size \\* first\\.1 / first\\.0;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.scale_identity_and_first"
+    },
+    {
+      "id": "ossettings.ios.scale_between",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "return scaled0 \\+ \\(scaled1 - scaled0\\) \\* \\(font_size - size0\\) / \\(size1 - size0\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.text_scale_curve_vectors"
+    },
+    {
+      "id": "ossettings.ios.factor",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "if self\\.is_identity\\(\\) \\{\\s*return 1\\.0;\\s*\\}\\s*self\\.scale\\(BODY_TEXT_SIZE\\) / BODY_TEXT_SIZE",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.scale_identity_and_first"
+    },
+    {
+      "id": "ossettings.ios.contrast",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "contrast: if high_contrast_traits \\|\\| accessibility\\.darker_system_colors \\{\\s*PlatformContrast::More",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.ios_accessibility_announced"
+    },
+    {
+      "id": "ossettings.ios.bold_changed",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "if self\\.last_bold_text\\.replace\\(Some\\(bold_text\\)\\) != Some\\(bold_text\\) \\{",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.ios_accessibility_announced"
+    },
+    {
+      "id": "ossettings.ios.curve_changed",
+      "file": "src/iOS/FerroUI.iOS/platform_settings.rs",
+      "pattern": "Some\\(old\\) => old != curve,\\s*None => !curve\\.is_identity\\(\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.ios_accessibility_announced"
+    },
+    {
+      "id": "ossettings.ios.text_scaling_on",
+      "file": "src/iOS/FerroUI.iOS/platform.rs",
+      "pattern": "\\.with_controls_text_scaling\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.ios_accessibility_announced",
+      "description": "Every iOS application scales its text."
+    },
+    {
+      "id": "ossettings.ios.cargo_font_metrics",
+      "file": "src/iOS/FerroUI.iOS/Cargo.toml",
+      "pattern": "\"UIFontMetrics\",",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformSettings.text_scale_curve_vectors"
+    },
+    {
+      "id": "ossettings.desktop.text_scaling",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "self\\.with_accessibility_settings\\(\\)\\.with_controls_text_scaling\\(\\)",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "with_text_scaling includes the accessibility settings."
+    },
+    {
+      "id": "ossettings.desktop.register_mac",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "ferroui_native::register_accessibility_settings\\(\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+    },
+    {
+      "id": "ossettings.desktop.register_win32",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "ferroui_win32::register_accessibility_settings\\(\\);",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.OsSettings.text_scale_factor_at_least_one"
+    },
+    {
+      "id": "ossettings.view.builder_text_block",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "pattern": "fn is_text_scale_factor_enabled<M>\\(self, value: impl IntoProp<bool, M>\\) -> Self \\{\\s*self\\.prop\\(<ferroui_controls::TextBlock>::is_text_scale_factor_enabled_property\\(\\), value\\)",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "ossettings.view.builder_text_element",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "pattern": "fn text_element_is_text_scale_factor_enabled<M>\\(self, value: impl IntoProp<bool, M>\\) -> Self \\{",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "os_settings.capi.api_ids_text_scale",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\"IsTextScaleFactorEnabled\"",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "C ABI property ID table exports IsTextScaleFactorEnabled and TextElement.IsTextScaleFactorEnabled."
+    },
+    {
+      "id": "os_settings.capi.base_platform_contrast",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub fn platform_contrast_from\\(",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.accessibility_defaults",
+      "description": "Generated C ABI Base bindings convert PlatformContrast (0=Normal, 1=More, 2=ForcedColors) and PlatformAccessibilityValues."
+    },
+    {
+      "id": "os_settings.capi_platform.browser_contrast_changed",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+      "pattern": "FerroStatus ferro_browser_contrast_changed\\(bool is_dark_mode, bool is_forced_colors, bool is_more_contrast\\);",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract"
+    },
+    {
+      "id": "src.ferro_ui_base.back_gesture_event_args_clamped",
+      "file": "src/FerroUI.Base/platform/system_navigation_manager_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.Platform.back_gesture_progress_clamped_and_enums_distinct",
+      "pattern": "pub enum BackGestureEdge \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.back_navigation_enable_guard",
+      "file": "src/FerroUI.Controls/back_navigation.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
+      "pattern": "pub fn get_is_back_gesture_enabled\\(element: &Control\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_android.predictive_back_edge_mapping",
+      "file": "src/Android/FerroUI.Android/platform/android_system_navigation_manager.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "pub\\(crate\\) fn back_gesture_event_args\\(event: &AndroidBackEvent\\) -> BackGestureEventArgs"
+    },
+    {
+      "id": "src.ferro_ui_base.needs_can_go_back_default_false",
+      "file": "src/FerroUI.Base/platform/system_navigation_manager_impl.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "fn needs_can_go_back\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.can_take_back_dedup",
+      "file": "src/FerroUI.Controls/back_navigation.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "pub\\(crate\\) fn can_take_back\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_view.system_navigation_manager_is_back_gesture_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
+      "pattern": "fn system_navigation_manager_is_back_gesture_enabled<M>"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "ferro_system_navigation_manager_set_is_back_gesture_enabled",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_lib_area_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.android_back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/android.rs",
+      "pattern": "ferro_android_back_event_edge_left",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.ios_back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/ios.rs",
+      "pattern": "ferro_ios_system_navigation_manager_new",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "ferro_back_gesture_event_args_new",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_lib_reexport_and_header_parity"
+    },
+    {
+      "id": "src.ferro_ui_ios.back_gesture_complete_velocity",
+      "file": "src/iOS/FerroUI.iOS/ios_back_gesture.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_back_gesture_leading_edge_and_completion",
+      "pattern": "pub const COMPLETE_VELOCITY: f64 = 300\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.ios_haptics_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/ios.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_ios_feedback_haptic_plan\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "haptics.native.h_interface",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.h",
+      "pattern": "INTERFACE_MAP_ENTRY\\(IFrnHapticFeedback, IID_IFrnHapticFeedback\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.native.mm_alignment",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "case FrnHapticFeedbackPatternAlignment:\\s*nsPattern = NSHapticFeedbackPatternAlignment;",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.native.mm_invalid",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "default:\\s*return E_INVALIDARG;\\s*\\}\\s*// The system plays it only",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.android.click_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let click = if api_level >= API_23 \\{ FEEDBACK_CONTEXT_CLICK \\} else \\{ FEEDBACK_VIRTUAL_KEY \\};",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
+      "description": "CONTEXT_CLICK only from API 23."
+    },
+    {
+      "id": "haptics.android.segment_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let segment = if api_level >= API_34 \\{\\s*FEEDBACK_SEGMENT_TICK\\s*\\} else if api_level >= API_23 \\{\\s*FEEDBACK_CONTEXT_CLICK\\s*\\} else \\{\\s*FEEDBACK_CLOCK_TICK\\s*\\};",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
+    },
+    {
+      "id": "haptics.android.confirm_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_30 \\{ FEEDBACK_CONFIRM \\} else \\{ FEEDBACK_VIRTUAL_KEY \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.reject_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_30 \\{ FEEDBACK_REJECT \\} else \\{ FEEDBACK_LONG_PRESS \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.threshold_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_34 \\{ FEEDBACK_GESTURE_THRESHOLD_ACTIVATE \\} else \\{ FEEDBACK_LONG_PRESS \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.text_handle_27",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_27 \\{\\s*FEEDBACK_TEXT_HANDLE_MOVE\\s*\\} else \\{\\s*return None;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
+    },
+    {
+      "id": "haptics.android.segment_frequent_tick",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "pub\\(crate\\) const FEEDBACK_SEGMENT_FREQUENT_TICK: i32 = 27;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.confirm_value",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "pub\\(crate\\) const FEEDBACK_CONFIRM: i32 = 16;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.play_sound",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let play_sound = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Sound\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.vibrate",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let vibrate = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Haptic\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.view_answer",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "Some\\(constant\\) => self\\.view\\.perform_haptic_feedback\\(constant\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.top_level_sdk",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "pattern": "AndroidPlatformFeedback::new\\(Box::new\\(ViewFeedback::new\\(ferro_view\\.clone\\(\\)\\)\\), sdk_int\\(\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
+      "description": "The constants follow the API level of the device."
+    },
+    {
+      "id": "haptics.browser.top_level_feedback",
+      "file": "src/Browser/FerroUI.Browser/browser_top_level_impl.rs",
+      "pattern": "Rc::new\\(BrowserPlatformFeedback::new\\(\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator"
+    },
+    {
+      "id": "haptics.browser.type_gate",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "if !matches!\\(type_, FeedbackType::Haptic \\| FeedbackType::Auto\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_strong_moments_only"
+    },
+    {
+      "id": "haptics.browser.reject_pattern",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "Some\\(&\\[20, 60, 20\\]\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_strong_moments_only"
+    },
+    {
+      "id": "haptics.browser.hold_pattern",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "if feedback == FeedbackAction::hold\\(\\) \\{\\s*Some\\(&\\[25\\]\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_strong_moments_only"
+    },
+    {
+      "id": "haptics.browser.vibrator_answer",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_feedback.rs",
+      "pattern": "Some\\(pattern\\) => self\\.vibrator\\.vibrate\\(pattern\\),\\s*None => false,",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator"
+    },
+    {
+      "id": "haptics.browser.ts_detect",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/feedback.ts",
+      "pattern": "if \\(!nav \\|\\| typeof nav\\.vibrate !== \\\"function\\\"\\) return false;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.ts_vibrate_feature_detected"
+    },
+    {
+      "id": "haptics.browser.ts_activation",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/feedback.ts",
+      "pattern": "if \\(nav\\.userActivation && !nav\\.userActivation\\.hasBeenActive\\) return false;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.ts_vibrate_feature_detected"
+    },
+    {
+      "id": "haptics.browser.ts_catch",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/feedback.ts",
+      "pattern": "\\} catch \\{\\s*return false;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.ts_vibrate_feature_detected"
+    },
+    {
+      "id": "haptics.browser.helper_binding",
+      "file": "src/Browser/FerroUI.Browser/interop/feedback_helper.rs",
+      "pattern": "#\\[wasm_bindgen\\(js_namespace = FeedbackHelper, js_name = vibrate\\)\\]\\s*pub fn vibrate\\(pattern: &\\[u32\\]\\) -> bool;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.helper_page_feedback"
+    },
+    {
+      "id": "haptics.browser.feature",
+      "file": "src/Browser/FerroUI.Browser/Cargo.toml",
+      "pattern": "^haptics = \\[\\]",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator",
+      "description": "The haptic feedback of the page is opt-in."
+    },
+    {
+      "id": "haptics.mac.build_define",
+      "file": "src/FerroUI.Native/build.rs",
+      "pattern": "b\\.define\\(\\\"FRN_HAPTICS\\\", \\\"1\\\"\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.top_level_cast",
+      "file": "src/FerroUI.Native/top_level_impl.rs",
+      "pattern": "let native = self\\.native\\(\\)\\?\\.cast::<IFrnHapticFeedback>\\(\\)\\.ok\\(\\)\\?;",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.type_gate",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "if !matches!\\(type_, FeedbackType::Haptic \\| FeedbackType::Auto\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.alignment",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "if feedback == FeedbackAction::selection_changed\\(\\) \\|\\| feedback == FeedbackAction::alignment\\(\\) \\{\\s*Some\\(FrnHapticFeedbackPattern::FrnHapticFeedbackPatternAlignment\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.level_change",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "Some\\(FrnHapticFeedbackPattern::FrnHapticFeedbackPatternLevelChange\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.native_answer",
+      "file": "src/FerroUI.Native/mac_os_platform_feedback.rs",
+      "pattern": "haptic_pattern\\(feedback, type_\\)\\.is_some_and\\(\\|pattern\\| self\\.native\\.perform\\(pattern\\)\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.idl_patterns",
+      "file": "src/FerroUI.Native/frn.idl",
+      "pattern": "FrnHapticFeedbackPatternGeneric = 0,\\s*FrnHapticFeedbackPatternAlignment = 1,\\s*FrnHapticFeedbackPatternLevelChange = 2",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns"
+    },
+    {
+      "id": "haptics.mac.feature",
+      "file": "src/FerroUI.Native/Cargo.toml",
+      "pattern": "^haptics = \\[\\]",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native",
+      "description": "The haptic feedback of the trackpad is opt-in."
+    },
+    {
+      "id": "haptics.ios.view_prepares",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "pattern": "state\\.top_level_impl\\.feedback\\.prepare\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once",
+      "description": "The generators are prepared as a touch begins."
+    },
+    {
+      "id": "haptics.ios.haptics_confirm",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::confirm\\(\\), Haptic::Notification\\(NotificationKind::Success\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.haptics_reject",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::reject\\(\\), Haptic::Notification\\(NotificationKind::Error\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.haptics_alignment",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::alignment\\(\\), Haptic::Impact\\(ImpactStyle::Rigid\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.impact_rigid_value",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "Rigid = 4,",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.plan_sound",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let sound = feedback == FeedbackAction::click\\(\\) && play_sound;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
+    },
+    {
+      "id": "haptics.ios.plan_haptic",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let haptic = if vibrate \\{ feedback_to_haptic\\(feedback\\) \\} else \\{ None \\};",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
+    },
+    {
+      "id": "haptics.ios.impact_slot",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let mut slot = self\\.impacts\\[style as usize\\]\\.borrow_mut\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.ios.prepare_existing",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "if let Some\\(generator\\) = &\\*self\\.selection\\.borrow\\(\\) \\{\\s*generator\\.prepare\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.ios.uikit_generators",
+      "file": "src/iOS/FerroUI.iOS/Cargo.toml",
+      "pattern": "\\\"UISelectionFeedbackGenerator\\\",",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.desktop.feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "^haptics = \\[\\\"ferroui-native/haptics\\\"\\]",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native",
+      "description": "The trackpad feedback is opt-in on the desktop."
+    },
+    {
+      "id": "haptics.facade.feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^haptics = \\[\\\"ferroui-desktop\\?/haptics\\\", \\\"ferroui-browser\\?/haptics\\\"\\]",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator",
+      "description": "The facade forwards the opt-in haptics of the desktop and the browser."
+    },
+    {
+      "id": "src.ferro_ui_base.data_package_property_set",
+      "file": "src/FerroUI.Base/input/data_package.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.data_package_empty_iff_no_payload",
+      "pattern": "pub struct DataPackagePropertySet"
+    },
+    {
+      "id": "src.ferro_ui_base.share_ui_theme_enum",
+      "file": "src/FerroUI.Base/platform/i_share_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.share_ui_theme_discriminants_roundtrip",
+      "pattern": "pub enum ShareUITheme"
+    },
+    {
+      "id": "src.ferro_ui_controls.data_transfer_manager_struct",
+      "file": "src/FerroUI.Controls/data_transfer_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced",
+      "pattern": "pub struct DataTransferManager"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_share_items",
+      "file": "src/iOS/FerroUI.iOS/ios_share.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source",
+      "pattern": "pub fn share_items\\(package: &DataPackage\\) -> Vec<ShareItem>"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_share_picker_header",
+      "file": "native/FerroUI.Native/src/OSX/FrnSharePicker.h",
+      "law": "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_fail_closed_empty_or_detached",
+      "pattern": "@interface FrnSharePicker : NSObject"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_share_picker_impl",
+      "file": "native/FerroUI.Native/src/OSX/FrnSharePicker.mm",
+      "law": "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_reports_once",
+      "pattern": "@implementation FrnSharePicker"
+    },
+    {
+      "id": "src.ferro_ui_native.macos_share_module",
+      "file": "src/FerroUI.Native/mac_os_share.rs",
+      "law": "FerroLean.Src.FerroUINative.Share.macos_share_requires_feature_and_top_level",
+      "pattern": "use ferroui_base::platform::\\{IShareImpl, ShareError, ShareRequest, ShareResult\\};"
+    },
+    {
+      "id": "src.ferro_ui_desktop.share_feature_gate",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive",
+      "pattern": "share = \\[[^\\]]*\"ferroui-native/share\""
+    },
+    {
+      "id": "src.ferro_ui_win32.win32_share_content",
+      "file": "src/Windows/FerroUI.Win32/win32_share.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Share.win32_share_title_never_empty",
+      "pattern": "pub\\(crate\\) struct ShareContent"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_share_content",
+      "file": "src/Browser/FerroUI.Browser/browser_share.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_requires_support_and_activation",
+      "pattern": "pub\\(crate\\) struct ShareContent"
+    },
+    {
+      "id": "src.ferro_ui_browser.share_helper_js_bridge",
+      "file": "src/Browser/FerroUI.Browser/interop/share_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_helper_support_identity",
+      "pattern": "js_namespace = ShareHelper, js_name = isSupported"
+    },
+    {
+      "id": "src.ferro_ui_browser.share_ts_data_of",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/share.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_filtered_files_bounded",
+      "pattern": "export function shareDataOf\\("
+    },
+    {
+      "id": "src.ferro_ui.share_facade_feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad",
+      "pattern": "share = \\[\"ferroui-desktop\\?/share\", \"ferroui-browser\\?/share\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.share_ui_theme_enum_conv",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub fn share_ui_theme_from\\(value: i32\\)"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.data_transfer_manager_selection_rect",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
+      "pattern": "pub unsafe extern \\\"C\\\" fn ferro_data_transfer_manager_selection_rect_of"
+    },
+    {
+      "id": "pickers.controls.calendar_blackout",
+      "file": "src/FerroUI.Controls/calendar_date_picker/calendar_date_picker.rs",
+      "pattern": "if self\\.blackout_dates\\(\\)\\.is_some_and\\(\\|dates\\| !dates\\.is_empty\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.calendar_picker_closed_once"
+    },
+    {
+      "id": "pickers.controls.calendar_opened",
+      "file": "src/FerroUI.Controls/calendar_date_picker/calendar_date_picker.rs",
+      "pattern": "if shown \\{\\s*self\\.on_calendar_opened\\(\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.calendar_picker_closed_once"
+    },
+    {
+      "id": "pickers.controls.combo_editable",
+      "file": "src/FerroUI.Controls/combo_box.rs",
+      "pattern": "if self\\.is_editable\\(\\) \\{\\s*return false;\\s*\\}\\s*let Some\\(pickers\\) = PlatformPicker::get_system_picker\\(self, PlatformPickerKind::Item\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.combo_request_needs_texts"
+    },
+    {
+      "id": "pickers.controls.combo_selection",
+      "file": "src/FerroUI.Controls/combo_box.rs",
+      "pattern": "selected_index: usize::try_from\\(self\\.selected_index\\(\\)\\)\\.ok\\(\\),",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.combo_request_needs_texts"
+    },
+    {
+      "id": "pickers.controls.date_whole",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_picker.rs",
+      "pattern": "if !\\(self\\.day_visible\\(\\) && self\\.month_visible\\(\\) && self\\.year_visible\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.date_picker_keeps_time_of_day"
+    },
+    {
+      "id": "pickers.controls.date_time_of_day",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_picker.rs",
+      "pattern": "date\\.date\\(\\)\\.add\\(current\\.time_of_day\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.date_picker_keeps_time_of_day"
+    },
+    {
+      "id": "pickers.controls.date_max",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_picker.rs",
+      "pattern": "max_date: DateTime::try_new\\(self\\.max_year\\(\\)\\.year\\(\\), 12, 31\\),",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.date_picker_keeps_time_of_day"
+    },
+    {
+      "id": "pickers.controls.time_step",
+      "file": "src/FerroUI.Controls/date_time_pickers/time_picker.rs",
+      "pattern": "minute_increment: u8::try_from\\(self\\.minute_increment\\(\\)\\.clamp\\(1, 59\\)\\)\\.unwrap_or\\(1\\),",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.time_picker_minute_step_clamped"
+    },
+    {
+      "id": "pickers.controls.time_seconds",
+      "file": "src/FerroUI.Controls/date_time_pickers/time_picker.rs",
+      "pattern": "if self\\.use_seconds\\(\\) \\{\\s*return false;",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.time_picker_minute_step_clamped"
+    },
+    {
+      "id": "pickers.controls.drop_down_button_open_flyout",
+      "file": "src/FerroUI.Controls/drop_down_button.rs",
+      "pattern": "if crate::PlatformPicker::try_show_for_button_flyout\\(this, &flyout\\) \\{\\s*return;",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
+      "description": "A DropDownButton opens its flyout only when no platform picker stands for it."
+    },
+    {
+      "id": "pickers.controls.split_button_open_flyout",
+      "file": "src/FerroUI.Controls/split_button/split_button.rs",
+      "pattern": "if crate::PlatformPicker::try_show_for_button_flyout\\(self, &flyout\\) \\{\\s*return;",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "pickers.controls.uses",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "pickers\\.is_supported\\(kind\\) && choice\\.unwrap_or_else\\(\\|\\| pickers\\.is_default\\(kind\\)\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
+      "description": "The picker is used when supported and chosen or, unset, the default."
+    },
+    {
+      "id": "pickers.controls.choice_false",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if choice == Some\\(false\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice"
+    },
+    {
+      "id": "pickers.controls.choice_inherits",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "StyledPropertyOptions::new\\(None\\)\\.inherits\\(true\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
+      "description": "UseSystemPicker is unset by default and inherited."
+    },
+    {
+      "id": "pickers.controls.menu_radio_only",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if item\\.toggle_type\\(\\) != MenuItemToggleType::Radio \\|\\| item\\.has_sub_menu\\(\\) \\{\\s*return false;",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "pickers.controls.menu_one_group",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if entries\\.iter\\(\\)\\.any\\(\\|\\(item, _\\)\\| item\\.group_name\\(\\) != group\\)",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "pickers.controls.menu_selection",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "let selected_index = entries\\.iter\\(\\)\\.position\\(\\|\\(item, _\\)\\| item\\.is_checked\\(\\)\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "pickers.controls.menu_uncheck_others",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if !item\\.ptr_eq\\(&picked\\) && item\\.is_checked\\(\\) \\{\\s*item\\.set_current_value\\(MenuItem::is_checked_property\\(\\), false\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_completion_checks_picked_only"
+    },
+    {
+      "id": "pickers.controls.menu_check_picked",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "picked\\.set_current_value\\(MenuItem::is_checked_property\\(\\), true\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.menu_completion_checks_picked_only"
+    },
+    {
+      "id": "pickers.colorview.register",
+      "file": "src/FerroUI.Controls.ColorPicker/color_view/color_view.rs",
+      "pattern": "PlatformPicker::register_flyout_content::<ColorView>\\(PlatformPickerKind::Color, Self::show_platform_picker\\);",
+      "law": "FerroLean.Src.FerroUIControlsColorPicker.ColorViewPicker.color_view_platform_pick"
+    },
+    {
+      "id": "pickers.colorview.completed",
+      "file": "src/FerroUI.Controls.ColorPicker/color_view/color_view.rs",
+      "pattern": "if let \\(Some\\(view\\), Some\\(color\\)\\) = \\(weak\\.upgrade\\(\\), color\\)",
+      "law": "FerroLean.Src.FerroUIControlsColorPicker.ColorViewPicker.color_view_platform_pick"
+    },
+    {
+      "id": "pickers.capi.property_name",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\\\"PlatformPicker\\.UseSystemPicker\\\",",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
+      "description": "The property ID of PlatformPicker.UseSystemPicker in the C ABI."
+    },
+    {
+      "id": "pickers.capi.base_kind_from",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "4 => Ok\\(::ferroui_base::platform::PlatformPickerKind::Item\\),",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip",
+      "description": "The C ABI reads the kind values 0..4."
+    },
+    {
+      "id": "pickers.capi.base_kind_to",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "::ferroui_base::platform::PlatformPickerKind::Font => 3,",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip"
+    },
+    {
+      "id": "pickers.capi.base_header_kind",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "#define FERRO_BASE_PLATFORM_PICKER_KIND_ITEM 4",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip"
+    },
+    {
+      "id": "pickers.capi.controls_set_choice",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "::ferroui_controls::PlatformPicker::set_use_system_picker\\(&element, has_value\\.then_some\\(value\\)\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice",
+      "description": "The C ABI sets UseSystemPicker to None, Some(true) or Some(false)."
+    },
+    {
+      "id": "pickers.capi.controls_get_choice",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "let result = ::ferroui_controls::PlatformPicker::get_use_system_picker\\(&element\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice"
+    },
+    {
+      "id": "pickers.capi.controls_header_set",
+      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+      "pattern": "FerroStatus ferro_platform_picker_set_use_system_picker\\(FerroHandle element, bool has_value, bool value\\);",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice"
+    },
+    {
+      "id": "pickers.native.toplevel_interface",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.h",
+      "pattern": "INTERFACE_MAP_ENTRY\\(IFrnPickerPanels, IID_IFrnPickerPanels\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "pickers.native.toplevel_unpack",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "colorWithSRGBRed:\\(\\(argb >> 16\\) & 0xFF\\) / 255\\.0",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.to_argb_channels_roundtrip"
+    },
+    {
+      "id": "pickers.native.toplevel_close",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "\\[\\[FrnPickerPanels shared\\] close\\];",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "pickers.native.mm_pack",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "return \\(channel\\(alpha\\) << 24\\) \\| \\(channel\\(red\\) << 16\\) \\| \\(channel\\(green\\) << 8\\) \\| channel\\(blue\\);",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.to_argb_channels_roundtrip"
+    },
+    {
+      "id": "pickers.native.mm_clamp",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "lround\\(fmin\\(fmax\\(value, 0\\.0\\), 1\\.0\\) \\* 255\\.0\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.to_argb_channels_roundtrip"
+    },
+    {
+      "id": "pickers.native.mm_color_own_panel",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "if \\(_panel != PickerPanel::Color\\)\\s*return;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.color_panel_tells_once"
+    },
+    {
+      "id": "pickers.native.mm_font_own_panel",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "if \\(_panel != PickerPanel::Font \\|\\| _font == nil\\)\\s*return;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.color_panel_tells_once"
+    },
+    {
+      "id": "pickers.native.mm_will_close",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "- \\(void\\)panelWillClose:\\(NSNotification\\*\\)notification\\s*\\{\\s*\\[self finish\\];",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.color_panel_tells_once"
+    },
+    {
+      "id": "pickers.native.mm_show_finishes",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "events:\\(IFrnPickerPanelEvents\\*\\)events\\s*\\{\\s*\\[self finish\\];\\s*NSColorPanel\\* panel",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "pickers.native.h_shared",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.h",
+      "pattern": "\\+\\(nonnull FrnPickerPanels\\*\\) shared;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "pickers.native.h_close",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.h",
+      "pattern": "-\\(void\\) close;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickers.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "pickers.browser.bridge_move_anchor",
+      "file": "src/Browser/FerroUI.Browser/browser_element_bridge.rs",
+      "pattern": "Some\\(slot\\) if slot\\.anchor\\.is_some\\(\\) => \\{",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.picker_numbers_and_completion"
+    },
+    {
+      "id": "pickers.browser.top_level_picker",
+      "file": "src/Browser/FerroUI.Browser/browser_top_level_impl.rs",
+      "pattern": "self\\.platform_picker\\.get_or_init\\(\\|\\| BrowserPlatformPicker::new\\(self\\.top_level_id\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.default_asked_once"
+    },
+    {
+      "id": "pickers.browser.format_date",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "format!\\(\\\"\\{:04\\}-\\{:02\\}-\\{:02\\}\\\", date\\.year\\(\\), date\\.month\\(\\), date\\.day\\(\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.date_value_roundtrip"
+    },
+    {
+      "id": "pickers.browser.format_time",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "format!\\(\\\"\\{:02\\}:\\{:02\\}\\\", minutes / 60, minutes % 60\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.time_value_roundtrip"
+    },
+    {
+      "id": "pickers.browser.parse_time_range",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "\\(\\(0\\.\\.24\\)\\.contains\\(&hours\\) && \\(0\\.\\.60\\)\\.contains\\(&minutes\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.time_value_roundtrip"
+    },
+    {
+      "id": "pickers.browser.format_color",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "format!\\(\\\"#\\{:02x\\}\\{:02x\\}\\{:02x\\}\\\", color\\.r, color\\.g, color\\.b\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.color_value_roundtrip"
+    },
+    {
+      "id": "pickers.browser.parse_color_length",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "if hex\\.len\\(\\) != 6 \\|\\| !hex\\.is_ascii\\(\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.color_value_roundtrip"
+    },
+    {
+      "id": "pickers.browser.parse_color_alpha",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "Color::from_argb\\(alpha, channel\\(0\\)\\?, channel\\(2\\)\\?, channel\\(4\\)\\?\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.color_value_roundtrip"
+    },
+    {
+      "id": "pickers.browser.select_enabled",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "\\.filter\\(\\|\\(_, item\\)\\| item\\.is_enabled\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.select_options_enabled_only"
+    },
+    {
+      "id": "pickers.browser.parse_item",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "items\\.get\\(index\\)\\.copied\\(\\)\\.unwrap_or\\(false\\)\\.then_some\\(index\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.select_options_enabled_only"
+    },
+    {
+      "id": "pickers.browser.time_step",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "if request\\.minute_increment > 1 \\{",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.select_options_enabled_only"
+    },
+    {
+      "id": "pickers.browser.no_font",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "kind != PlatformPickerKind::Font",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.default_asked_once"
+    },
+    {
+      "id": "pickers.browser.coarse_cached",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "self\\.coarse_pointer\\.set\\(Some\\(coarse\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.default_asked_once"
+    },
+    {
+      "id": "pickers.browser.number",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "let number = self\\.last\\.get\\(\\)\\.wrapping_add\\(1\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.picker_numbers_and_completion"
+    },
+    {
+      "id": "pickers.browser.closed_number",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "if open\\.as_ref\\(\\)\\.is_some_and\\(\\|open\\| open\\.number == number\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.picker_numbers_and_completion"
+    },
+    {
+      "id": "pickers.browser.committed",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "\\(completion == BrowserElementCompletion::Committed\\)\\.then\\(\\|\\| value\\.borrow_mut\\(\\)\\.take\\(\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.picker_numbers_and_completion"
+    },
+    {
+      "id": "pickers.browser.helper_binding",
+      "file": "src/Browser/FerroUI.Browser/interop/picker_helper.rs",
+      "pattern": "#\\[wasm_bindgen\\(js_namespace = PickerHelper, js_name = isCoarsePointer\\)\\]\\s*pub fn is_coarse_pointer\\(\\) -> bool;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.helper_default_is_coarse_pointer"
+    },
+    {
+      "id": "pickers.browser.ts_coarse",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/pickers.ts",
+      "pattern": "typeof globalThis\\.matchMedia === \\\"function\\\" && globalThis\\.matchMedia\\(\\\"\\(pointer: coarse\\)\\\"\\)\\.matches",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.ts_coarse_pointer"
+    },
+    {
+      "id": "pickers.browser.feature",
+      "file": "src/Browser/FerroUI.Browser/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\]",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Pickers.default_asked_once",
+      "description": "The pickers of the page are opt-in."
+    },
+    {
+      "id": "pickers.mac.build_define",
+      "file": "src/FerroUI.Native/build.rs",
+      "pattern": "b\\.define\\(\\\"FRN_SYSTEM_PICKERS\\\", \\\"1\\\"\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_optional"
+    },
+    {
+      "id": "pickers.mac.top_level_cast",
+      "file": "src/FerroUI.Native/top_level_impl.rs",
+      "pattern": "let native = self\\.native\\(\\)\\?\\.cast::<IFrnPickerPanels>\\(\\)\\.ok\\(\\)\\?;",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_complete_once"
+    },
+    {
+      "id": "pickers.mac.font_family",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "let family_name = family_name\\.filter\\(\\|name\\| changed && !name\\.is_empty\\(\\)\\)\\?;",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_picked_font_needs_change_and_family"
+    },
+    {
+      "id": "pickers.mac.font_size",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "size: \\(size\\.is_finite\\(\\) && size > 0\\.0\\)\\.then_some\\(size\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_picked_font_needs_change_and_family"
+    },
+    {
+      "id": "pickers.mac.panel_size",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "let size = request\\.size\\.filter\\(\\|size\\| size\\.is_finite\\(\\) && \\*size > 0\\.0\\)\\.unwrap_or\\(0\\.0\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_picked_font_needs_change_and_family"
+    },
+    {
+      "id": "pickers.mac.stale_generation",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "if generation != self\\.generation\\.get\\(\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_complete_once"
+    },
+    {
+      "id": "pickers.mac.color_changed",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "Some\\(Pending::Color\\(completed\\)\\) => completed\\(changed\\.then\\(\\|\\| Color::from_uint32\\(argb\\)\\)\\),",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_complete_once"
+    },
+    {
+      "id": "pickers.mac.other_dismissed",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "Some\\(other\\) => other\\.dismiss\\(\\),",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_complete_once"
+    },
+    {
+      "id": "pickers.mac.kinds",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "matches!\\(kind, PlatformPickerKind::Color \\| PlatformPickerKind::Font\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_optional"
+    },
+    {
+      "id": "pickers.mac.not_default",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "fn is_default\\(&self, _kind: PlatformPickerKind\\) -> bool \\{\\s*false",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_optional"
+    },
+    {
+      "id": "pickers.mac.idl_closed",
+      "file": "src/FerroUI.Native/frn.idl",
+      "pattern": "void ColorPanelClosed\\(bool changed, uint argb\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_complete_once"
+    },
+    {
+      "id": "pickers.mac.feature",
+      "file": "src/FerroUI.Native/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\]",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_optional",
+      "description": "The panels are opt-in."
+    },
+    {
+      "id": "pickers.ios.top_level_picker",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "pattern": "self\\.picker\\.get_or_init\\(\\|\\| IosPlatformPicker::new\\(self\\.view\\.clone\\(\\)\\)\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.session_reports_once"
+    },
+    {
+      "id": "pickers.ios.epoch_ticks",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "const UNIX_EPOCH_TICKS: i64 = 621_355_968_000_000_000;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.date_seconds_roundtrip"
+    },
+    {
+      "id": "pickers.ios.seconds_floor_days",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "let days = \\(seconds / SECONDS_PER_DAY\\)\\.floor\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.date_seconds_roundtrip"
+    },
+    {
+      "id": "pickers.ios.time_reference",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "const TIME_REFERENCE_SECONDS: f64 = 978_307_200\\.0;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.time_seconds_roundtrip"
+    },
+    {
+      "id": "pickers.ios.time_of_day",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "TIME_REFERENCE_SECONDS \\+ \\(minutes \\* 60\\.0\\)\\.rem_euclid\\(SECONDS_PER_DAY\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.time_seconds_roundtrip"
+    },
+    {
+      "id": "pickers.ios.divisors",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "const DIVISORS: \\[u8; 11\\] = \\[1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30\\];",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.minute_interval_largest_divisor"
+    },
+    {
+      "id": "pickers.ios.divisor_find",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "DIVISORS\\.iter\\(\\)\\.rev\\(\\)\\.copied\\(\\)\\.find\\(\\|divisor\\| \\*divisor <= increment\\)\\.map_or\\(1, isize::from\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.minute_interval_largest_divisor"
+    },
+    {
+      "id": "pickers.ios.calendar_dangi",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "\\\"KoreanLunarCalendar\\\" => \\\"dangi\\\",\\s*_ => \\\"gregorian\\\",",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.calendars_locales_weekdays"
+    },
+    {
+      "id": "pickers.ios.first_weekday",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "day as usize \\+ 1",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.calendars_locales_weekdays"
+    },
+    {
+      "id": "pickers.ios.wheel_near",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "\\[row\\.checked_sub\\(distance\\), row\\.checked_add\\(distance\\)\\]",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.item_wheel_settles_on_enabled"
+    },
+    {
+      "id": "pickers.ios.wheel_row",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "if enabled\\.get\\(row\\)\\.copied\\(\\)\\.unwrap_or\\(false\\) \\{\\s*return Some\\(row\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.item_wheel_settles_on_enabled"
+    },
+    {
+      "id": "pickers.ios.session_once",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "let completed = self\\.completed\\.borrow_mut\\(\\)\\.take\\(\\);\\s*if let Some\\(completed\\) = completed \\{\\s*completed\\(value\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.session_reports_once"
+    },
+    {
+      "id": "pickers.ios.time_changed",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "\\(time != initial\\)\\.then_some\\(PickedValue::Time\\(time\\)\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.session_reports_once"
+    },
+    {
+      "id": "pickers.ios.item_changed",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "selected\\.filter\\(\\|selected\\| Some\\(\\*selected\\) != initial\\)\\.map\\(PickedValue::Item\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.session_reports_once"
+    },
+    {
+      "id": "pickers.ios.feature_default",
+      "file": "src/iOS/FerroUI.iOS/Cargo.toml",
+      "pattern": "^default = \\[[^\\]]*\"system-pickers\"",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformPicker.session_reports_once",
+      "description": "The pickers of UIKit are on by default."
+    },
+    {
+      "id": "pickers.android.top_level_pickers",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "pattern": "self\\.pickers\\.get_or_init\\(\\|\\| self\\.create_pickers\\(\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.generations_drop_stale_results"
+    },
+    {
+      "id": "pickers.android.callback_year",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "let year = \\(number / 10000\\) as i32;\\s*let month = \\(\\(number / 100\\) % 100\\) as i32;\\s*let day = \\(number % 100\\) as i32;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.callback_date_unpacks"
+    },
+    {
+      "id": "pickers.android.picked_time_range",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "if !\\(0\\.\\.24 \\* 60\\)\\.contains\\(&minutes\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.picked_time_snapped"
+    },
+    {
+      "id": "pickers.android.picked_time_snap",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "Some\\(SignedDuration::from_hms\\(hour, minute - minute % increment, 0\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.picked_time_snapped"
+    },
+    {
+      "id": "pickers.android.date_empty_range",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "\\(Some\\(min\\), Some\\(max\\)\\) if min > max => \\(Some\\(min\\), Some\\(min\\)\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.date_dialog_inside_range"
+    },
+    {
+      "id": "pickers.android.date_clamp",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "date = date\\.max\\(min\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.date_dialog_inside_range"
+    },
+    {
+      "id": "pickers.android.time_dialog",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "rem_euclid\\(24 \\* 60\\) as i32;\\s*TimeDialog \\{ hour: minutes / 60, minute: minutes % 60,",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.time_dialog_hour_minute"
+    },
+    {
+      "id": "pickers.android.item_enabled",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "\\.filter\\(\\|index\\| enabled\\.get\\(\\*index\\)\\.copied\\(\\)\\.unwrap_or\\(false\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.item_popup_and_completion"
+    },
+    {
+      "id": "pickers.android.item_selected",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "selected: request\\.selected_index\\.filter\\(\\|index\\| \\*index < request\\.items\\.len\\(\\)\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.item_popup_and_completion"
+    },
+    {
+      "id": "pickers.android.stale_generation",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "if generation != self\\.generation\\.get\\(\\) \\{\\s*return;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.generations_drop_stale_results"
+    },
+    {
+      "id": "pickers.android.refused_drops",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "self\\.generation\\.set\\(self\\.generation\\.get\\(\\) \\+ 1\\);\\s*drop\\(self\\.pending\\.borrow_mut\\(\\)\\.take\\(\\)\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.generations_drop_stale_results"
+    },
+    {
+      "id": "pickers.android.kinds",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "matches!\\(kind, PlatformPickerKind::Date \\| PlatformPickerKind::Time \\| PlatformPickerKind::Item\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.android_kinds"
+    },
+    {
+      "id": "pickers.android.feature_default",
+      "file": "src/Android/FerroUI.Android/Cargo.toml",
+      "pattern": "^default = \\[[^\\]]*\"system-pickers\"",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformPickers.android_kinds",
+      "description": "The pickers of Android are on by default."
+    },
+    {
+      "id": "pickers.capi_platform.browser_element_move_to",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+      "pattern": "FerroStatus ferro_browser_element_move_to\\("
+    },
+    {
+      "id": "pickers.base.kind_enum",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "pub enum PlatformPickerKind \\{\\s*Date,\\s*Time,\\s*Color,\\s*Font,\\s*Item,\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip",
+      "description": "The five kinds, in the order of their values."
+    },
+    {
+      "id": "pickers.base.default_pick_date",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "fn pick_date\\(&self, request: DatePickRequest\\) -> bool \\{\\s*let _ = request;\\s*false\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.default_pick_fails_closed",
+      "description": "The default pick shows nothing and drops the request."
+    },
+    {
+      "id": "pickers.base.default_pick_item",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "fn pick_item\\(&self, request: ItemPickRequest\\) -> bool \\{\\s*let _ = request;\\s*false\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.default_pick_fails_closed"
+    },
+    {
+      "id": "pickers.base.completed_once",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "pub completed: Box<dyn FnOnce\\(Option<usize>\\)>,",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.picker_completed_at_most_once",
+      "description": "A completed is an FnOnce: it runs at most once."
+    },
+    {
+      "id": "pickers.base.dismiss",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "fn dismiss\\(&self\\);\\s*fn is_open\\(&self\\) -> bool;",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.picker_completed_at_most_once"
+    },
+    {
+      "id": "pickers.view.builder_choice",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "pattern": "fn platform_picker_use_system_picker<M>\\(self, value: impl IntoProp<Option<bool>, M>\\) -> Self \\{",
+      "law": "FerroLean.Src.FerroUIControls.PlatformPicker.system_picker_choice"
+    },
+    {
+      "id": "pickers.desktop.feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\\"ferroui-native/system-pickers\\\"\\]",
+      "law": "FerroLean.Src.FerroUINative.MacOsPickers.mac_panels_optional",
+      "description": "The panels of macOS are opt-in on the desktop."
+    },
+    {
+      "id": "pickers.facade.feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\\"ferroui-desktop\\?/system-pickers\\\", \\\"ferroui-browser\\?/system-pickers\\\"\\]",
+      "law": "FerroLean.Src.FerroUIBase.PlatformPickers.default_pick_fails_closed",
+      "description": "Without the feature the controls keep their drawn flyouts."
+    },
+    {
+      "id": "notifications.capi_base.app_notification_setting_enum",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "#define FERRO_BASE_APP_NOTIFICATION_SETTING_UNSUPPORTED 6",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+    },
+    {
+      "id": "notifications.capi_frameworks.show_app_notification_action",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_xaml_interactions_custom.h",
+      "pattern": "FerroStatus ferro_show_app_notification_action_new\\(FerroHandle\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_dependency_injection_contract"
+    },
+    {
+      "id": "notifications.base.button_style_hint",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification.rs",
+      "pattern": "Self::Default => None,\\s*Self::Success => Some\\(\"Success\"\\),\\s*Self::Critical => Some\\(\"Critical\"\\),",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.button_style_hint",
+      "description": "The hint-buttonStyle of each style."
+    },
+    {
+      "id": "notifications.base.use_button_style",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification.rs",
+      "pattern": "if self\\.buttons\\.iter\\(\\)\\.any\\(\\|button\\| button\\.button_style\\.toast_button_style\\(\\)\\.is_some\\(\\)\\) \\{\\s*xml\\.push_str\\(\" useButtonStyle=\\\\\"true\\\\\"\"\\);",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.button_style_hint"
+    },
+    {
+      "id": "notifications.base.escape_controls",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification.rs",
+      "pattern": "c if c < ' ' && !matches!\\(c, '\\\\t' \\| '\\\\n' \\| '\\\\r'\\) => \\{\\}",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.xml_escape_allowed",
+      "description": "The control characters XML 1.0 does not allow are left out."
+    },
+    {
+      "id": "notifications.base.escape_lt",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification.rs",
+      "pattern": "'<' => xml\\.push_str\\(\\\"&lt;\\\"\\),",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.xml_escape_allowed"
+    },
+    {
+      "id": "notifications.base.default_register_with",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification_manager.rs",
+      "pattern": "if !self\\.is_supported\\(\\) \\{\\s*return Err\\(AppNotificationError::NotSupported\\);\\s*\\}\\s*self\\.register\\(\\);\\s*Ok\\(\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed"
+    },
+    {
+      "id": "notifications.base.default_setting",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification_manager.rs",
+      "pattern": "if self\\.is_supported\\(\\) \\{\\s*AppNotificationSetting::Enabled\\s*\\} else \\{\\s*AppNotificationSetting::Unsupported",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed"
+    },
+    {
+      "id": "notifications.base.default_permission",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification_manager.rs",
+      "pattern": "Box::pin\\(std::future::ready\\(self\\.setting\\(\\) == AppNotificationSetting::Enabled\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed"
+    },
+    {
+      "id": "notifications.base.manager_setting",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification_manager.rs",
+      "pattern": "app_notification_manager_impl\\(\\)\\.map_or\\(AppNotificationSetting::Unsupported, \\|service\\| service\\.setting\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed",
+      "description": "Without a service the setting is Unsupported."
+    },
+    {
+      "id": "notifications.base.launch_kept",
+      "file": "src/FerroUI.Base/platform/notifications/app_notification_manager.rs",
+      "pattern": "if let Some\\(args\\) = service\\.take_launch_activation\\(\\) \\{\\s*LAUNCH_ACTIVATION\\.with\\(\\|launch\\| launch\\.replace\\(Some\\(args\\.clone\\(\\)\\)\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed"
+    },
+    {
+      "id": "notifications.custom.execute_disabled",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+      "pattern": "if !this\\.is_enabled\\(\\) \\{\\s*return Some\\(Rc::new\\(false\\)\\);",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.execute_disabled_shows_nothing",
+      "description": "A disabled action shows nothing."
+    },
+    {
+      "id": "notifications.custom.execute_shown",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+      "pattern": "let shown = AppNotificationManager\\.show\\(&mut notification\\);\\s*Some\\(Rc::new\\(shown\\.is_ok\\(\\)\\)\\)",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.execute_disabled_shows_nothing"
+    },
+    {
+      "id": "notifications.custom.title_first",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+      "pattern": "AppNotificationBuilder::new\\(\\)\\.add_text\\(self\\.title\\(\\)\\.unwrap_or_default\\(\\)\\)",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons",
+      "description": "The title is the first text."
+    },
+    {
+      "id": "notifications.custom.buttons_in_order",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+      "pattern": "for button in self\\.buttons\\(\\)\\.to_vec\\(\\) \\{\\s*builder = builder\\.add_button\\(button\\.to_button\\(\\)\\);",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons"
+    },
+    {
+      "id": "notifications.custom.to_button",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+      "pattern": "AppNotificationButton::new\\(self\\.content\\(\\)\\.unwrap_or_default\\(\\)\\)\\s*\\.add_encoded_arguments\\(self\\.arguments\\(\\)\\.as_deref\\(\\)\\.unwrap_or_default\\(\\)\\)",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons"
+    },
+    {
+      "id": "notifications.custom.markup_types",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/part_c.rs",
+      "pattern": "<ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.build_texts_and_buttons"
+    },
+    {
+      "id": "notifications.custom.module",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/mod.rs",
+      "pattern": "AppNotificationButtonDefinition, AppNotificationButtonDefinitions, ShowAppNotificationAction,",
+      "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationAction.execute_disabled_shows_nothing"
+    },
+    {
+      "id": "notifications.android.flags",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "pub\\(crate\\) const FLAG_HIGH: i32 = 1;\\s*pub\\(crate\\) const FLAG_SILENT: i32 = 2;\\s*pub\\(crate\\) const FLAG_SUPPRESS_DISPLAY: i32 = 4;\\s*pub\\(crate\\) const FLAG_SHOW_WHEN: i32 = 8;\\s*pub\\(crate\\) const FLAG_STAYS: i32 = 16;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_flags_and_category"
+    },
+    {
+      "id": "notifications.android.high",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "if urgent \\|\\| notification\\.priority\\(\\) == AppNotificationPriority::High \\{\\s*flags \\|= FLAG_HIGH;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_flags_and_category"
+    },
+    {
+      "id": "notifications.android.stays",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "if notification\\.scenario\\(\\) != AppNotificationScenario::Default \\|\\| notification\\.has_inputs\\(\\) \\{\\s*flags \\|= FLAG_STAYS;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_flags_and_category"
+    },
+    {
+      "id": "notifications.android.category_call",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "AppNotificationScenario::IncomingCall => Some\\(\"call\"\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_flags_and_category"
+    },
+    {
+      "id": "notifications.android.timeout",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "if left > 0 \\{ \\(left \\+ TICKS_PER_MILLISECOND - 1\\) / TICKS_PER_MILLISECOND \\} else \\{ 0 \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_timeout_rounds_up",
+      "description": "The time left is rounded up; a past expiration sets none."
+    },
+    {
+      "id": "notifications.android.uri_no_input",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "button\\.input_id\\(\\)\\.filter\\(\\|id\\| invoke_uri\\.is_none\\(\\) && sent\\(id\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_inputs_removals_setting"
+    },
+    {
+      "id": "notifications.android.removal_args",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "Removal::Tag \\{ tag, group: Some\\(group\\) \\} => \\(2, 0, Some\\(tag\\), Some\\(group\\)\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_inputs_removals_setting"
+    },
+    {
+      "id": "notifications.android.setting_of",
+      "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
+      "pattern": "0 => AppNotificationSetting::Enabled,\\s*2 => AppNotificationSetting::NotDetermined,\\s*_ => AppNotificationSetting::DisabledForApplication,",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_inputs_removals_setting"
+    },
+    {
+      "id": "notifications.android.optional_strings",
+      "file": "src/Android/FerroUI.Android/interop/java.rs",
+      "pattern": "pub fn new_optional_string_array\\(elements: &\\[Option<String>\\]\\) -> JavaLocal \\{",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AppNotifications.android_inputs_removals_setting"
+    },
+    {
+      "id": "notifications.browser.helper_show",
+      "file": "src/Browser/FerroUI.Browser/interop/notification_helper.rs",
+      "pattern": "pub fn show\\(id: u32, texts: Vec<String>, flags: u32, timestamp: f64, buttons: Vec<String>\\) -> String;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip"
+    },
+    {
+      "id": "notifications.browser.helper_remove",
+      "file": "src/Browser/FerroUI.Browser/interop/notification_helper.rs",
+      "pattern": "pub fn remove\\(kind: i32, id: u32, tag: &str, group: &str\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_matches_removal"
+    },
+    {
+      "id": "notifications.browser.helper_permission",
+      "file": "src/Browser/FerroUI.Browser/interop/notification_helper.rs",
+      "pattern": "pub fn permission\\(\\) -> i32;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
+    },
+    {
+      "id": "notifications.browser.show_buttons",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "\\[button\\.content\\.clone\\(\\), button\\.argument\\.clone\\(\\), text\\(&button\\.icon\\), text\\(&button\\.invoke_uri\\)\\]",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip",
+      "description": "Four strings for each button."
+    },
+    {
+      "id": "notifications.browser.show_flags",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "let flags = u32::from\\(notification\\.silent\\) \\| \\(u32::from\\(notification\\.require_interaction\\) << 1\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_show_flags_roundtrip"
+    },
+    {
+      "id": "notifications.browser.silent",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "silent: notification\\.is_audio_muted\\(\\) \\|\\| notification\\.suppress_display\\(\\),",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_show_flags_roundtrip"
+    },
+    {
+      "id": "notifications.browser.permission",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "0 => NotificationPermission::Granted,\\s*1 => NotificationPermission::Denied,\\s*_ => NotificationPermission::Default,",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
+    },
+    {
+      "id": "notifications.browser.setting",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "NotificationPermission::Granted => AppNotificationSetting::Enabled,\\s*NotificationPermission::Denied => AppNotificationSetting::DisabledForUser,\\s*NotificationPermission::Default => AppNotificationSetting::NotDetermined,",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
+    },
+    {
+      "id": "notifications.browser.remove_kinds",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "Removal::TagAndGroup\\(tag, group\\) => notification_helper::remove\\(2, 0, tag, group\\),",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_matches_removal"
+    },
+    {
+      "id": "notifications.browser.report_clicks_once",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "pattern": "if !self\\.reports_clicks\\.replace\\(true\\) \\{\\s*self\\.page\\.listen\\(Rc::new\\(activated\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_click_of"
+    },
+    {
+      "id": "notifications.browser.interop_module",
+      "file": "src/Browser/FerroUI.Browser/interop/mod.rs",
+      "pattern": "pub mod notification_helper;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip"
+    },
+    {
+      "id": "notifications.browser.ts_loop",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notifications.ts",
+      "pattern": "for \\(let index = 0; index \\+ 3 < buttons\\.length; index \\+= 4\\) \\{",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip"
+    },
+    {
+      "id": "notifications.browser.ts_flags",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notifications.ts",
+      "pattern": "silent: \\(flags & 1\\) !== 0,\\s*requireInteraction: \\(flags & 2\\) !== 0",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_show_flags_roundtrip"
+    },
+    {
+      "id": "notifications.browser.ts_permission",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notifications.ts",
+      "pattern": "if \\(permission === \"granted\"\\) return 0;\\s*if \\(permission === \"denied\"\\) return 1;\\s*return 2;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
+    },
+    {
+      "id": "notifications.browser.ts_remove",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notifications.ts",
+      "pattern": "const matches = \\(data: unknown\\) => matchesRemoval\\(data, kind, session, id, tag, group\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_matches_removal"
+    },
+    {
+      "id": "notifications.browser.data_own",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "return candidate\\?\\.ferroui === true \\? candidate : null;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_matches_removal",
+      "description": "Notifications of others are never FerroUI's."
+    },
+    {
+      "id": "notifications.browser.data_kind_id",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "if \\(kind === 0\\) return notification\\.session === session && notification\\.id === id;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_matches_removal"
+    },
+    {
+      "id": "notifications.browser.data_all",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "return kind === 4;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_matches_removal"
+    },
+    {
+      "id": "notifications.browser.data_escape",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "return value\\.replace\\(/%/g, \"%25\"\\)\\.replace\\(/:/g, \"%3A\"\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_browser_tag"
+    },
+    {
+      "id": "notifications.browser.data_tag",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "if \\(tag === \"\"\\) return `ferroui#\\$\\{session\\}#\\$\\{id\\}`;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_browser_tag"
+    },
+    {
+      "id": "notifications.browser.data_click",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/notificationData.ts",
+      "pattern": "Number\\.isInteger\\(index\\) && index >= 0 \\? buttons\\[index\\] : undefined;",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_click_of"
+    },
+    {
+      "id": "notifications.browser.sw_click",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui-sw.ts",
+      "pattern": "const click = clickOf\\(event\\.notification\\?\\.data, event\\.action\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.ts_click_of"
+    },
+    {
+      "id": "notifications.browser.exports",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui.ts",
+      "pattern": "import \\{ NotificationHelper \\} from \"\\./ferroui/notifications\";",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_show_buttons_roundtrip"
+    },
+    {
+      "id": "notifications.freedesktop.backend",
+      "file": "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+      "pattern": "if in_flatpak \\|\\| in_snap \\{\\s*Backend::Portal\\s*\\} else \\{\\s*Backend::Server",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+    },
+    {
+      "id": "notifications.freedesktop.one_reply",
+      "file": "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+      "pattern": "let reply_box = if has_reply \\|\\| button\\.invoke_uri\\(\\)\\.is_some\\(\\) \\{\\s*None",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions",
+      "description": "Only the first button that names a text box is the reply."
+    },
+    {
+      "id": "notifications.freedesktop.default_first",
+      "file": "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+      "pattern": "let mut actions = vec!\\[DEFAULT_ACTION\\.to_string\\(\\), String::new\\(\\)\\];",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+    },
+    {
+      "id": "notifications.freedesktop.encode_reply",
+      "file": "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+      "pattern": "ActionTarget::Reply \\{ argument, input_id \\} => format!\\(\"r\\\\u\\{1f\\}\\{input_id\\}\\\\u\\{1f\\}\\{argument\\}\"\\),",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.target_encoding_roundtrip"
+    },
+    {
+      "id": "notifications.freedesktop.decode_reply",
+      "file": "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+      "pattern": "let \\(input_id, argument\\) = rest\\.split_once\\(\\'\\\\u\\{1f\\}\\'\\)\\?;",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.target_encoding_roundtrip"
+    },
+    {
+      "id": "notifications.freedesktop.portal_key",
+      "file": "src/FerroUI.FreeDesktop/dbus_app_notification_manager.rs",
+      "pattern": "format!\\(\"ferroui-tag-\\{\\}-\\{group\\}-\\{tag\\}\", group\\.len\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.portal_key_vectors"
+    },
+    {
+      "id": "notifications.freedesktop.export",
+      "file": "src/FerroUI.FreeDesktop/lib.rs",
+      "pattern": "pub use dbus_app_notification_manager::DBusAppNotificationManager;",
+      "law": "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+    },
+    {
+      "id": "notifications.mac.level",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "if notification\\.suppress_display\\(\\) \\{\\s*Some\\(LEVEL_PASSIVE\\)\\s*\\} else if urgent \\|\\| notification\\.priority\\(\\) == AppNotificationPriority::High \\{\\s*Some\\(LEVEL_TIME_SENSITIVE\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_presentation_and_level"
+    },
+    {
+      "id": "notifications.mac.sound",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "!notification\\.is_audio_muted\\(\\) && !notification\\.suppress_display\\(\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_presentation_and_level"
+    },
+    {
+      "id": "notifications.mac.presentation",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "\\(false, true\\) => PRESENT_SOUND \\| PRESENT_LIST \\| PRESENT_BANNER,\\s*\\(true, true\\) => PRESENT_LIST,\\s*\\(false, false\\) => PRESENT_SOUND \\| PRESENT_ALERT,\\s*\\(true, false\\) => 0,",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_presentation_and_level"
+    },
+    {
+      "id": "notifications.mac.deliver",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "if self\\.registered \\{\\s*return Some\\(args\\);\\s*\\}\\s*if !self\\.was_registered \\{\\s*self\\.launch = Some\\(args\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_activations_launch_once",
+      "description": "The activation before the first register is the launch activation."
+    },
+    {
+      "id": "notifications.mac.unregister",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "self\\.registered = false;\\s*self\\.launch = None;",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_activations_launch_once"
+    },
+    {
+      "id": "notifications.mac.status",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "1 => AppNotificationSetting::DisabledForApplication,\\s*2\\.\\.=4 => AppNotificationSetting::Enabled,\\s*_ => AppNotificationSetting::NotDetermined,",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_setting_and_removal"
+    },
+    {
+      "id": "notifications.mac.matching",
+      "file": "src/FerroUI.Native/app_notification_manager.rs",
+      "pattern": "identifier\\.starts_with\\(IDENTIFIER_PREFIX\\)\\s*&& wanted\\.as_deref\\(\\)\\.is_none_or\\(\\|wanted\\| wanted == tag\\)\\s*&& group\\.as_deref\\(\\)\\.is_none_or\\(\\|group\\| group == thread\\)",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_setting_and_removal"
+    },
+    {
+      "id": "notifications.mac.cargo_system",
+      "file": "src/FerroUI.Native/Cargo.toml",
+      "pattern": "app_notification_manager\\.rs",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_activations_launch_once"
+    },
+    {
+      "id": "notifications.mac.lib_tested",
+      "file": "src/FerroUI.Native/lib.rs",
+      "pattern": "#\\[cfg_attr\\(not\\(target_os = \"macos\"\\), allow\\(dead_code\\)\\)\\]\\s*mod app_notification_manager;",
+      "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_presentation_and_level"
+    },
+    {
+      "id": "notifications.win32.toast_tag",
+      "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+      "pattern": "if tag\\.is_empty\\(\\) \\{\\s*format!\\(\"ferroui\\.\\{id\\}\"\\)",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_setting_tag_and_launch"
+    },
+    {
+      "id": "notifications.win32.record_shown",
+      "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+      "pattern": "shown\\.retain\\(\\|other\\| !\\(other\\.tag == entry\\.tag && other\\.group == entry\\.group\\) && other\\.id != entry\\.id\\);\\s*shown\\.push\\(entry\\);",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_record_shown_replaces"
+    },
+    {
+      "id": "notifications.win32.history_tag",
+      "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+      "pattern": "let mut groups = vec!\\[\"\"\\];",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_history_removals",
+      "description": "A tag is removed without a group first."
+    },
+    {
+      "id": "notifications.win32.retain_tag_group",
+      "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+      "pattern": "Removal::TagAndGroup\\(tag, group\\) => shown\\.retain\\(\\|entry\\| entry\\.tag != tag \\|\\| entry\\.group != group\\),",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_retain_after_removal"
+    },
+    {
+      "id": "notifications.win32.setting",
+      "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+      "pattern": "0 => AppNotificationSetting::Enabled,\\s*2 => AppNotificationSetting::DisabledForUser,\\s*3 => AppNotificationSetting::DisabledByGroupPolicy,\\s*4 => AppNotificationSetting::DisabledByManifest,\\s*_ => AppNotificationSetting::DisabledForApplication,",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_setting_tag_and_launch"
+    },
+    {
+      "id": "notifications.win32.launched_by_com",
+      "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
+      "pattern": "\\[\"-Embedding\", \"/Embedding\", \"-ToastActivated\"\\]\\.iter\\(\\)\\.any\\(\\|known\\| arg\\.eq_ignore_ascii_case\\(known\\)\\)",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_setting_tag_and_launch"
+    },
+    {
+      "id": "notifications.win32.lib_tested",
+      "file": "src/Windows/FerroUI.Win32/lib.rs",
+      "pattern": "#\\[cfg_attr\\(not\\(windows\\), allow\\(dead_code\\)\\)\\]\\s*mod app_notification_manager;",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AppNotifications.win32_record_shown_replaces"
+    },
+    {
+      "id": "notifications.ios.sent_uri",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "if button\\.invoke_uri\\(\\)\\.is_some_and\\(\\|uri\\| !uri\\.is_empty\\(\\)\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_sent_text_box"
+    },
+    {
+      "id": "notifications.ios.sent_first",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "None if index == 0 => \\{",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_sent_text_box"
+    },
+    {
+      "id": "notifications.ios.response_default",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "if action == DEFAULT_ACTION \\{\\s*return value\\(ARGUMENTS_KEY\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_response"
+    },
+    {
+      "id": "notifications.ios.response_uri",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "if let Some\\(uri\\) = value\\(&format!\\(\"\\{URI_PREFIX\\}\\{index\\}\"\\)\\) \\{\\s*return Some\\(Response::OpenUri\\(uri\\)\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_response"
+    },
+    {
+      "id": "notifications.ios.status",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "1 => AppNotificationSetting::DisabledForApplication,\\s*2\\.\\.=4 => AppNotificationSetting::Enabled,\\s*_ => AppNotificationSetting::NotDetermined,",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_level_and_setting"
+    },
+    {
+      "id": "notifications.ios.level",
+      "file": "src/iOS/FerroUI.iOS/app_notification_manager.rs",
+      "pattern": "if notification\\.suppress_display\\(\\) \\{\\s*Some\\(LEVEL_PASSIVE\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_level_and_setting"
+    },
+    {
+      "id": "notifications.ios.delegate_at_launch",
+      "file": "src/iOS/FerroUI.iOS/ferro_app_delegate.rs",
+      "pattern": "crate::app_notification_manager::set_delegate_at_launch\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_response",
+      "description": "The delegate is set at launch so the launching response is not lost."
+    },
+    {
+      "id": "notifications.ios.lib_tested",
+      "file": "src/iOS/FerroUI.iOS/lib.rs",
+      "pattern": "#\\[cfg_attr\\(not\\(target_os = \"ios\"\\), allow\\(dead_code\\)\\)\\]\\s*mod app_notification_manager;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_sent_text_box"
+    },
+    {
+      "id": "notifications.desktop.register",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "fn use_platform_app_notifications\\(&self\\) -> AppBuilder \\{\\s*self\\.after_platform_services_setup\\(\\|_\\| register_app_notifications\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed",
+      "description": "Without the registration the manager is unsupported."
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_image_generation_and_demand",
+      "file": "src/FerroUI.Base/media/imaging/bitmap_image.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_generation_and_demand_laws",
+      "pattern": "generation: Cell<u64>,[\\s\\S]*?demand: Cell<usize>,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_image_options_decode_pixel_type_and_flags",
+      "file": "src/FerroUI.Base/media/imaging/bitmap_image_options.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_options_discriminants_and_flags",
+      "pattern": "Physical = 0,[\\s\\S]*?Logical = 1,[\\s\\S]*?IGNORE_IMAGE_CACHE = 8;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_fetcher_first_outcome_wins",
+      "file": "src/FerroUI.Base/media/imaging/image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
+      "pattern": "pub fn complete\\(&self, result: ImageFetchResult\\)[\\s\\S]*?if state\\.outcome\\.is_none\\(\\) \\{[\\s\\S]*?state\\.outcome = Some\\(result\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_workers_max_workers_bound",
+      "file": "src/FerroUI.Base/media/imaging/image_workers.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound",
+      "pattern": "const MAX_WORKERS: usize = 4;[\\s\\S]*?\\.clamp\\(1, MAX_WORKERS\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.image_source_load_resume",
+      "file": "src/FerroUI.Controls/image.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart03.image_property_slot_precedence",
+      "pattern": "subscribed_to_source: Cell<bool>,[\\s\\S]*?this\\.subscribe_source_load\\(&source, &lease\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.markup.ferro_ui_markup_xaml_loader.web_url_bitmap_image_intrinsic",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_il_language_parse_intrinsics.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ParseIntrinsicsAndConditions.uri_kind_rejects_empty_and_classifies_leading_slash",
+      "pattern": "pub\\(crate\\) fn is_web_url\\(text: &str\\) -> bool[\\s\\S]*?starts_with\\(b\"http://\"\\) \\|\\| starts_with\\(b\"https://\"\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_cache_budget_and_key_clamp",
+      "file": "src/FerroUI.Base/media/imaging/image_cache.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp",
+      "pattern": "decode_width: decode_width\\.max\\(0\\), decode_height: decode_height\\.max\\(0\\)[\\s\\S]*?else if entry\\.bytes <= self\\.budget_bytes && self\\.max_entries > 0",
+      "dotall": true
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.bitmap_decoder_worker_binding",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
+      "dotall": true
+    },
+    {
+      "id": "src.skia.ferro_ui_skia.bitmap_decoder_worker_binding",
+      "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.i_bitmap_decoder_stride_and_dispatch",
+      "file": "src/FerroUI.Base/platform/i_bitmap_decoder.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
+      "pattern": "let stride = \\(size\\.width\\.max\\(0\\) \\* format\\.bits_per_pixel\\(\\) as i32 \\+ 7\\) / 8;[\\s\\S]*?match \\(width\\.max\\(0\\), height\\.max\\(0\\)\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.i_async_bitmap_decoder_fallback",
+      "file": "src/FerroUI.Base/media/imaging/bitmap.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
+      "pattern": "let platform_decoder = platform::current_async_bitmap_decoder\\(\\);[\\s\\S]*?Bitmap::from_decoded\\(image\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.bitmap_decoder_rgba_length_guard",
+      "file": "src/Browser/FerroUI.Browser/browser_bitmap_decoder.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_bitmap_decoder_rgba_pixel_bounds",
+      "pattern": "let expected = width as u64 \\* height as u64 \\* 4;[\\s\\S]*?pixels\\.len\\(\\) as u64 != expected",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decoding_helper_take_pixels",
+      "file": "src/Browser/FerroUI.Browser/interop/image_decoding_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_image_decoding_helper_copy_buffer_bounds",
+      "pattern": "let mut pixels = vec!\\[0u8; pixels_length\\(decoded\\)\\];[\\s\\S]*?copy_pixels\\(decoded, pixels\\.as_mut_ptr\\(\\) as usize\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decoding_ts_worker_fail_closed",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageDecoding.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_image_decoding_worker_fail_closed",
+      "pattern": "ImageDecoding\\.unavailable = true;[\\s\\S]*?ImageDecoding\\.pending\\.clear\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decode_worker_target_size",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/image-decode-worker.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_image_decode_worker_target_size_positive",
+      "pattern": "export function targetSize\\(naturalWidth: number, naturalHeight: number, width: number, height: number\\)",
+      "dotall": false
+    },
+    {
+      "id": "src.windows.ferro_ui_direct2d.wic_decoder_size_and_interpolation",
+      "file": "src/Windows/FerroUI.Direct2D/wic_decoder.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation",
+      "pattern": "pub\\(crate\\) const MAX_SIDE: i32 = 16_384;[\\s\\S]*?size\\.width > MAX_SIDE \\|\\| size\\.height > MAX_SIDE",
+      "dotall": true
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.bitmap_decode_at_size_and_interpolation",
+      "file": "src/Quartz/FerroUI.Quartz/bitmap.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality",
+      "pattern": "pub fn decode_at_size\\([\\s\\S]*?width\\.max\\(0\\), height\\.max\\(0\\)[\\s\\S]*?pub fn interpolation_quality\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.android.ferro_ui_android.image_fetcher_size_cap_and_status",
+      "file": "src/Android/FerroUI.Android/platform/android_image_fetcher.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_image_fetcher_size_cap_and_codes",
+      "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 128 \\* 1024 \\* 1024;[\\s\\S]*?bytes\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > MAX_IMAGE_BYTES",
+      "dotall": true
+    },
+    {
+      "id": "src.ios.ferro_ui_ios.image_fetcher_response_and_error_mapping",
+      "file": "src/iOS/FerroUI.iOS/image_fetcher.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.image_fetcher_response_and_url_error_codes",
+      "pattern": "pub fn outcome_of_response\\([\\s\\S]*?pub fn error_of_url_error\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_fetcher_on_cancelled_lock_check",
+      "file": "src/FerroUI.Base/media/imaging/image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
+      "pattern": "pub fn on_cancelled\\(&self, handler: impl FnOnce\\(\\) \\+ Send \\+ 'static\\)[\\s\\S]*?if self\\.is_cancelled\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "native.ferro_ui_native.frn_url_session_length_guard",
+      "file": "native/FerroUI.Native/src/OSX/FrnUrlSession.mm",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_url_session_download_lifecycle",
+      "pattern": "StateOfTask\\(task, true, state\\)[\\s\\S]*?state\\.Body\\.length > INT_MAX",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_native.mac_os_image_fetcher_response_and_errors",
+      "file": "src/FerroUI.Native/mac_os_image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_image_fetcher_response_and_url_error_codes",
+      "pattern": "pub\\(crate\\) fn outcome_of_response\\([\\s\\S]*?pub\\(crate\\) fn error_of_url_error\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.win32_image_fetcher_size_cap_and_codes",
+      "file": "src/Windows/FerroUI.Win32/win32_image_fetcher.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_image_fetcher_size_cap_and_winhttp_codes",
+      "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 256 \\* 1024 \\* 1024;[\\s\\S]*?if body\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > limit",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_desktop.cargo_image_fetcher_feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "image-fetcher = \\[\"ferroui-native/image-fetcher\"",
+      "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
+      "reason": "Desktop crate enables ferroui-native image-fetcher through its opt-in feature flag."
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.header_decode_pixel_type_logical",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FERRO_BASE_DECODE_PIXEL_TYPE_LOGICAL 1",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout",
+      "reason": "Generated C ABI base header preserves DecodePixelType logical enum constant layout."
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.header_ios_outcome_of_response",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_ios.h",
+      "pattern": "ferro_ios_outcome_of_response",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_target_gating_sound",
+      "reason": "Generated C ABI iOS platform header exposes image-fetcher response outcome shim under platform target gating."
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_next_step_abort",
+      "file": "src/Browser/FerroUI.Browser/browser_image_fetcher.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_image_fetcher_state_machine_laws",
+      "pattern": "pub\\(crate\\) fn next_step\\(snapshot: &RequestSnapshot, cancelled: bool\\) -> FetchStep[\\s\\S]*?if cancelled \\{[\\s\\S]*?return FetchStep::Abort;",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_helper_take_body",
+      "file": "src/Browser/FerroUI.Browser/interop/image_fetcher_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_image_fetcher_helper_take_body_bounds",
+      "pattern": "let mut bytes = vec!\\[0u8; body_length\\(request\\)\\];[\\s\\S]*?copy_body\\(request, bytes\\.as_mut_ptr\\(\\) as usize\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_ts_state_constants",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageFetcher.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_image_fetcher_state_transitions",
+      "pattern": "const RUNNING = 0;[\\s\\S]*?const COMPLETE = 1;[\\s\\S]*?const FAILED = 2;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.cargo_image_fetcher_feature_gating",
+      "file": "src/FerroUI.CApi/Cargo.toml",
+      "pattern": "ferroui-native\\?/image-fetcher",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.api_ids_buffer_capacity_and_subslice_safe",
+      "reason": "CApi forwards optional image-fetcher feature to ferroui-native without breaking workspace target gating."
+    },
+    {
+      "id": "src.ferro_ui_desktop.text_menu_opt_in_feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "text-menu = \\[\"ferroui-controls/text-menu\", \"ferroui-native/text-menu\", \"ferroui-win32/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+    },
+    {
+      "id": "src.ferro_ui_themes_macos.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.MacOS/keys.rs",
+      "pattern": "TouchPasswordBoxContextFlyout,[\\s\\S]*?TouchTextBoxContextFlyout",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"
+    },
+    {
+      "id": "src.ferro_ui_themes_material.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.Material/keys.rs",
+      "pattern": "TouchPasswordBoxContextFlyout,[\\s\\S]*?TouchTextBoxContextFlyout",
+      "law": "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"
+    },
+    {
+      "id": "src.ferro_ui_themes_simple.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.Simple/keys.rs",
+      "pattern": "TouchMenuFlyoutPresenter,[\\s\\S]*?TouchMenuItem",
+      "law": "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+    },
+    {
+      "id": "src.ferro_ui_themes_winui.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.WinUI/keys.rs",
+      "pattern": "TouchPasswordBoxContextFlyout, TouchTextBoxContextFlyout",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
+    },
+    {
+      "id": "src.ferro_ui_build_scan.declarations_on_first_use_clause",
+      "file": "src/FerroUI.Build.Scan/scanner/declarations.rs",
+      "pattern": "eat_ident\\(\"on_first_use\"\\)",
+      "law": "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"
+    },
+    {
+      "id": "src.ferro_ui_capi.api_ids_text_menu_and_input_pane_properties",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\"TextMenu\\.UseSystemMenu\",[\\s\\S]*?\"TopLevel\\.AutoInputPanePadding\"",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+    },
+    {
+      "id": "src.ios_ferro_ui_ios.ios_text_menu_system_actions",
+      "file": "src/iOS/FerroUI.iOS/ios_text_menu.rs",
+      "pattern": "const ALL: \\[Self; 2\\] = \\[Self::LookUp, Self::Share\\];",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_text_menu_system_action_discriminants_valid"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_text_menu_header_contract",
+      "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.h",
+      "pattern": "@interface FrnTextMenu : NSObject <NSServicesMenuRequestor>[\\s\\S]*?-\\(void\\) hide;",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_text_menu_header_contract"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_text_menu_lookup_title_bounded",
+      "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.mm",
+      "pattern": "const NSUInteger maxLength = 20;",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_text_menu_lookup_title_bounded"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.top_level_input_pane_padding_export",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub extern \"C\" fn ferro_top_level_enable_input_pane_padding\\(\\)",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+    },
+    {
+      "id": "src.android_ferro_ui_android.text_magnifier_sdk_gate",
+      "file": "src/Android/FerroUI.Android/platform/android_text_magnifier.rs",
+      "pattern": "pub\\(crate\\) const MAGNIFIER_SDK: i32 = 28;[\\s\\S]*?sdk >= MAGNIFIER_SDK",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_text_magnifier_sdk_gate_monotone"
+    },
+    {
+      "id": "src.android_ferro_ui_android.text_menu_item_bits_disjoint",
+      "file": "src/Android/FerroUI.Android/platform/android_text_menu.rs",
+      "pattern": "ITEM_CUT: i32 = 1;[\\s\\S]*?ITEM_COPY: i32 = 2;[\\s\\S]*?ITEM_PASTE: i32 = 3;[\\s\\S]*?ITEM_SELECT_ALL: i32 = 4;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_text_menu_item_bits_disjoint"
+    },
+    {
+      "id": "src.ferro_ui_base.i_text_menu_impl_commands_bitflags",
+      "file": "src/FerroUI.Base/platform/i_text_menu_impl.rs",
+      "pattern": "pub const CUT: Self = Self\\(1\\);[\\s\\S]*?pub const DELETE: Self = Self\\(1 << 6\\);",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint"
+    },
+    {
+      "id": "src.windows_ferro_ui_win32.win32_text_menu_edit_items",
+      "file": "src/Windows/FerroUI.Win32/win32_text_menu.rs",
+      "pattern": "pub\\(crate\\) static EDIT_MENU_ITEMS: \\[EditMenuItem; 6\\][\\s\\S]*?vec!\\[item\\(0\\), MenuEntry::Separator, item\\(1\\), item\\(2\\), item\\(3\\), item\\(4\\), MenuEntry::Separator, item\\(5\\)\\]",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_text_menu_edit_items_distinct_and_layout_count"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.text_menu_kind_enum_roundtrip",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub fn text_menu_kind_from\\(value: i32\\)[\\s\\S]*?pub fn text_menu_kind_to\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
+      "id": "src.ferro_ui_controls.text_menu_use_system_menu_default_true",
+      "file": "src/FerroUI.Controls/text_menu.rs",
+      "pattern": "\"UseSystemMenu\",[\\s\\S]*?StyledPropertyOptions::new\\(true\\)\\.inherits\\(true\\)",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart08.text_menu_use_system_menu_slot_and_owner_lifecycle"
+    },
+    {
+      "id": "src.ferro_ui_edit.text_menu_target_select_all_and_readonly_guard",
+      "file": "src/FerroUI.Edit/text_menu_target.rs",
+      "pattern": "TextMenuCommands::SELECT_ALL, length > 0 && !all_selected[\\s\\S]*?if !editor\\.text_menu_is_read_only\\(\\)",
+      "law": "FerroLean.Src.FerroUIEdit.RootFilesPart04.text_menu_target_select_all_and_readonly_replace_guard"
+    },
+    {
+      "id": "src.ferro_ui_native.mac_os_text_menu_commands_and_generation",
+      "file": "src/FerroUI.Native/mac_os_text_menu.rs",
+      "pattern": "const COMMANDS: \\[\\(TextMenuCommands, FrnTextMenuCommand\\); 7\\][\\s\\S]*?if generation != self\\.generation\\.get\\(\\)",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_text_menu_commands_bijection_and_generation_guard"
+    },
+    {
+      "id": "src.ferro_ui.facade_text_menu_feature_wiring",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+    },
+    {
+      "id": "src.ferro_ui_view.text_menu_opt_in_feature",
+      "file": "src/FerroUI.View/Cargo.toml",
+      "pattern": "text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
+    },
+    {
+      "id": "autofill.ios.rs",
+      "file": "src/iOS/FerroUI.iOS/ios_autofill.rs",
+      "pattern": "pub\\(crate\\) struct IosAutofill",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
+    },
+    {
+      "id": "passkeys.ios.rs",
+      "file": "src/iOS/FerroUI.iOS/ios_credentials.rs",
+      "pattern": "pub use uikit::IosCredentials;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
+    },
+    {
+      "id": "passkeys.ios.webauthn_json",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "pub const AUTHORIZATION_ERROR_DOMAIN",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
+    },
+    {
+      "id": "passkeys.osx.mm",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "@implementation FrnPasskeyDelegate",
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeys.osx_passkeys_min_macos_version"
+    },
+    {
+      "id": "autofill.android.rs",
+      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
+      "pattern": "pub\\(crate\\) fn autofill_hint\\(",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_autofill_password_hint_preserves_secret"
+    },
+    {
+      "id": "autofill.android.java",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/FerroAutofill.java",
+      "pattern": "final class FerroAutofill",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_autofill_password_hint_preserves_secret"
+    },
+    {
+      "id": "passkeys.android.rs",
+      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
+      "pattern": "pub\\(crate\\) const MIN_SDK: i32 = 34;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_credential_sdk_and_kinds_valid"
+    },
+    {
+      "id": "passkeys.android.java",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/CredentialHelper.java",
+      "pattern": "final class CredentialHelper",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_credential_sdk_and_kinds_valid"
+    },
+    {
+      "id": "autofill.browser.rs",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "pub\\(crate\\) fn webauthn_token\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
+    },
+    {
+      "id": "autofill.browser.interop",
+      "file": "src/Browser/FerroUI.Browser/interop/autofill_helper.rs",
+      "pattern": "pub fn on_fill\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
+    },
+    {
+      "id": "autofill.browser.ts",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/autofill.ts",
+      "pattern": "export const AUTOFILL_ATTRIBUTE",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
+    },
+    {
+      "id": "passkeys.browser.rs",
+      "file": "src/Browser/FerroUI.Browser/browser_credential_impl.rs",
+      "pattern": "pub struct BrowserCredentialImpl",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
+    },
+    {
+      "id": "passkeys.browser.interop",
+      "file": "src/Browser/FerroUI.Browser/interop/passkeys_helper.rs",
+      "pattern": "pub fn is_conditional_mediation_available\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
+    },
+    {
+      "id": "passkeys.browser.ts",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/passkeys.ts",
+      "pattern": "export function toBase64Url\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
+    },
+    {
+      "id": "autofill.base.ids",
+      "file": "src/FerroUI.Base/platform/i_autofill_impl.rs",
+      "pattern": "pub struct AutofillFieldId\\(pub u64\\);",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.autofill_ids_injective"
+    },
+    {
+      "id": "passkeys.base.trait",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "pub trait ICredentialImpl",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.default_credential_impl_fails_closed"
+    },
+    {
+      "id": "passkeys.win32.rs",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "pub\\(crate\\) fn transports_of\\(",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Win32Credentials.win32_webauthn_transports_disjoint"
     },
     {
       "id": "autofill.controls.attached",

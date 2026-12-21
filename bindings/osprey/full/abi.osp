@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = -3114398089081400856
+fn apiFingerprint() = 6047541553785843756
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -565,6 +565,7 @@ fn xamlAmbientLightTypeId() = 540
 fn xamlCompositionBrushBaseTypeId() = 541
 fn xamlLightTypeId() = 542
 fn xamlUiCommandTypeId() = 543
+fn bitmapImageTypeId() = 544
 fn acceptsExpressionPropertyId() = 1
 fn acceptsReturnPropertyId() = 2
 fn acceptsTabPropertyId() = 3
@@ -1724,10 +1725,19 @@ fn zoomedOutViewPropertyId() = 1156
 fn hapticFeedbackIsEnabledPropertyId() = 1157
 fn scrollViewerOverscrollEffectPropertyId() = 1158
 fn scrollViewerScrollPhysicsPropertyId() = 1159
-fn autofillGroupPropertyId() = 1160
-fn autofillIsEnabledPropertyId() = 1161
-fn textMenuUseSystemMenuPropertyId() = 1162
-fn topLevelAutoInputPanePaddingPropertyId() = 1163
+fn isTitleBarAutoPaddingEnabledPropertyId() = 1160
+fn shoulderNavigationEnabledPropertyId() = 1161
+fn isTextScaleFactorEnabledPropertyId() = 1162
+fn textElementIsTextScaleFactorEnabledPropertyId() = 1163
+fn systemNavigationManagerIsBackGestureEnabledPropertyId() = 1164
+fn platformPickerUseSystemPickerPropertyId() = 1165
+fn createOptionsPropertyId() = 1166
+fn decodePixelHeightPropertyId() = 1167
+fn decodePixelTypePropertyId() = 1168
+fn decodePixelWidthPropertyId() = 1169
+fn uriSourcePropertyId() = 1170
+fn textMenuUseSystemMenuPropertyId() = 1171
+fn topLevelAutoInputPanePaddingPropertyId() = 1172
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
@@ -1832,6 +1842,9 @@ fn verticalSnapPointsChangedEventId() = 101
 fn windowClosedEventId() = 102
 fn windowOpenedEventId() = 103
 fn textInputMethodClientRequeryRequestedEventId() = 104
+fn backGestureCancelledEventId() = 105
+fn backGestureProgressedEventId() = 106
+fn backGestureStartedEventId() = 107
 
 // ---- the C ABI -------------------------------------------------------------------------------
 //
@@ -2109,6 +2122,17 @@ extern fn ferro_automation_announce(object: int, text: string, length: int, poli
 // [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
 // ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)). UI thread only.
 extern fn ferro_headless_init(theme: int32, accent: int) -> int32
+// Configures how the headless platform rasterises text (#2428): deterministic glyph outlines
+// (`outlines = 1`, the default) or Skia's glyph masks (`outlines = 0`), with surface text
+// `contrast` (`0.0` to `1.0`, or a negative value such as `-1.0` for Skia's surface default)
+// and `gamma` (`0.0` for sRGB up to below `4.0`, or a negative value such as `-1.0` for Skia's
+// surface default). Called before [`ferro_headless_init`] (or before
+// [`ferro_app_run`](crate::ferro_app_run) with `FERROUI_HEADLESS=1`), the settings apply
+// instead of the deterministic outline defaults; called after headless setup on the UI thread,
+// they take effect from the next rendered frame. Returns [`FERRO_INVALID_ARGUMENT`] when
+// `contrast` is non-finite or greater than `1.0`, `gamma` is non-finite or `>= 4.0`, or
+// `outlines` is neither `0` nor `1`. Any thread before init; UI thread after init.
+extern fn ferro_headless_set_text(contrast: float, gamma: float, outlines: int32) -> int32
 // Sets the size of the client area of the headless window `window` to `width` by `height`
 // units and its render scaling to `scale` (`1.0` is one pixel a unit; `2.0` a display of twice
 // the density), then lays it out. The next frame ([`ferro_headless_render`]) has `ceil(width *
@@ -4180,6 +4204,7 @@ extern fn ferro_type_xaml_ambient_light() -> int
 extern fn ferro_type_xaml_composition_brush_base() -> int
 extern fn ferro_type_xaml_light() -> int
 extern fn ferro_type_xaml_ui_command() -> int
+extern fn ferro_type_bitmap_image() -> int
 fn registerTypes() = 0
 
 // Whether `symbol` is part of this selection's exported ABI (#2105, #2118).
@@ -4516,6 +4541,16 @@ fn dayOfWeekName(value) = match value {
     DayOfWeekThursday => "Thursday"
     DayOfWeekFriday => "Friday"
     DayOfWeekSaturday => "Saturday"
+}
+
+// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+// `DecodePixelType`).
+type DecodePixelType = DecodePixelTypePhysical | DecodePixelTypeLogical
+// decodePixelTypeName(value: DecodePixelType) -> string: the name of a member, which the ABI sets by name.
+fn decodePixelTypeName(value) = match value {
+    DecodePixelTypePhysical => "Physical"
+    DecodePixelTypeLogical => "Logical"
 }
 
 // Defines the available docking modes for a control in a [`DockPanel`].
@@ -4935,7 +4970,7 @@ fn itemsUpdatingScrollModeName(value) = match value {
 }
 
 // Defines the keys available on a keyboard.
-type Key = KeyNone | KeyCancel | KeyBack | KeyTab | KeyLineFeed | KeyClear | KeyReturn | KeyPause | KeyCapsLock | KeyHangulMode | KeyJunjaMode | KeyFinalMode | KeyKanjiMode | KeyEscape | KeyImeConvert | KeyImeNonConvert | KeyImeAccept | KeyImeModeChange | KeySpace | KeyPageUp | KeyPageDown | KeyEnd | KeyHome | KeyLeft | KeyUp | KeyRight | KeyDown | KeySelect | KeyPrint | KeyExecute | KeySnapshot | KeyInsert | KeyDelete | KeyHelp | KeyD0 | KeyD1 | KeyD2 | KeyD3 | KeyD4 | KeyD5 | KeyD6 | KeyD7 | KeyD8 | KeyD9 | KeyA | KeyB | KeyC | KeyD | KeyE | KeyF | KeyG | KeyH | KeyI | KeyJ | KeyK | KeyL | KeyM | KeyN | KeyO | KeyP | KeyQ | KeyR | KeyS | KeyT | KeyU | KeyV | KeyW | KeyX | KeyY | KeyZ | KeyLWin | KeyRWin | KeyApps | KeySleep | KeyNumPad0 | KeyNumPad1 | KeyNumPad2 | KeyNumPad3 | KeyNumPad4 | KeyNumPad5 | KeyNumPad6 | KeyNumPad7 | KeyNumPad8 | KeyNumPad9 | KeyMultiply | KeyAdd | KeySeparator | KeySubtract | KeyDecimal | KeyDivide | KeyF1 | KeyF2 | KeyF3 | KeyF4 | KeyF5 | KeyF6 | KeyF7 | KeyF8 | KeyF9 | KeyF10 | KeyF11 | KeyF12 | KeyF13 | KeyF14 | KeyF15 | KeyF16 | KeyF17 | KeyF18 | KeyF19 | KeyF20 | KeyF21 | KeyF22 | KeyF23 | KeyF24 | KeyNumLock | KeyScroll | KeyLeftShift | KeyRightShift | KeyLeftCtrl | KeyRightCtrl | KeyLeftAlt | KeyRightAlt | KeyBrowserBack | KeyBrowserForward | KeyBrowserRefresh | KeyBrowserStop | KeyBrowserSearch | KeyBrowserFavorites | KeyBrowserHome | KeyVolumeMute | KeyVolumeDown | KeyVolumeUp | KeyMediaNextTrack | KeyMediaPreviousTrack | KeyMediaStop | KeyMediaPlayPause | KeyLaunchMail | KeySelectMedia | KeyLaunchApplication1 | KeyLaunchApplication2 | KeyOemSemicolon | KeyOemPlus | KeyOemComma | KeyOemMinus | KeyOemPeriod | KeyOemQuestion | KeyOemTilde | KeyAbntC1 | KeyAbntC2 | KeyOemOpenBrackets | KeyOemPipe | KeyOemCloseBrackets | KeyOemQuotes | KeyOem8 | KeyOemBackslash | KeyImeProcessed | KeySystem | KeyOemAttn | KeyOemFinish | KeyDbeHiragana | KeyDbeSbcsChar | KeyDbeDbcsChar | KeyOemBackTab | KeyDbeNoRoman | KeyCrSel | KeyExSel | KeyEraseEof | KeyPlay | KeyDbeNoCodeInput | KeyNoName | KeyDbeEnterDialogConversionMode | KeyOemClear | KeyDeadCharProcessed | KeyFnLeftArrow | KeyFnRightArrow | KeyFnUpArrow | KeyFnDownArrow | KeyMediaHome | KeyMediaChannelList | KeyMediaChannelRaise | KeyMediaChannelLower | KeyMediaRecord | KeyMediaRed | KeyMediaGreen | KeyMediaYellow | KeyMediaBlue | KeyMediaMenu | KeyMediaMore | KeyMediaOption | KeyMediaInfo | KeyMediaSearch | KeyMediaSubtitle | KeyMediaTvGuide | KeyMediaPreviousChannel
+type Key = KeyNone | KeyCancel | KeyBack | KeyTab | KeyLineFeed | KeyClear | KeyReturn | KeyPause | KeyCapsLock | KeyHangulMode | KeyJunjaMode | KeyFinalMode | KeyKanjiMode | KeyEscape | KeyImeConvert | KeyImeNonConvert | KeyImeAccept | KeyImeModeChange | KeySpace | KeyPageUp | KeyPageDown | KeyEnd | KeyHome | KeyLeft | KeyUp | KeyRight | KeyDown | KeySelect | KeyPrint | KeyExecute | KeySnapshot | KeyInsert | KeyDelete | KeyHelp | KeyD0 | KeyD1 | KeyD2 | KeyD3 | KeyD4 | KeyD5 | KeyD6 | KeyD7 | KeyD8 | KeyD9 | KeyA | KeyB | KeyC | KeyD | KeyE | KeyF | KeyG | KeyH | KeyI | KeyJ | KeyK | KeyL | KeyM | KeyN | KeyO | KeyP | KeyQ | KeyR | KeyS | KeyT | KeyU | KeyV | KeyW | KeyX | KeyY | KeyZ | KeyLWin | KeyRWin | KeyApps | KeySleep | KeyNumPad0 | KeyNumPad1 | KeyNumPad2 | KeyNumPad3 | KeyNumPad4 | KeyNumPad5 | KeyNumPad6 | KeyNumPad7 | KeyNumPad8 | KeyNumPad9 | KeyMultiply | KeyAdd | KeySeparator | KeySubtract | KeyDecimal | KeyDivide | KeyF1 | KeyF2 | KeyF3 | KeyF4 | KeyF5 | KeyF6 | KeyF7 | KeyF8 | KeyF9 | KeyF10 | KeyF11 | KeyF12 | KeyF13 | KeyF14 | KeyF15 | KeyF16 | KeyF17 | KeyF18 | KeyF19 | KeyF20 | KeyF21 | KeyF22 | KeyF23 | KeyF24 | KeyNumLock | KeyScroll | KeyLeftShift | KeyRightShift | KeyLeftCtrl | KeyRightCtrl | KeyLeftAlt | KeyRightAlt | KeyBrowserBack | KeyBrowserForward | KeyBrowserRefresh | KeyBrowserStop | KeyBrowserSearch | KeyBrowserFavorites | KeyBrowserHome | KeyVolumeMute | KeyVolumeDown | KeyVolumeUp | KeyMediaNextTrack | KeyMediaPreviousTrack | KeyMediaStop | KeyMediaPlayPause | KeyLaunchMail | KeySelectMedia | KeyLaunchApplication1 | KeyLaunchApplication2 | KeyOemSemicolon | KeyOemPlus | KeyOemComma | KeyOemMinus | KeyOemPeriod | KeyOemQuestion | KeyOemTilde | KeyAbntC1 | KeyAbntC2 | KeyOemOpenBrackets | KeyOemPipe | KeyOemCloseBrackets | KeyOemQuotes | KeyOem8 | KeyOemBackslash | KeyImeProcessed | KeySystem | KeyOemAttn | KeyOemFinish | KeyDbeHiragana | KeyDbeSbcsChar | KeyDbeDbcsChar | KeyOemBackTab | KeyDbeNoRoman | KeyCrSel | KeyExSel | KeyEraseEof | KeyPlay | KeyDbeNoCodeInput | KeyNoName | KeyDbeEnterDialogConversionMode | KeyOemClear | KeyDeadCharProcessed | KeyFnLeftArrow | KeyFnRightArrow | KeyFnUpArrow | KeyFnDownArrow | KeyMediaHome | KeyMediaChannelList | KeyMediaChannelRaise | KeyMediaChannelLower | KeyMediaRecord | KeyMediaRed | KeyMediaGreen | KeyMediaYellow | KeyMediaBlue | KeyMediaMenu | KeyMediaMore | KeyMediaOption | KeyMediaInfo | KeyMediaSearch | KeyMediaSubtitle | KeyMediaTvGuide | KeyMediaPreviousChannel | KeyGamepadLeftShoulder | KeyGamepadRightShoulder
 // keyName(value: Key) -> string: the name of a member, which the ABI sets by name.
 fn keyName(value) = match value {
     KeyNone => "None"
@@ -5132,6 +5167,8 @@ fn keyName(value) = match value {
     KeyMediaSubtitle => "MediaSubtitle"
     KeyMediaTvGuide => "MediaTvGuide"
     KeyMediaPreviousChannel => "MediaPreviousChannel"
+    KeyGamepadLeftShoulder => "GamepadLeftShoulder"
+    KeyGamepadRightShoulder => "GamepadRightShoulder"
 }
 
 // Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -5329,6 +5366,16 @@ type NavigationViewSelectionFollowsFocus = NavigationViewSelectionFollowsFocusDi
 fn navigationViewSelectionFollowsFocusName(value) = match value {
     NavigationViewSelectionFollowsFocusDisabled => "Disabled"
     NavigationViewSelectionFollowsFocusEnabled => "Enabled"
+}
+
+// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+type NavigationViewShoulderNavigationEnabled = NavigationViewShoulderNavigationEnabledWhenSelectionFollowsFocus | NavigationViewShoulderNavigationEnabledAlways | NavigationViewShoulderNavigationEnabledNever
+// navigationViewShoulderNavigationEnabledName(value: NavigationViewShoulderNavigationEnabled) -> string: the name of a member, which the ABI sets by name.
+fn navigationViewShoulderNavigationEnabledName(value) = match value {
+    NavigationViewShoulderNavigationEnabledWhenSelectionFollowsFocus => "WhenSelectionFollowsFocus"
+    NavigationViewShoulderNavigationEnabledAlways => "Always"
+    NavigationViewShoulderNavigationEnabledNever => "Never"
 }
 
 // Describes the possible positions for notifications that are displayed by a
@@ -6062,12 +6109,8 @@ fn textDecorationUnitName(value) = match value {
 }
 
 // The kind of content a text input expects, which lets the platform show an appropriate
-// (on-screen) keyboard and tells the autofill of the platform what the input holds
-// (docs/porting/native-os-integration.md, #1817). The values from `UserName` on are the
-// autofill kinds the platforms share (Android's autofill hints, the text content types of iOS
-// and macOS, the `autocomplete` tokens of the browser); each also chooses a keyboard, the one
-// of [`keyboard_content_type`](Self::keyboard_content_type).
-type TextInputContentType = TextInputContentTypeNormal | TextInputContentTypeAlpha | TextInputContentTypeDigits | TextInputContentTypePin | TextInputContentTypeNumber | TextInputContentTypeEmail | TextInputContentTypeUrl | TextInputContentTypeName | TextInputContentTypePassword | TextInputContentTypeSocial | TextInputContentTypeSearch | TextInputContentTypeUserName | TextInputContentTypeNewPassword | TextInputContentTypeOneTimeCode | TextInputContentTypeTelephoneNumber | TextInputContentTypeGivenName | TextInputContentTypeMiddleName | TextInputContentTypeFamilyName | TextInputContentTypeStreetAddress | TextInputContentTypeAddressLine1 | TextInputContentTypeAddressLine2 | TextInputContentTypeAddressCity | TextInputContentTypeAddressState | TextInputContentTypePostalCode | TextInputContentTypeCountryName
+// (on-screen) keyboard.
+type TextInputContentType = TextInputContentTypeNormal | TextInputContentTypeAlpha | TextInputContentTypeDigits | TextInputContentTypePin | TextInputContentTypeNumber | TextInputContentTypeEmail | TextInputContentTypeUrl | TextInputContentTypeName | TextInputContentTypePassword | TextInputContentTypeSocial | TextInputContentTypeSearch
 // textInputContentTypeName(value: TextInputContentType) -> string: the name of a member, which the ABI sets by name.
 fn textInputContentTypeName(value) = match value {
     TextInputContentTypeNormal => "Normal"
@@ -6081,20 +6124,6 @@ fn textInputContentTypeName(value) = match value {
     TextInputContentTypePassword => "Password"
     TextInputContentTypeSocial => "Social"
     TextInputContentTypeSearch => "Search"
-    TextInputContentTypeUserName => "UserName"
-    TextInputContentTypeNewPassword => "NewPassword"
-    TextInputContentTypeOneTimeCode => "OneTimeCode"
-    TextInputContentTypeTelephoneNumber => "TelephoneNumber"
-    TextInputContentTypeGivenName => "GivenName"
-    TextInputContentTypeMiddleName => "MiddleName"
-    TextInputContentTypeFamilyName => "FamilyName"
-    TextInputContentTypeStreetAddress => "StreetAddress"
-    TextInputContentTypeAddressLine1 => "AddressLine1"
-    TextInputContentTypeAddressLine2 => "AddressLine2"
-    TextInputContentTypeAddressCity => "AddressCity"
-    TextInputContentTypeAddressState => "AddressState"
-    TextInputContentTypePostalCode => "PostalCode"
-    TextInputContentTypeCountryName => "CountryName"
 }
 
 // The label of the return key of an on-screen keyboard.

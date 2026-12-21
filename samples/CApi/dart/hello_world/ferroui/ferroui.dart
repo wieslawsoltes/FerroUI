@@ -462,8 +462,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -3114398089081400856;
-const int _selectionFingerprint = 4157535379828939366;
+const int _apiFingerprint = 6047541553785843756;
+const int _selectionFingerprint = -8750882915089152810;
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
@@ -1062,6 +1062,13 @@ extension type TemplatedControl._(int handle) implements Control {
   /// Foreground. Defines the `Foreground` property.
   String get foreground => _getString(handle, 333);
   set foreground(String value) => _setString(handle, 333, value);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+  /// text follows the text size and bold text settings of the system (WinUI's
+  /// `Control.IsTextScaleFactorEnabled`,
+  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+  /// with the class where the build looks properties up by name.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// LetterSpacing. Defines the `LetterSpacing` property.
   double get letterSpacing => _getF64(handle, 568);
   set letterSpacing(double value) => _setF64(handle, 568, value);
@@ -1198,6 +1205,13 @@ extension type TextBlock._(int handle) implements Control {
   /// Inlines. Defines the `Inlines` property.
   String get inlines => _getString(handle, 415);
   set inlines(String value) => _setString(handle, 415, value);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+  /// text follows the text size and bold text settings of the system (WinUI's
+  /// `TextBlock.IsTextScaleFactorEnabled`,
+  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+  /// with the class where the build looks properties up by name.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
   /// read only.
   bool get isTextTrimmed => _getBool(handle, 503);
@@ -1265,8 +1279,8 @@ extension type TopLevel._(int handle) implements ContentControl {
   /// property: whether the main view of the top-level gets bottom padding for the part of it
   /// the input pane (the soft keyboard) covers, so that the focused element can be scrolled
   /// above it (#1810). Not in the original.
-  static bool getAutoInputPanePadding(FerroObject target) => _getBool(target.handle, 1163);
-  static void setAutoInputPanePadding(FerroObject target, bool value) => _setBool(target.handle, 1163, value);
+  static bool getAutoInputPanePadding(FerroObject target) => _getBool(target.handle, 1172);
+  static void setAutoInputPanePadding(FerroObject target, bool value) => _setBool(target.handle, 1172, value);
   /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
   /// property.
   static bool getAutoSafeAreaPadding(FerroObject target) => _getBool(target.handle, 1031);
@@ -1280,6 +1294,18 @@ extension type TopLevel._(int handle) implements ContentControl {
   /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
   String get transparencyLevelHint => _getString(handle, 1041);
   set transparencyLevelHint(String value) => _setString(handle, 1041, value);
+  /// BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled`
+  /// event: a running back gesture is cancelled.
+  Subscription onBackGestureCancelled(void Function(TopLevel sender) handler) =>
+      _subscribe(handle, 105, (sender) => handler(TopLevel._(sender)));
+  /// BackGestureProgressed: the sender is valid for the call. Defines the
+  /// `BackGestureProgressed` event: a running back gesture moves.
+  Subscription onBackGestureProgressed(void Function(TopLevel sender) handler) =>
+      _subscribe(handle, 106, (sender) => handler(TopLevel._(sender)));
+  /// BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted`
+  /// event: a back gesture of the platform starts.
+  Subscription onBackGestureStarted(void Function(TopLevel sender) handler) =>
+      _subscribe(handle, 107, (sender) => handler(TopLevel._(sender)));
   /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
   Subscription onBackRequested(void Function(TopLevel sender) handler) =>
       _subscribe(handle, 3, (sender) => handler(TopLevel._(sender)));

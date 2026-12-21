@@ -25,7 +25,8 @@ ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-view = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 wasm-bindgen.workspace = true
-# The options object of the Notification API (`browser_app_notification_manager.rs`, #1276).
+# The functions of the page the notification and badge services call or give it
+# (`interop/notification_helper.rs`, `browser_badge_notification_manager.rs`, #1276).
 js-sys.workspace = true
 # The URLs of the launcher and the storage (C5 of #423).
 url.workspace = true
@@ -59,6 +60,19 @@ autofill = []
 # it; it turns the feature on through the crate it depends on (`ferroui/passkeys`). Without it
 # `CredentialManager` answers `NotSupported` in the browser.
 passkeys = []
+# The haptic feedback of the page for the controls (`navigator.vibrate`, #1838): the feedback
+# feature of the top level. Off by default, so an application that plays no haptic feedback links
+# none of it; it turns the feature on through the crate it depends on (`ferroui/haptics`). Without
+# it the controls play no haptic feedback in the browser.
+haptics = []
+# The share UI of the browser for `DataTransferManager` (#1848): `navigator.share` within the
+# user gesture (`browser_share.rs`). Off by default, so an application that does not share links
+# none of it; without it `DataTransferManager::is_supported` is `false`.
+share = []
+# The input element pickers and `<select>` of the page for the picker controls (#1855,
+# `browser_platform_picker.rs`). Off by default, so an application without them links none of it;
+# without it the controls show their drawn flyouts.
+system-pickers = []
 live-inspector = ["dep:ferroui-inspect", "dep:serde_json"]
 inspector-example = ["live-inspector", "dep:ferroui-themes-simple", "ferroui-view/xaml"]
 
