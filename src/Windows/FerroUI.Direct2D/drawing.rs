@@ -308,11 +308,20 @@ struct CachedRoundedPath {
     path: Arc<NativePath>,
 }
 
+ferroui_base::ferro_thread_local! {
+    static ROUNDED_PATHS: RefCell<Box<[Option<CachedRoundedPath>]>> =
+        RefCell::new(std::iter::repeat_with(|| None).take(2048).collect());
+}
+
+pub(crate) fn trim_path_cache() {
+    ROUNDED_PATHS.with_borrow_mut(|paths| {
+        for slot in paths.iter_mut() {
+            *slot = None;
+        }
+    });
+}
+
 fn rounded_native(r: RoundedRect) -> Arc<NativePath> {
-    ferroui_base::ferro_thread_local! {
-        static PATHS: RefCell<Box<[Option<CachedRoundedPath>]>> =
-            RefCell::new(std::iter::repeat_with(|| None).take(2048).collect());
-    }
     let key = [
         r.rect.x, r.rect.y, r.rect.width, r.rect.height,
         r.radii_top_left.x, r.radii_top_left.y,
@@ -322,7 +331,7 @@ fn rounded_native(r: RoundedRect) -> Arc<NativePath> {
     ].map(f64::to_bits);
     let mut hash = DefaultHasher::new();
     key.hash(&mut hash);
-    PATHS.with_borrow_mut(|paths| {
+    ROUNDED_PATHS.with_borrow_mut(|paths| {
         let index = hash.finish() as usize % paths.len();
         let slot = &mut paths[index];
         if let Some(cached) = slot.as_ref().filter(|cached| cached.key == key) {
@@ -385,6 +394,19 @@ pub struct DrawingContext {
     pixels: Vec<effects::PixelState>,
 }
 impl DrawingContext {
+    /// Whether the baseline of a run with the text options `text` is moved onto a row of device
+    /// pixels: while the text is upright, unless the options turn it off, and with unspecified
+    /// options not under a scale below one, as in the other backends (#2217).
+    fn snaps_baseline(&self, text: TextOptions) -> bool {
+        let (t, x, y) = (&self.transform, self.scale.x, self.scale.y);
+        t.m12 == 0.
+            && t.m21 == 0.
+            && text
+                .for_device_transform((t.m11 * x) as f32, (t.m12 * y) as f32, (t.m21 * x) as f32, (t.m22 * y) as f32)
+                .baseline_pixel_alignment
+                != BaselinePixelAlignment::Unaligned
+    }
+
     pub fn new(bitmap: Bitmap, scaled: bool, finished: Option<Box<dyn FnOnce()>>) -> Self {
         let dpi = IBitmapImpl::dpi(&bitmap);
         bitmap.context(|c| unsafe { ffi::d2_save(c) });
@@ -946,12 +968,8 @@ impl IDrawingContextImpl for DrawingContext {
                 } else {
                     text.text_rendering_mode
                 };
-                let shift = if text.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned
-                    && self.transform.m12 == 0.
-                    && self.transform.m21 == 0.
-                {
-                    let baseline =
-                        (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+                let shift = if self.snaps_baseline(text) {
+                    let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
                     (baseline.round() - baseline) / (self.transform.m22 * self.scale.y)
                 } else {
                     0.

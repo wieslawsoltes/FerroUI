@@ -76,8 +76,19 @@ pub struct StepResult {
     pub ui_p50_ms: f64,
     pub render_p50_ms: f64,
     pub gpu_wait_p50_ms: f64,
+    pub drift_ratio: f64,
+    pub samples_ms: Vec<f64>,
+    pub rss_mb: f64,
+    pub footprint_mb: f64,
     pub missed_144hz_pct: Option<f64>,
     pub missed_60hz_pct: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MemorySample {
+    pub phase: String,
+    pub rss_mb: f64,
+    pub footprint_mb: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -102,6 +113,14 @@ pub struct BenchReport {
     pub startup_first_frame_ms: f64,
     pub startup_total_ms: f64,
     pub rss_mb: f64,
+    pub rss_end_mb: f64,
+    pub rss_peak_mb: f64,
+    pub rss_growth_mb: f64,
+    pub footprint_start_mb: f64,
+    pub footprint_end_mb: f64,
+    pub footprint_peak_mb: f64,
+    pub footprint_growth_mb: f64,
+    pub memory_timeline: Vec<MemorySample>,
     pub idle_frames: u32,
     pub pixel_checks_passed: bool,
     pub pixel_checks: Vec<PixelCheckResult>,
@@ -352,14 +371,46 @@ impl BenchSurface {
     }
 }
 
-fn resident_megabytes() -> f64 {
-    std::process::Command::new("ps")
+fn memory_stats_mb() -> (f64, f64) {
+    #[cfg(target_os = "macos")]
+    {
+        #[repr(C, align(8))]
+        struct TaskVmInfoBuf {
+            words: [u32; 96],
+        }
+        const TASK_VM_INFO: u32 = 22;
+        const TASK_VM_INFO_COUNT: u32 = 93;
+        unsafe extern "C" {
+            fn mach_task_self() -> u32;
+            fn task_info(target_task: u32, flavor: u32, task_info_out: *mut u32, task_info_cnt: *mut u32) -> i32;
+        }
+        let mut buf = TaskVmInfoBuf { words: [0; 96] };
+        let mut count = TASK_VM_INFO_COUNT;
+        let kr = unsafe { task_info(mach_task_self(), TASK_VM_INFO, buf.words.as_mut_ptr(), &mut count) };
+        if kr == 0 {
+            let bytes = unsafe { std::slice::from_raw_parts(buf.words.as_ptr().cast::<u8>(), 372) };
+            let rss = u64::from_ne_bytes(bytes[16..24].try_into().unwrap()) as f64 / (1024.0 * 1024.0);
+            let fp = u64::from_ne_bytes(bytes[144..152].try_into().unwrap()) as f64 / (1024.0 * 1024.0);
+            return (rss, fp);
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(statm) = std::fs::read_to_string("/proc/self/statm") {
+            if let Some(pages) = statm.split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok()) {
+                let rss = pages * 4096.0 / (1024.0 * 1024.0);
+                return (rss, rss);
+            }
+        }
+    }
+    let rss = std::process::Command::new("ps")
         .args(["-o", "rss=", "-p", &std::process::id().to_string()])
         .output()
         .ok()
         .and_then(|o| String::from_utf8(o.stdout).ok())
         .and_then(|s| s.trim().parse::<f64>().ok())
-        .map_or(0.0, |kb| kb / 1024.0)
+        .map_or(0.0, |kb| kb / 1024.0);
+    (rss, rss)
 }
 
 fn configure_backend(backend: &str, services: TestServices) -> TestServices {
@@ -798,7 +849,8 @@ impl Drop for Harness {
 }
 
 fn summarize(step: &str, samples: &[(f64, f64, f64, f64)], pacing: bool) -> StepResult {
-    let mut totals: Vec<f64> = samples.iter().map(|s| s.0).collect();
+    let raw_totals: Vec<f64> = samples.iter().map(|s| s.0).collect();
+    let mut totals = raw_totals.clone();
     let mut uis: Vec<f64> = samples.iter().map(|s| s.1).collect();
     let mut renders: Vec<f64> = samples.iter().map(|s| s.2).collect();
     let mut gpus: Vec<f64> = samples.iter().map(|s| s.3).collect();
@@ -816,6 +868,15 @@ fn summarize(step: &str, samples: &[(f64, f64, f64, f64)], pacing: bool) -> Step
     };
     let n = totals.len().max(1) as f64;
     let mean = totals.iter().sum::<f64>() / n;
+    let drift_ratio = if raw_totals.len() >= 4 {
+        let half = raw_totals.len() / 2;
+        let early = raw_totals[..half].iter().sum::<f64>() / half as f64;
+        let late = raw_totals[raw_totals.len() - half..].iter().sum::<f64>() / half as f64;
+        if early > 1e-6 { late / early } else { 1.0 }
+    } else {
+        1.0
+    };
+    let (rss_mb, footprint_mb) = memory_stats_mb();
     let missed_144 = pacing.then(|| totals.iter().filter(|&&ms| ms > 1000.0 / 144.0).count() as f64 / n * 100.0);
     let missed_60 = pacing.then(|| totals.iter().filter(|&&ms| ms > 1000.0 / 60.0).count() as f64 / n * 100.0);
 
@@ -830,6 +891,10 @@ fn summarize(step: &str, samples: &[(f64, f64, f64, f64)], pacing: bool) -> Step
         ui_p50_ms: pct(&uis, 0.50),
         render_p50_ms: pct(&renders, 0.50),
         gpu_wait_p50_ms: pct(&gpus, 0.50),
+        drift_ratio,
+        samples_ms: raw_totals,
+        rss_mb,
+        footprint_mb,
         missed_144hz_pct: missed_144,
         missed_60hz_pct: missed_60,
     }
@@ -856,7 +921,7 @@ pub fn run_benchmark(cfg: &BenchConfig) -> BenchReport {
     let idle_before = h.surface.frames();
     h.drain_short(Duration::from_millis(300));
     let idle_frames = h.surface.frames().saturating_sub(idle_before);
-    let rss_mb = resident_megabytes();
+    let (rss_mb, footprint_start_mb) = memory_stats_mb();
 
     let mut steps = Vec::new();
     let iters = cfg.iterations.max(1);
@@ -1051,6 +1116,16 @@ pub fn run_benchmark(cfg: &BenchConfig) -> BenchReport {
         }
     }
 
+    let (rss_end_mb, footprint_end_mb) = memory_stats_mb();
+    let mut memory_timeline = Vec::with_capacity(steps.len() + 2);
+    memory_timeline.push(MemorySample { phase: "startup".into(), rss_mb, footprint_mb: footprint_start_mb });
+    for s in &steps {
+        memory_timeline.push(MemorySample { phase: s.step.clone(), rss_mb: s.rss_mb, footprint_mb: s.footprint_mb });
+    }
+    memory_timeline.push(MemorySample { phase: "end".into(), rss_mb: rss_end_mb, footprint_mb: footprint_end_mb });
+    let rss_peak_mb = memory_timeline.iter().map(|m| m.rss_mb).fold(rss_mb, f64::max);
+    let footprint_peak_mb = memory_timeline.iter().map(|m| m.footprint_mb).fold(footprint_start_mb, f64::max);
+
     let report = BenchReport {
         scenario: cfg.scenario.name().to_string(),
         rows: cfg.scenario.rows(),
@@ -1069,6 +1144,14 @@ pub fn run_benchmark(cfg: &BenchConfig) -> BenchReport {
         startup_first_frame_ms: h.startup_first_frame_ms,
         startup_total_ms: h.startup_build_ms + h.startup_show_ms + h.startup_first_frame_ms,
         rss_mb,
+        rss_end_mb,
+        rss_peak_mb,
+        rss_growth_mb: rss_end_mb - rss_mb,
+        footprint_start_mb,
+        footprint_end_mb,
+        footprint_peak_mb,
+        footprint_growth_mb: footprint_end_mb - footprint_start_mb,
+        memory_timeline,
         idle_frames,
         pixel_checks_passed,
         pixel_checks,

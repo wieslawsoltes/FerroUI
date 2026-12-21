@@ -4,7 +4,8 @@
 
 use crate::device::{ProGpuEngine, TargetFormat};
 use crate::drawing_context::ProGpuDrawingContext;
-use crate::gpu::Gpu;
+use crate::gpu::{Gpu, PresentBlit};
+use crate::groups::GroupTree;
 use crate::notes;
 use crate::scene::SceneBuilder;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
@@ -19,6 +20,7 @@ use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 #[cfg(any(windows, target_os = "android"))]
 use std::num::NonZeroIsize;
+#[cfg(any(target_os = "linux", target_os = "android"))]
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -149,18 +151,73 @@ impl WindowDisplay {
     }
 }
 
-fn choose_configuration(
+#[cfg(target_os = "android")]
+mod android_native_window {
+    use std::ffi::c_void;
+
+    #[link(name = "android")]
+    unsafe extern "C" {
+        fn ANativeWindow_acquire(window: *mut c_void);
+        fn ANativeWindow_release(window: *mut c_void);
+    }
+
+    pub(super) struct RetainedNativeWindow(*mut c_void);
+
+    impl RetainedNativeWindow {
+        pub(super) fn acquire(raw: isize) -> Option<Self> {
+            let ptr = raw as *mut c_void;
+            if ptr.is_null() {
+                return None;
+            }
+            // SAFETY: caller passes a live `ANativeWindow*` from `SurfaceViewHandle::handle()`.
+            // Acquiring a strong reference keeps the native window alive until `SwapChain::drop`
+            // finishes releasing the `wgpu::Surface` (`VkSurfaceKHR`) even if Android's UI thread
+            // concurrently executes `surfaceDestroyed()`.
+            unsafe { ANativeWindow_acquire(ptr) };
+            Some(Self(ptr))
+        }
+    }
+
+    impl Drop for RetainedNativeWindow {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: matches the `ANativeWindow_acquire` performed in `acquire`.
+                unsafe { ANativeWindow_release(self.0) };
+            }
+        }
+    }
+}
+
+/// Whether window frames are recorded as retained groups (`FERROUI_PROGPU_GROUPS=1`).
+fn groups_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").is_ok_and(|value| value.trim() == "1"))
+}
+
+#[derive(Clone)]
+struct SurfaceCaps {
+    base_config: wgpu::SurfaceConfiguration,
+    target_format: TargetFormat,
+    supports_copy_dst: bool,
+}
+
+fn query_surface_caps(
     surface: &wgpu::Surface<'static>,
     adapter: &wgpu::Adapter,
-    width: u32,
-    height: u32,
-) -> Option<wgpu::SurfaceConfiguration> {
+) -> Option<SurfaceCaps> {
     let capabilities = surface.get_capabilities(adapter);
     let format = [wgpu::TextureFormat::Bgra8Unorm, wgpu::TextureFormat::Rgba8Unorm]
         .into_iter()
         .find(|format| capabilities.formats.contains(format))?;
+    let target_format = if format == wgpu::TextureFormat::Bgra8Unorm {
+        TargetFormat::Bgra8
+    } else {
+        TargetFormat::Rgba8
+    };
     let present_mode = if capabilities.present_modes.contains(&wgpu::PresentMode::Mailbox) {
         wgpu::PresentMode::Mailbox
+    } else if capabilities.present_modes.contains(&wgpu::PresentMode::FifoRelaxed) {
+        wgpu::PresentMode::FifoRelaxed
     } else {
         wgpu::PresentMode::Fifo
     };
@@ -176,19 +233,42 @@ fn choose_configuration(
             .copied()
             .unwrap_or(wgpu::CompositeAlphaMode::Auto)
     };
-    let mut config = surface.get_default_config(adapter, width.max(1), height.max(1))?;
-    config.usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
-    config.format = format;
-    config.present_mode = present_mode;
-    config.desired_maximum_frame_latency = 2;
-    config.alpha_mode = alpha_mode;
-    config.view_formats = vec![];
-    Some(config)
+    let supports_copy_dst = capabilities.usages.contains(wgpu::TextureUsages::COPY_DST);
+    let mut usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
+    if supports_copy_dst {
+        usage |= wgpu::TextureUsages::COPY_DST;
+    }
+    if capabilities.usages.contains(wgpu::TextureUsages::COPY_SRC) {
+        usage |= wgpu::TextureUsages::COPY_SRC;
+    }
+    let mut base_config = surface.get_default_config(adapter, 1, 1)?;
+    base_config.usage = usage;
+    base_config.format = format;
+    base_config.present_mode = present_mode;
+    base_config.desired_maximum_frame_latency = if cfg!(target_os = "android") { 2 } else { 1 };
+    base_config.alpha_mode = alpha_mode;
+    base_config.view_formats = vec![];
+    Some(SurfaceCaps {
+        base_config,
+        target_format,
+        supports_copy_dst,
+    })
+}
+
+fn build_configuration(caps: &SurfaceCaps, width: u32, height: u32) -> wgpu::SurfaceConfiguration {
+    let mut config = caps.base_config.clone();
+    config.width = width.max(1);
+    config.height = height.max(1);
+    config
 }
 
 struct SwapChain {
+    // Dropped BEFORE `_native_window` so `VkSurfaceKHR` is destroyed while `ANativeWindow` is alive.
     surface: wgpu::Surface<'static>,
+    #[cfg(target_os = "android")]
+    _native_window: android_native_window::RetainedNativeWindow,
     window_handle: isize,
+    caps: SurfaceCaps,
     config: Option<wgpu::SurfaceConfiguration>,
     engine: Option<(wgpu::TextureFormat, Rc<ProGpuEngine>)>,
     reconfigure: bool,
@@ -198,18 +278,22 @@ struct WindowState {
     gpu: Rc<Gpu>,
     display: Rc<WindowDisplay>,
     swap_chain: RefCell<Option<SwapChain>>,
+    tree: RefCell<GroupTree>,
     disposed: Cell<bool>,
 }
 
 impl WindowState {
-    fn create_surface(
+    fn create_swap_chain(
         &self,
         handle: &dyn INativePlatformHandleSurface,
-    ) -> Option<wgpu::Surface<'static>> {
+        raw_handle: isize,
+    ) -> Option<SwapChain> {
+        #[cfg(target_os = "android")]
+        let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
         let (raw_display_handle, raw_window_handle) = self.display.raw_handles(handle)?;
-        // SAFETY: the window/surface handle outlives the render target (or triggers recreate when
-        // `handle.handle()` changes), and `WindowDisplay` outlives `SwapChain` via `WindowState`.
-        match unsafe {
+        // SAFETY: the window/surface handle outlives the render target (or is retained by
+        // `native_window` on Android), and `WindowDisplay` outlives `SwapChain` via `WindowState`.
+        let surface = match unsafe {
             self.gpu.device().instance().create_surface_unsafe(
                 wgpu::SurfaceTargetUnsafe::RawHandle {
                     raw_display_handle: Some(raw_display_handle),
@@ -217,36 +301,74 @@ impl WindowState {
                 },
             )
         } {
-            Ok(surface) => Some(surface),
+            Ok(surface) => surface,
             Err(error) => {
                 notes::failure(&format!(
                     "ProGPU.Rust could not create a window surface: {error}"
                 ));
-                None
+                return None;
             }
+        };
+        let Some(caps) = query_surface_caps(&surface, self.gpu.device().adapter()) else {
+            notes::failure("the window surface has no BGRA8/RGBA8 unorm format");
+            return None;
+        };
+        Some(SwapChain {
+            surface,
+            #[cfg(target_os = "android")]
+            _native_window: native_window,
+            window_handle: raw_handle,
+            caps,
+            config: None,
+            engine: None,
+            reconfigure: false,
+        })
+    }
+
+    /// Ensures the swap chain surface exists and returns its cached `(TargetFormat, supports_copy_dst)`
+    /// so `try_create_drawing_context` allocates a format-matched `ProGpuPipelinedLayer` on Frame 1.
+    fn ensure_surface_caps(
+        &self,
+        handle: &dyn INativePlatformHandleSurface,
+    ) -> Option<(TargetFormat, bool)> {
+        let raw_handle = handle.handle();
+        if raw_handle == 0 {
+            *self.swap_chain.borrow_mut() = None;
+            return None;
         }
+        let mut slot = self.swap_chain.borrow_mut();
+        if slot
+            .as_ref()
+            .is_some_and(|sc| sc.window_handle != raw_handle)
+        {
+            *slot = None;
+        }
+        if slot.is_none() {
+            *slot = self.create_swap_chain(handle, raw_handle);
+        }
+        slot.as_ref()
+            .map(|sc| (sc.caps.target_format, sc.caps.supports_copy_dst))
     }
 
     fn configure(&self, swap_chain: &mut SwapChain, width: u32, height: u32) -> bool {
         swap_chain.config = None;
-        let Some(config) = choose_configuration(&swap_chain.surface, self.gpu.device().adapter(), width, height) else {
-            notes::failure("the window surface has no BGRA8/RGBA8 unorm format");
-            return false;
-        };
-        let target_format = if config.format == wgpu::TextureFormat::Bgra8Unorm {
-            TargetFormat::Bgra8
-        } else {
-            TargetFormat::Rgba8
-        };
+        let config = build_configuration(&swap_chain.caps, width, height);
+        let target_format = swap_chain.caps.target_format;
         if swap_chain
             .engine
             .as_ref()
             .is_none_or(|(fmt, _)| *fmt != config.format)
         {
             let engine = if target_format == TargetFormat::Bgra8 {
-                self.gpu.bgra_layer().cloned()
+                if groups_on() {
+                    self.gpu.engine(TargetFormat::Bgra8)
+                } else {
+                    self.gpu.bgra_layer().cloned()
+                }
+            } else if groups_on() {
+                self.gpu.engine(TargetFormat::Rgba8)
             } else {
-                self.gpu.engine(target_format)
+                self.gpu.offscreen().cloned()
             };
             let Some(engine) = engine else {
                 return false;
@@ -283,16 +405,7 @@ impl WindowState {
             *slot = None;
         }
         if slot.is_none() {
-            let Some(surface) = self.create_surface(handle) else {
-                return;
-            };
-            *slot = Some(SwapChain {
-                surface,
-                window_handle: raw_handle,
-                config: None,
-                engine: None,
-                reconfigure: false,
-            });
+            *slot = self.create_swap_chain(handle, raw_handle);
         }
         let Some(swap_chain) = slot.as_mut() else {
             return;
@@ -328,22 +441,141 @@ impl WindowState {
                     return;
                 }
             };
+            // On Android Vulkan, SurfaceFlinger / emulator frequently returns `Suboptimal` on
+            // every frame when `preTransform != currentTransform`; reconfiguring every frame
+            // triggers `vkDeviceWaitIdle` + full swapchain rebuild and collapses throughput.
+            #[cfg(not(target_os = "android"))]
             if suboptimal {
                 swap_chain.reconfigure = true;
             }
+            #[cfg(target_os = "android")]
+            let _ = suboptimal;
+
             let Some((_, engine)) = swap_chain.engine.as_ref() else {
                 return;
             };
-            let view = frame
-                .texture
-                .create_view(&wgpu::TextureViewDescriptor::default());
-            let drawn =
-                recording.render(engine, &view, Some(&frame.texture), width, height, false);
-            drop(view);
+            let engine = engine.clone();
+            let supports_copy_dst = swap_chain.caps.supports_copy_dst;
+            let use_groups = groups_on();
+            let mut on_present_done: Option<Box<dyn FnOnce()>> = None;
+            let mut drawn: Result<(), String> = Ok(());
+            let post_blit = if let Some(present_blit) =
+                recording.present_blit.take().filter(|_| supports_copy_dst)
+            {
+                let has_overlay = recording.scene.command_count() > 0;
+                match present_blit {
+                    PresentBlit::Copy(src_texture, post_blit, copy_done) => {
+                        let copy_w = width.min(src_texture.width());
+                        let copy_h = height.min(src_texture.height());
+                        let needs_clear =
+                            width > src_texture.width() || height > src_texture.height();
+                        if !has_overlay && !needs_clear {
+                            self.gpu.device().copy_texture(
+                                src_texture.raw(),
+                                &frame.texture,
+                                copy_w,
+                                copy_h,
+                            );
+                        } else {
+                            let view = frame
+                                .texture
+                                .create_view(&wgpu::TextureViewDescriptor::default());
+                            if needs_clear {
+                                self.gpu.device().copy_texture_cleared(
+                                    src_texture.raw(),
+                                    &frame.texture,
+                                    &view,
+                                    copy_w,
+                                    copy_h,
+                                );
+                            } else {
+                                self.gpu.device().copy_texture(
+                                    src_texture.raw(),
+                                    &frame.texture,
+                                    copy_w,
+                                    copy_h,
+                                );
+                            }
+                            if has_overlay {
+                                drawn = recording.render(
+                                    &engine,
+                                    &view,
+                                    Some(&frame.texture),
+                                    width,
+                                    height,
+                                    true,
+                                );
+                            }
+                        }
+                        on_present_done = Some(copy_done);
+                        Some(post_blit)
+                    }
+                    PresentBlit::RenderAndCopy(src_w, src_h, render_and_copy) => {
+                        let needs_clear = width > src_w || height > src_h;
+                        if !has_overlay && !needs_clear {
+                            on_present_done = Some(render_and_copy(
+                                frame.texture.clone(),
+                                None,
+                                width,
+                                height,
+                            ));
+                        } else {
+                            let view = frame
+                                .texture
+                                .create_view(&wgpu::TextureViewDescriptor::default());
+                            let view_for_overlay = has_overlay.then(|| {
+                                frame
+                                    .texture
+                                    .create_view(&wgpu::TextureViewDescriptor::default())
+                            });
+                            on_present_done = Some(render_and_copy(
+                                frame.texture.clone(),
+                                Some(view),
+                                width,
+                                height,
+                            ));
+                            if let Some(overlay_view) = view_for_overlay {
+                                drawn = recording.render(
+                                    &engine,
+                                    &overlay_view,
+                                    Some(&frame.texture),
+                                    width,
+                                    height,
+                                    true,
+                                );
+                            }
+                        }
+                        None
+                    }
+                }
+            } else {
+                let view = frame
+                    .texture
+                    .create_view(&wgpu::TextureViewDescriptor::default());
+                drawn = if use_groups {
+                    recording.render_whole(
+                        &engine,
+                        &view,
+                        Some(&frame.texture),
+                        width,
+                        height,
+                        &mut self.tree.borrow_mut(),
+                    )
+                } else {
+                    recording.render(&engine, &view, Some(&frame.texture), width, height, false)
+                };
+                None
+            };
+            if let Some(post_blit) = post_blit {
+                post_blit();
+            }
             if let Err(error) = drawn {
                 notes::failure(&format!("a frame of a window was not drawn: {error}"));
             } else {
                 self.gpu.device().queue().present(frame);
+            }
+            if let Some(done) = on_present_done {
+                done();
             }
             return;
         }
@@ -354,6 +586,7 @@ pub(crate) struct WindowRenderTarget {
     state: Rc<WindowState>,
     platform_surface: Arc<dyn IPlatformRenderSurface>,
     scene: Rc<RefCell<Option<SceneBuilder>>>,
+    frame_target_scaling: Rc<Cell<f64>>,
 }
 
 impl WindowRenderTarget {
@@ -370,10 +603,12 @@ impl WindowRenderTarget {
                 gpu: gpu.clone(),
                 display: display.clone(),
                 swap_chain: RefCell::new(None),
+                tree: RefCell::new(GroupTree::new()),
                 disposed: Cell::new(false),
             }),
             platform_surface: surface.clone(),
             scene: Rc::new(RefCell::new(None)),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
         })
     }
 }
@@ -381,10 +616,21 @@ impl WindowRenderTarget {
 impl IRenderTarget for WindowRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
         RenderTargetProperties {
-            retains_previous_frame_contents: true,
+            retains_previous_frame_contents: false,
             is_suitable_for_direct_rendering: true,
             ..Default::default()
         }
+    }
+
+    fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+        if _scene_info.scaling.is_finite() && _scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(_scene_info.scaling);
+        }
+        !groups_on()
+    }
+
+    fn clips_regions_per_draw(&self) -> bool {
+        false
     }
 
     fn create_drawing_context(
@@ -408,6 +654,9 @@ impl IRenderTarget for WindowRenderTarget {
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError>
     {
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
         if self.state.disposed.get() {
             return Err(RenderTargetCorruptedError::new_with_message(
                 "The render target of the window was disposed.",
@@ -425,9 +674,11 @@ impl IRenderTarget for WindowRenderTarget {
             return Err(RenderTargetNotReadyError::new().into());
         }
 
+        let use_groups = groups_on();
+        let surface_caps = self.state.ensure_surface_caps(&*handle);
         let scene = self.scene.borrow_mut().take().unwrap_or_default();
         let (state, slot) = (self.state.clone(), self.scene.clone());
-        let context = ProGpuDrawingContext::with_gpu(
+        let mut context = ProGpuDrawingContext::with_gpu(
             scene,
             Some(self.state.gpu.clone()),
             Some(Box::new(move |mut recording| {
@@ -437,7 +688,13 @@ impl IRenderTarget for WindowRenderTarget {
             })),
         )
         .with_target_size(size.width as u32, size.height as u32)
-        .with_scene_info(scene_info);
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
+        if use_groups {
+            context = context.with_groups();
+        } else if let Some((target_format, true)) = surface_caps {
+            context = context.with_pipelined_target(target_format);
+        }
         Ok((
             Box::new(context),
             RenderTargetDrawingContextProperties {

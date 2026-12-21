@@ -56,7 +56,7 @@ ferroui_base::ferro_overrides! {
                 if let Some(behavior) = behavior.upgrade() {
                     behavior.on_tick();
                 }
-            });
+            }).detach();
             timer.start();
 
             // The reference replaces the field without stopping a running timer.

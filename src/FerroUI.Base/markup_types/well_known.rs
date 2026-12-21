@@ -496,6 +496,8 @@ pub(super) fn register_value_types() {
     });
     ValueTypes::register_cast::<Rc<Bitmap>, Rc<dyn crate::media::IImage>>(|bitmap| bitmap.clone());
     ValueTypes::register_cast::<Rc<Bitmap>, Rc<dyn crate::media::IImageBrushSource>>(|bitmap| bitmap.clone());
+    ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImage>>(|image| image.clone());
+    ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImageBrushSource>>(|image| image.clone());
     ValueTypes::register_nullable::<CompiledBindingPath>();
     // An immutable brush is a brush.
     ValueTypes::register_cast::<Rc<ImmutableSolidColorBrush>, Rc<dyn IBrush>>(|brush| brush.clone());

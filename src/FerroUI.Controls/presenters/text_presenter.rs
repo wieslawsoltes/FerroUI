@@ -179,11 +179,15 @@ impl FerroObjectImpl for TextPresenter {
 
         match property.name() {
             // Properties that affect shaping: invalidate the run cache + layout.
-            "PreeditText" | "Foreground" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
+            "PreeditText" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
             | "FontVariations" | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
             | "FontFeatures" | "TextStyleOverrides" | "TextParagraphStyles"
-            | "SelectionForegroundBrush" | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
+            | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
+            }
+            // Color-only brush changes: shaped runs and measure size stay identical.
+            "Foreground" | "SelectionForegroundBrush" => {
+                this.invalidate_text_layout_for_color();
             }
             // Properties that do not affect shaping: preserve the run cache.
             "TextAlignment" | "TextWrapping" | "LineHeight" => {
@@ -354,19 +358,22 @@ impl TextPresenterImpl for TextPresenter {
         let preedit_text = this.preedit_text().filter(|preedit_text| !preedit_text.is_empty());
         let preedit_text = preedit_text.map(|preedit_text| ReadOnlyMemory::<u16>::from_str(&preedit_text));
         let text = Self::get_combined_text(this.utf16_text(), caret_index, preedit_text.as_ref());
-        let typeface =
-            Typeface::with_style(this.font_family(), this.font_style(), this.font_weight(), this.font_stretch());
+        // The scale of a design preview first, then the text size and bold text settings of the
+        // system (#1829).
+        let environment = DesignTextEnvironment::get(this);
+        let font_size = this.font_size();
+        let font_size = environment.as_ref().map_or(font_size, |settings| settings.scale_font(font_size));
+        let (font_size, font_weight) = crate::text_scaling::apply(this, font_size, this.font_weight());
+        let typeface = Typeface::with_style(this.font_family(), this.font_style(), font_weight, this.font_stretch());
         let typeface = TextElement::with_font_variations_of(typeface, this);
         let selection_start = this.selection_start();
         let selection_end = this.selection_end();
         let start = selection_start.min(selection_end);
         let length = selection_start.max(selection_end) - start;
 
-        let environment = DesignTextEnvironment::get(this);
-        let font_size = this.font_size();
         let defaults: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
             typeface,
-            environment.as_ref().map_or(font_size, |settings| settings.scale_font(font_size)),
+            font_size,
             None, this.foreground(), None, BaselineAlignment::Baseline,
             environment.as_ref().and_then(DesignTextEnvironment::locale).cloned(),
             Typography::effective_font_features(this),
@@ -976,6 +983,9 @@ impl TextPresenter {
         let max_height = if MathUtilities::is_zero(constraint.height) { f64::INFINITY } else { constraint.height };
 
         let text_run_cache = self.text_run_cache.borrow_mut().get_or_insert_with(|| Rc::new(TextRunCache::new())).clone();
+        if text_style_overrides.is_none() {
+            text_run_cache.apply_style_change(|| (self.foreground(), None));
+        }
 
         let source = Rc::new(FormattedTextSource::new(
             text.unwrap_or_default(), defaults.clone(), text_style_overrides,
@@ -1210,6 +1220,20 @@ impl TextPresenter {
         Some(ReadOnlyMemory::from_vec(combined))
     }
 
+    fn invalidate_text_layout_for_color(&self) {
+        // Color-only changes do not alter glyph metrics or layout bounds; skip `invalidate_measure`.
+        // Preserve shaped runs when there are no per-range style/selection foreground overrides.
+        if let Some(text_run_cache) = self.text_run_cache.borrow().as_ref() {
+            if self.text_style_overrides().is_none() && self.selection_foreground_brush().is_none() {
+                text_run_cache.restyle_later();
+            } else {
+                text_run_cache.invalidate();
+            }
+        }
+        self.dispose_text_layout();
+        self.invalidate_visual();
+    }
+
     fn invalidate_text_layout_keep_cache(&self) {
         self.dispose_text_layout();
 
@@ -1372,7 +1396,7 @@ impl TextPresenter {
                 if let Some(this) = weak.upgrade() {
                     this.caret_timer_tick();
                 }
-            });
+            }).detach();
 
             *self.editing.caret_timer_tick.borrow_mut() = Some(Subscription::new(subscription));
             *self.editing.caret_timer.borrow_mut() = Some(caret_timer.clone());
@@ -1421,7 +1445,8 @@ impl TextPresenter {
                     break;
                 }
 
-                if caret_index - text_line.new_line_length() == text_line.first_text_source_index() + text_line.length()
+                // FerroLean: line_content_end_reachable — text_line.length() includes new_line_length().
+                if caret_index + text_line.new_line_length() == text_line.first_text_source_index() + text_line.length()
                 {
                     break;
                 }

@@ -147,6 +147,25 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The haptic feedback of the trackpad of the `haptics` feature (TopLevelImpl.mm).
+        if env::var_os("CARGO_FEATURE_HAPTICS").is_some() {
+            b.define("FRN_HAPTICS", "1");
+        }
+        // The sharing service picker of the `share` feature (FrnSharePicker.mm and the
+        // IFrnSharePicker of the top-level).
+        if env::var_os("CARGO_FEATURE_SHARE").is_some() {
+            b.define("FRN_SHARE", "1");
+        }
+        // The color and font panels of the `system-pickers` feature (FrnPickerPanels.mm and the
+        // IFrnPickerPanels of the top-level).
+        if env::var_os("CARGO_FEATURE_SYSTEM_PICKERS").is_some() {
+            b.define("FRN_SYSTEM_PICKERS", "1");
+        }
+        // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm, the
+        // IFrnTextMenu of the top-level and the Services requestor of the view).
+        if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {
+            b.define("FRN_TEXT_MENU", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");
@@ -154,6 +173,10 @@ fn main() {
         // The web custom formats of the `chromium-clipboard-map` feature (clipboard.mm).
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");
+        }
+        // The NSURLSession image fetcher of the `image-fetcher` feature (FrnUrlSession.mm).
+        if env::var_os("CARGO_FEATURE_IMAGE_FETCHER").is_some() {
+            b.define("FRN_IMAGE_FETCHER", "1");
         }
         if debug {
             b.define("DEBUG", "1");
