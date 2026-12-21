@@ -20772,7 +20772,7 @@
       "id": "src.ferro_ui_base.markup_types_enums_color_premul8_bounds",
       "file": "src/FerroUI.Base/markup_types/enums.rs",
       "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_enums_color_premul8_bounds",
-      "pattern": "Normal,\\ Alpha,\\ Digits,\\ Pin,\\ Number,\\ Email,\\ Url,\\ Name,\\ Password,\\ Social,\\ Search,"
+      "pattern": "Default,\\ Return,\\ Done,\\ Go,\\ Send,\\ Search,\\ Next,\\ Previous,"
     },
     {
       "id": "src.ferro_ui_base.markup_types_mod_module_exports_contract",
@@ -62509,18 +62509,6 @@
       "file": "src/FerroUI.Native/mac_os_text_menu.rs",
       "pattern": "pub\\(crate\\) fn native_commands\\(",
       "law": "FerroLean.Src.FerroUINative.MacOsMenus.mac_text_menu_command_bits_distinct"
-    },
-    {
-      "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
-      "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
-      "law": "FerroLean.Src.FerroUIControls.FlyoutsFiles.flyouts_menu_flyout_property_slot_precedence",
-      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Nullable,\\ Ref,\\ StyledElement,\\ StyledProperty"
-    },
-    {
-      "id": "src.ferro_ui_base.markup_types_enums_color_premul8_bounds",
-      "file": "src/FerroUI.Base/markup_types/enums.rs",
-      "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_enums_color_premul8_bounds",
-      "pattern": "Default,\\ Return,\\ Done,\\ Go,\\ Send,\\ Search,\\ Next,\\ Previous,"
     },
     {
       "id": "autofill.ios.rs",
