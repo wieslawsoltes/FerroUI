@@ -1008,6 +1008,8 @@ impl PopupFlyoutBase {
             return;
         }
         let Some(control) = sender.downcast_ref::<Control>() else { return };
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TextMenu::hide_for_context_cancel(control);
         let Some(flyout) = Self::effective_context_flyout(control) else { return };
 
         if flyout.is_open() {
@@ -1020,6 +1022,13 @@ impl PopupFlyoutBase {
             return;
         }
         let Some(control) = sender.downcast_ref::<Control>() else { return };
+        // The text menu of the platform first (#1792, #1800): at the pointer, at the placement the
+        // control gave, or at its caret; a long press is a touch request.
+        #[cfg(any(feature = "text-menu", test))]
+        if crate::TextMenu::try_show_for_context_request(control, e) {
+            e.set_handled(true);
+            return;
+        }
         let Some(flyout) = Self::context_flyout_for_request(control) else { return };
 
         if control.context_menu().is_some() {

@@ -30,6 +30,10 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
+mod event_selection {
+    include!(concat!(env!("OUT_DIR"), "/api_event_selection.rs"));
+}
+
 /// Interned names: an ID is the index of the name plus one.
 #[derive(Default)]
 struct Names {
@@ -48,6 +52,35 @@ impl Names {
         table
     }
 
+    /// The table with newline-separated packed model names (`api_ids::EVENT_NAMES_PACKED`, #2242).
+    #[allow(dead_code)]
+    fn of_packed(count: usize, packed: &'static str) -> Self {
+        let mut table = Names { list: Vec::with_capacity(count), map: HashMap::with_capacity(count) };
+        if !packed.is_empty() {
+            for name in packed.split('\n') {
+                table.list.push(name);
+                table.map.insert(name, table.list.len() as u32);
+            }
+        }
+        table
+    }
+
+    /// The table with only the selected `(id, name)` entries (`FERROUI_CAPI_EVENTS`, #2242),
+    /// reserving `1..=count` with empty placeholders so dynamic names never collide with model IDs.
+    #[allow(dead_code)]
+    fn of_selected(count: usize, ids: &[u16], packed: &'static str) -> Self {
+        let mut table = Names { list: vec![""; count], map: HashMap::with_capacity(ids.len()) };
+        if !ids.is_empty() {
+            for (&id, name) in ids.iter().zip(packed.split('\n')) {
+                if let Some(slot) = usize::from(id).checked_sub(1).and_then(|index| table.list.get_mut(index)) {
+                    *slot = name;
+                    table.map.insert(name, u32::from(id));
+                }
+            }
+        }
+        table
+    }
+
     fn intern(&mut self, name: &str) -> Result<i64> {
         if let Some(&id) = self.map.get(name) {
             return Ok(i64::from(id));
@@ -62,7 +95,7 @@ impl Names {
 
     fn name(&self, id: i64) -> Option<&'static str> {
         let index = usize::try_from(id).ok()?.checked_sub(1)?;
-        self.list.get(index).copied()
+        self.list.get(index).copied().filter(|name| !name.is_empty())
     }
 }
 
@@ -91,7 +124,12 @@ impl Types {
 }
 
 static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::PROPERTY_NAMES)));
-static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::EVENT_NAMES)));
+static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| {
+    Mutex::new(match event_selection::SELECTED_EVENTS {
+        Some((ids, packed)) => Names::of_selected(api_ids::EVENT_COUNT, ids, packed),
+        None => Names::of_packed(api_ids::EVENT_COUNT, api_ids::EVENT_NAMES_PACKED),
+    })
+});
 static TYPES: LazyLock<Mutex<Types>> = LazyLock::new(|| Mutex::new(Types::of_model()));
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -332,7 +370,7 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
 }
 
-fn property_name(id: i64) -> Result<&'static str> {
+pub(crate) fn property_name(id: i64) -> Result<&'static str> {
     lock(&PROPERTY_NAMES).name(id).ok_or_else(|| Error::new(FERRO_NOT_FOUND, format!("{id} is not a property ID")))
 }
 

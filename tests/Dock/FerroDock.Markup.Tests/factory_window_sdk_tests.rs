@@ -3,8 +3,8 @@
 //! Independent compiled consumers of the original Factory and DockWindow classes.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::*, core::*};
-use ferrodock_model_ferro::{DockableObjectMapReference, FactoryBaseReference};
-use ferrodock_model_reactiveui_ferro::reactive_metadata::*;
+use ferrodock::model::{DockableObjectMapReference, FactoryBaseReference};
+use ferrodock::reactiveui::reactive_metadata::*;
 use ferroui_base::{
     data::core::{ValueType, ValueTypes},
     metadata::MarkupTyped,
@@ -349,8 +349,8 @@ fn window_live_bindings_and_factory_two_way_inputs_mutate_the_same_original_obje
         Dispatcher::ui_thread().run_jobs(None);
         assert!(!model.hide_tools_on_close());
         assert!(model.hide_documents_on_close());
-        let host = ferrodock_ferro::controls::HostWindow::new();
-        let host = ferrodock_ferro::controls::HostWindow::as_host_window(host);
+        let host = ferrodock::controls::HostWindow::new();
+        let host = ferrodock::controls::HostWindow::as_host_window(host);
         model.host_windows().add(host.clone());
         Dispatcher::ui_thread().run_jobs(None);
         assert_eq!(
@@ -435,17 +435,17 @@ fn runtime_compiler_uses_original_factory_window_and_abstract_base_public_paths(
             &[],
         );
         assert!(emitted[0].source.as_ref().unwrap().contains(
-            "Result<::ferrodock_model_reactiveui_ferro::reactive_metadata::FactoryReference,"
+            "Result<::ferrodock::reactiveui::reactive_metadata::FactoryReference,"
         ));
         assert!(emitted[1].source.as_ref().unwrap().contains(
-            "Result<::ferrodock_model_reactiveui_ferro::reactive_metadata::DockWindowReference,"
+            "Result<::ferrodock::reactiveui::reactive_metadata::DockWindowReference,"
         ));
         for result in emitted {
             assert!(!result
                 .source
                 .as_ref()
                 .unwrap()
-                .contains(" as ::std::rc::Rc<dyn ::ferrodock_ferro::IFactoryMetadata>"));
+                .contains(" as ::std::rc::Rc<dyn ::ferrodock::IFactoryMetadata>"));
         }
     });
 }
