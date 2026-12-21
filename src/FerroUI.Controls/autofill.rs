@@ -1,16 +1,23 @@
 //! `Autofill`: the text boxes of a form and the autofill of the platform (docs/porting/
 //! native-os-integration.md, #1817). Not in the original, which has no autofill.
 
-use crate::{Button, Control, TextBox, TopLevel};
+use crate::Control;
+#[cfg(any(feature = "autofill", test))]
+use crate::{Button, TextBox, TopLevel};
+#[cfg(any(feature = "autofill", test))]
 use ferroui_base::input::text_input::TextInputOptions;
+#[cfg(any(feature = "autofill", test))]
 use ferroui_base::platform::{
     AutofillField, AutofillFieldId, AutofillSession, AutofillSessionId, IAutofillImpl, IOptionalFeatureProvider,
 };
 use ferroui_base::{
-    ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Rect, StyledPropertyOptions,
-    WeakRef,
+    ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, StyledPropertyOptions,
 };
+#[cfg(any(feature = "autofill", test))]
+use ferroui_base::{Rect, WeakRef};
+#[cfg(any(feature = "autofill", test))]
 use std::cell::{Cell, RefCell};
+#[cfg(any(feature = "autofill", test))]
 use std::rc::Rc;
 
 /// Holds `Autofill.IsEnabled` and `Autofill.Group`, which put text boxes into the autofill of the
@@ -80,22 +87,26 @@ impl Autofill {
     /// Commits the open forms of `group` (`None`: the text boxes outside any group) in every top
     /// level: the platform may offer to save what was typed. A form that is typed in again
     /// begins a new session.
-    pub fn commit(group: Option<&str>) {
-        Self::end(|session| session.group.as_deref() == group, true);
+    pub fn commit(_group: Option<&str>) {
+        #[cfg(any(feature = "autofill", test))]
+        Self::end(|session| session.group.as_deref() == _group, true);
     }
 
     /// Cancels the open forms of `group` in every top level: nothing is saved.
-    pub fn cancel(group: Option<&str>) {
-        Self::end(|session| session.group.as_deref() == group, false);
+    pub fn cancel(_group: Option<&str>) {
+        #[cfg(any(feature = "autofill", test))]
+        Self::end(|session| session.group.as_deref() == _group, false);
     }
 
     /// Whether `text_box` is a field of the autofill of the platform: the choice says so and it
     /// can be typed in.
+    #[cfg(any(feature = "autofill", test))]
     fn is_field(text_box: &TextBox) -> bool {
         Self::get_is_enabled(text_box) && !text_box.is_read_only()
     }
 
     /// The autofill of the platform of `top_level`, when it has one.
+    #[cfg(any(feature = "autofill", test))]
     fn platform_autofill(top_level: &TopLevel) -> Option<Rc<dyn IAutofillImpl>> {
         let platform = top_level.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform;
@@ -185,12 +196,14 @@ impl Autofill {
     }
 
     /// States the handlers of the top level and the button that commit the forms (#1817).
+    #[cfg(any(feature = "autofill", test))]
     fn forms_in_use() {
         TopLevel::set_closing_handler(Self::on_top_level_closing);
         Button::set_default_click_handler(Self::on_default_button);
     }
 
     /// A button with `IsDefault` runs: the forms of its group in its top level are committed.
+    #[cfg(any(feature = "autofill", test))]
     fn on_default_button(button: &Button) {
         if SESSIONS.with(|sessions| sessions.borrow().is_empty()) {
             return;
@@ -203,6 +216,7 @@ impl Autofill {
     }
 
     /// A top level closes: its open forms are committed.
+    #[cfg(any(feature = "autofill", test))]
     fn on_top_level_closing(top_level: &TopLevel) {
         if SESSIONS.with(|sessions| sessions.borrow().is_empty()) {
             return;
@@ -211,6 +225,7 @@ impl Autofill {
     }
 
     /// The open session in which `text_box` is a field.
+    #[cfg(any(feature = "autofill", test))]
     fn session_of(text_box: &TextBox) -> Option<(AutofillSessionId, Rc<dyn IAutofillImpl>, Rc<Form>)> {
         SESSIONS.with(|sessions| {
             sessions
@@ -224,6 +239,7 @@ impl Autofill {
     /// Ends the open sessions whose form matches, with a commit or a cancel. The sessions leave
     /// the list before the platform hears of them, so that what the platform does then (read the
     /// fields, move the focus) sees them ended.
+    #[cfg(any(feature = "autofill", test))]
     fn end(matches: impl Fn(&Form) -> bool, commit: bool) {
         let ended = SESSIONS.with(|sessions| {
             let mut sessions = sessions.borrow_mut();
@@ -247,6 +263,7 @@ impl Autofill {
 }
 
 /// An open session: a form and the autofill of the platform that hears of it.
+#[cfg(any(feature = "autofill", test))]
 struct OpenSession {
     id: AutofillSessionId,
     service: Rc<dyn IAutofillImpl>,
@@ -254,6 +271,7 @@ struct OpenSession {
 }
 
 /// The fields of a form of a top level, with their ids for the session.
+#[cfg(any(feature = "autofill", test))]
 struct Form {
     top_level: WeakRef<TopLevel>,
     group: Option<String>,
@@ -264,6 +282,7 @@ struct Form {
     gives_passwords: bool,
 }
 
+#[cfg(any(feature = "autofill", test))]
 impl Form {
     fn is_of(&self, top_level: &TopLevel) -> bool {
         self.top_level.upgrade().is_some_and(|own| std::ptr::eq(&*own, top_level))
@@ -330,6 +349,7 @@ impl Form {
     }
 }
 
+#[cfg(any(feature = "autofill", test))]
 ferroui_base::ferro_thread_local! {
     /// The open autofill sessions of the thread; empty unless a platform has the feature.
     static SESSIONS: RefCell<Vec<OpenSession>> = const { RefCell::new(Vec::new()) };

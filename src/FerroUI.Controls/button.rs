@@ -502,9 +502,9 @@ impl Button {
     /// States what runs when a button with `IsDefault` is clicked: the autofill does when its
     /// first form opens (#1817), so that the button names nothing of it and an application
     /// without one does not keep it.
-    pub(crate) fn set_default_click_handler(_default_click: fn(&Button)) {
-        #[cfg(any(feature = "autofill", test))]
-        DEFAULT_CLICK.set(Some(_default_click));
+    #[cfg(any(feature = "autofill", test))]
+    pub(crate) fn set_default_click_handler(default_click: fn(&Button)) {
+        DEFAULT_CLICK.set(Some(default_click));
     }
 
     /// The pseudoclasses set by the class.

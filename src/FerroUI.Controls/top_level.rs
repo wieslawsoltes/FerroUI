@@ -597,9 +597,9 @@ impl TopLevel {
     /// States what runs when a top level closes: the autofill does when its first form opens
     /// (#1817), so that the top level names nothing of it and an application without one does
     /// not keep it.
-    pub(crate) fn set_closing_handler(_closing: fn(&TopLevel)) {
-        #[cfg(any(feature = "autofill", test))]
-        TOP_LEVEL_CLOSING.set(Some(_closing));
+    #[cfg(any(feature = "autofill", test))]
+    pub(crate) fn set_closing_handler(closing: fn(&TopLevel)) {
+        TOP_LEVEL_CLOSING.set(Some(closing));
     }
 
     /// States what of a focused control is kept above the input pane: the text box class does when
