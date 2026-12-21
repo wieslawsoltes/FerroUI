@@ -10,3 +10,4 @@ import FerroLean.Native.FerroUINative.OSXPasskeys
 import FerroLean.Native.FerroUINative.OSXMenus
 import FerroLean.Native.FerroUINative.OSXPickers
 import FerroLean.Native.FerroUINative.SharePicker
+import FerroLean.Native.FerroUINative.OSXPrinting
