@@ -87,6 +87,9 @@ mod mac_os_mounted_volume_info_provider;
 mod mac_os_native_menu_commands;
 #[cfg(all(target_os = "macos", feature = "alerts"))]
 mod mac_os_platform_dialog;
+// Printing through the print panel of AppKit (#1888), with the feature `printing`.
+#[cfg(all(target_os = "macos", feature = "printing"))]
+mod mac_os_print_provider;
 #[cfg(all(target_os = "macos", feature = "haptics"))]
 mod mac_os_platform_feedback;
 #[cfg(all(target_os = "macos", feature = "share"))]
