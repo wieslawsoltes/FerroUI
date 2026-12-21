@@ -7,6 +7,8 @@ use crate::{FerroLocator, LocatorExtensions};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
 use std::rc::Rc;
 
 /// Why a notification was not shown.
@@ -31,6 +33,26 @@ impl fmt::Display for AppNotificationError {
 }
 
 impl std::error::Error for AppNotificationError {}
+
+/// Whether the application may show notifications now (`AppNotificationSetting`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AppNotificationSetting {
+    /// The application may show notifications.
+    Enabled,
+    /// The user turned the notifications of this application off.
+    DisabledForApplication,
+    /// The user turned the notifications of every application off, or declined the permission.
+    DisabledForUser,
+    /// A policy of the organization turned notifications off.
+    DisabledByGroupPolicy,
+    /// The manifest of the application does not allow notifications.
+    DisabledByManifest,
+    /// The user has not been asked yet: [`AppNotificationManager::request_permission`] asks.
+    /// Not in the Windows App SDK, whose platform does not ask.
+    NotDetermined,
+    /// The platform has no notification service, or the application did not register one.
+    Unsupported,
+}
 
 /// What the application is given when the user clicks a notification or one of its buttons
 /// (`AppNotificationActivatedEventArgs`).
@@ -95,6 +117,35 @@ pub trait IAppNotificationManagerImpl {
 
     /// Removes every shown notification of the application.
     fn remove_all(&self);
+
+    /// Stops reporting clicks and removes what [`register`](Self::register) set up with the
+    /// platform for the application, such as a notification channel or an activator
+    /// (`UnregisterAll`).
+    fn unregister_all(&self) {
+        self.unregister();
+    }
+
+    /// Whether the application may show notifications now (`Setting`).
+    fn setting(&self) -> AppNotificationSetting {
+        if self.is_supported() {
+            AppNotificationSetting::Enabled
+        } else {
+            AppNotificationSetting::Unsupported
+        }
+    }
+
+    /// Asks the user for permission to show notifications where the platform asks; resolves to
+    /// whether the application may show them. A platform that does not ask resolves at once.
+    fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>> {
+        Box::pin(std::future::ready(self.setting() == AppNotificationSetting::Enabled))
+    }
+
+    /// The click on a notification that started the application, given once: the manager takes
+    /// it in [`AppNotificationManager::register`] and reports it to the handlers of
+    /// `NotificationInvoked`. A platform whose clicks start the application keeps it until then.
+    fn take_launch_activation(&self) -> Option<AppNotificationActivatedEventArgs> {
+        None
+    }
 }
 
 /// The notification service the application registered, or `None` (the platform has none, or
@@ -118,6 +169,8 @@ crate::ferro_thread_local! {
     /// The handlers of `NotificationInvoked`, with the keys of their subscriptions.
     static INVOKED: RefCell<Vec<(u64, InvokedHandler)>> = const { RefCell::new(Vec::new()) };
     static NEXT_HANDLER: Cell<u64> = const { Cell::new(0) };
+    /// The click that started the application, once `register` took it from the platform.
+    static LAUNCH_ACTIVATION: RefCell<Option<AppNotificationActivatedEventArgs>> = const { RefCell::new(None) };
 }
 
 /// The notifications of the application (`AppNotificationManager.Default`): shows them through
@@ -149,9 +202,18 @@ impl AppNotificationManager {
 
     /// Asks the user to allow the notifications where the platform asks, and starts reporting
     /// clicks (`Register`). Nothing happens when notifications are not supported.
+    ///
+    /// When a click on a notification started the application, its handlers of
+    /// [`notification_invoked`](Self::notification_invoked) are called with it here, and
+    /// [`launch_activated_event_args`](Self::launch_activated_event_args) keeps it: subscribe
+    /// before registering.
     pub fn register(&self) {
         if let Some(service) = supported() {
             service.register();
+            if let Some(args) = service.take_launch_activation() {
+                LAUNCH_ACTIVATION.with(|launch| launch.replace(Some(args.clone())));
+                Self::raise_notification_invoked(&args);
+            }
         }
     }
 
@@ -160,6 +222,38 @@ impl AppNotificationManager {
         if let Some(service) = supported() {
             service.unregister();
         }
+    }
+
+    /// Stops reporting clicks and removes what [`register`](Self::register) set up with the
+    /// platform, such as a notification channel or an activator (`UnregisterAll`): for an
+    /// application that is uninstalled or stops using notifications.
+    pub fn unregister_all(&self) {
+        if let Some(service) = app_notification_manager_impl() {
+            service.unregister_all();
+        }
+    }
+
+    /// Whether the application may show notifications now (`Setting`).
+    pub fn setting(&self) -> AppNotificationSetting {
+        app_notification_manager_impl().map_or(AppNotificationSetting::Unsupported, |service| service.setting())
+    }
+
+    /// Asks the user for permission to show notifications where the platform asks (Android 13
+    /// and later, iOS, macOS, the browser); resolves to whether the application may show them,
+    /// and to `false` where notifications are not supported. Not in the Windows App SDK, whose
+    /// platform does not ask; [`register`](Self::register) asks too.
+    pub fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>> {
+        match supported() {
+            Some(service) => service.request_permission(),
+            None => Box::pin(std::future::ready(false)),
+        }
+    }
+
+    /// The click on a notification that started the application, once
+    /// [`register`](Self::register) took it from the platform; `None` when the application was
+    /// started otherwise.
+    pub fn launch_activated_event_args(&self) -> Option<AppNotificationActivatedEventArgs> {
+        LAUNCH_ACTIVATION.with(|launch| launch.borrow().clone())
     }
 
     /// Shows `notification` and gives it its [`id`](AppNotification::id) (`Show`).
