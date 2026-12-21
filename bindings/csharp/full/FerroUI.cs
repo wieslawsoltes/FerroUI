@@ -1395,7 +1395,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -899287299476857910L;
+        internal const long ApiFingerprint = 6047541553785843756L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -2194,6 +2194,13 @@ namespace FerroUI.Bindings
         Saturday = 6,
     }
 
+    /// <summary>How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's `DecodePixelType`).</summary>
+    public enum DecodePixelType : long
+    {
+        Physical = 0,
+        Logical = 1,
+    }
+
     /// <summary>Defines the available docking modes for a control in a [`DockPanel`].</summary>
     public enum Dock : long
     {
@@ -2674,6 +2681,8 @@ namespace FerroUI.Bindings
         MediaSubtitle = 100025,
         MediaTvGuide = 100026,
         MediaPreviousChannel = 100027,
+        GamepadLeftShoulder = 200000,
+        GamepadRightShoulder = 200001,
     }
 
     /// <summary>Whether the tooltip of an element shows its keyboard accelerator (WinUI's `KeyboardAcceleratorPlacementMode`); see [`ToolTip::keyboard_accelerator_placement_mode_property`].</summary>
@@ -2829,6 +2838,14 @@ namespace FerroUI.Bindings
     {
         Disabled = 0,
         Enabled = 1,
+    }
+
+    /// <summary>When the shoulder buttons of a gamepad move the selection between the items of the top pane (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).</summary>
+    public enum NavigationViewShoulderNavigationEnabled : long
+    {
+        WhenSelectionFollowsFocus = 0,
+        Always = 1,
+        Never = 2,
     }
 
     /// <summary>Describes the possible positions for notifications that are displayed by a [`WindowNotificationManager`](super::WindowNotificationManager).</summary>
@@ -4230,6 +4247,11 @@ namespace FerroUI.Bindings
         public static string Inlines<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 415);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Inlines<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 415, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITextBlock { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 503);
@@ -4618,6 +4640,11 @@ namespace FerroUI.Bindings
         public static string Foreground<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 333);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Foreground<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 333, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITemplatedControl => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITemplatedControl { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.GetF64(self.Handle, 568);
@@ -5582,6 +5609,11 @@ namespace FerroUI.Bindings
         public static string GetForeground(FerroObject self) => Native.GetString(self.Handle, 966);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static void SetForeground(FerroObject target, string value) { Native.SetString(target.Handle, 966, value); }
+        /// <summary>The attached property TextElement.IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the text under it at the sizes and weights it sets (#1829). Registered on the first use of an accessor of the property, and with the properties of the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]: ferroui_base::platform::IPlatformAccessibilitySettings::text_scale [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool GetIsTextScaleFactorEnabled(FerroObject self) => Native.GetBool(self.Handle, 1163);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetIsTextScaleFactorEnabled(FerroObject target, bool value) { Native.SetBool(target.Handle, 1163, value); }
         /// <summary>The attached property TextElement.Language. The inherited text language, a locale. Markup accepts a BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant culture, the unknown locale `und`) resolves to the preferred application language when text is shaped. A locale is always a valid XML language tag.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string GetLanguage(FerroObject self) => Native.GetString(self.Handle, 967);
@@ -8072,6 +8104,11 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.HorizontalAlignment HorizontalContentAlignment<T>(this T self) where T : struct, IContentPresenter => (global::FerroUI.Bindings.HorizontalAlignment)Native.GetI64(self.Handle, 381);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T HorizontalContentAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, IContentPresenter { Native.SetI64(self.Handle, 381, (long)value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, IContentPresenter => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, IContentPresenter { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static double LetterSpacing<T>(this T self) where T : struct, IContentPresenter => Native.GetF64(self.Handle, 568);
@@ -9517,6 +9554,11 @@ namespace FerroUI.Bindings
         public static implicit operator FerroObject(TopLevel self) => new FerroObject(self.Handle);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        /// <summary>The attached property TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool GetAutoInputPanePadding(FerroObject self) => Native.GetBool(self.Handle, 1172);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetAutoInputPanePadding(FerroObject target, bool value) { Native.SetBool(target.Handle, 1172, value); }
         /// <summary>The attached property TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool GetAutoSafeAreaPadding(FerroObject self) => Native.GetBool(self.Handle, 1031);
@@ -9550,6 +9592,18 @@ namespace FerroUI.Bindings
         public static string TransparencyLevelHint<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 1041);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TransparencyLevelHint<T>(this T self, string value) where T : struct, ITopLevel { Native.SetString(self.Handle, 1041, value); return self; }
+        /// <summary>BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled` event: a running back gesture is cancelled.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureCancelled<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 105, sender => handler(Native.Wrap<T>(sender)));
+        /// <summary>BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed` event: a running back gesture moves.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureProgressed<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 106, sender => handler(Native.Wrap<T>(sender)));
+        /// <summary>BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted` event: a back gesture of the platform starts.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureStarted<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 107, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>BackRequested: the sender is valid for the call. Defines the `BackRequested` event.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnBackRequested<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
@@ -9909,10 +9963,10 @@ namespace FerroUI.Bindings
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
-    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).</summary>
+    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps its size and weight with the text size and bold text settings of the system: the text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).</summary>
     public interface IFontIcon : IIconElement { }
 
-    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).</summary>
+    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps its size and weight with the text size and bold text settings of the system: the text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).</summary>
     public readonly struct FontIcon : IFontIcon
     {
         public const long TypeId = 134;
@@ -9964,10 +10018,10 @@ namespace FerroUI.Bindings
         public static T Foreground<T>(this T self, string value) where T : struct, IIconSource { Native.SetString(self.Handle, 333, value); return self; }
     }
 
-    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.</summary>
+    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`).</summary>
     public interface IFontIconSource : IIconSource { }
 
-    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.</summary>
+    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`).</summary>
     public readonly struct FontIconSource : IFontIconSource
     {
         public const long TypeId = 135;
@@ -10008,6 +10062,11 @@ namespace FerroUI.Bindings
         public static string Glyph<T>(this T self) where T : struct, IFontIconSource => Native.GetString(self.Handle, 346);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Glyph<T>(this T self, string value) where T : struct, IFontIconSource { Native.SetString(self.Handle, 346, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of the property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, IFontIconSource => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, IFontIconSource { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool MirroredWhenRightToLeft<T>(this T self) where T : struct, IFontIconSource => Native.GetBool(self.Handle, 624);
@@ -13019,10 +13078,10 @@ namespace FerroUI.Bindings
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
-    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of templates and styles.</summary>
+    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.</summary>
     public interface INavigationView : IContentControl { }
 
-    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of templates and styles.</summary>
+    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.</summary>
     public readonly struct NavigationView : INavigationView
     {
         public const long TypeId = 250;
@@ -13116,6 +13175,11 @@ namespace FerroUI.Bindings
         public static bool IsSettingsVisible<T>(this T self) where T : struct, INavigationView => Native.GetBool(self.Handle, 488);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T IsSettingsVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.SetBool(self.Handle, 488, value); return self; }
+        /// <summary>Reads IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether the panes keep clear of the title bar of a window extended into its decorations (`TemplateSettings.TopPadding`). `true` by default.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTitleBarAutoPaddingEnabled<T>(this T self) where T : struct, INavigationView => Native.GetBool(self.Handle, 1160);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTitleBarAutoPaddingEnabled<T>(this T self, bool value) where T : struct, INavigationView { Native.SetBool(self.Handle, 1160, value); return self; }
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject MenuItemContainerStyle<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 607);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -13178,6 +13242,11 @@ namespace FerroUI.Bindings
         public static string SettingsItem<T>(this T self) where T : struct, INavigationView => Native.GetString(self.Handle, 856);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject SettingsItemObject<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 856);
+        /// <summary>Reads ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the selection in the top pane. `WhenSelectionFollowsFocus` by default.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.NavigationViewShoulderNavigationEnabled ShoulderNavigationEnabled<T>(this T self) where T : struct, INavigationView => (global::FerroUI.Bindings.NavigationViewShoulderNavigationEnabled)Native.GetI64(self.Handle, 1161);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ShoulderNavigationEnabled<T>(this T self, global::FerroUI.Bindings.NavigationViewShoulderNavigationEnabled value) where T : struct, INavigationView { Native.SetI64(self.Handle, 1161, (long)value); return self; }
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject TemplateSettings<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 941);
     }
@@ -16914,6 +16983,11 @@ namespace FerroUI.Bindings
         /// <summary>Reads HasOverflowContent.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool HasOverflowContent<T>(this T self) where T : struct, IRichTextBlock => Native.GetBool(self.Handle, 362);
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, IRichTextBlock => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, IRichTextBlock { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads IsTextSelectionEnabled.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, IRichTextBlock => Native.GetBool(self.Handle, 502);
@@ -21790,6 +21864,52 @@ namespace FerroUI.Bindings
         public static string Color<T>(this T self) where T : struct, IXamlAmbientLight => Native.GetString(self.Handle, 170);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Color<T>(this T self, string value) where T : struct, IXamlAmbientLight { Native.SetString(self.Handle, 170, value); return self; }
+    }
+
+    /// <summary>An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last subscription goes away (the last `Image` showing the image unloads); a later subscription loads it again. Neither the image nor the load keeps an `Image` alive. Unless [`create_options`](Self::create_options) has [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap, and their loads that run at the same time share one download and one decode. [`decode_pixel_width`](Self::decode_pixel_width) and [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one of them the aspect ratio is kept, with both the image is decoded to exactly that size. With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render scaling of the `Image` that shows the bitmap. In XAML, `&lt;Image Source="https://..."/&gt;` makes a `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.</summary>
+    public interface IBitmapImage : IFerroObject { }
+
+    /// <summary>An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last subscription goes away (the last `Image` showing the image unloads); a later subscription loads it again. Neither the image nor the load keeps an `Image` alive. Unless [`create_options`](Self::create_options) has [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap, and their loads that run at the same time share one download and one decode. [`decode_pixel_width`](Self::decode_pixel_width) and [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one of them the aspect ratio is kept, with both the image is decoded to exactly that size. With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render scaling of the `Image` that shows the bitmap. In XAML, `&lt;Image Source="https://..."/&gt;` makes a `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.</summary>
+    public readonly struct BitmapImage : IBitmapImage
+    {
+        public const long TypeId = 544;
+        public BitmapImage(ulong handle) { Handle = handle; }
+        public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(BitmapImage self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static BitmapImage Create() => new BitmapImage(Native.Create(TypeId));
+    }
+
+    public static class BitmapImageExtensions
+    {
+        /// <summary>Reads CreateOptions. Defines the `CreateOptions` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string CreateOptions<T>(this T self) where T : struct, IBitmapImage => Native.GetString(self.Handle, 1166);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CreateOptions<T>(this T self, string value) where T : struct, IBitmapImage { Native.SetString(self.Handle, 1166, value); return self; }
+        /// <summary>Reads DecodePixelHeight. Defines the `DecodePixelHeight` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long DecodePixelHeight<T>(this T self) where T : struct, IBitmapImage => Native.GetI64(self.Handle, 1167);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DecodePixelHeight<T>(this T self, long value) where T : struct, IBitmapImage { Native.SetI64(self.Handle, 1167, value); return self; }
+        /// <summary>Reads DecodePixelType. Defines the `DecodePixelType` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.DecodePixelType DecodePixelType<T>(this T self) where T : struct, IBitmapImage => (global::FerroUI.Bindings.DecodePixelType)Native.GetI64(self.Handle, 1168);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DecodePixelType<T>(this T self, global::FerroUI.Bindings.DecodePixelType value) where T : struct, IBitmapImage { Native.SetI64(self.Handle, 1168, (long)value); return self; }
+        /// <summary>Reads DecodePixelWidth. Defines the `DecodePixelWidth` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long DecodePixelWidth<T>(this T self) where T : struct, IBitmapImage => Native.GetI64(self.Handle, 1169);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DecodePixelWidth<T>(this T self, long value) where T : struct, IBitmapImage { Native.SetI64(self.Handle, 1169, value); return self; }
+        /// <summary>Reads UriSource. Defines the `UriSource` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string UriSource<T>(this T self) where T : struct, IBitmapImage => Native.GetString(self.Handle, 1170);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T UriSource<T>(this T self, string value) where T : struct, IBitmapImage { Native.SetString(self.Handle, 1170, value); return self; }
     }
 
 }

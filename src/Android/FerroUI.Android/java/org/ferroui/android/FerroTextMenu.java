@@ -1,5 +1,6 @@
 package org.ferroui.android;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -17,6 +18,9 @@ import java.util.List;
  * of a {@link FerroView}, anchored to the selection the native side gives, with the system's Cut,
  * Copy, Paste and Select All and the text actions of other applications ({@code PROCESS_TEXT}).
  * The framework keeps drawing the text, the selection and the handles (#1793).
+ *
+ * For an editable target a text action is started for a result from the activity of the
+ * framework, and the text it returns replaces the selection (#1808); otherwise it is read-only.
  */
 final class FerroTextMenu extends ActionMode.Callback2 {
     // The items, as the native side numbers them (`android_text_menu.rs`).
@@ -109,7 +113,7 @@ final class FerroTextMenu extends ActionMode.Callback2 {
         return true;
     }
 
-    /** The text actions of other applications for the selected text, read-only. */
+    /** The text actions of other applications for the selected text. */
     private void addProcessTextItems(Menu menu) {
         if (selectedText == null || selectedText.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             return;
@@ -122,8 +126,7 @@ final class FerroTextMenu extends ActionMode.Callback2 {
         for (ResolveInfo activity : activities) {
             Intent intent = new Intent(Intent.ACTION_PROCESS_TEXT)
                     .setType("text/plain")
-                    .setClassName(activity.activityInfo.packageName, activity.activityInfo.name)
-                    .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true);
+                    .setClassName(activity.activityInfo.packageName, activity.activityInfo.name);
             menu.add(Menu.NONE, Menu.NONE, order++, activity.loadLabel(packages))
                     .setIntent(intent)
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -134,15 +137,7 @@ final class FerroTextMenu extends ActionMode.Callback2 {
     public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
         Intent intent = item.getIntent();
         if (intent != null) {
-            intent.putExtra(Intent.EXTRA_PROCESS_TEXT, selectedText);
-            if (!(view.getContext() instanceof android.app.Activity)) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            }
-            try {
-                view.getContext().startActivity(intent);
-            } catch (RuntimeException ignored) {
-                // The other application is gone.
-            }
+            startProcessText(new Intent(intent).putExtra(Intent.EXTRA_PROCESS_TEXT, selectedText));
             mode.finish();
             return true;
         }
@@ -164,6 +159,30 @@ final class FerroTextMenu extends ActionMode.Callback2 {
         return true;
     }
 
+    /**
+     * Starts a text action of another application: for a result when the native side gives a
+     * request code (an editable target in an activity of the framework), read-only otherwise.
+     */
+    private void startProcessText(Intent intent) {
+        Context context = view.getContext();
+        int requestCode = context instanceof Activity ? nativeTextMenuProcessText(view.getNativeHandle()) : 0;
+        try {
+            if (requestCode != 0) {
+                intent.putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false);
+                ((Activity) context).startActivityForResult(intent, requestCode);
+                return;
+            }
+            intent.putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+        } catch (RuntimeException ignored) {
+            // The other application is gone; the native side gives up a request that never
+            // answers at the next one.
+        }
+    }
+
     @Override
     public void onDestroyActionMode(ActionMode mode) {
         this.mode = null;
@@ -178,4 +197,6 @@ final class FerroTextMenu extends ActionMode.Callback2 {
     private static native void nativeTextMenuItem(long handle, int item);
 
     private static native void nativeTextMenuClosed(long handle);
+
+    private static native int nativeTextMenuProcessText(long handle);
 }

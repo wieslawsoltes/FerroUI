@@ -15,6 +15,11 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
+# The macOS NSURLSession fetcher for `http:`/`https:` `BitmapImage` sources (#1906). Off by default
+# on `ferroui-native` itself so workspace dependency declarations stay uniform; enabled by default
+# for Rust desktop apps through `ferroui-desktop/image-fetcher`, and in C ABI builds by `images` or
+# `type-tables` (disabled in by-use C ABI builds that do not select the `images` area).
+image-fetcher = []
 # The text ranges of an editor's text provider for VoiceOver: the Objective-C text range methods of
 # the accessibility element (character, line, selection and style ranges) and the TextProvider
 # methods of the automation peer behind them. Off by default, so an application without an editor
@@ -39,6 +44,24 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# The haptic feedback of the Force Touch trackpad for the controls (`IPlatformFeedback`, #1837):
+# MacPlatformFeedback, the IFrnHapticFeedback of the top-level (FRN_HAPTICS) and the feature arm.
+# Off by default, so an application that plays no haptic feedback links none of it; it turns the
+# feature on through the crate it depends on (`ferroui-desktop/haptics`, `ferroui/haptics`). Without
+# it the controls play no haptic feedback on macOS.
+haptics = []
+# The sharing service picker for `DataTransferManager` (#1848): FrnSharePicker.mm, the
+# IFrnSharePicker of the top-level and the share UI of the top-level. Off by default, so an
+# application that does not share links none of it; it turns the feature on through the crate it
+# depends on (`ferroui-desktop/share`, `ferroui/share`). Without it the top-level has no share UI
+# and `DataTransferManager::is_supported` is `false`.
+share = []
+# The color and font panels as the pickers of the picker controls (#1855): FrnPickerPanels.mm, the
+# IFrnPickerPanels of the top-level and its picker feature. Off by default, so an application
+# without them links none of it (on macOS the panels are an option of `UseSystemPicker` anyway); it
+# turns the feature on through the crate it depends on (`ferroui-desktop/system-pickers`,
+# `ferroui/system-pickers`). Without it the controls show their drawn flyouts.
+system-pickers = []
 # The context menu of a text view as the text menu of the platform (`ITextMenuImpl`, #1797): the
 # Rust side and FrnTextMenu.mm. Off by default, here and in `ferroui-desktop`: an application turns
 # it on with the feature `text-menu` of the crate it depends on (`ferroui-desktop`, `ferroui`,
@@ -67,7 +90,7 @@ ferroui-opengl.workspace = true
 url.workspace = true
 
 # The spell checker of AppKit (`spell_checker.rs`, #1261) and the notifications of the
-# UserNotifications framework (`app_notification_manager.rs`, #1276), reached through the
+# UserNotifications framework (`app_notification_manager.rs`, #1276, #1868), reached through the
 # Objective-C runtime: the versions the lock file has.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6.5" }

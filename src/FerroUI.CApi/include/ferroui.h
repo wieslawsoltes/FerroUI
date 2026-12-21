@@ -2487,6 +2487,8 @@ typedef struct {
                                         int32_t *diff_width,
                                         int32_t *diff_height,
                                         FerroHandle *diff_image);
+    // [`ferro_headless_set_text`](crate::ferro_headless_set_text).
+    FerroStatus (*headless_set_text)(double contrast, double gamma, int32_t outlines);
 } FerroApi;
 
 // The call succeeded.
@@ -2947,6 +2949,20 @@ FerroStatus ferro_automation_announce(FerroHandle object,
 // UI thread only.
 FerroStatus ferro_headless_init(int32_t theme,
                                 int64_t accent);
+
+// Configures how the headless platform rasterises text (#2428): deterministic glyph outlines
+// (`outlines = 1`, the default) or Skia's glyph masks (`outlines = 0`), with surface text
+// `contrast` (`0.0` to `1.0`, or a negative value such as `-1.0` for Skia's surface default) and
+// `gamma` (`0.0` for sRGB up to below `4.0`, or a negative value such as `-1.0` for Skia's
+// surface default).
+//
+// Called before [`ferro_headless_init`] (or before [`ferro_app_run`](crate::ferro_app_run) with
+// `FERROUI_HEADLESS=1`), the settings apply instead of the deterministic outline defaults; called
+// after headless setup on the UI thread, they take effect from the next rendered frame. Returns
+// [`FERRO_INVALID_ARGUMENT`] when `contrast` is non-finite or greater than `1.0`, `gamma` is
+// non-finite or `>= 4.0`, or `outlines` is neither `0` nor `1`. Any thread before init; UI thread
+// after init.
+FerroStatus ferro_headless_set_text(double contrast, double gamma, int32_t outlines);
 
 // Sets the size of the client area of the headless window `window` to `width` by `height` units
 // and its render scaling to `scale` (`1.0` is one pixel a unit; `2.0` a display of twice the
@@ -4688,6 +4704,9 @@ int64_t ferro_type_xaml_light(void);
 
 // Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543. Never fails. Any thread.
 int64_t ferro_type_xaml_ui_command(void);
+
+// Registers `BitmapImage` (with its default constructor) and returns its type ID, 544. Never fails. Any thread.
+int64_t ferro_type_bitmap_image(void);
 
 // Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and returns
 // its positive ID, or a negative status. [`ferro_list_release`] gives the ID back; the controls
