@@ -69,6 +69,42 @@ impl CredentialManager {
         })
     }
 
+    /// Whether `top_level` lists passkeys in the autofill suggestions of its sign-in fields
+    /// (conditional mediation), for [`get_passkey_conditional`](Self::get_passkey_conditional).
+    pub fn is_conditional_mediation_available(top_level: &TopLevel) -> LocalBoxFuture<bool> {
+        match Self::credential_impl(top_level) {
+            Some(credentials) => credentials.is_conditional_mediation_available(),
+            None => Box::pin(std::future::ready(false)),
+        }
+    }
+
+    /// Signs in with a passkey the user picks from the autofill suggestions of a sign-in field of
+    /// `top_level`: a text box whose `TextInputOptions.ContentType` is `UserName`, `Email` or
+    /// `Password`, in a form that takes part in autofill. Start it when the sign-in form is shown;
+    /// it needs no gesture and shows nothing until the user focuses such a field. It waits until
+    /// the user picks a passkey and resolves to the assertion to send to the server. At most one
+    /// waits per top level: a new one, [`create_passkey`](Self::create_passkey) or
+    /// [`get_passkey`](Self::get_passkey) (a "sign in with a passkey" button) ends it with
+    /// [`CredentialError::Cancelled`]; dropping the future ends it as well. Where the platform has
+    /// no conditional mediation it fails with [`CredentialError::NotSupported`].
+    pub fn get_passkey_conditional(
+        top_level: &TopLevel,
+        options: PasskeyRequestOptions,
+    ) -> LocalBoxFuture<Result<PasskeyAssertion, CredentialError>> {
+        let Some(credentials) = Self::credential_impl(top_level) else {
+            return Box::pin(std::future::ready(Err(CredentialError::NotSupported)));
+        };
+        if let Err(error) = options.validate() {
+            return Box::pin(std::future::ready(Err(error)));
+        }
+        let pending = credentials.get_passkey_conditional(options);
+        Box::pin(async move {
+            let assertion = pending.await?;
+            assertion.validate()?;
+            Ok(assertion)
+        })
+    }
+
     fn credential_impl(top_level: &TopLevel) -> Option<Rc<dyn ICredentialImpl>> {
         let platform = top_level.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform;
@@ -91,6 +127,7 @@ mod tests {
     struct FakeCredentials {
         created: RefCell<Vec<String>>,
         requested: RefCell<Vec<String>>,
+        conditional: RefCell<Vec<String>>,
         malformed: Cell<bool>,
         supported: Cell<bool>,
     }
@@ -108,6 +145,36 @@ mod tests {
 
         fn get_passkey(&self, options: PasskeyRequestOptions) -> LocalBoxFuture<Result<PasskeyAssertion, CredentialError>> {
             self.requested.borrow_mut().push(options.json().to_owned());
+            Box::pin(std::future::ready(Err(CredentialError::Cancelled)))
+        }
+
+        fn is_conditional_mediation_available(&self) -> LocalBoxFuture<bool> {
+            Box::pin(std::future::ready(self.supported.get()))
+        }
+
+        fn get_passkey_conditional(
+            &self,
+            options: PasskeyRequestOptions,
+        ) -> LocalBoxFuture<Result<PasskeyAssertion, CredentialError>> {
+            self.conditional.borrow_mut().push(options.json().to_owned());
+            let id = if self.malformed.get() { "not base64url!" } else { "Y3JlZA" };
+            Box::pin(std::future::ready(Ok(PasskeyAssertion {
+                credential_id: id.into(),
+                user_handle: Some("dXNlcg".into()),
+                response_json: "{\"id\":\"Y3JlZA\"}".into(),
+            })))
+        }
+    }
+
+    /// A platform with modal passkeys only: the defaults of the contract for conditional mediation.
+    struct ModalOnly;
+
+    impl ICredentialImpl for ModalOnly {
+        fn create_passkey(&self, _: PasskeyCreationOptions) -> LocalBoxFuture<Result<PasskeyRegistration, CredentialError>> {
+            Box::pin(std::future::ready(Err(CredentialError::Cancelled)))
+        }
+
+        fn get_passkey(&self, _: PasskeyRequestOptions) -> LocalBoxFuture<Result<PasskeyAssertion, CredentialError>> {
             Box::pin(std::future::ready(Err(CredentialError::Cancelled)))
         }
     }
@@ -173,5 +240,45 @@ mod tests {
         let credentials = Rc::new(FakeCredentials::default());
         let window = window_with(Some(credentials));
         assert!(!CredentialManager::is_supported(&window));
+    }
+
+    #[test]
+    fn conditional_mediation_goes_through_the_credential_service_of_the_top_level() {
+        let _app = UnitTestApplication::start(TestServices::styled_window());
+        let credentials = Rc::new(FakeCredentials::default());
+        credentials.supported.set(true);
+        let window = window_with(Some(credentials.clone()));
+        assert!(ready(CredentialManager::is_conditional_mediation_available(&window)));
+
+        let request = PasskeyRequestOptions::new("example.com", "Y2hhbGxlbmdl", &[]);
+        let assertion = ready(CredentialManager::get_passkey_conditional(&window, request.clone())).unwrap();
+        assert_eq!(assertion.user_handle.as_deref(), Some("dXNlcg"));
+        assert_eq!(*credentials.conditional.borrow(), vec![request.json().to_owned()]);
+        assert!(credentials.requested.borrow().is_empty(), "not a modal request");
+
+        // Invalid options never reach the platform; a malformed answer is an error.
+        let result = ready(CredentialManager::get_passkey_conditional(&window, PasskeyRequestOptions::from_json("{}")));
+        assert!(matches!(result, Err(CredentialError::InvalidOptions(_))));
+        assert_eq!(1, credentials.conditional.borrow().len());
+        credentials.malformed.set(true);
+        let result = ready(CredentialManager::get_passkey_conditional(&window, request));
+        assert!(matches!(result, Err(CredentialError::Platform(_))));
+    }
+
+    #[test]
+    fn a_platform_without_conditional_mediation_is_not_supported_for_it() {
+        let _app = UnitTestApplication::start(TestServices::styled_window());
+        let request = PasskeyRequestOptions::new("example.com", "Y2hhbGxlbmdl", &[]);
+
+        let window_impl = MockWindowingPlatform::create_window_mock();
+        window_impl.setup_feature::<dyn ICredentialImpl>(Rc::new(ModalOnly));
+        let window = Window::with_impl(window_impl);
+        assert!(CredentialManager::is_supported(&window));
+        assert!(!ready(CredentialManager::is_conditional_mediation_available(&window)));
+        assert_eq!(Err(CredentialError::NotSupported), ready(CredentialManager::get_passkey_conditional(&window, request.clone())));
+
+        let window = window_with(None);
+        assert!(!ready(CredentialManager::is_conditional_mediation_available(&window)));
+        assert_eq!(Err(CredentialError::NotSupported), ready(CredentialManager::get_passkey_conditional(&window, request)));
     }
 }

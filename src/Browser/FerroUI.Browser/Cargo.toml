@@ -52,7 +52,14 @@ progpu = []
 # default, so an application without sign-in or address forms links none of it; it turns the
 # feature on through the crate it depends on (`ferroui/autofill`). Without it the text boxes take
 # part in no autofill in the browser.
-autofill = []
+autofill = ["ferroui-controls/autofill"]
+# Passkeys through `navigator.credentials` for `CredentialManager` (#1821,
+# docs/porting/native-os-integration.md, section 3.1): the credential feature of the top level, and
+# with `autofill` the passkeys in the autofill suggestions of the sign-in fields (conditional
+# mediation). Off by default, so an application that does not sign in with passkeys links none of
+# it; it turns the feature on through the crate it depends on (`ferroui/passkeys`). Without it
+# `CredentialManager` answers `NotSupported` in the browser.
+passkeys = []
 # The haptic feedback of the page for the controls (`navigator.vibrate`, #1838): the feedback
 # feature of the top level. Off by default, so an application that plays no haptic feedback links
 # none of it; it turns the feature on through the crate it depends on (`ferroui/haptics`). Without
