@@ -13,6 +13,8 @@
   <!-- Not in the original: the Simple styles of the contextual help and wizard controls. -->
   <StyleInclude x:Key="ContextHelpSimple" Source="ferres://FerroUI.Controls.ContextHelp/Themes/Simple/Simple.xaml" />
   <StyleInclude x:Key="WizardSimple" Source="ferres://FerroUI.Controls.Wizard/Themes/Simple/Simple.xaml" />
+  <!-- Not in the original: the Simple styles of the print preview and the managed print dialog. -->
+  <StyleInclude x:Key="PrintingSimple" Source="ferres://FerroUI.Printing/Themes/Simple/Simple.xaml" />
   <!-- Not in the original: the control themes of the NavigationView shell of the catalog and of its
        Frame for the two themes, which have none (ClassicShell/Fluent.xaml, ClassicShell/Simple.xaml). -->
   <StyleInclude x:Key="ClassicShellFluent" Source="ferres://ControlCatalog/ClassicShell/Fluent.xaml" />
