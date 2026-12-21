@@ -7,8 +7,12 @@
 ferroui_base::ferro_rust_paths! {
     classes: [
         crate::PrintDocument,
+        crate::PrintPreview,
+        crate::PrintPreviewPage,
     ],
     types: [
+        crate::PrintPreviewLayout,
+        crate::PrintPreviewZoomMode,
     ],
     contracts: [
     ],
