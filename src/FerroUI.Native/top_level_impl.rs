@@ -898,6 +898,16 @@ impl TopLevelImpl {
             return Some(Rc::new(dialogs));
         }
 
+        // Printing (#1888, the feature `printing`): the print panel, page layout and print operation
+        // of AppKit; created when the print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(crate::mac_os_print_provider::MacPrintProvider::new(&factory, self.native()?)?);
+            return Some(Rc::new(provider));
+        }
+
         // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
         // with the `passkeys` feature only: this arm names the passkeys, so an application built
         // without the feature links none of it.
