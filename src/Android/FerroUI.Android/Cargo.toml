@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, features = ["text-menu"] }
 ferroui-opengl.workspace = true
 # The one-shot channel the requests to an activity wait on.
 ferroui-system.workspace = true

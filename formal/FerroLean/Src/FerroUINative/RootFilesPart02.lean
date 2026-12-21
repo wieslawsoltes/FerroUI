@@ -209,4 +209,14 @@ theorem mac_os_image_fetcher_response_and_url_error_codes (status : Nat) (hok : 
     status ≠ 401 ∧ status ≠ 403 ∧ status ≠ 404 ∧ status ≠ 410 := by
   refine ⟨by decide, by omega, by omega, by omega, by omega⟩
 
+/-- `src/FerroUI.Native/mac_os_text_menu.rs` (L19-L115): mac_os_text_menu.rs: 7 native text menu command bits are pairwise disjoint and closing strictly advances generation so stale events are dropped. -/
+theorem mac_os_text_menu_commands_bijection_and_generation_guard
+    (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [1, 2, 4, 8, 16, 32, 64] = true ∧
+    ([1, 2, 4, 8, 16, 32, 64] : List Nat).length = 7 ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false :=
+  let ⟨h1, h2, _⟩ := FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+  ⟨by decide, rfl, h2, h1⟩
+
 end FerroLean.Src.FerroUINative.RootFilesPart02

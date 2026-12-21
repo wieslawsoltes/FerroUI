@@ -588,6 +588,7 @@ impl TopLevel {
     /// States what of a focused control is kept above the input pane: the text box class does when
     /// it is initialised, so that the top level names no text control and an application without
     /// one does not keep them (#1810).
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn set_input_pane_focus_rect(rect: fn(&Control) -> Option<Rect>) {
         INPUT_PANE_FOCUS_RECT.set(Some(rect));
     }

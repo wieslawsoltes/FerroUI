@@ -1168,6 +1168,26 @@
       "path": "ferroui_browser::interop::image_decoding_helper::take_pixels",
       "kind": "function",
       "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_base::TypeInfo::with_first_use_properties",
+      "kind": "method",
+      "reason": "Rust full-reflection TypeInfo builder gated on #[cfg(any(all(feature = \"full-reflection\", not(ferroui_bounded_reflection)), test))]; C ABI callers use ferro_type_info_ensure_first_use_properties."
+    },
+    {
+      "path": "ferroui_view::prelude::TopLevelProps::auto_input_pane_padding",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper for TopLevel.AutoInputPanePadding (#1810); C ABI callers use ferro_top_level_set_auto_input_pane_padding."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::text_menu_use_system_menu",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent attached-property builder helper for TextMenu.UseSystemMenu (#1793); C ABI callers use ferro_text_menu_set_use_system_menu."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::top_level_auto_input_pane_padding",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent attached-property builder helper for TopLevel.AutoInputPanePadding (#1810); C ABI callers use ferro_top_level_set_auto_input_pane_padding."
     }
   ]
 }

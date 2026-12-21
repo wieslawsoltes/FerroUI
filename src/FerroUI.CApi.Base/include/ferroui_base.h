@@ -1684,6 +1684,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION180 2
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION270 3
 
+/* The members of `ferroui_base::platform::TextMenuKind`. */
+#define FERRO_BASE_TEXT_MENU_KIND_TOUCH 0
+#define FERRO_BASE_TEXT_MENU_KIND_CONTEXT 1
+
 /* The members of `ferroui_base::platform::jump_list::JumpListItemKind`. */
 #define FERRO_BASE_JUMP_LIST_ITEM_KIND_ARGUMENTS 0
 #define FERRO_BASE_JUMP_LIST_ITEM_KIND_SEPARATOR 1
@@ -6627,6 +6631,30 @@ FerroStatus ferro_i_font_manager_impl_try_create_glyph_typeface(FerroHandle this
 // Calls `ferroui_base::platform::IFontManagerImpl::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_font_manager_impl_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::show`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_show(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::update_anchor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_update_anchor(FerroHandle this, FerroBaseRect anchor);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_hide(FerroHandle this);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::is_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_is_open(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::ITextMagnifierImpl::show`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_magnifier_impl_show(FerroHandle this, FerroBasePoint position);
+
+// Calls `ferroui_base::platform::ITextMagnifierImpl::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_magnifier_impl_hide(FerroHandle this);
 
 // Calls `ferroui_base::platform::ITextShaperImpl::create_typeface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -27778,6 +27806,66 @@ FerroStatus ferro_standard_runtime_platform_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_standard_runtime_platform_services_register(FerroHandle assembly);
 
+// Returns the constant `ferroui_base::platform::TextMenuCommands::NONE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::NONE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_none(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::CUT` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::CUT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_cut(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::COPY` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::COPY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_copy(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::PASTE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::PASTE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_paste(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::SELECT_ALL` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::SELECT_ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_select_all(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::UNDO` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::UNDO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_undo(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::REDO` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::REDO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_redo(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::DELETE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::DELETE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_delete(FerroHandle* out);
+
+// Calls `ferroui_base::platform::TextMenuCommands::contains`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_contains(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::platform::TextMenuCommands::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::TextMenuCommands::with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_with(FerroHandle this, FerroHandle other, bool condition, FerroHandle* out);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationSoundEvent::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_sound_event_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -42750,6 +42838,10 @@ FerroStatus ferro_type_info_full_name(FerroHandle this, char* buffer, int64_t ca
 // Calls `ferroui_base::TypeInfo::ensure_class_init`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_info_ensure_class_init(FerroHandle this);
+
+// Calls `ferroui_base::TypeInfo::ensure_first_use_properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_type_info_ensure_first_use_properties(FerroHandle this);
 
 // Calls `ferroui_base::TypeInfo::create_instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

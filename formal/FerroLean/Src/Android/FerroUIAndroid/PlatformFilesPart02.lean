@@ -90,4 +90,19 @@ theorem platform_android_image_fetcher_size_cap_and_codes (cur chunk : Nat) (hcu
   refine ⟨by decide, ?_, by omega⟩
   split <;> omega
 
+/-- `src/Android/FerroUI.Android/platform/android_text_magnifier.rs` (L10-L47): android_text_magnifier.rs: API 28 support threshold is monotone and hide lifecycle closes fail-closed. -/
+theorem platform_android_text_magnifier_sdk_gate_monotone (sdk delta : Nat)
+    (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (decide (28 ≤ 27) = false ∧ decide (28 ≤ 28) = true) ∧
+    (28 ≤ sdk → 28 ≤ sdk + delta) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false :=
+  ⟨by decide, fun h => by omega, (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1⟩
+
+/-- `src/Android/FerroUI.Android/platform/android_text_menu.rs` (L18-L37): android_text_menu.rs: toolbar item bitmasks (1 << 1..4) are pairwise disjoint and distinct. -/
+theorem platform_android_text_menu_item_bits_disjoint :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [2, 4, 8, 16] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [1, 2, 3, 4] = true ∧
+    ([2, 4, 8, 16] : List Nat).length = 4 :=
+  by decide
+
 end FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02

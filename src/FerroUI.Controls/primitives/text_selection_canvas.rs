@@ -10,11 +10,14 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutedEventArgs, RoutedEventHandlerToken};
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
+#[cfg(any(feature = "text-menu", test))]
 use ferroui_base::platform::{IOptionalFeatureProvider, ITextMagnifierImpl};
 use ferroui_base::media::text_formatting::ShapedTextRun;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::{Rect, 
+#[cfg(any(feature = "text-menu", test))]
+use ferroui_base::Rect;
+use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, Point, Ref, Size, StyledElementImpl, Thickness, Visual, VisualImpl, WeakRef,
 };
@@ -62,6 +65,7 @@ pub struct TextSelectionHandleCanvas {
     /// The character the dragged handle is at: moving to another one is felt (#1794).
     drag_position: Cell<i32>,
     /// The magnifier of the platform while a handle is dragged (#1794).
+    #[cfg(any(feature = "text-menu", test))]
     magnifier: RefCell<Option<Rc<dyn ITextMagnifierImpl>>>,
 }
 
@@ -201,6 +205,7 @@ impl TextSelectionHandleCanvas {
             initial_handle_type: Cell::new(None),
             is_in_touch_mode: Cell::new(false),
             drag_position: Cell::new(-1),
+            #[cfg(any(feature = "text-menu", test))]
             magnifier: RefCell::new(None),
         }
     }
@@ -265,11 +270,15 @@ impl TextSelectionHandleCanvas {
                 SelectionHandleType::End => start.max(end),
             });
         }
-        *self.magnifier.borrow_mut() = self.platform_magnifier();
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            *self.magnifier.borrow_mut() = self.platform_magnifier();
+        }
         self.close_flyout();
     }
 
     /// The magnifier of the platform of the canvas's top level, if it has one (#1794).
+    #[cfg(any(feature = "text-menu", test))]
     fn platform_magnifier(&self) -> Option<Rc<dyn ITextMagnifierImpl>> {
         let top_level = crate::TopLevel::get_top_level(Some(self))?;
         let platform = top_level.platform_impl()?;
@@ -286,18 +295,24 @@ impl TextSelectionHandleCanvas {
                 element.perform_feedback(FeedbackAction::text_handle_move());
             }
         }
-        let magnifier = self.magnifier.borrow().clone();
-        if let (Some(magnifier), Some(presenter)) = (magnifier, self.presenter()) {
-            if let Some(caret) = crate::TextMenu::to_top_level(&presenter, presenter.cursor_rectangle()) {
-                magnifier.show(caret.center());
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            let magnifier = self.magnifier.borrow().clone();
+            if let (Some(magnifier), Some(presenter)) = (magnifier, self.presenter()) {
+                if let Some(caret) = crate::TextMenu::to_top_level(&presenter, presenter.cursor_rectangle()) {
+                    magnifier.show(caret.center());
+                }
             }
         }
     }
 
     fn hide_magnifier(&self) {
-        let magnifier = self.magnifier.borrow_mut().take();
-        if let Some(magnifier) = magnifier {
-            magnifier.hide();
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            let magnifier = self.magnifier.borrow_mut().take();
+            if let Some(magnifier) = magnifier {
+                magnifier.hide();
+            }
         }
     }
 
@@ -618,11 +633,13 @@ impl TextSelectionHandleCanvas {
         }
 
         self.ensure_visible();
+        #[cfg(any(feature = "text-menu", test))]
         self.follow_system_menu();
     }
 
     /// Keeps the open text menu of the platform beside the selection as it moves or scrolls, and
     /// closes it when the selection is no longer shown (#1792).
+    #[cfg(any(feature = "text-menu", test))]
     fn follow_system_menu(&self) {
         let Some(text_box) = self.text_box() else {
             return;
@@ -810,6 +827,7 @@ impl TextSelectionHandleCanvas {
     fn text_box_scrolling(&self) {
         // The text menu of the platform follows the selection (`follow_system_menu`); the menu
         // of the framework closes.
+        #[cfg(any(feature = "text-menu", test))]
         if self.text_box().is_some_and(|text_box| text_box.is_system_text_menu_open()) {
             return;
         }
@@ -845,6 +863,7 @@ impl TextSelectionHandleCanvas {
             return false;
         };
         // The text menu of the platform first (#1792): anchored to the selection, or the caret.
+        #[cfg(any(feature = "text-menu", test))]
         if let Some(anchor) = self.menu_anchor(&text_box) {
             if text_box.try_show_system_text_menu(ferroui_base::platform::TextMenuKind::Touch, anchor) {
                 return true;
@@ -907,6 +926,7 @@ impl TextSelectionHandleCanvas {
 
     /// The selection (between the indicators of the two handles, one line high) or the caret, in
     /// the coordinates of the text box: what the text menu of the platform keeps visible.
+    #[cfg(any(feature = "text-menu", test))]
     fn menu_anchor(&self, text_box: &TextBox) -> Option<Rect> {
         let line_height = text_box.line_height();
         let line_height = if line_height.is_nan() { text_box.font_size() } else { line_height };

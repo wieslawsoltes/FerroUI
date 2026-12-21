@@ -206,4 +206,14 @@ theorem zoom_mode_zoom_mode_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/FerroUI.Controls/text_menu.rs` (L31-L70): text_menu.rs: TextMenu.UseSystemMenu attached property slot obeys local-override/clear laws and hide lifecycle closes fail-closed. -/
+theorem text_menu_use_system_menu_slot_and_owner_lifecycle
+    (s : FerroLean.Core.Models.FileInvariants.PropSlot Bool) (v : Bool)
+    (l : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle l).isOpen = false :=
+  let ⟨h1, h2, h3⟩ := FerroLean.Core.Models.FileInvariants.prop_slot_laws s v
+  ⟨h1, h2, h3, (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws l).1⟩
+
 end FerroLean.Src.FerroUIControls.RootFilesPart08

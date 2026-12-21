@@ -3,12 +3,14 @@
 //! always shows its `ContextFlyout` or `SelectionFlyout`.
 
 use crate::{Control, TopLevel};
+#[cfg(any(feature = "text-menu", test))]
+use crate::{FeedbackAction, PlatformFeedbackExtensions};
 use ferroui_base::input::ContextRequestedEventArgs;
 use ferroui_base::platform::{
     IOptionalFeatureProvider, ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
 };
 use ferroui_base::WeakRef;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use ferroui_base::{
     ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Rect,
     StyledPropertyOptions, Visual,
@@ -82,7 +84,10 @@ impl TextMenu {
     /// initialised, which is before a control of it can ask: `TextMenu` names no text control, so
     /// a control that asks for a context menu on behalf of every control (the context flyout of
     /// any control) does not keep the text controls in an application without them.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn register_text_control(show: ShowTextMenu, hide: Option<HideTextMenu>) {
+        SHOW_FOR_CONTEXT_REQUEST.set(Some(Self::try_show_for_context_request_impl));
+        HIDE_FOR_CONTROL.set(Some(Self::hide_for_impl));
         TEXT_CONTROLS.with(|controls| controls.borrow_mut().push(TextControl { show, hide }));
     }
 
@@ -93,6 +98,7 @@ impl TextMenu {
 
     /// Where the menu of a context request on `control` is shown: at the pointer, at the placement
     /// the control gave, or at `fallback` (its caret or selection) for the keyboard.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn anchor(control: &Control, e: &ContextRequestedEventArgs, fallback: Rect) -> Rect {
         match e.try_get_position(Some(control)) {
             Some(point) => Rect::new(point.x, point.y, 0.0, 0.0),
@@ -104,7 +110,13 @@ impl TextMenu {
     /// #1800): at the pointer, at the placement the control gave, or at its caret or selection for
     /// the keyboard; a long press is a touch request. Returns whether it is shown; the request is
     /// then handled and the control's flyout does not open.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn try_show_for_context_request(control: &Control, e: &ContextRequestedEventArgs) -> bool {
+        SHOW_FOR_CONTEXT_REQUEST.get().is_some_and(|show| show(control, e))
+    }
+
+    #[cfg(any(feature = "text-menu", test))]
+    fn try_show_for_context_request_impl(control: &Control, e: &ContextRequestedEventArgs) -> bool {
         // No text control class is initialised on this thread, so `control` is none.
         if Self::text_control(0).is_none() {
             return false;
@@ -119,6 +131,9 @@ impl TextMenu {
         let mut index = 0;
         while let Some(text_control) = Self::text_control(index) {
             if let Some(shown) = (text_control.show)(control, e, kind) {
+                if shown && e.is_holding() {
+                    control.perform_feedback(FeedbackAction::hold());
+                }
                 return shown;
             }
             index += 1;
@@ -187,8 +202,21 @@ impl TextMenu {
         }
     }
 
+    /// A context cancel on a control: closes an open platform text menu only when a text control
+    /// or `TextMenu::show` has registered a hide hook on this thread.
+    #[cfg(any(feature = "text-menu", test))]
+    pub(crate) fn hide_for_context_cancel(control: &Control) {
+        if let Some(hide) = HIDE_FOR_CONTROL.get() {
+            hide(control);
+        }
+    }
+
     /// A context cancel on a text control: its open menu of the platform closes.
     pub fn hide_for(control: &Control) {
+        Self::hide_for_impl(control);
+    }
+
+    fn hide_for_impl(control: &Control) {
         let mut index = 0;
         while let Some(text_control) = Self::text_control(index) {
             if text_control.hide.is_some_and(|hide| hide(control)) {
@@ -207,6 +235,7 @@ impl TextMenu {
     }
 
     /// What a read-only text control offers: Copy of its selection and Select All.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn read_only_target(
         can_copy: bool,
         selected_text: String,
@@ -261,6 +290,7 @@ impl TextMenu {
         if !menu.show(request) {
             return false;
         }
+        HIDE_FOR_CONTROL.set(Some(Self::hide_for_impl));
         OPEN.with(|open| *open.borrow_mut() = Some((owner, menu)));
         true
     }
@@ -305,6 +335,7 @@ impl TextMenuTarget {
 
 /// Shows the text menu of the platform for a context request on a control of a text control
 /// class: `None` when the control is not of the class, otherwise whether the menu is shown.
+#[cfg(any(feature = "text-menu", test))]
 pub(crate) type ShowTextMenu = fn(&Control, &ContextRequestedEventArgs, TextMenuKind) -> Option<bool>;
 
 /// Closes the menu of the platform a control of a text control class keeps itself: `false` when
@@ -314,11 +345,19 @@ pub(crate) type HideTextMenu = fn(&Control) -> bool;
 /// A text control class initialised on the thread ([`TextMenu::register_text_control`]).
 #[derive(Clone, Copy)]
 struct TextControl {
+    #[cfg(any(feature = "text-menu", test))]
     show: ShowTextMenu,
     hide: Option<HideTextMenu>,
 }
 
 ferroui_base::ferro_thread_local! {
+    /// Dispatch hook set by [`TextMenu::register_text_control`] so `PopupFlyoutBase` does not
+    /// retain `TextMenu`, `ITextMenuImpl`, or `TextMenu.UseSystemMenu` in apps without text controls.
+    #[cfg(any(feature = "text-menu", test))]
+    static SHOW_FOR_CONTEXT_REQUEST: Cell<Option<fn(&Control, &ContextRequestedEventArgs) -> bool>> =
+        const { Cell::new(None) };
+    /// Hide hook set by [`TextMenu::register_text_control`] and [`TextMenu::show`].
+    static HIDE_FOR_CONTROL: Cell<Option<fn(&Control)>> = const { Cell::new(None) };
     /// The text control classes initialised on the thread, in the order of their initialisation.
     static TEXT_CONTROLS: RefCell<Vec<TextControl>> = const { RefCell::new(Vec::new()) };
     /// The text control (other than a text box, which keeps its own) whose menu of the platform

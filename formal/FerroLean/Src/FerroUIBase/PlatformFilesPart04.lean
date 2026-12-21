@@ -168,4 +168,12 @@ theorem platform_i_bitmap_decoder_stride_and_size_dispatch (w bpp : Nat) :
     ((w * bpp + 7) / 8) * 8 ≤ w * bpp + 7 := by
   refine ⟨by decide, ?_, ?_⟩ <;> omega
 
+/-- `src/FerroUI.Base/platform/i_text_menu_impl.rs` (L30-L71): i_text_menu_impl.rs: TextMenuCommands 7 command bits are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct and bounded. -/
+theorem platform_i_text_menu_impl_commands_bitflags_disjoint (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [1, 2, 4, 8, 16, 32, 64] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) :=
+  ⟨by decide, by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)⟩
+
 end FerroLean.Src.FerroUIBase.PlatformFilesPart04

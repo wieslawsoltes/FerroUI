@@ -9296,6 +9296,67 @@ pub unsafe extern "C" fn ferro_i_inline_host_as_text_block(this: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_controls::ITextMenuTarget::text_menu_commands` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_menu_target_text_menu_commands(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::ITextMenuTarget, _>(this, |receiver| {
+            let result = ::ferroui_controls::ITextMenuTarget::text_menu_commands(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ITextMenuTarget::text_menu_selected_text` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_menu_target_text_menu_selected_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::ITextMenuTarget, _>(this, |receiver| {
+            let result = ::ferroui_controls::ITextMenuTarget::text_menu_selected_text(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ITextMenuTarget::text_menu_is_read_only` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_menu_target_text_menu_is_read_only(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::ITextMenuTarget, _>(this, |receiver| {
+            let result = ::ferroui_controls::ITextMenuTarget::text_menu_is_read_only(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ITextMenuTarget::text_menu_anchor` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_menu_target_text_menu_anchor(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::ITextMenuTarget, _>(this, |receiver| {
+            let result = ::ferroui_controls::ITextMenuTarget::text_menu_anchor(receiver);
+            out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::selection::ISelectionModel::source` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_selection_model_source(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -33334,6 +33395,26 @@ pub extern "C" fn ferro_top_level_enable_visual_layer_manager_layers(object: Fer
     })
 }
 
+/// Calls `ferroui_controls::TopLevel::enable_input_pane_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_top_level_enable_input_pane_padding() -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_controls::TopLevel::enable_input_pane_padding();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::enable_insets_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_top_level_enable_insets_padding() -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_controls::TopLevel::enable_insets_padding();
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TopLevel::opened` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_top_level_opened(object: FerroHandle, handler: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, handler_data: *mut std::ffi::c_void, handler_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
@@ -33734,6 +33815,30 @@ pub unsafe extern "C" fn ferro_top_level_get_auto_safe_area_padding(control: Fer
         shim::ui()?;
         let control = shim::object::<::ferroui_controls::Control>(control)?;
         let result = ::ferroui_controls::TopLevel::get_auto_safe_area_padding(&control);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::set_auto_input_pane_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_top_level_set_auto_input_pane_padding(control: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::TopLevel::set_auto_input_pane_padding(&control, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::get_auto_input_pane_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_get_auto_input_pane_padding(control: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::TopLevel::get_auto_input_pane_padding(&control);
         out.set(result);
         Ok(())
     })
@@ -61605,6 +61710,94 @@ pub unsafe extern "C" fn ferro_text_box_is_restoring_text_history(object: FerroH
         let receiver = shim::object::<::ferroui_controls::TextBox>(object)?;
         let result = ::ferroui_controls::TextBox::is_restoring_text_history(&receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::get_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_get_use_system_menu(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::TextMenu::get_use_system_menu(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::set_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_text_menu_set_use_system_menu(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::TextMenu::set_use_system_menu(&element, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::try_show_for_target` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_try_show_for_target(control: FerroHandle, target_: FerroHandle, kind: i32, has_anchor: bool, anchor: ::ferroui_capi_base::FerroBaseRect, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let anchor = if has_anchor { Some(anchor.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::ITextMenuTarget, _>(target_, |target_| {
+            let result = ::ferroui_controls::TextMenu::try_show_for_target(&control, target_, ::ferroui_capi_base::enums::text_menu_kind_from(kind)?, anchor);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::try_show_for_target_context_request` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_try_show_for_target_context_request(control: FerroHandle, target_: FerroHandle, e: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::ITextMenuTarget, _>(target_, |target_| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_base::input::ContextRequestedEventArgs, _>(e, |e| {
+                let result = ::ferroui_controls::TextMenu::try_show_for_target_context_request(&control, target_, e);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::is_open_for` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_is_open_for(control: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::TextMenu::is_open_for(&control);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::update_anchor_for` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_text_menu_update_anchor_for(control: FerroHandle, anchor: ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::TextMenu::update_anchor_for(&control, anchor.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::hide_for` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_text_menu_hide_for(control: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::TextMenu::hide_for(&control);
         Ok(())
     })
 }
