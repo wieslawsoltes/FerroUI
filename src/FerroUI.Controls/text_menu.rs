@@ -2,7 +2,7 @@
 //! (docs/porting/native-text-services.md, #1792). Not in the original: there a text control
 //! always shows its `ContextFlyout` or `SelectionFlyout`.
 
-use crate::{Control, TopLevel};
+use crate::Control;
 #[cfg(any(feature = "text-menu", test))]
 use crate::{FeedbackAction, PlatformFeedbackExtensions};
 use ferroui_base::input::ContextRequestedEventArgs;
