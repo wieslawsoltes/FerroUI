@@ -445,6 +445,73 @@ def test_model_v2_and_trimmed():
                   "absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json")
 
 
+def test_signals_frames_and_lazy_abi():
+    # Importing ferroui must not eagerly import unused optional ABI submodules.
+    check("ferroui.abi.drawing" not in sys.modules, "unused abi.drawing not imported eagerly")
+    check("ferroui.abi.constants" not in sys.modules, "opt-in abi.constants not imported eagerly")
+
+    import ferroui.abi as abi
+    check(abi.core.abi_version() == abi.constants.FERRO_ABI_VERSION, "lazy abi.core and abi.constants")
+
+    # Shared-memory signals with equality short-circuiting and BatchScope.
+    signals = _ferroui.SignalTable(128)
+    font_sig = signals.create_f64(14.0)
+    count_sig = signals.create_i64(7)
+    vis_sig = signals.create_bool(True)
+    check(font_sig.get() == 14.0 and count_sig.get() == 7 and vis_sig.get() is True, "signal initial values")
+    check(font_sig.set_if_changed(14.0) is False, "set_if_changed short-circuits identical value")
+    check(font_sig.set_if_changed(18.5) is True and font_sig.get() == 18.5, "set_if_changed writes new value")
+
+    tb = TextBlock()
+    binding = font_sig.bind(tb, _ferroui.PROPS["font_size"])
+    with _ferroui.BatchScope():
+        font_sig.set(22.0)
+        check(signals.apply() == 0, "apply deferred inside BatchScope")
+    check(tb.font_size == 22.0, "BatchScope flushes on outermost exit")
+    _ferroui.Signal.unbind(binding)
+
+    # Reusable binary FrameEncoder committing in one C ABI call.
+    root = Border()
+    frame = _ferroui.FrameEncoder()
+    (
+        frame.open(_ferroui.TYPES["StackPanel"], 10)
+        .f64(_ferroui.PROPS["spacing"], 6.0)
+        .open(_ferroui.TYPES["TextBlock"], 1)
+            .str(_ferroui.PROPS["text"], "FrameText")
+            .bind(_ferroui.PROPS["font_size"], font_sig.slot)
+        .close()
+        .close()
+    )
+    check(len(frame) > 0 and len(frame) % 8 == 0, "FrameEncoder 8-byte alignment")
+    frame.commit(root)
+    child_obj = _ferroui.FrameEncoder.find(root, 1)
+    check(child_obj is not None, "FrameEncoder.find locates child")
+    child_tb = TextBlock.of(child_obj)
+    check(child_tb.text == "FrameText", "FrameEncoder text committed")
+    font_sig.set(30.0)
+    check(signals.apply() >= 1 and child_tb.font_size == 30.0, "bound frame signal applied")
+    _ferroui.FrameEncoder.clear(root)
+    child_obj.release()
+    root.release()
+    tb.release()
+    font_sig.free()
+    count_sig.free()
+    vis_sig.free()
+
+    # Lazy optional area wrapper works in full build and reports FERRO_NOT_SUPPORTED in trimmed build.
+    if has_symbol("ferro_operation_new"):
+        op_id = abi.operations.operation_new()
+        check(op_id > 0 and abi.operations.operation_status(op_id) == FERRO_PENDING, "abi.operations works")
+        check(abi.operations.operation_release(op_id) == FERRO_OK, "abi.operations release")
+    else:
+        try:
+            abi.operations.operation_new()
+            check(False, "trimmed abi.operations must raise FerroError")
+        except FerroError as err:
+            check(err.status == FERRO_NOT_SUPPORTED and "ferroui.json" in err.message,
+                  "trimmed abi.operations reports FERRO_NOT_SUPPORTED naming ferroui.json")
+
+
 if __name__ == "__main__":
     trimmed = os.environ.get("FERROUI_TRIMMED") == "1"
     init()
@@ -455,6 +522,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_signals_frames_and_lazy_abi()
     if not trimmed:
         test_tagged_values()
         test_lifetimes()
