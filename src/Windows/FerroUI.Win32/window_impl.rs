@@ -485,6 +485,10 @@ mod imp {
         /// toolkit is told when the composition ends.
         kill_focus_requested: Cell<bool>,
         input_pane: RefCell<Option<Rc<WindowsInputPane>>>,
+        /// The context menu of an edit control as the text menu of the platform (#1798), made
+        /// when a text control first asks for it; the `text-menu` feature.
+        #[cfg(feature = "text-menu")]
+        text_menu: RefCell<Option<Rc<crate::win32_text_menu::Win32TextMenu>>>,
         /// The first half of a character of two `WM_CHAR` messages.
         pending_high_surrogate: Cell<Option<u16>>,
         /// The surface of the window when it is one of a composition mode
@@ -624,6 +628,8 @@ mod imp {
                 langid: Cell::new(0),
                 kill_focus_requested: Cell::new(false),
                 input_pane: RefCell::new(None),
+                #[cfg(feature = "text-menu")]
+                text_menu: RefCell::new(None),
                 pending_high_surrogate: Cell::new(None),
                 composition_effects_surface: RefCell::new(None),
                 gl_surface_dispose: RefCell::new(None),
@@ -2153,6 +2159,17 @@ mod imp {
             if feature_type == TypeId::of::<dyn IInputPane>() {
                 let input_pane: Rc<dyn IInputPane> = self.input_pane.borrow().clone()?;
                 return Some(Rc::new(input_pane));
+            }
+
+            // Without the `text-menu` feature the text controls show the menus of the framework.
+            #[cfg(feature = "text-menu")]
+            if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+                let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self
+                    .text_menu
+                    .borrow_mut()
+                    .get_or_insert_with(|| crate::win32_text_menu::Win32TextMenu::new(self.this.clone()))
+                    .clone();
+                return Some(Rc::new(text_menu));
             }
 
             if feature_type == TypeId::of::<dyn IScreenImpl>() {
