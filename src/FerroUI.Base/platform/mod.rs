@@ -190,10 +190,12 @@ pub use i_platform_picker_impl::{
 
 mod i_font_fallback_mapper;
 mod i_font_manager_impl;
+mod i_text_menu_impl;
 mod i_text_shaper_impl;
 
 pub use i_font_fallback_mapper::IFontFallbackMapper;
 pub use i_font_manager_impl::IFontManagerImpl;
+pub use i_text_menu_impl::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest};
 pub use i_text_shaper_impl::ITextShaperImpl;
 
 // --- libraries opened at run time ---

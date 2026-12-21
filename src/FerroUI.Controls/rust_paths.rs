@@ -189,6 +189,7 @@ ferroui_base::ferro_rust_paths! {
         crate::TableViewTextColumn,
         crate::TextBlock,
         crate::TextBox,
+        crate::TextMenu,
         crate::ThemeVariantScope,
         crate::TickBar,
         crate::TimePicker,
