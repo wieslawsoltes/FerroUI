@@ -2067,3 +2067,41 @@ fn the_trace_of_a_value_names_the_style_that_gives_it() {
     }
     crate::styling::testing::use_new_engine(true);
 }
+
+/// A value set by `set_current_value` keeps what it is when a style of the element turns and nothing gives its
+/// property a value (a deviation: the original coerces the default over it at the end of each look), and the element
+/// takes the shared changes of its styles, without a look.
+#[test]
+fn a_current_value_that_nothing_gives_is_kept_when_a_style_turns() {
+    let clamped = StyledProperty::create(
+        "ClampedCurrent",
+        Class1::TYPE,
+        Class1::TYPE,
+        StyledPropertyMetadata::new(Some(0.0f64)).with_coerce(|_, value: f64| value.max(10.0)),
+        false,
+        None,
+        None,
+        false,
+    );
+    for shares in [false, true] {
+        use_new_engine(shares);
+        let target = Class1::new();
+        let root = TestRoot::new();
+        root.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "on"));
+        set_child(&root, &target);
+        target.set_current_value(clamped, 50.0);
+        assert_eq!(target.get_value(clamped), 50.0);
+        crate::property_store::take_going_counts();
+        target.classes().add("on");
+        assert_eq!(target.foo(), "on");
+        assert_eq!(target.get_value(clamped), 50.0, "shares {shares}: a style that turned keeps the current value");
+        if shares {
+            let counts = crate::property_store::take_going_counts();
+            assert_eq!((counts[0], counts[2]), (1, 0), "shares: the element went by the edge: {counts:?}");
+        }
+        target.classes().remove("on");
+        assert_eq!(target.foo(), "foodefault");
+        assert_eq!(target.get_value(clamped), 50.0, "shares {shares}");
+    }
+    use_new_engine(true);
+}

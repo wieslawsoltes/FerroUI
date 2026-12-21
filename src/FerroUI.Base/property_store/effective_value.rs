@@ -379,12 +379,14 @@ impl dyn EffectiveValueDyn {
 
     /// The end of a reevaluation: the default is coerced again where nothing is left, except for
     /// a local value hidden by an animation that just ended, which is still the input of the
-    /// property (restored by `remove_animation`), and for explicit coercion.
+    /// property (restored by `remove_animation`), for explicit coercion, and for a value set by
+    /// `set_current_value` (a deviation, DEVIATIONS.md: the original replaces it by the coerced
+    /// default at the end of each look).
     pub(crate) fn finish_reevaluation(&self, owner: &FerroObject) {
         let state = self.state();
         if state.explicit_coercion {
             state.end_explicit_coercion_reevaluation();
-        } else if state.base_priority.get() == BindingPriority::Unset {
+        } else if state.base_priority.get() == BindingPriority::Unset && !state.is_overriden_current_value.get() {
             self.end_reevaluation(owner);
         }
     }
@@ -412,6 +414,13 @@ impl dyn EffectiveValueDyn {
     /// The value came without a look, from a source whose style may be off.
     pub(crate) fn came_without_a_look(&self) {
         self.state().took_current_value.set(true);
+    }
+
+    /// Whether a look leaves the value as it is where nothing gives its property a value: a value set by
+    /// `set_current_value` that did not take over from another and whose coercion is not explicit.
+    pub(crate) fn kept_by_a_look_without_givers(&self) -> bool {
+        let state = self.state();
+        state.is_overriden_current_value.get() && !state.took_current_value.get() && !state.explicit_coercion
     }
 
     /// Whether a look at the property can change the value though nothing that gives it a value did.

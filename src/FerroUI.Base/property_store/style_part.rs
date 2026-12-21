@@ -634,17 +634,17 @@ impl ValueStore {
             return self.go_on_the_way(owner, to, turned, None);
         }
         let from = self.rare.state();
-        // A look has an effect on values that were set over the value of a style, and each look has one. So it has
-        // where a setter was given another value since the state was made.
+        // A look has an effect where a setter was given another value since the state was made.
         let is_stale = |state: &Option<StateRef>| state.as_ref().is_some_and(|state| state.set().is_stale());
-        if self.has_style_frames() || self.has_current_values() || is_stale(&from) || is_stale(&to) {
+        if self.has_style_frames() || is_stale(&from) || is_stale(&to) {
             #[cfg(any(test, feature = "testing"))]
-            testing_note([self.has_style_frames(), self.has_current_values(), is_stale(&from) || is_stale(&to)]);
+            testing_note([self.has_style_frames(), false, true]);
             return self.go_by_looks(owner, from, to, turned);
         }
-        #[cfg(any(test, feature = "testing"))]
-        testing_note([false; 3]);
-        if from == to {
+        let current = self.has_current_values();
+        if from == to && !current {
+            #[cfg(any(test, feature = "testing"))]
+            testing_note([false; 3]);
             return;
         }
         let edge = match (turned, &from, &to) {
@@ -654,6 +654,18 @@ impl ValueStore {
             }
             _ => Edge::between(from.as_deref(), to.as_deref(), turned),
         };
+        // A look has an effect on values that were set over the value of a style, where something gives their
+        // property a value: it replaces them by it. One that nothing gives a value keeps what it is.
+        if current && self.looks_change_current_values(&edge, to.as_deref()) {
+            #[cfg(any(test, feature = "testing"))]
+            testing_note([false, true, false]);
+            return self.go_by_looks(owner, from, to, turned);
+        }
+        #[cfg(any(test, feature = "testing"))]
+        testing_note([false; 3]);
+        if from == to {
+            return;
+        }
         // Values the element is given itself (as by the bindings of a template) have their place among the rules: the
         // changes are told in the order of the reference, each with the value of all that gives it.
         let edge = if self.has_frames() && self.frames_have_one_of(&edge) {
@@ -1056,6 +1068,22 @@ impl ValueStore {
                 let values = rare.effective_values.borrow();
                 values.iter().any(|(_, value)| value.changes_by_a_look())
             })
+    }
+
+    /// Whether a look at the element changes a value that `edge` does not tell: a value set by `set_current_value`
+    /// whose property a rule that is on in `to`, a frame or the edge gives a value (the look replaces it by that), a
+    /// value that took over from one, and a value whose coercion is explicit. A look leaves the others as they are.
+    fn looks_change_current_values(&self, edge: &Edge, to: Option<&StyleState>) -> bool {
+        let Some(rare) = self.rare.get() else { return false };
+        let values = rare.effective_values.borrow();
+        let frames = rare.frames.borrow();
+        values.iter().any(|(id, value)| {
+            value.changes_by_a_look()
+                && (!value.kept_by_a_look_without_givers()
+                    || to.is_some_and(|to| to.on_for(*id).next().is_some())
+                    || edge.changes.iter().any(|change| change.property.id() == *id)
+                    || frames.iter().any(|frame| frame.base().contains(value.property())))
+        })
     }
 
     /// Goes to another state as an element with a frame for each style does: with an effective value for each property,
