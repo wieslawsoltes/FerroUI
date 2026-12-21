@@ -677,10 +677,7 @@ pub fn into_markup_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 /// The untyped form of a boxed typed value (the part of
 /// [`into_markup_value`] that does not depend on the type of the value).
 fn untyped_markup_value(boxed: BoxedValue) -> MarkupValue {
-    match ValueTypes::try_cast(&boxed, ValueType::of::<Option<BoxedValue>>()) {
-        Some(untyped) => untyped.downcast_ref::<Option<BoxedValue>>().cloned().flatten(),
-        None => Some(boxed),
-    }
+    ValueTypes::untyped_contents(&boxed)
 }
 
 /// Converts an untyped value to the Rust type `T` with the assignability

@@ -1619,16 +1619,37 @@ fn parse_base_uri(uri: &str) -> Option<url::Url> {
     UriRef::parse_absolute(uri).ok()
 }
 
+/// The static providers of the contexts of a document: its namespaces. Those of the last document
+/// are kept, as a document makes a context for each of its deferred values.
+fn namespace_providers(namespaces: XmlNamespaceTable) -> Rc<[Rc<dyn IStaticServiceProvider>]> {
+    type Known = Option<(XmlNamespaceTable, Rc<[Rc<dyn IStaticServiceProvider>]>)>;
+    ferroui_base::ferro_thread_local! {
+        static LAST: std::cell::RefCell<Known> = const { std::cell::RefCell::new(None) };
+    }
+    LAST.with(|last| {
+        if let Some((_, providers)) = last.borrow().as_ref().filter(|(table, _)| std::ptr::eq(*table, namespaces)) {
+            return providers.clone();
+        }
+        let info = Rc::new(CompiledXmlNamespaceInfo { table: namespaces }) as Rc<dyn IStaticServiceProvider>;
+        let providers: Rc<[Rc<dyn IStaticServiceProvider>]> = Rc::new([info]);
+        *last.borrow_mut() = Some((namespaces, providers.clone()));
+        providers
+    })
+}
+
 /// [`create_context`] with the base URI already parsed.
 fn create_context_at(
     parent: Option<Rc<dyn IServiceProvider>>,
     base_uri: Option<url::Url>,
     namespaces: XmlNamespaceTable,
 ) -> Rc<XamlIlContext> {
-    let static_providers: Rc<[Rc<dyn IStaticServiceProvider>]> =
-        Rc::new([Rc::new(CompiledXmlNamespaceInfo { table: namespaces }) as Rc<dyn IStaticServiceProvider>]);
-    let context =
-        XamlIlContext::new(FRAMEWORK_CONTEXT, Rc::new(FrameworkContextServices), parent, static_providers, base_uri);
+    let context = XamlIlContext::new(
+        FRAMEWORK_CONTEXT,
+        Rc::new(FrameworkContextServices),
+        parent,
+        namespace_providers(namespaces),
+        base_uri,
+    );
     context.initialize_name_scope_field();
     let inner = XamlIlRuntimeHelpers::create_inner_service_provider_v1(context.service_provider_below_inner());
     context.set_inner_service_provider(Some(inner));
@@ -1921,13 +1942,7 @@ pub fn to_object<T: PartialEq + 'static>(value: T) -> MarkupValue {
 #[inline(never)]
 fn boxed_object(boxed: BoxedValue) -> MarkupValue {
     let boxed = untyped_object_form(&boxed).unwrap_or(boxed);
-    if let Some(untyped) = boxed.downcast_ref::<Option<BoxedValue>>() {
-        return untyped.clone();
-    }
-    match ValueTypes::try_cast(&boxed, ValueType::of::<Option<BoxedValue>>()) {
-        Some(untyped) => untyped.downcast_ref::<Option<BoxedValue>>().cloned().flatten(),
-        None => Some(boxed),
-    }
+    ValueTypes::untyped_contents(&boxed)
 }
 
 /// The text of markup `value` as the value of a member of type `object`: [`to_object`] of the
@@ -1974,13 +1989,7 @@ pub fn to_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 /// The untyped (canonical) form of a value held in a typed box: null or the
 /// contents of a nullable, the object itself for a reference type.
 pub fn to_untyped(value: BoxedValue) -> MarkupValue {
-    match ValueTypes::try_cast(&value, ValueType::object()) {
-        Some(untyped) => match untyped.downcast_ref::<Option<BoxedValue>>() {
-            Some(untyped) => untyped.clone().map(normalize_object),
-            None => Some(value),
-        },
-        None => Some(value),
-    }
+    ValueTypes::untyped_contents(&value).map(normalize_object)
 }
 
 /// The object of the object model behind a contract handle, for the

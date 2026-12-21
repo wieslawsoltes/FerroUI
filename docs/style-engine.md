@@ -229,6 +229,12 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
   new engine on its own, before and after: pointer over 43,202 to 36,874, select 34,785 to 30,071,
   focus 66,512 to 60,103 instructions; allocations of pointer over 28 to 16 blocks.
 - A property selector compares the value the store lends (section 6).
+- Compiled markup made a box for each value it cast to an untyped one and took the value out at once
+  (`ValueTypes::untyped_contents` gives it without the box), built the stack of parents for every
+  deferred value though few ask for it, and made the namespaces of a document again for each of its
+  contexts. Without that a first window takes, before and after: Fluent 23,990,395 to 22,694,175
+  instructions (1.06x faster), Simple 13,806,864 to 13,239,707 (1.04x), WinUI 30,372,777 to
+  28,777,609 (1.06x). The original's engine gains as much.
 
 Smaller steps, each measured: a value frame holds a single entry without a vector (both engines), the
 presence bits of an edge kept once, one presence build per state change, checks of animations and

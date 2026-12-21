@@ -1890,6 +1890,23 @@ impl ValueTypes {
         }
     }
 
+    /// What a cast to the "any value" type ([`ValueType::object`]) holds: null or the contents of
+    /// a nullable, and the object itself for a model handle. Without the box of the cast, for one
+    /// who takes the contents out of it at once.
+    pub fn untyped_contents(value: &BoxedValue) -> Option<BoxedValue> {
+        if let Some(contents) = value.downcast_ref::<Option<BoxedValue>>() {
+            return contents.clone();
+        }
+        // A value that is none of these is its own untyped form, which one registry
+        // access says (the boxing of every item of a source comes here).
+        let id = value_type_id(&**value);
+        if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
+            Some(value.clone())
+        } else {
+            Self::untyped_object_form(value)
+        }
+    }
+
     /// Casts a value to exactly `target`, performing only the casts that
     /// [`is_assignable`](Self::is_assignable) describes. Returns `None` if
     /// the type of the value is not assignable to `target`, or if the value
@@ -1900,15 +1917,7 @@ impl ValueTypes {
             return Some(value.clone());
         }
         if target.is_object() {
-            // The untyped form of the value: null or the contents of a
-            // nullable, and the object itself for a model handle. A value that
-            // is none of these is its own untyped form, which one registry
-            // access says (the boxing of every item of a source comes here).
-            let untyped = if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
-                Some(value.clone())
-            } else {
-                Self::untyped_object_form(value)
-            };
+            let untyped = Self::untyped_contents(value);
             return if target.is::<Option<BoxedValue>>() {
                 Some(Rc::new(untyped))
             } else {

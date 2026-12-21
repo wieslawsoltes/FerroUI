@@ -1,4 +1,4 @@
-use crate::data::core::{ValueType, ValueTypes};
+use crate::data::core::ValueTypes;
 use crate::data::BindingPriority;
 use crate::{BoxedValue, FerroObject, FerroProperty, PropertyChangeHandler, Ref};
 use std::any::Any;
@@ -170,10 +170,7 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
 /// The untyped form of a boxed property value: null or the contents of a
 /// nullable, the value itself otherwise.
 fn untyped(value: BoxedValue) -> Option<BoxedValue> {
-    match ValueTypes::try_cast(&value, ValueType::of::<Option<BoxedValue>>()) {
-        Some(untyped) => untyped.downcast_ref::<Option<BoxedValue>>().cloned().flatten(),
-        None => Some(value),
-    }
+    ValueTypes::untyped_contents(&value)
 }
 
 /// A property change held by value

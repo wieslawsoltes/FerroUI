@@ -3233,6 +3233,7 @@ dependencies = [
  "ferroui-build-scan",
  "ferroui-controls",
  "ferroui-markup",
+ "smallvec",
  "url",
 ]
 
