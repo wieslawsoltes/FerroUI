@@ -10,7 +10,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -133,7 +132,7 @@
       <StaticResource x:Key="InkToolbarToggleButtonBorderBrushCheckedPressed" ResourceKey="SubtleFillColorTransparentBrush" />
       <StaticResource x:Key="InkToolbarToggleButtonBorderBrushCheckedDisabled" ResourceKey="SubtleFillColorTransparentBrush" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <SolidColorBrush x:Key="InkToolbarFlyoutItemBackgroundThemeBrush" Color="{DynamicResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="InkToolbarFlyoutItemForegroundThemeBrush" Color="{DynamicResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="InkToolbarButtonHoverForegroundThemeBrush" Color="{DynamicResource SystemColorHighlightTextColor}" />
