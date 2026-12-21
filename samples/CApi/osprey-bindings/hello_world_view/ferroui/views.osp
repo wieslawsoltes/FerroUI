@@ -263,9 +263,9 @@ fn windowStartupLocation(value) = AttrText { attrTextProperty: 1137, attrTextVal
 fn windowState(value) = AttrText { attrTextProperty: 1138, attrTextValue: windowStateName(value: value) }
 // zIndex(value: int) -> Attr<M>: sets ZIndex (Visual).
 fn zIndex(value) = AttrInteger { attrIntegerProperty: 1151, attrIntegerValue: value }
-// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
-// (TopLevel).
-fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1163, attrBoolValue: value }
+// isTextScaleFactorEnabled(value: bool) -> Attr<M>: sets IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock).
+fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 
@@ -389,6 +389,15 @@ fn onVerticalSnapPointsChanged(message) = AttrOn { attrOnEvent: 101, attrOnMessa
 fn onWindowClosed(message) = AttrOn { attrOnEvent: 102, attrOnMessage: message }
 // onWindowOpened(message: M) -> Attr<M>: sends the message on every WindowOpened (Window).
 fn onWindowOpened(message) = AttrOn { attrOnEvent: 103, attrOnMessage: message }
+// onBackGestureCancelled(message: M) -> Attr<M>: sends the message on every
+// BackGestureCancelled (TopLevel).
+fn onBackGestureCancelled(message) = AttrOn { attrOnEvent: 105, attrOnMessage: message }
+// onBackGestureProgressed(message: M) -> Attr<M>: sends the message on every
+// BackGestureProgressed (TopLevel).
+fn onBackGestureProgressed(message) = AttrOn { attrOnEvent: 106, attrOnMessage: message }
+// onBackGestureStarted(message: M) -> Attr<M>: sends the message on every BackGestureStarted
+// (TopLevel).
+fn onBackGestureStarted(message) = AttrOn { attrOnEvent: 107, attrOnMessage: message }
 
 // ---- driving an interface from a script --------------------------------------------------
 

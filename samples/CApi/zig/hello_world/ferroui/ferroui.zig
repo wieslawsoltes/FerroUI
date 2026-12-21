@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -6091502400627826651;
-const selection_fingerprint: i64 = -472168090989003360;
+const api_fingerprint: i64 = 7029391422108295918;
+const selection_fingerprint: i64 = -1581527175107048195;
 
 const builtin = @import("builtin");
 
@@ -854,11 +854,11 @@ pub const props = struct {
     pub const window_state = Property(WindowState, .enumeration, 1138, &.{"Window"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
     pub const z_index = Property(i64, .integer, 1151, &.{"Visual"}, false, false);
-    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
-    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
-    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
-    /// the original.
-    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1163, &.{"TopLevel"}, true, false);
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
+    /// Registered on its first use, and with the class where the build looks properties up by name.
+    pub const is_text_scale_factor_enabled = Property(bool, .boolean, 1162, &.{"TemplatedControl", "TextBlock"}, false, false);
 };
 
 /// The events of the selection, by name.
@@ -955,6 +955,15 @@ pub const events = struct {
     pub const window_closed = Event(102, &.{"Window"});
     /// WindowOpened. Routed event that can be used for global tracking of opening windows.
     pub const window_opened = Event(103, &.{"Window"});
+    /// BackGestureCancelled. Defines the `BackGestureCancelled` event: a running back gesture is
+    /// cancelled.
+    pub const back_gesture_cancelled = Event(105, &.{"TopLevel"});
+    /// BackGestureProgressed. Defines the `BackGestureProgressed` event: a running back gesture
+    /// moves.
+    pub const back_gesture_progressed = Event(106, &.{"TopLevel"});
+    /// BackGestureStarted. Defines the `BackGestureStarted` event: a back gesture of the platform
+    /// starts.
+    pub const back_gesture_started = Event(107, &.{"TopLevel"});
 };
 
 /// Base class for all animatable objects.

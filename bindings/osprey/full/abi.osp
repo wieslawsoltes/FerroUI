@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = -6091502400627826651
+fn apiFingerprint() = 7029391422108295918
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -1726,8 +1726,10 @@ fn scrollViewerOverscrollEffectPropertyId() = 1158
 fn scrollViewerScrollPhysicsPropertyId() = 1159
 fn isTitleBarAutoPaddingEnabledPropertyId() = 1160
 fn shoulderNavigationEnabledPropertyId() = 1161
-fn textMenuUseSystemMenuPropertyId() = 1162
-fn topLevelAutoInputPanePaddingPropertyId() = 1163
+fn isTextScaleFactorEnabledPropertyId() = 1162
+fn textElementIsTextScaleFactorEnabledPropertyId() = 1163
+fn systemNavigationManagerIsBackGestureEnabledPropertyId() = 1164
+fn platformPickerUseSystemPickerPropertyId() = 1165
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
@@ -1832,6 +1834,9 @@ fn verticalSnapPointsChangedEventId() = 101
 fn windowClosedEventId() = 102
 fn windowOpenedEventId() = 103
 fn textInputMethodClientRequeryRequestedEventId() = 104
+fn backGestureCancelledEventId() = 105
+fn backGestureProgressedEventId() = 106
+fn backGestureStartedEventId() = 107
 
 // ---- the C ABI -------------------------------------------------------------------------------
 //
@@ -2109,6 +2114,17 @@ extern fn ferro_automation_announce(object: int, text: string, length: int, poli
 // [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
 // ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)). UI thread only.
 extern fn ferro_headless_init(theme: int32, accent: int) -> int32
+// Configures how the headless platform rasterises text (#2428): deterministic glyph outlines
+// (`outlines = 1`, the default) or Skia's glyph masks (`outlines = 0`), with surface text
+// `contrast` (`0.0` to `1.0`, or a negative value such as `-1.0` for Skia's surface default)
+// and `gamma` (`0.0` for sRGB up to below `4.0`, or a negative value such as `-1.0` for Skia's
+// surface default). Called before [`ferro_headless_init`] (or before
+// [`ferro_app_run`](crate::ferro_app_run) with `FERROUI_HEADLESS=1`), the settings apply
+// instead of the deterministic outline defaults; called after headless setup on the UI thread,
+// they take effect from the next rendered frame. Returns [`FERRO_INVALID_ARGUMENT`] when
+// `contrast` is non-finite or greater than `1.0`, `gamma` is non-finite or `>= 4.0`, or
+// `outlines` is neither `0` nor `1`. Any thread before init; UI thread after init.
+extern fn ferro_headless_set_text(contrast: float, gamma: float, outlines: int32) -> int32
 // Sets the size of the client area of the headless window `window` to `width` by `height`
 // units and its render scaling to `scale` (`1.0` is one pixel a unit; `2.0` a display of twice
 // the density), then lays it out. The next frame ([`ferro_headless_render`]) has `ceil(width *

@@ -275,9 +275,11 @@ fn flyoutPresenter(attrs, children) = Element { elementType: 133, elementAttrs: 
 // theme), set by the theme, where WinUI takes it from the default font of a font icon. The
 // font is not bundled: off Windows an application supplies a symbol font and sets
 // `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section
-// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing
-// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text
-// scale factor).
+// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none.
+// `IsTextScaleFactorEnabled` is the property of the control
+// ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
+// its size and weight with the text size and bold text settings of the system: the text part
+// of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 fn fontIcon(attrs) = Element { elementType: 134, elementAttrs: attrs, elementChildren: [] }
 // frame(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Frame. A content control that navigates between pages of the WinUI model (WinUI's
@@ -3529,11 +3531,18 @@ fn isTitleBarAutoPaddingEnabled(value) = AttrBool { attrBoolProperty: 1160, attr
 // shoulderNavigationEnabled(value: NavigationViewShoulderNavigationEnabled) -> Attr<M>: sets
 // ShoulderNavigationEnabled (NavigationView).
 fn shoulderNavigationEnabled(value) = AttrText { attrTextProperty: 1161, attrTextValue: navigationViewShoulderNavigationEnabledName(value: value) }
-// textMenuUseSystemMenu(value: bool) -> Attr<M>: sets TextMenu.UseSystemMenu (TextMenu).
-fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
-// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
-// (TopLevel).
-fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1163, attrBoolValue: value }
+// isTextScaleFactorEnabled(value: bool) -> Attr<M>: sets IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock).
+fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
+// textElementIsTextScaleFactorEnabled(value: bool) -> Attr<M>: sets
+// TextElement.IsTextScaleFactorEnabled (TextElement).
+fn textElementIsTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1163, attrBoolValue: value }
+// systemNavigationManagerIsBackGestureEnabled(value: bool) -> Attr<M>: sets
+// SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager).
+fn systemNavigationManagerIsBackGestureEnabled(value) = AttrBool { attrBoolProperty: 1164, attrBoolValue: value }
+// platformPickerUseSystemPicker(value: bool) -> Attr<M>: sets PlatformPicker.UseSystemPicker
+// (PlatformPicker).
+fn platformPickerUseSystemPicker(value) = AttrBool { attrBoolProperty: 1165, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 
@@ -3814,6 +3823,15 @@ fn onWindowOpened(message) = AttrOn { attrOnEvent: 103, attrOnMessage: message }
 // onTextInputMethodClientRequeryRequested(message: M) -> Attr<M>: sends the message on every
 // TextInputMethodClientRequeryRequested (InputMethod).
 fn onTextInputMethodClientRequeryRequested(message) = AttrOn { attrOnEvent: 104, attrOnMessage: message }
+// onBackGestureCancelled(message: M) -> Attr<M>: sends the message on every
+// BackGestureCancelled (TopLevel).
+fn onBackGestureCancelled(message) = AttrOn { attrOnEvent: 105, attrOnMessage: message }
+// onBackGestureProgressed(message: M) -> Attr<M>: sends the message on every
+// BackGestureProgressed (TopLevel).
+fn onBackGestureProgressed(message) = AttrOn { attrOnEvent: 106, attrOnMessage: message }
+// onBackGestureStarted(message: M) -> Attr<M>: sends the message on every BackGestureStarted
+// (TopLevel).
+fn onBackGestureStarted(message) = AttrOn { attrOnEvent: 107, attrOnMessage: message }
 
 // ---- driving an interface from a script --------------------------------------------------
 
