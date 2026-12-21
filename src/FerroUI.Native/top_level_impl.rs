@@ -20,6 +20,8 @@ use crate::mac_os_platform_feedback::MacPlatformFeedback;
 use crate::mac_os_share::MacShare;
 #[cfg(feature = "system-pickers")]
 use crate::mac_os_platform_pickers::MacPlatformPickers;
+#[cfg(feature = "platform-menu")]
+use crate::mac_os_platform_menu::MacPlatformMenu;
 #[cfg(feature = "text-menu")]
 use crate::mac_os_text_menu::MacTextMenu;
 use crate::frn_automation_peer::FrnAutomationPeer;
@@ -202,6 +204,10 @@ pub struct TopLevelImpl {
     /// `text-menu` feature.
     #[cfg(feature = "text-menu")]
     text_menu: RefCell<Option<Rc<MacTextMenu>>>,
+    /// The `NSMenu`s of `MenuFlyout` and `ContextMenu` (#1858), made when a menu first asks; the
+    /// `platform-menu` feature.
+    #[cfg(feature = "platform-menu")]
+    platform_menu: RefCell<Option<Rc<MacPlatformMenu>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -255,6 +261,8 @@ impl TopLevelImpl {
             pickers: RefCell::new(None),
             #[cfg(feature = "text-menu")]
             text_menu: RefCell::new(None),
+            #[cfg(feature = "platform-menu")]
+            platform_menu: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -852,6 +860,15 @@ impl TopLevelImpl {
             return Some(Rc::new(input_method));
         }
 
+        // The autofill of the platform is the input method of the top level (#1819), with the
+        // `autofill` feature only: this arm names the autofill, so an application built without
+        // the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.input_method()?;
+            return Some(Rc::new(autofill));
+        }
+
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));
@@ -878,6 +895,17 @@ impl TopLevelImpl {
         if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
             let dialogs: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = self.dialogs()?;
             return Some(Rc::new(dialogs));
+        }
+
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
+        // with the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::mac_os_credentials::MacCredentials::new(&factory, self.native()?)?);
+            return Some(Rc::new(credentials));
         }
 
         // The haptic feedback with the `haptics` feature only: this arm names it, so an application
@@ -909,6 +937,12 @@ impl TopLevelImpl {
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
             let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
             return Some(Rc::new(text_menu));
+        }
+
+        #[cfg(feature = "platform-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
+            let platform_menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.platform_menu()?;
+            return Some(Rc::new(platform_menu));
         }
 
         None
@@ -977,6 +1011,20 @@ impl TopLevelImpl {
         let text_menu = MacTextMenu::for_native(native);
         *self.text_menu.borrow_mut() = Some(text_menu.clone());
         Some(text_menu)
+    }
+
+    /// The `NSMenu`s of the menus of the framework of the top level (#1858); `None` once it is
+    /// disposed or for a native library without them.
+    #[cfg(feature = "platform-menu")]
+    fn platform_menu(&self) -> Option<Rc<MacPlatformMenu>> {
+        if let Some(platform_menu) = self.platform_menu.borrow().clone() {
+            return Some(platform_menu);
+        }
+        let top_level = self.native()?;
+        let native = top_level.cast::<IFrnPlatformMenu>().ok()?;
+        let platform_menu = MacPlatformMenu::for_native(native, top_level);
+        *self.platform_menu.borrow_mut() = Some(platform_menu.clone());
+        Some(platform_menu)
     }
 
     /// The screens service, as the top-level feature.
@@ -1050,6 +1098,14 @@ impl TopLevelImpl {
             let text_menu = self.text_menu.borrow_mut().take();
             if let Some(text_menu) = text_menu {
                 ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
+            }
+        }
+
+        #[cfg(feature = "platform-menu")]
+        {
+            let platform_menu = self.platform_menu.borrow_mut().take();
+            if let Some(platform_menu) = platform_menu {
+                ferroui_base::platform::IPlatformMenuImpl::hide(&*platform_menu);
             }
         }
     }
