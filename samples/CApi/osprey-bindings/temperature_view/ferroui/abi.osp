@@ -10,10 +10,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = 6047541553785843756
+fn apiFingerprint() = 5438410260771711362
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -7856420903981351280
+fn selectionFingerprint() = -5461638351724425869
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -195,6 +195,10 @@ fn windowStatePropertyId() = 1138
 fn zIndexPropertyId() = 1151
 fn isTextScaleFactorEnabledPropertyId() = 1162
 fn topLevelAutoInputPanePaddingPropertyId() = 1172
+fn backdropEffectPropertyId() = 1173
+fn backdropEffectBoundsSourcePropertyId() = 1174
+fn backdropEffectCachePropertyId() = 1175
+fn fontVariationsPropertyId() = 1176
 fn backRequestedEventId() = 3
 fn contextCanceledEventId() = 11
 fn contextRequestedEventId() = 13
@@ -1019,6 +1023,27 @@ fn hasSelectedSymbol(symbol) = match symbol {
 extern fn osprey_ffi_null() -> Ptr
 
 // ---- enumerations ----------------------------------------------------------------------------
+
+// Specifies which bounds of a visual its backdrop effect is limited to
+// (`Visual::backdrop_effect`).
+type BackdropEffectBoundsSource = BackdropEffectBoundsSourceLayout | BackdropEffectBoundsSourceSubtree
+// backdropEffectBoundsSourceName(value: BackdropEffectBoundsSource) -> string: the name of a member, which the ABI sets by name.
+fn backdropEffectBoundsSourceName(value) = match value {
+    BackdropEffectBoundsSourceLayout => "Layout"
+    BackdropEffectBoundsSourceSubtree => "Subtree"
+}
+
+// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
+// effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
+// target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+type BackdropEffectCache = BackdropEffectCacheDefault | BackdropEffectCacheRetained | BackdropEffectCacheVolatile
+// backdropEffectCacheName(value: BackdropEffectCache) -> string: the name of a member, which the ABI sets by name.
+fn backdropEffectCacheName(value) = match value {
+    BackdropEffectCacheDefault => "Default"
+    BackdropEffectCacheRetained => "Retained"
+    BackdropEffectCacheVolatile => "Volatile"
+}
 
 // Defines how a background is drawn relative to its border.
 type BackgroundSizing = BackgroundSizingInnerBorderEdge | BackgroundSizingOuterBorderEdge | BackgroundSizingCenterBorder

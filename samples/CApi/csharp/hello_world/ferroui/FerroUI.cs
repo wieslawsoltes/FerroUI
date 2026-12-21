@@ -1395,8 +1395,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = 6047541553785843756L;
-        internal const long SelectionFingerprint = -8750882915089152810L;
+        internal const long ApiFingerprint = 5438410260771711362L;
+        internal const long SelectionFingerprint = -3821159930024530705L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -1535,6 +1535,21 @@ namespace FerroUI.Bindings
 
         public void Release() =>
             Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_release"))(Handle));
+    }
+
+    /// <summary>Specifies which bounds of a visual its backdrop effect is limited to (`Visual::backdrop_effect`).</summary>
+    public enum BackdropEffectBoundsSource : long
+    {
+        Layout = 0,
+        Subtree = 1,
+    }
+
+    /// <summary>Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect from the tree behind the visual, on the GPU of each backend, with no read-back of the target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).</summary>
+    public enum BackdropEffectCache : long
+    {
+        Default = 0,
+        Retained = 1,
+        Volatile = 2,
     }
 
     /// <summary>Defines how a background is drawn relative to its border.</summary>
@@ -1777,6 +1792,21 @@ namespace FerroUI.Bindings
 
     public static class VisualExtensions
     {
+        /// <summary>Reads BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn behind the visual.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string BackdropEffect<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 1173);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T BackdropEffect<T>(this T self, string value) where T : struct, IVisual { Native.SetString(self.Handle, 1173, value); return self; }
+        /// <summary>Reads BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.BackdropEffectBoundsSource BackdropEffectBoundsSource<T>(this T self) where T : struct, IVisual => (global::FerroUI.Bindings.BackdropEffectBoundsSource)Native.GetI64(self.Handle, 1174);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T BackdropEffectBoundsSource<T>(this T self, global::FerroUI.Bindings.BackdropEffectBoundsSource value) where T : struct, IVisual { Native.SetI64(self.Handle, 1174, (long)value); return self; }
+        /// <summary>Reads BackdropEffectCache. Defines the `BackdropEffectCache` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.BackdropEffectCache BackdropEffectCache<T>(this T self) where T : struct, IVisual => (global::FerroUI.Bindings.BackdropEffectCache)Native.GetI64(self.Handle, 1175);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T BackdropEffectCache<T>(this T self, global::FerroUI.Bindings.BackdropEffectCache value) where T : struct, IVisual { Native.SetI64(self.Handle, 1175, (long)value); return self; }
         /// <summary>Reads Bounds. Defines the `Bounds` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Bounds<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 96);
@@ -2258,6 +2288,11 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.FontStyle FontStyle<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.FontStyle)Native.GetI64(self.Handle, 326);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontStyle<T>(this T self, global::FerroUI.Bindings.FontStyle value) where T : struct, ITemplatedControl { Native.SetI64(self.Handle, 326, (long)value); return self; }
+        /// <summary>Reads FontVariations. Defines the `FontVariations` property: the values of the variation axes of a variable font ([`TextElement::font_variations_property`]).</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string FontVariations<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 1176);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontVariations<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 1176, value); return self; }
         /// <summary>Reads FontWeight. Defines the `FontWeight` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontWeight<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 327);
@@ -2554,6 +2589,11 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.FontStyle FontStyle<T>(this T self) where T : struct, ITextBlock => (global::FerroUI.Bindings.FontStyle)Native.GetI64(self.Handle, 326);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontStyle<T>(this T self, global::FerroUI.Bindings.FontStyle value) where T : struct, ITextBlock { Native.SetI64(self.Handle, 326, (long)value); return self; }
+        /// <summary>Reads FontVariations. Defines the `FontVariations` property: the values of the variation axes of a variable font ([`TextElement::font_variations_property`]).</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string FontVariations<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 1176);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontVariations<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 1176, value); return self; }
         /// <summary>Reads FontWeight. Defines the `FontWeight` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontWeight<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 327);

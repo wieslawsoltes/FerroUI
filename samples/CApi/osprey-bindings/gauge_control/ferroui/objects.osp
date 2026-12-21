@@ -9,7 +9,7 @@
 
 namespace ferroobjects;
 
-import ferroui::{backgroundSizingName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, verticalAlignmentName, windowClosingBehaviorName, windowDecorationsName, windowStartupLocationName, windowStateName}
+import ferroui::{backdropEffectBoundsSourceName, backdropEffectCacheName, backgroundSizingName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, verticalAlignmentName, windowClosingBehaviorName, windowDecorationsName, windowStartupLocationName, windowStateName}
 
 // ---- constructors --------------------------------------------------------------------------
 
@@ -370,22 +370,22 @@ fn horizontalContentAlignment(object, value) = {
 }
 // icon(object: int, value: string) -> int: sets Icon (CommandBarButton,
 // CommandBarToggleButton, MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem,
-// TabItem, TrayIcon, Window). Defines the `Icon` property.
+// TabItem, TabStripItem, TrayIcon, Window). Defines the `Icon` property.
 fn icon(object, value) = {
     let _ = ferro_set_str(object: object, property: 391, text: value, length: -1)
     object
 }
 // iconObject(object: int, value: int) -> int: sets Icon (CommandBarButton,
 // CommandBarToggleButton, MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem,
-// TabItem, TrayIcon, Window) to an object; 0 is null.
+// TabItem, TabStripItem, TrayIcon, Window) to an object; 0 is null.
 fn iconObject(object, value) = {
     let _ = ferro_set_handle(object: object, property: 391, value: value)
     object
 }
 // getIcon(object: int) -> string: reads Icon (CommandBarButton, CommandBarToggleButton,
-// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TrayIcon,
-// Window); the fallback of its kind when the read fails (`failure()` tells): a plain value, no
-// Result.
+// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TabStripItem,
+// TrayIcon, Window); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
 fn getIcon(object) = "${ferro_get_cstr_or(object: object, property: 391, fallback: "")}"
 // inlines(object: int, value: string) -> int: sets Inlines (Span, TextBlock). Defines the
 // `Inlines` property.
@@ -493,14 +493,15 @@ fn maxHeight(object, value) = {
 // getMaxHeight(object: int) -> float: reads MaxHeight (Layoutable, RowDefinition); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getMaxHeight(object) = ferro_get_f64_or(object: object, property: 593, fallback: 0.0)
-// maxWidth(object: int, value: float) -> int: sets MaxWidth (ColumnDefinition, Layoutable).
-// Defines the `MaxWidth` property.
+// maxWidth(object: int, value: float) -> int: sets MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn). Defines the `MaxWidth` property.
 fn maxWidth(object, value) = {
     let _ = ferro_set_f64(object: object, property: 601, value: value)
     object
 }
-// getMaxWidth(object: int) -> float: reads MaxWidth (ColumnDefinition, Layoutable); the
-// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+// getMaxWidth(object: int) -> float: reads MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
 fn getMaxWidth(object) = ferro_get_f64_or(object: object, property: 601, fallback: 0.0)
 // minHeight(object: int, value: float) -> int: sets MinHeight (Layoutable, RowDefinition).
 // Defines the `MinHeight` property.
@@ -511,14 +512,15 @@ fn minHeight(object, value) = {
 // getMinHeight(object: int) -> float: reads MinHeight (Layoutable, RowDefinition); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getMinHeight(object) = ferro_get_f64_or(object: object, property: 613, fallback: 0.0)
-// minWidth(object: int, value: float) -> int: sets MinWidth (ColumnDefinition, Layoutable).
-// Defines the `MinWidth` property.
+// minWidth(object: int, value: float) -> int: sets MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn). Defines the `MinWidth` property.
 fn minWidth(object, value) = {
     let _ = ferro_set_f64(object: object, property: 615, value: value)
     object
 }
-// getMinWidth(object: int) -> float: reads MinWidth (ColumnDefinition, Layoutable); the
-// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+// getMinWidth(object: int) -> float: reads MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
 fn getMinWidth(object) = ferro_get_f64_or(object: object, property: 615, fallback: 0.0)
 // name(object: int, value: string) -> int: sets Name (Application, StyledElement). Defines the
 // `Name` property.
@@ -968,6 +970,38 @@ fn topLevelAutoInputPanePadding(object, value) = {
 // (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
 // no Result.
 fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1172, fallback: false)
+// backdropEffect(object: int, value: string) -> int: sets BackdropEffect (Visual). Defines the
+// `BackdropEffect` property: the effect applied to what is drawn behind the visual.
+fn backdropEffect(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1173, text: value, length: -1)
+    object
+}
+// getBackdropEffect(object: int) -> string: reads BackdropEffect (Visual); the fallback of its
+// kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getBackdropEffect(object) = "${ferro_get_cstr_or(object: object, property: 1173, fallback: "")}"
+// backdropEffectBoundsSource(object: int, value: BackdropEffectBoundsSource) -> int: sets
+// BackdropEffectBoundsSource (Visual). Defines the `BackdropEffectBoundsSource` property.
+fn backdropEffectBoundsSource(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1174, text: backdropEffectBoundsSourceName(value: value), length: -1)
+    object
+}
+// backdropEffectCache(object: int, value: BackdropEffectCache) -> int: sets
+// BackdropEffectCache (Visual). Defines the `BackdropEffectCache` property.
+fn backdropEffectCache(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1175, text: backdropEffectCacheName(value: value), length: -1)
+    object
+}
+// fontVariations(object: int, value: string) -> int: sets FontVariations (RichTextBlock,
+// TemplatedControl, TextBlock). Defines the `FontVariations` property: the values of the
+// variation axes of a variable font ([`TextElement::font_variations_property`]).
+fn fontVariations(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1176, text: value, length: -1)
+    object
+}
+// getFontVariations(object: int) -> string: reads FontVariations (RichTextBlock,
+// TemplatedControl, TextBlock); the fallback of its kind when the read fails (`failure()`
+// tells): a plain value, no Result.
+fn getFontVariations(object) = "${ferro_get_cstr_or(object: object, property: 1176, fallback: "")}"
 
 // ---- events --------------------------------------------------------------------------------
 

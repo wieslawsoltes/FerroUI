@@ -543,3 +543,4 @@
 542	XamlLight
 543	XamlUICommand
 544	BitmapImage
+545	TableViewRowAutomationPeer

@@ -1171,3 +1171,8 @@
 1170	UriSource
 1171	TextMenu.UseSystemMenu
 1172	TopLevel.AutoInputPanePadding
+1173	BackdropEffect
+1174	BackdropEffectBoundsSource
+1175	BackdropEffectCache
+1176	FontVariations
+1177	TextElement.FontVariations

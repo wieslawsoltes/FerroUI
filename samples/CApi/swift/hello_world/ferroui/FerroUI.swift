@@ -324,8 +324,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 6047541553785843756
-let ferroSelectionFingerprintOfBindings: Int64 = -8750882915089152810
+let ferroApiFingerprintOfBindings: Int64 = 5438410260771711362
+let ferroSelectionFingerprintOfBindings: Int64 = -3821159930024530705
 
 typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
 
@@ -486,6 +486,27 @@ func ferroRegisterTypes() {
     _ = Library.function("ferro_type_stack_panel", (@convention(c) () -> Int64).self)()
     _ = Library.function("ferro_type_text_block", (@convention(c) () -> Int64).self)()
     _ = Library.function("ferro_type_window", (@convention(c) () -> Int64).self)()
+}
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+public struct BackdropEffectBoundsSource: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let layout = BackdropEffectBoundsSource(rawValue: 0)
+    public static let subtree = BackdropEffectBoundsSource(rawValue: 1)
+}
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+public struct BackdropEffectCache: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let defaultValue = BackdropEffectCache(rawValue: 0)
+    public static let retained = BackdropEffectCache(rawValue: 1)
+    public static let volatile = BackdropEffectCache(rawValue: 2)
 }
 
 /// Defines how a background is drawn relative to its border.
@@ -729,6 +750,22 @@ public struct Visual: VisualProtocol, Hashable {
 }
 
 extension VisualProtocol {
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    public var backdropEffect: String {
+        get { ferroGetStringValue(handle, 1173) }
+        nonmutating set { ferroSetStringValue(handle, 1173, newValue) }
+    }
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    public var backdropEffectBoundsSource: BackdropEffectBoundsSource {
+        get { BackdropEffectBoundsSource(rawValue: ferroGetI64Value(handle, 1174)) }
+        nonmutating set { ferroSetI64Value(handle, 1174, newValue.rawValue) }
+    }
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    public var backdropEffectCache: BackdropEffectCache {
+        get { BackdropEffectCache(rawValue: ferroGetI64Value(handle, 1175)) }
+        nonmutating set { ferroSetI64Value(handle, 1175, newValue.rawValue) }
+    }
     /// Bounds. Defines the `Bounds` property.
     public var bounds: String { ferroGetStringValue(handle, 96) }
     /// CacheMode. Defines the `CacheMode` property.
@@ -1223,6 +1260,12 @@ extension TemplatedControlProtocol {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
     }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    public var fontVariations: String {
+        get { ferroGetStringValue(handle, 1176) }
+        nonmutating set { ferroSetStringValue(handle, 1176, newValue) }
+    }
     /// FontWeight. Defines the `FontWeight` property.
     public var fontWeight: String {
         get { ferroGetStringValue(handle, 327) }
@@ -1478,6 +1521,12 @@ extension TextBlockProtocol {
     public var fontStyle: FontStyle {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
+    }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    public var fontVariations: String {
+        get { ferroGetStringValue(handle, 1176) }
+        nonmutating set { ferroSetStringValue(handle, 1176, newValue) }
     }
     /// FontWeight. Defines the `FontWeight` property.
     public var fontWeight: String {

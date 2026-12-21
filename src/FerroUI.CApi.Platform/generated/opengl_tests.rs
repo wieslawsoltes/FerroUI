@@ -43,6 +43,9 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_opengl_egl_depth_size(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_depth_size");
     assert!(unsafe { ferro_opengl_egl_draw(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_draw");
     assert!(unsafe { ferro_opengl_egl_extensions(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_extensions");
+    assert!(unsafe { ferro_opengl_egl_swap_behavior(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_swap_behavior");
+    assert!(unsafe { ferro_opengl_egl_buffer_destroyed(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_buffer_destroyed");
+    assert!(unsafe { ferro_opengl_egl_buffer_age_ext(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_buffer_age_ext");
     assert!(unsafe { ferro_opengl_egl_false(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_false");
     assert!(unsafe { ferro_opengl_egl_green_size(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_green_size");
     assert!(unsafe { ferro_opengl_egl_height(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_height");
@@ -78,13 +81,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_opengl_egl_context_major_version(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_major_version");
     assert!(unsafe { ferro_opengl_egl_context_minor_version(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_minor_version");
     assert!(unsafe { ferro_opengl_egl_context_opengl_profile_mask(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_opengl_profile_mask");
-    assert!(unsafe { ferro_opengl_egl_context_opengl_core_profile_bit(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_opengl_core_profile_bit");
-    assert!(unsafe { ferro_opengl_egl_context_opengl_compatibility_profile_bit(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_opengl_compatibility_profile_bit");
-    assert!(unsafe { ferro_opengl_egl_opengl_es3_bit(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_opengl_es3_bit");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_opengl_egl_context_opengl_core_profile_bit(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_opengl_core_profile_bit");
+    assert!(unsafe { ferro_opengl_egl_context_opengl_compatibility_profile_bit(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_context_opengl_compatibility_profile_bit");
+    assert!(unsafe { ferro_opengl_egl_opengl_es3_bit(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_opengl_es3_bit");
     assert!(unsafe { ferro_opengl_egl_image_preserved(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_image_preserved");
     assert!(unsafe { ferro_opengl_egl_no_image(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_no_image");
     assert!(unsafe { ferro_opengl_egl_image_preserved_khr(std::ptr::null_mut()) } < 0, "ferro_opengl_egl_image_preserved_khr");
@@ -146,13 +149,13 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_egl_platform_surface_render_target_try_begin_draw(0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_try_begin_draw");
     assert!(unsafe { ferro_egl_platform_surface_render_target_try_begin_draw_core(0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_try_begin_draw_core");
     assert!(unsafe { ferro_egl_platform_surface_render_target_state(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_state");
-    assert!(unsafe { ferro_egl_platform_surface_render_target_is_corrupted(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_is_corrupted");
-    assert!(unsafe { ferro_opengl_gl_unsigned_byte(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_unsigned_byte");
-    assert!(unsafe { ferro_opengl_gl_unsigned_short(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_unsigned_short");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_egl_platform_surface_render_target_is_corrupted(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_is_corrupted");
+    assert!(unsafe { ferro_opengl_gl_unsigned_byte(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_unsigned_byte");
+    assert!(unsafe { ferro_opengl_gl_unsigned_short(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_unsigned_short");
     assert!(unsafe { ferro_opengl_gl_float(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_float");
     assert!(unsafe { ferro_opengl_gl_triangles(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_triangles");
     assert!(unsafe { ferro_opengl_gl_triangle_fan(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_triangle_fan");
@@ -214,13 +217,13 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_opengl_gl_depth24_stencil8(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_depth24_stencil8");
     assert!(unsafe { ferro_opengl_gl_framebuffer_binding(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_framebuffer_binding");
     assert!(unsafe { ferro_opengl_gl_renderbuffer_binding(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_renderbuffer_binding");
-    assert!(unsafe { ferro_opengl_gl_read_framebuffer(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_read_framebuffer");
-    assert!(unsafe { ferro_opengl_gl_draw_framebuffer(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_draw_framebuffer");
-    assert!(unsafe { ferro_opengl_gl_read_framebuffer_binding(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_read_framebuffer_binding");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_opengl_gl_read_framebuffer(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_read_framebuffer");
+    assert!(unsafe { ferro_opengl_gl_draw_framebuffer(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_draw_framebuffer");
+    assert!(unsafe { ferro_opengl_gl_read_framebuffer_binding(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_read_framebuffer_binding");
     assert!(unsafe { ferro_opengl_gl_framebuffer_complete(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_framebuffer_complete");
     assert!(unsafe { ferro_opengl_gl_color_attachment0(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_color_attachment0");
     assert!(unsafe { ferro_opengl_gl_depth_attachment(std::ptr::null_mut()) } < 0, "ferro_opengl_gl_depth_attachment");
@@ -245,11 +248,13 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_opengl_try_get_gl_surface(0, std::ptr::null_mut()) } < 0, "ferro_opengl_try_get_gl_surface");
     assert!(unsafe { ferro_i_gl_platform_surface_render_target_begin_draw(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_render_target_begin_draw");
     assert!(unsafe { ferro_i_gl_platform_surface_render_target_try_begin_draw(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_render_target_try_begin_draw");
+    assert!(unsafe { ferro_i_gl_platform_surface_render_target_properties(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_render_target_properties");
     assert!(ferro_i_gl_platform_surface_render_target_dispose(0) < 0, "ferro_i_gl_platform_surface_render_target_dispose");
     assert!(unsafe { ferro_i_gl_platform_surface_rendering_session_context(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_rendering_session_context");
     assert!(unsafe { ferro_i_gl_platform_surface_rendering_session_size(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_rendering_session_size");
     assert!(unsafe { ferro_i_gl_platform_surface_rendering_session_scaling(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_rendering_session_scaling");
     assert!(unsafe { ferro_i_gl_platform_surface_rendering_session_is_y_flipped(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_rendering_session_is_y_flipped");
+    assert!(unsafe { ferro_i_gl_platform_surface_rendering_session_partial_presentation(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_platform_surface_rendering_session_partial_presentation");
     assert!(ferro_i_gl_platform_surface_rendering_session_dispose(0) < 0, "ferro_i_gl_platform_surface_rendering_session_dispose");
     assert!(unsafe { ferro_i_gl_context_native_egl_display(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_i_gl_context_native_egl_display");
     assert!(unsafe { ferro_i_gl_context_shared_frame_retirement_queue(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_context_shared_frame_retirement_queue");
@@ -280,15 +285,15 @@ fn generated_functions_3() {
     assert!(ferro_i_gl_external_semaphore_wait_semaphore(0, 0) < 0, "ferro_i_gl_external_semaphore_wait_semaphore");
     assert!(ferro_i_gl_external_semaphore_signal_semaphore(0, 0) < 0, "ferro_i_gl_external_semaphore_signal_semaphore");
     assert!(ferro_i_gl_external_semaphore_wait_timeline_semaphore(0, 0, 0) < 0, "ferro_i_gl_external_semaphore_wait_timeline_semaphore");
+}
+
+#[test]
+fn generated_functions_4() {
     assert!(ferro_i_gl_external_semaphore_signal_timeline_semaphore(0, 0, 0) < 0, "ferro_i_gl_external_semaphore_signal_timeline_semaphore");
     assert!(ferro_i_gl_external_semaphore_dispose(0) < 0, "ferro_i_gl_external_semaphore_dispose");
     assert!(unsafe { ferro_i_gl_exportable_external_semaphore_get_handle(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_exportable_external_semaphore_get_handle");
     assert!(unsafe { ferro_i_gl_external_image_texture_acquire_frame_lease(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_gl_external_image_texture_acquire_frame_lease");
     assert!(ferro_i_gl_external_image_texture_acquire_keyed_mutex(0, 0) < 0, "ferro_i_gl_external_image_texture_acquire_keyed_mutex");
-}
-
-#[test]
-fn generated_functions_4() {
     assert!(ferro_i_gl_external_image_texture_release_keyed_mutex(0, 0) < 0, "ferro_i_gl_external_image_texture_release_keyed_mutex");
     assert!(unsafe { ferro_i_gl_external_image_texture_texture_id(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_external_image_texture_texture_id");
     assert!(unsafe { ferro_i_gl_external_image_texture_internal_format(0, std::ptr::null_mut()) } < 0, "ferro_i_gl_external_image_texture_internal_format");
@@ -313,9 +318,11 @@ fn generated_functions_4() {
     assert!(ferro_egl_context_notify_context_lost(0) < 0, "ferro_egl_context_notify_context_lost");
     assert!(unsafe { ferro_egl_context_ensure_locked(0, std::ptr::null_mut()) } < 0, "ferro_egl_context_ensure_locked");
     assert!(unsafe { ferro_egl_context_is_current(0, std::ptr::null_mut()) } < 0, "ferro_egl_context_is_current");
+    assert!(unsafe { ferro_egl_partial_presentation_support_from_extensions(std::ptr::null(), 1, false, false, false, std::ptr::null_mut()) } < 0, "ferro_egl_partial_presentation_support_from_extensions");
     assert!(unsafe { ferro_egl_display_new_default(std::ptr::null_mut()) } < 0, "ferro_egl_display_new_default");
     assert!(unsafe { ferro_egl_display_new_with_creation_options(0, std::ptr::null_mut()) } < 0, "ferro_egl_display_new_with_creation_options");
     assert!(unsafe { ferro_egl_display_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_display_new");
+    assert!(unsafe { ferro_egl_display_partial_presentation_support(0, std::ptr::null_mut()) } < 0, "ferro_egl_display_partial_presentation_support");
     assert!(unsafe { ferro_egl_display_supports_sharing(0, std::ptr::null_mut()) } < 0, "ferro_egl_display_supports_sharing");
     assert!(unsafe { ferro_egl_display_handle(0, std::ptr::null_mut()) } < 0, "ferro_egl_display_handle");
     assert!(unsafe { ferro_egl_display_config(0, std::ptr::null_mut()) } < 0, "ferro_egl_display_config");
@@ -329,7 +336,14 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_egl_platform_image_surface_render_target_base_context(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_image_surface_render_target_base_context");
     assert!(ferro_egl_platform_image_surface_render_target_base_dispose(0) < 0, "ferro_egl_platform_image_surface_render_target_base_dispose");
     assert!(unsafe { ferro_egl_gl_platform_surface_new(0, std::ptr::null_mut()) } < 0, "ferro_egl_gl_platform_surface_new");
+    assert!(unsafe { ferro_egl_gl_platform_surface_new_with_partial_presentation(0, false, std::ptr::null_mut()) } < 0, "ferro_egl_gl_platform_surface_new_with_partial_presentation");
     assert!(unsafe { ferro_egl_platform_surface_render_target_base_new(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_new");
+    assert!(unsafe { ferro_egl_platform_surface_render_target_base_with_partial_presentation(0, false, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_with_partial_presentation");
+    assert!(unsafe { ferro_egl_platform_surface_render_target_base_with_on_swap_buffers_failed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_with_on_swap_buffers_failed");
+    assert!(unsafe { ferro_egl_platform_surface_render_target_base_supports_partial_presentation(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_supports_partial_presentation");
+    assert!(unsafe { ferro_egl_platform_surface_render_target_base_properties(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_properties");
+    assert!(unsafe { ferro_egl_platform_surface_render_target_base_is_partial_presentation_corrupted(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_is_partial_presentation_corrupted");
+    assert!(ferro_egl_platform_surface_render_target_base_invalidate_partial_presentation(0) < 0, "ferro_egl_platform_surface_render_target_base_invalidate_partial_presentation");
     assert!(unsafe { ferro_egl_platform_surface_render_target_base_context(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_surface_render_target_base_context");
     assert!(unsafe { ferro_egl_image_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_image_new");
     assert!(unsafe { ferro_egl_image_handle(0, std::ptr::null_mut()) } < 0, "ferro_egl_image_handle");
@@ -339,6 +353,10 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_egl_interface_bind_api(0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_bind_api");
     assert!(unsafe { ferro_egl_interface_create_context(0, 0, 0, 0, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_create_context");
     assert!(unsafe { ferro_egl_interface_destroy_context(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_destroy_context");
+}
+
+#[test]
+fn generated_functions_5() {
     assert!(unsafe { ferro_egl_interface_make_current(0, 0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_make_current");
     assert!(unsafe { ferro_egl_interface_swap_interval(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_swap_interval");
     assert!(unsafe { ferro_egl_interface_wait_gl(0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_wait_gl");
@@ -353,10 +371,14 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_egl_interface_is_destroy_image_khr_available(0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_is_destroy_image_khr_available");
     assert!(unsafe { ferro_egl_interface_is_query_dma_buf_formats_ext_available(0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_is_query_dma_buf_formats_ext_available");
     assert!(unsafe { ferro_egl_interface_is_query_dma_buf_modifiers_ext_available(0, std::ptr::null_mut()) } < 0, "ferro_egl_interface_is_query_dma_buf_modifiers_ext_available");
-}
-
-#[test]
-fn generated_functions_5() {
+    assert!(unsafe { ferro_egl_partial_presentation_prefer_retained_layer(0, std::ptr::null_mut()) } < 0, "ferro_egl_partial_presentation_prefer_retained_layer");
+    assert!(ferro_egl_partial_presentation_invalidate(0) < 0, "ferro_egl_partial_presentation_invalidate");
+    assert!(ferro_egl_partial_session_take(0) < 0, "ferro_egl_partial_session_take");
+    assert!(unsafe { ferro_egl_partial_session_is_taken(0, std::ptr::null_mut()) } < 0, "ferro_egl_partial_session_is_taken");
+    assert!(unsafe { ferro_egl_partial_session_can_present(0, std::ptr::null_mut()) } < 0, "ferro_egl_partial_session_can_present");
+    assert!(ferro_egl_partial_session_cancel(0) < 0, "ferro_egl_partial_session_cancel");
+    assert!(unsafe { ferro_egl_partial_session_present_whole(0, None, std::ptr::null_mut(), None) } < 0, "ferro_egl_partial_session_present_whole");
+    assert!(unsafe { ferro_egl_partial_session_present(0, std::ptr::null_mut()) } < 0, "ferro_egl_partial_session_present");
     assert!(unsafe { ferro_egl_platform_graphics_new(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_graphics_new");
     assert!(unsafe { ferro_egl_platform_graphics_display(0, std::ptr::null_mut()) } < 0, "ferro_egl_platform_graphics_display");
     assert!(unsafe { ferro_egl_platform_graphics_try_create_default(std::ptr::null_mut()) } < 0, "ferro_egl_platform_graphics_try_create_default");
@@ -399,6 +421,10 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_gl_version_minor(0, std::ptr::null_mut()) } < 0, "ferro_gl_version_minor");
     assert!(unsafe { ferro_gl_version_is_compatibility_profile(0, std::ptr::null_mut()) } < 0, "ferro_gl_version_is_compatibility_profile");
     assert!(unsafe { ferro_open_gl_error_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_open_gl_error_new");
+}
+
+#[test]
+fn generated_functions_6() {
     assert!(unsafe { ferro_open_gl_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_open_gl_error_message");
     assert!(unsafe { ferro_open_gl_error_error_code(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_open_gl_error_error_code");
     assert!(unsafe { ferro_open_gl_error_get_formatted_exception(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_open_gl_error_get_formatted_exception");

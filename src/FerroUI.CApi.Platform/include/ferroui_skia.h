@@ -85,9 +85,17 @@ FerroStatus ferro_i_skia_gpu_render_session_scale_factor(FerroHandle this, doubl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_gpu_render_session_surface_origin(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_skia::gpu::ISkiaGpuRenderSession::partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_gpu_render_session_partial_presentation(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_skia::gpu::ISkiaGpuRenderSession::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_gpu_render_session_dispose(FerroHandle this);
+
+// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_gpu_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
 
 // Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

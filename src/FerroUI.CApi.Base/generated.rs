@@ -2271,6 +2271,42 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::media::BackdropEffectBoundsSource` with the value `value`.
+    pub fn backdrop_effect_bounds_source_from(value: i32) -> Outcome<::ferroui_base::media::BackdropEffectBoundsSource> {
+        match value {
+            0 => Ok(::ferroui_base::media::BackdropEffectBoundsSource::Layout),
+            1 => Ok(::ferroui_base::media::BackdropEffectBoundsSource::Subtree),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::media::BackdropEffectBoundsSource`.
+    pub fn backdrop_effect_bounds_source_to(value: ::ferroui_base::media::BackdropEffectBoundsSource) -> i32 {
+        match value {
+            ::ferroui_base::media::BackdropEffectBoundsSource::Layout => 0,
+            ::ferroui_base::media::BackdropEffectBoundsSource::Subtree => 1,
+        }
+    }
+
+    /// The member of `ferroui_base::media::BackdropEffectCache` with the value `value`.
+    pub fn backdrop_effect_cache_from(value: i32) -> Outcome<::ferroui_base::media::BackdropEffectCache> {
+        match value {
+            0 => Ok(::ferroui_base::media::BackdropEffectCache::Default),
+            1 => Ok(::ferroui_base::media::BackdropEffectCache::Retained),
+            2 => Ok(::ferroui_base::media::BackdropEffectCache::Volatile),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::media::BackdropEffectCache`.
+    pub fn backdrop_effect_cache_to(value: ::ferroui_base::media::BackdropEffectCache) -> i32 {
+        match value {
+            ::ferroui_base::media::BackdropEffectCache::Default => 0,
+            ::ferroui_base::media::BackdropEffectCache::Retained => 1,
+            ::ferroui_base::media::BackdropEffectCache::Volatile => 2,
+        }
+    }
+
     /// The member of `ferroui_base::media::BackgroundSizing` with the value `value`.
     pub fn background_sizing_from(value: i32) -> Outcome<::ferroui_base::media::BackgroundSizing> {
         match value {
@@ -8923,19 +8959,21 @@ impl FerroBaseRenderTargetDrawingContextProperties {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FerroBaseRenderTargetProperties {
+    pub supports_partial_presentation: bool,
     pub retains_previous_frame_contents: bool,
     pub is_suitable_for_direct_rendering: bool,
+    pub required_rotation_for_orientation: i32,
 }
 
 impl FerroBaseRenderTargetProperties {
     /// The struct of the framework.
     pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::RenderTargetProperties> {
-        Ok(::ferroui_base::platform::RenderTargetProperties { retains_previous_frame_contents: self.retains_previous_frame_contents, is_suitable_for_direct_rendering: self.is_suitable_for_direct_rendering })
+        Ok(::ferroui_base::platform::RenderTargetProperties { supports_partial_presentation: self.supports_partial_presentation, retains_previous_frame_contents: self.retains_previous_frame_contents, is_suitable_for_direct_rendering: self.is_suitable_for_direct_rendering, required_rotation_for_orientation: crate::enums::surface_orientation_from(self.required_rotation_for_orientation)? })
     }
 
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::RenderTargetProperties) -> Self {
-        Self { retains_previous_frame_contents: value.retains_previous_frame_contents, is_suitable_for_direct_rendering: value.is_suitable_for_direct_rendering }
+        Self { supports_partial_presentation: value.supports_partial_presentation, retains_previous_frame_contents: value.retains_previous_frame_contents, is_suitable_for_direct_rendering: value.is_suitable_for_direct_rendering, required_rotation_for_orientation: crate::enums::surface_orientation_to(value.required_rotation_for_orientation) }
     }
 }
 
@@ -19718,6 +19756,66 @@ pub unsafe extern "C" fn ferro_i_platform_threading_interface_current_thread_is_
     })
 }
 
+/// Calls `ferroui_base::platform::IPartialPresentationBuffer::is_valid` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_partial_presentation_buffer_is_valid(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPartialPresentationBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPartialPresentationBuffer::is_valid(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPartialPresentationFeature::buffer` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_partial_presentation_feature_buffer(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPartialPresentationFeature, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPartialPresentationFeature::buffer(receiver);
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPartialPresentationBuffer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPartialPresentationFeature::set_dirty_rects` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_partial_presentation_feature_set_dirty_rects(this: FerroHandle, frame_dirty_rects: *const crate::FerroBasePixelRect, frame_dirty_rects_count: i64, buffer_dirty_rects: *const crate::FerroBasePixelRect, buffer_dirty_rects_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let frame_dirty_rects = unsafe { shim::slice(frame_dirty_rects, frame_dirty_rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let buffer_dirty_rects = unsafe { shim::slice(buffer_dirty_rects, buffer_dirty_rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPartialPresentationFeature, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPartialPresentationFeature::set_dirty_rects(receiver, &frame_dirty_rects, &buffer_dirty_rects);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPartialPresentationFeature::succeeded` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_partial_presentation_feature_succeeded(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPartialPresentationFeature, _>(this, |receiver| {
+            ::ferroui_base::platform::IPartialPresentationFeature::succeeded(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IRenderTarget::properties` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_render_target_properties(this: FerroHandle, out: *mut crate::FerroBaseRenderTargetProperties) -> FerroStatus {
@@ -30492,6 +30590,127 @@ pub extern "C" fn ferro_composition_visual_hooks_on_effect_changing(this: FerroH
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_change` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_validate_backdrop_effect_change(this: FerroHandle, old_value_: FerroHandle, new_value_: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let old_value_ = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(old_value_)?;
+        let old_value_opt = old_value_;
+        let new_value_ = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(new_value_)?;
+        let new_value_opt = new_value_;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_change(receiver, &old_value_opt, &new_value_opt);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_backdrop_effect_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_backdrop_effect_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_bounds_source_change` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_validate_backdrop_effect_bounds_source_change(this: FerroHandle, old_value: i32, new_value: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_bounds_source_change(receiver, crate::enums::backdrop_effect_bounds_source_from(old_value)?, crate::enums::backdrop_effect_bounds_source_from(new_value)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_bounds_source_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_backdrop_effect_bounds_source_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_bounds_source_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_bounds_source_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_backdrop_effect_bounds_source_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_bounds_source_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_cache_change` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_validate_backdrop_effect_cache_change(this: FerroHandle, old_value: i32, new_value: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_cache_change(receiver, crate::enums::backdrop_effect_cache_from(old_value)?, crate::enums::backdrop_effect_cache_from(new_value)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_cache_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_backdrop_effect_cache_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_cache_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_cache_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_backdrop_effect_cache_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_cache_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_render_options_change` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_composition_visual_hooks_validate_render_options_change(this: FerroHandle, old_value: FerroHandle, new_value: FerroHandle) -> FerroStatus {
@@ -31189,6 +31408,84 @@ pub extern "C" fn ferro_server_composition_visual_hooks_on_effect_changing(this:
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_effect_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_backdrop_effect_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_backdrop_effect_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_bounds_source_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_backdrop_effect_bounds_source_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_bounds_source_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_bounds_source_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_backdrop_effect_bounds_source_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_bounds_source_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_cache_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_backdrop_effect_cache_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_cache_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_cache_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_backdrop_effect_cache_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_cache_changing(receiver);
             Ok(())
         })?;
         Ok(())
@@ -38128,6 +38425,17 @@ pub unsafe extern "C" fn ferro_float_animator_new(out: *mut FerroHandle) -> Ferr
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::animators::FloatAnimator::new();
         out.set(crate::opaque::insert::<::ferroui_base::animation::animators::FloatAnimator>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::animators::FontVariationSettingsAnimator::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_variation_settings_animator_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::animation::animators::FontVariationSettingsAnimator::new();
+        out.set(crate::opaque::insert::<::ferroui_base::animation::animators::FontVariationSettingsAnimator>(result));
         Ok(())
     })
 }
@@ -45996,6 +46304,17 @@ pub unsafe extern "C" fn ferro_xy_focus_helpers_find_xy_search_root(visual: Ferr
     })
 }
 
+/// Calls `ferroui_base::input::platform::KeyGestureFormatInfo::apple` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_gesture_format_info_apple(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::platform::KeyGestureFormatInfo::apple();
+        out.set(crate::opaque::insert::<::ferroui_base::input::platform::KeyGestureFormatInfo>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::platform::KeyGestureFormatInfo::invariant` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_key_gesture_format_info_invariant(out: *mut FerroHandle) -> FerroStatus {
@@ -46780,6 +47099,89 @@ pub unsafe extern "C" fn ferro_raw_key_event_args_set_key_symbol(this: FerroHand
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
         crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
             ::ferroui_base::input::raw::RawKeyEventArgs::set_key_symbol(receiver, value.map(str::to_owned));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::raw::RawKeyEventArgs::key_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_raw_key_event_args_key_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_base::input::raw::RawKeyEventArgs::key_text(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_key_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_raw_key_event_args_set_key_text(this: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
+            ::ferroui_base::input::raw::RawKeyEventArgs::set_key_text(receiver, value.map(str::to_owned));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::raw::RawKeyEventArgs::alternate_key_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_raw_key_event_args_alternate_key_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_base::input::raw::RawKeyEventArgs::alternate_key_text(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_alternate_key_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_raw_key_event_args_set_alternate_key_text(this: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
+            ::ferroui_base::input::raw::RawKeyEventArgs::set_alternate_key_text(receiver, value.map(str::to_owned));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::raw::RawKeyEventArgs::platform_key_info` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_raw_key_event_args_platform_key_info(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_base::input::raw::RawKeyEventArgs::platform_key_info(receiver);
+            out.set(crate::opaque::optional_insert::<::ferroui_base::input::PlatformKeyInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_platform_key_info` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_raw_key_event_args_set_platform_key_info(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = crate::opaque::optional_clone_value::<::ferroui_base::input::PlatformKeyInfo>(value)?;
+        crate::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(this, |receiver| {
+            ::ferroui_base::input::raw::RawKeyEventArgs::set_platform_key_info(receiver, value);
             Ok(())
         })?;
         Ok(())
@@ -50303,6 +50705,86 @@ pub unsafe extern "C" fn ferro_key_event_args_new(out: *mut FerroHandle) -> Ferr
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::KeyEventArgs::new();
         out.set(crate::opaque::insert::<::ferroui_base::input::KeyEventArgs>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::WIN32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_key_info_formats_win32(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::input::KnownPlatformKeyInfoFormats::WIN32;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::X11` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_key_info_formats_x11(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::input::KnownPlatformKeyInfoFormats::X11;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::WAYLAND` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_key_info_formats_wayland(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::input::KnownPlatformKeyInfoFormats::WAYLAND;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::MACOS` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_key_info_formats_macos(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::input::KnownPlatformKeyInfoFormats::MACOS;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PlatformKeyInfo::with_scan_code` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_key_info_with_scan_code(this: FerroHandle, scan_code: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::input::PlatformKeyInfo>(this)?;
+        let result = ::ferroui_base::input::PlatformKeyInfo::with_scan_code(receiver, scan_code);
+        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformKeyInfo>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PlatformKeyInfo::with_virtual_key` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_key_info_with_virtual_key(this: FerroHandle, virtual_key: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::input::PlatformKeyInfo>(this)?;
+        let result = ::ferroui_base::input::PlatformKeyInfo::with_virtual_key(receiver, virtual_key);
+        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformKeyInfo>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PlatformKeyInfo::with_modifiers` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_key_info_with_modifiers(this: FerroHandle, modifiers: u64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::input::PlatformKeyInfo>(this)?;
+        let result = ::ferroui_base::input::PlatformKeyInfo::with_modifiers(receiver, modifiers);
+        out.set(crate::opaque::insert::<::ferroui_base::input::PlatformKeyInfo>(result));
         Ok(())
     })
 }
@@ -57943,6 +58425,23 @@ pub extern "C" fn ferro_media_context_immediate_render_requested(this: FerroHand
     })
 }
 
+/// Calls `ferroui_base::media::MediaContext::paint_with_render_pass` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media_context_paint_with_render_pass(this: FerroHandle, paint: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, paint_data: *mut std::ffi::c_void, paint_release: shim::FerroReleaseFn) -> FerroStatus {
+    shim::run(|| {
+        let paint = unsafe { shim::callback(paint, paint_data, paint_release) }?;
+        let paint = move || {
+            let function = paint.function();
+            unsafe { function(paint.user_data()) }
+        };
+        crate::opaque::with::<::ferroui_base::media::MediaContext, _>(this, |receiver| {
+            ::ferroui_base::media::MediaContext::paint_with_render_pass(receiver, paint);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::MediaContext::commit_and_request_frame` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_media_context_commit_and_request_frame(this: FerroHandle, compositor: FerroHandle) -> FerroStatus {
@@ -58891,6 +59390,20 @@ pub unsafe extern "C" fn ferro_effect_extensions_get_effect_output_padding(effec
         crate::opaque::optional_with_dyn::<dyn ::ferroui_base::media::IEffect, _>(effect, |effect| {
             let result = ::ferroui_base::media::EffectExtensions::get_effect_output_padding(effect);
             out.set(crate::FerroBaseThickness::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::EffectExtensions::get_backdrop_sampling_radius` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_extensions_get_backdrop_sampling_radius(effect: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::optional_with_dyn::<dyn ::ferroui_base::media::IEffect, _>(effect, |effect| {
+            let result = ::ferroui_base::media::EffectExtensions::get_backdrop_sampling_radius(effect);
+            out.set(result);
             Ok(())
         })?;
         Ok(())
@@ -64465,6 +64978,21 @@ pub unsafe extern "C" fn ferro_dash_style_to_immutable(object: FerroHandle, out:
         let receiver = shim::object::<::ferroui_base::media::DashStyle>(object)?;
         let result = ::ferroui_base::media::DashStyle::to_immutable(&receiver);
         out.set(crate::opaque::insert::<::ferroui_base::media::immutable::ImmutableDashStyle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::BackdropEffectCache::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_backdrop_effect_cache_parse(s: *const c_char, s_length: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let s = unsafe { shim::text(s, s_length) }?;
+        let result = match ::ferroui_base::media::BackdropEffectCache::parse(s) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::enums::backdrop_effect_cache_to(result));
         Ok(())
     })
 }
@@ -76618,6 +77146,23 @@ pub unsafe extern "C" fn ferro_font_variation_settings_try_get_value(this: Ferro
     })
 }
 
+/// Calls `ferroui_base::media::FontVariationSettings::interpolate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_variation_settings_interpolate(from: FerroHandle, to: FerroHandle, progress: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::optional_with::<::ferroui_base::media::FontVariationSettings, _>(from, |from| {
+            crate::opaque::optional_with::<::ferroui_base::media::FontVariationSettings, _>(to, |to| {
+                let result = ::ferroui_base::media::FontVariationSettings::interpolate(from, to, progress);
+                out.set(crate::opaque::optional_insert::<::ferroui_base::media::FontVariationSettings>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::FontVariationSettings::parse` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_font_variation_settings_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -78078,6 +78623,33 @@ pub unsafe extern "C" fn ferro_typeface_with_style(font_family: FerroHandle, sty
         let font_family = crate::opaque::clone_value::<::ferroui_base::media::FontFamily>(font_family)?;
         let result = ::ferroui_base::media::Typeface::with_style(font_family, crate::enums::font_style_from(style)?, weight.into_rust()?, crate::enums::font_stretch_from(stretch)?);
         out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::Typeface::with_font_variations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_typeface_with_font_variations(this: FerroHandle, font_variations: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::Typeface>(this)?;
+        let font_variations = crate::opaque::optional_clone_value::<::ferroui_base::media::FontVariationSettings>(font_variations)?;
+        let result = ::ferroui_base::media::Typeface::with_font_variations(receiver, font_variations);
+        out.set(crate::opaque::insert::<::ferroui_base::media::Typeface>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::Typeface::font_variations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_typeface_font_variations(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::Typeface, _>(this, |receiver| {
+            let result = ::ferroui_base::media::Typeface::font_variations(receiver);
+            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::FontVariationSettings>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -103500,6 +104072,94 @@ pub extern "C" fn ferro_composition_visual_props_set_effect(this: FerroHandle, h
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_visual_props_backdrop_effect(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect(receiver);
+            out.set(crate::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_props_set_backdrop_effect(this: FerroHandle, host: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(value)?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(host, |host| {
+                ::ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect(receiver, host, value);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_visual_props_backdrop_effect_bounds_source(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect_bounds_source(receiver);
+            out.set(crate::enums::backdrop_effect_bounds_source_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_props_set_backdrop_effect_bounds_source(this: FerroHandle, host: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(host, |host| {
+                ::ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect_bounds_source(receiver, host, crate::enums::backdrop_effect_bounds_source_from(value)?);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect_cache` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_visual_props_backdrop_effect_cache(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect_cache(receiver);
+            out.set(crate::enums::backdrop_effect_cache_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect_cache` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_props_set_backdrop_effect_cache(this: FerroHandle, host: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::CompositionVisualProps, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(host, |host| {
+                ::ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect_cache(receiver, host, crate::enums::backdrop_effect_cache_from(value)?);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::render_options` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_composition_visual_props_render_options(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -104447,6 +105107,94 @@ pub extern "C" fn ferro_server_composition_visual_props_set_effect(this: FerroHa
         crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
             crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(host, |host| {
                 ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_effect(receiver, host, value);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_visual_props_backdrop_effect(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect(receiver);
+            out.set(crate::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_props_set_backdrop_effect(this: FerroHandle, host: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(value)?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(host, |host| {
+                ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect(receiver, host, value);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_visual_props_backdrop_effect_bounds_source(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect_bounds_source(receiver);
+            out.set(crate::enums::backdrop_effect_bounds_source_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_props_set_backdrop_effect_bounds_source(this: FerroHandle, host: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(host, |host| {
+                ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect_bounds_source(receiver, host, crate::enums::backdrop_effect_bounds_source_from(value)?);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect_cache` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_visual_props_backdrop_effect_cache(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect_cache(receiver);
+            out.set(crate::enums::backdrop_effect_cache_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect_cache` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_props_set_backdrop_effect_cache(this: FerroHandle, host: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps, _>(this, |receiver| {
+            crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(host, |host| {
+                ::ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect_cache(receiver, host, crate::enums::backdrop_effect_cache_from(value)?);
                 Ok(())
             })?;
             Ok(())
@@ -110677,12 +111425,12 @@ pub unsafe extern "C" fn ferro_composition_target_overlays_require_layer(this: F
 
 /// Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_composition_target_overlays_draw(this: FerroHandle, target_: FerroHandle, target_context: FerroHandle, has_layer: bool) -> FerroStatus {
+pub extern "C" fn ferro_composition_target_overlays_draw(this: FerroHandle, target_: FerroHandle, target_context: FerroHandle, has_layer: bool, output_transform: crate::FerroBaseMatrix) -> FerroStatus {
     shim::run(|| {
         crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositionTargetOverlays, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionTarget, _>(target_, |target_| {
                 crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(target_context, |target_context| {
-                    ::ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw(receiver, target_, target_context, has_layer);
+                    ::ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw(receiver, target_, target_context, has_layer, output_transform.into_rust()?);
                     Ok(())
                 })?;
                 Ok(())
@@ -110773,84 +111521,6 @@ pub unsafe extern "C" fn ferro_compositor_lock_is_held_by_current_thread(this: F
         crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositorLock, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::CompositorLock::is_held_by_current_thread(receiver);
             out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::into_inner` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_compositor_drawing_context_proxy_into_inner(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = crate::opaque::take::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy>(this)?;
-        let result = ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::into_inner(receiver);
-        out.set(crate::opaque::insert_box_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::post_transform` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_compositor_drawing_context_proxy_post_transform(this: FerroHandle, out: *mut crate::FerroBaseMatrix, present: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let present = unsafe { shim::out(present) }?;
-        crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
-            let result = ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::post_transform(receiver);
-            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseMatrix::from_rust(&result)); } None => present.set(false), }
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_post_transform` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_compositor_drawing_context_proxy_set_post_transform(this: FerroHandle, has_value: bool, value: crate::FerroBaseMatrix) -> FerroStatus {
-    shim::run(|| {
-        let value = if has_value { Some(value.into_rust()?) } else { None };
-        crate::opaque::with_mut::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
-            ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_post_transform(receiver, value);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::auto_flush` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_compositor_drawing_context_proxy_auto_flush(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
-            let result = ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::auto_flush(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_auto_flush` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_compositor_drawing_context_proxy_set_auto_flush(this: FerroHandle, value: bool) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
-            ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_auto_flush(receiver, value);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::flush` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_compositor_drawing_context_proxy_flush(this: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
-            ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::flush(receiver);
             Ok(())
         })?;
         Ok(())
@@ -112315,6 +112985,48 @@ pub unsafe extern "C" fn ferro_server_composition_visual_effect(this: FerroHandl
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::ServerCompositionVisual::effect(receiver);
             out.set(crate::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_visual_backdrop_effect(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect(receiver);
+            out.set(crate::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::media::IImmutableEffect>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_visual_backdrop_effect_bounds_source(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect_bounds_source(receiver);
+            out.set(crate::enums::backdrop_effect_bounds_source_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect_cache` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_visual_backdrop_effect_cache(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionVisual, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect_cache(receiver);
+            out.set(crate::enums::backdrop_effect_cache_to(result));
             Ok(())
         })?;
         Ok(())
@@ -116207,6 +116919,20 @@ pub unsafe extern "C" fn ferro_composition_draw_list_visual_new(compositor: Ferr
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         let result = ::ferroui_base::rendering::composition::CompositionDrawListVisual::new(&compositor, &visual);
         out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::CompositionDrawListVisual>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionDrawListVisual::extension` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_draw_list_visual_extension(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionDrawListVisual, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::CompositionDrawListVisual::extension(receiver);
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionDrawListVisualExtension>(result.cloned()));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -134206,6 +134932,73 @@ pub extern "C" fn ferro_visual_set_effect(object: FerroHandle, value: FerroHandl
         let receiver = shim::object::<::ferroui_base::Visual>(object)?;
         let value = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IEffect>(value)?;
         ::ferroui_base::Visual::set_effect(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::Visual::backdrop_effect` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_backdrop_effect(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::Visual>(object)?;
+        let result = ::ferroui_base::Visual::backdrop_effect(&receiver);
+        out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::media::IEffect>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::Visual::set_backdrop_effect` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_visual_set_backdrop_effect(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::Visual>(object)?;
+        let value = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IEffect>(value)?;
+        ::ferroui_base::Visual::set_backdrop_effect(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::Visual::backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_backdrop_effect_bounds_source(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::Visual>(object)?;
+        let result = ::ferroui_base::Visual::backdrop_effect_bounds_source(&receiver);
+        out.set(crate::enums::backdrop_effect_bounds_source_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::Visual::set_backdrop_effect_bounds_source` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_visual_set_backdrop_effect_bounds_source(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::Visual>(object)?;
+        ::ferroui_base::Visual::set_backdrop_effect_bounds_source(&receiver, crate::enums::backdrop_effect_bounds_source_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::Visual::backdrop_effect_cache` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_backdrop_effect_cache(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::Visual>(object)?;
+        let result = ::ferroui_base::Visual::backdrop_effect_cache(&receiver);
+        out.set(crate::enums::backdrop_effect_cache_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::Visual::set_backdrop_effect_cache` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_visual_set_backdrop_effect_cache(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::Visual>(object)?;
+        ::ferroui_base::Visual::set_backdrop_effect_cache(&receiver, crate::enums::backdrop_effect_cache_from(value)?);
         Ok(())
     })
 }

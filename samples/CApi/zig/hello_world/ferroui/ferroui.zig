@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 6047541553785843756;
-const selection_fingerprint: i64 = -8750882915089152810;
+const api_fingerprint: i64 = 5438410260771711362;
+const selection_fingerprint: i64 = -3821159930024530705;
 
 const builtin = @import("builtin");
 
@@ -463,6 +463,25 @@ fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_text_block", .library_name = "ferroui_capi" })();
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_window", .library_name = "ferroui_capi" })();
 }
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+pub const BackdropEffectBoundsSource = enum(i64) {
+    layout = 0,
+    subtree = 1,
+    _,
+};
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+pub const BackdropEffectCache = enum(i64) {
+    default = 0,
+    retained = 1,
+    @"volatile" = 2,
+    _,
+};
 
 /// Defines how a background is drawn relative to its border.
 pub const BackgroundSizing = enum(i64) {
@@ -864,6 +883,16 @@ pub const props = struct {
     /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
     /// the original.
     pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1172, &.{"TopLevel"}, true, false);
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    pub const backdrop_effect = Property([]const u8, .text, 1173, &.{"Visual"}, false, false);
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    pub const backdrop_effect_bounds_source = Property(BackdropEffectBoundsSource, .enumeration, 1174, &.{"Visual"}, false, false);
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    pub const backdrop_effect_cache = Property(BackdropEffectCache, .enumeration, 1175, &.{"Visual"}, false, false);
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    pub const font_variations = Property([]const u8, .text, 1176, &.{"TemplatedControl", "TextBlock"}, false, false);
 };
 
 /// The events of the selection, by name.

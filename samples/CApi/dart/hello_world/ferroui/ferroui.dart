@@ -462,8 +462,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 6047541553785843756;
-const int _selectionFingerprint = -8750882915089152810;
+const int _apiFingerprint = 5438410260771711362;
+const int _selectionFingerprint = -3821159930024530705;
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
@@ -569,6 +569,23 @@ void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block', 'ferro_type_window']) {
     _lib.lookupFunction<ffi.Int64 Function(), int Function()>(entry)();
   }
+}
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+extension type const BackdropEffectBoundsSource(int value) {
+  static const BackdropEffectBoundsSource layout = BackdropEffectBoundsSource(0);
+  static const BackdropEffectBoundsSource subtree = BackdropEffectBoundsSource(1);
+}
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
+/// effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
+/// target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+extension type const BackdropEffectCache(int value) {
+  static const BackdropEffectCache defaultValue = BackdropEffectCache(0);
+  static const BackdropEffectCache retained = BackdropEffectCache(1);
+  static const BackdropEffectCache volatile = BackdropEffectCache(2);
 }
 
 /// Defines how a background is drawn relative to its border.
@@ -746,6 +763,16 @@ extension type Visual._(int handle) implements StyledElement {
   static const int typeId = 525;
   factory Visual() => Visual._(_create(typeId));
   Visual.of(FerroObject object) : this._(object.handle);
+  /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+  /// behind the visual.
+  String get backdropEffect => _getString(handle, 1173);
+  set backdropEffect(String value) => _setString(handle, 1173, value);
+  /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+  BackdropEffectBoundsSource get backdropEffectBoundsSource => BackdropEffectBoundsSource(_getI64(handle, 1174));
+  set backdropEffectBoundsSource(BackdropEffectBoundsSource value) => _setI64(handle, 1174, value.value);
+  /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+  BackdropEffectCache get backdropEffectCache => BackdropEffectCache(_getI64(handle, 1175));
+  set backdropEffectCache(BackdropEffectCache value) => _setI64(handle, 1175, value.value);
   /// Bounds. Defines the `Bounds` property.
   String get bounds => _getString(handle, 96);
   /// CacheMode. Defines the `CacheMode` property.
@@ -1056,6 +1083,10 @@ extension type TemplatedControl._(int handle) implements Control {
   /// FontStyle. Defines the `FontStyle` property.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of
+  /// a variable font ([`TextElement::font_variations_property`]).
+  String get fontVariations => _getString(handle, 1176);
+  set fontVariations(String value) => _setString(handle, 1176, value);
   /// FontWeight. Defines the `FontWeight` property.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -1196,6 +1227,10 @@ extension type TextBlock._(int handle) implements Control {
   /// FontStyle. Defines the `FontStyle` property.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of
+  /// a variable font ([`TextElement::font_variations_property`]).
+  String get fontVariations => _getString(handle, 1176);
+  set fontVariations(String value) => _setString(handle, 1176, value);
   /// FontWeight. Defines the `FontWeight` property.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);

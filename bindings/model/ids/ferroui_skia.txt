@@ -148,3 +148,5 @@
 147	constructor ferroui_skia::WriteableBitmapImpl::new
 148	trait_method ferroui_skia::gpu::ISkiaGpu::trim_memory
 149	trait_method ferroui_skia::gpu::ISkiaGrContext::trim_memory
+150	trait_method ferroui_skia::gpu::ISkiaGpuRenderSession::partial_presentation
+151	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::properties

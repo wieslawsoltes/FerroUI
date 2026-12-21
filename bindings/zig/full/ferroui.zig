@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 6047541553785843756;
+const api_fingerprint: i64 = 5438410260771711362;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -915,6 +915,25 @@ pub const AutoCompleteFilterMode = enum(i64) {
     equals_ordinal = 11,
     equals_ordinal_case_sensitive = 12,
     custom = 13,
+    _,
+};
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+pub const BackdropEffectBoundsSource = enum(i64) {
+    layout = 0,
+    subtree = 1,
+    _,
+};
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+pub const BackdropEffectCache = enum(i64) {
+    default = 0,
+    retained = 1,
+    @"volatile" = 2,
     _,
 };
 
@@ -3318,8 +3337,8 @@ pub const props = struct {
     /// HotKey. Defines the `HotKey` property.
     pub const hot_key = Property([]const u8, .text, 389, &.{"Button", "MenuItem", "SplitButton"}, false, false);
     /// Icon. Defines the `Icon` property.
-    pub const icon = Property([]const u8, .text, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
-    pub const icon_object = Property(Object, .object, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
+    pub const icon = Property([]const u8, .text, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem", "TabStripItem"}, false, false);
+    pub const icon_object = Property(Object, .object, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem", "TabStripItem"}, false, false);
     /// IconElement. Defines the `IconElement` property: the icon element of the icon source of the
     /// badge.
     pub const icon_element = Property(Object, .object, 392, &.{"InfoBadgeTemplateSettings", "InfoBarTemplateSettings", "TabViewItemTemplateSettings", "TitleBarTemplateSettings"}, false, false);
@@ -3764,7 +3783,7 @@ pub const props = struct {
     /// MaxVisiblePips. Defines the `MaxVisiblePips` property.
     pub const max_visible_pips = Property(i64, .integer, 600, &.{"PipsPager"}, false, false);
     /// MaxWidth. Defines the `MaxWidth` property.
-    pub const max_width = Property(f64, .number, 601, &.{"ColumnDefinition", "Layoutable"}, false, false);
+    pub const max_width = Property(f64, .number, 601, &.{"ColumnDefinition", "Layoutable", "TableViewColumn"}, false, false);
     /// MaxYear. Defines the `MaxYear` property.
     pub const max_year = Property([]const u8, .text, 602, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
@@ -3792,7 +3811,7 @@ pub const props = struct {
     /// MinLines. Defines the `MinLines` property.
     pub const min_lines = Property(i64, .integer, 614, &.{"TextBox"}, false, false);
     /// MinWidth. Defines the `MinWidth` property.
-    pub const min_width = Property(f64, .number, 615, &.{"ColumnDefinition", "Layoutable"}, false, false);
+    pub const min_width = Property(f64, .number, 615, &.{"ColumnDefinition", "Layoutable", "TableViewColumn"}, false, false);
     /// MinWindowHeight. Defines the `MinWindowHeight` property: the smallest window height at which
     /// the trigger applies. Default -1 (no condition on the height).
     pub const min_window_height = Property(f64, .number, 616, &.{"AdaptiveTrigger"}, false, false);
@@ -4691,7 +4710,7 @@ pub const props = struct {
     /// puts its text in the box. `true` by default.
     pub const update_text_on_select = Property(bool, .boolean, 1091, &.{"AutoSuggestBox"}, false, false);
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
-    pub const use_floating_placeholder = Property(bool, .boolean, 1092, &.{"CalendarDatePicker", "TextBox"}, false, false);
+    pub const use_floating_placeholder = Property(bool, .boolean, 1092, &.{"AutoCompleteBox", "CalendarDatePicker", "TextBox"}, false, false);
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
     pub const use_layout_rounding = Property(bool, .boolean, 1093, &.{"Layoutable"}, false, false);
     /// UseLightDismissOverlayMode. Defines the `UseLightDismissOverlayMode` property.
@@ -4879,6 +4898,22 @@ pub const props = struct {
     /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
     /// the original.
     pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1172, &.{"TopLevel"}, true, false);
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    pub const backdrop_effect = Property([]const u8, .text, 1173, &.{"Visual"}, false, false);
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    pub const backdrop_effect_bounds_source = Property(BackdropEffectBoundsSource, .enumeration, 1174, &.{"Visual"}, false, false);
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    pub const backdrop_effect_cache = Property(BackdropEffectCache, .enumeration, 1175, &.{"Visual"}, false, false);
+    /// FontVariations.
+    pub const font_variations = Property([]const u8, .text, 1176, &.{"RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    /// TextElement.FontVariations. Defines the `FontVariations` property (upstream dfee7f224b): the
+    /// values of the variation axes of a variable font (`wght=650, wdth=85` in markup), inherited
+    /// like the other font properties and folded into the [`Typeface`] of the text, so that shaping
+    /// and drawing use the instance of the font at those values. Each value is clamped to its axis
+    /// and an axis the font does not have is ignored; `None` gives the design defaults. Animations
+    /// interpolate it per axis ([`FontVariationSettings::interpolate`]).
+    pub const text_element_font_variations = Property([]const u8, .text, 1177, &.{"TextElement"}, true, false);
 };
 
 /// The events of the selection, by name.
@@ -7113,3 +7148,6 @@ pub const XamlAmbientLight = Class(.{ .name = "XamlAmbientLight", .id = 540, .cr
 /// scaling of the `Image` that shows the bitmap. In XAML, `<Image Source="https://..."/>` makes a
 /// `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.
 pub const BitmapImage = Class(.{ .name = "BitmapImage", .id = 544, .creatable = true, .chain = &.{"BitmapImage"} });
+/// An automation peer of a row of a `TableView`: a data item named after the content of its visible
+/// cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
+pub const TableViewRowAutomationPeer = Class(.{ .name = "TableViewRowAutomationPeer", .id = 545, .creatable = false, .chain = &.{"TableViewRowAutomationPeer", "ListItemAutomationPeer", "ContentControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });

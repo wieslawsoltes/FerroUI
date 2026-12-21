@@ -421,6 +421,10 @@ FerroStatus ferro_w_xdg_popup_event_sink_proxy_on_popup_done(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_id_new(FerroHandle* out);
 
+// Calls `ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_key_info_apply_to(FerroHandle this, FerroHandle args);
+
 // Calls `ferroui_wayland::server::server_signaler::ServerSignaler::signal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_signaler_signal(FerroHandle this);
@@ -658,6 +662,10 @@ FerroStatus ferro_xkb_key_transform_key_from_keysym(uint32_t keysym, int32_t* ou
 // Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_fallback`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xkb_key_transform_resolve_key_with_fallback(FerroHandle keymap, uint32_t evdev_keycode, int32_t physical_key, int32_t* out, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xkb_key_transform_resolve_key_with_text(FerroHandle keymap, uint32_t evdev_keycode, int32_t physical_key, FerroHandle* out);
 
 // Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::filter_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

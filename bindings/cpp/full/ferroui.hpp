@@ -233,7 +233,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 6047541553785843756;
+inline constexpr std::int64_t api_fingerprint = 5438410260771711362;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
@@ -877,6 +877,23 @@ enum class AutoCompleteFilterMode : std::int64_t {
     EqualsOrdinal = 11,
     EqualsOrdinalCaseSensitive = 12,
     Custom = 13,
+};
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+enum class BackdropEffectBoundsSource : std::int64_t {
+    Layout = 0,
+    Subtree = 1,
+};
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+enum class BackdropEffectCache : std::int64_t {
+    Default = 0,
+    Retained = 1,
+    Volatile = 2,
 };
 
 /// Defines how a background is drawn relative to its border.
@@ -2469,6 +2486,17 @@ template <class Self>
 class VisualApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    std::string backdrop_effect() const { return detail::get_string(this->handle(), 1173); }
+    Self& backdrop_effect(std::string_view value_) { detail::set_string(this->handle(), 1173, value_); return this->self(); }
+    Self& backdrop_effect(const char* value_) { return backdrop_effect(std::string_view(value_)); }
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    BackdropEffectBoundsSource backdrop_effect_bounds_source() const { return static_cast<BackdropEffectBoundsSource>(detail::get_i64(this->handle(), 1174)); }
+    Self& backdrop_effect_bounds_source(BackdropEffectBoundsSource value_) { detail::check(ferro_set_i64(this->handle(), 1174, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    BackdropEffectCache backdrop_effect_cache() const { return static_cast<BackdropEffectCache>(detail::get_i64(this->handle(), 1175)); }
+    Self& backdrop_effect_cache(BackdropEffectCache value_) { detail::check(ferro_set_i64(this->handle(), 1175, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Bounds. Defines the `Bounds` property.
     std::string bounds() const { return detail::get_string(this->handle(), 96); }
     /// CacheMode. Defines the `CacheMode` property.
@@ -2911,6 +2939,11 @@ public:
     /// FontStyle. Defines the `FontStyle` property.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    std::string font_variations() const { return detail::get_string(this->handle(), 1176); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1176, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight. Defines the `FontWeight` property.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }
@@ -3272,6 +3305,11 @@ public:
     /// FontStyle. Defines the `FontStyle` property.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    std::string font_variations() const { return detail::get_string(this->handle(), 1176); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1176, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight. Defines the `FontWeight` property.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }
@@ -3730,6 +3768,9 @@ public:
     std::string text() const { return detail::get_string(this->handle(), 944); }
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 944, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
+    /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1092); }
+    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1092, value_)); return this->self(); }
     /// ValueMemberBinding.
     std::string value_member_binding() const { return detail::get_string(this->handle(), 1101); }
     Self& value_member_binding(std::string_view value_) { detail::set_string(this->handle(), 1101, value_); return this->self(); }
@@ -4050,6 +4091,16 @@ public:
     /// TextElement.FontStyle (attached). Defines the `FontStyle` property.
     static FontStyle get_font_style(const Object& target) { return static_cast<FontStyle>(detail::get_i64(target.handle(), 964)); }
     static void set_font_style(const Object& target, FontStyle value_) { detail::check(ferro_set_i64(target.handle(), 964, static_cast<std::int64_t>(value_))); }
+    /// TextElement.FontVariations (attached). Defines the `FontVariations` property (upstream
+    /// dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
+    /// markup), inherited like the other font properties and folded into the [`Typeface`] of the
+    /// text, so that shaping and drawing use the instance of the font at those values. Each value
+    /// is clamped to its axis and an axis the font does not have is ignored; `None` gives the
+    /// design defaults. Animations interpolate it per axis
+    /// ([`FontVariationSettings::interpolate`]).
+    static std::string get_font_variations(const Object& target) { return detail::get_string(target.handle(), 1177); }
+    static void set_font_variations(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 1177, value_); }
+    static void set_font_variations(const Object& target, const char* value_) { set_font_variations(target, std::string_view(value_)); }
     /// TextElement.FontWeight (attached). Defines the `FontWeight` property.
     static std::string get_font_weight(const Object& target) { return detail::get_string(target.handle(), 965); }
     static void set_font_weight(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 965, value_); }
@@ -13174,6 +13225,10 @@ public:
     /// FontStyle.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations.
+    std::string font_variations() const { return detail::get_string(this->handle(), 1176); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1176, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }
@@ -14051,6 +14106,12 @@ template <class Self>
 class TabStripItemApi : public ListBoxItemApi<Self> {
 public:
     using ListBoxItemApi<Self>::ListBoxItemApi;
+    /// Icon. Defines the `Icon` property.
+    std::string icon() const { return detail::get_string(this->handle(), 391); }
+    Object icon_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 391, &result)); return Object(detail::Adopt{}, result); }
+    Self& icon(std::string_view value_) { detail::set_string(this->handle(), 391, value_); return this->self(); }
+    Self& icon(const char* value_) { return icon(std::string_view(value_)); }
+    Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 391, value_.handle())); return this->self(); }
 };
 
 class TabStripItem final : public TabStripItemApi<TabStripItem> {
@@ -14065,6 +14126,7 @@ template <class Self>
 class SelectorBarItemApi : public TabStripItemApi<Self> {
 public:
     using TabStripItemApi<Self>::TabStripItemApi;
+    using TabStripItemApi<Self>::icon;
     /// Icon. Defines the `Icon` property.
     Object icon() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 391, &result)); return Object(detail::Adopt{}, result); }
     Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 391, value_.handle())); return this->self(); }
@@ -15280,6 +15342,12 @@ public:
     /// IsVisible. Defines the `IsVisible` property.
     bool is_visible() const { return detail::get_bool(this->handle(), 510); }
     Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 510, value_)); return this->self(); }
+    /// MaxWidth. Defines the `MaxWidth` property.
+    double max_width() const { return detail::get_f64(this->handle(), 601); }
+    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 601, value_)); return this->self(); }
+    /// MinWidth. Defines the `MinWidth` property.
+    double min_width() const { return detail::get_f64(this->handle(), 615); }
+    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 615, value_)); return this->self(); }
     /// SortCycle. Defines the `SortCycle` property (WinUI).
     TableViewSortCycle sort_cycle() const { return static_cast<TableViewSortCycle>(detail::get_i64(this->handle(), 883)); }
     Self& sort_cycle(TableViewSortCycle value_) { detail::check(ferro_set_i64(this->handle(), 883, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -17132,6 +17200,20 @@ public:
     using BitmapImageApi<BitmapImage>::BitmapImageApi;
     static constexpr std::int64_t type_id = 544;
     static BitmapImage create() { return BitmapImage(detail::Adopt{}, detail::create(type_id)); }
+};
+
+/// An automation peer of a row of a `TableView`: a data item named after the content of its visible
+/// cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
+template <class Self>
+class TableViewRowAutomationPeerApi : public ListItemAutomationPeerApi<Self> {
+public:
+    using ListItemAutomationPeerApi<Self>::ListItemAutomationPeerApi;
+};
+
+class TableViewRowAutomationPeer final : public TableViewRowAutomationPeerApi<TableViewRowAutomationPeer> {
+public:
+    using TableViewRowAutomationPeerApi<TableViewRowAutomationPeer>::TableViewRowAutomationPeerApi;
+    static constexpr std::int64_t type_id = 545;
 };
 
 /// Registers the classes of the selection, with the units of the theme they need: what a
