@@ -4387,6 +4387,42 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::PlatformMenuKind` with the value `value`.
+    pub fn platform_menu_kind_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformMenuKind> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformMenuKind::Pointer),
+            1 => Ok(::ferroui_base::platform::PlatformMenuKind::Touch),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformMenuKind`.
+    pub fn platform_menu_kind_to(value: ::ferroui_base::platform::PlatformMenuKind) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformMenuKind::Pointer => 0,
+            ::ferroui_base::platform::PlatformMenuKind::Touch => 1,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::PlatformMenuToggleType` with the value `value`.
+    pub fn platform_menu_toggle_type_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformMenuToggleType> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformMenuToggleType::None),
+            1 => Ok(::ferroui_base::platform::PlatformMenuToggleType::CheckBox),
+            2 => Ok(::ferroui_base::platform::PlatformMenuToggleType::Radio),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformMenuToggleType`.
+    pub fn platform_menu_toggle_type_to(value: ::ferroui_base::platform::PlatformMenuToggleType) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformMenuToggleType::None => 0,
+            ::ferroui_base::platform::PlatformMenuToggleType::CheckBox => 1,
+            ::ferroui_base::platform::PlatformMenuToggleType::Radio => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::PlatformPickerKind` with the value `value`.
     pub fn platform_picker_kind_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformPickerKind> {
         match value {
@@ -21333,6 +21369,80 @@ pub extern "C" fn ferro_i_font_manager_impl_dispose(this: FerroHandle) -> FerroS
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl, _>(this, |receiver| {
             ::ferroui_base::platform::IFontManagerImpl::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformMenuIcon::size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_menu_icon_size(this: FerroHandle, out: *mut crate::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformMenuIcon, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformMenuIcon::size(receiver);
+            out.set(crate::FerroBaseSize::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformMenuIcon::is_template` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_menu_icon_is_template(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformMenuIcon, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformMenuIcon::is_template(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformMenuImpl::show` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_menu_impl_show(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::clone_value::<::ferroui_base::platform::PlatformMenuRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformMenuImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformMenuImpl::show(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformMenuImpl::hide` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_platform_menu_impl_hide(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformMenuImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::IPlatformMenuImpl::hide(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformMenuImpl::is_open` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_menu_impl_is_open(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformMenuImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformMenuImpl::is_open(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())
@@ -83088,6 +83198,20 @@ pub extern "C" fn ferro_standard_runtime_platform_services_register(assembly: Fe
     shim::run(|| {
         crate::opaque::optional_with::<::ferroui_base::platform::AssetAssembly, _>(assembly, |assembly| {
             ::ferroui_base::platform::StandardRuntimePlatformServices::register(assembly);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PlatformMenuItem::has_sub_menu` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_menu_item_has_sub_menu(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::PlatformMenuItem, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::PlatformMenuItem::has_sub_menu(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())
