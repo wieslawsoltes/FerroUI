@@ -462,8 +462,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 6047541553785843756;
-const int _selectionFingerprint = 854432342760160214;
+const int _apiFingerprint = -7582793884368408517;
+const int _selectionFingerprint = 3152674833865631757;
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
