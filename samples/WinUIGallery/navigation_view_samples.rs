@@ -420,7 +420,7 @@ fn wire_options(root: &Ref<Control>) {
                     }
                 }
             }
-        });
+        }).detach();
     }
 }
 
@@ -471,7 +471,7 @@ fn wire_adaptive(root: &Ref<Control>) {
             if let (Some(host), Some(nav)) = (weak_host.upgrade(), weak_nav.upgrade()) {
                 adaptive_mode(&nav, host.client_size().width);
             }
-        }));
+        }).detach());
     }).detach();
     root.detached_from_visual_tree(move |_| subscription.clear()).detach();
     let weak_root = root.downgrade();
@@ -485,7 +485,7 @@ fn wire_adaptive(root: &Ref<Control>) {
                 .map_or(root.bounds().width, |host| host.client_size().width);
             adaptive_mode(&nav, width);
         }
-    });
+    }).detach();
     let weak_root = root.downgrade();
     let weak_nav = nav.downgrade();
     nav.property_changed(move |change| {
@@ -499,7 +499,7 @@ fn wire_adaptive(root: &Ref<Control>) {
                 .map_or(root.bounds().width, |host| host.client_size().width);
             adaptive_mode(&nav, width);
         }
-    });
+    }).detach();
 }
 
 pub(crate) fn wire(root: &Ref<Control>) -> Result<(), XamlLoadError> {

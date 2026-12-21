@@ -272,6 +272,64 @@ impl StyleBase {
         self.setters.get().is_some_and(|s| !s.is_empty()) || self.animations.get().is_some_and(|a| !a.is_empty())
     }
 
+    #[doc(hidden)]
+    pub fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        if let Some(resources) = self.resources.borrow().as_ref() {
+            let (contains, varies) = resources.resource_key_variance(key);
+            if varies {
+                return (true, true);
+            }
+            if contains {
+                return (true, false);
+            }
+        }
+        if let Some(children) = self.children.get() {
+            if !children.is_empty() {
+                for child in children.snapshot().iter() {
+                    let (contains, varies) = child.resource_key_variance((key,));
+                    if varies {
+                        return (true, true);
+                    }
+                    if contains {
+                        return (true, false);
+                    }
+                }
+            }
+        }
+        (false, false)
+    }
+
+    #[doc(hidden)]
+    pub fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme_variant: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let mut saw_theme_dicts = false;
+        let resources = self.resources.borrow().clone();
+        if let Some(resources) = resources {
+            if let Some((result, inv)) = resources.try_get_resource_with_variance(key, theme_variant) {
+                return Some((result, inv));
+            }
+            saw_theme_dicts = resources.resource_key_variance(key).1;
+        }
+
+        if let Some(children) = self.children.get() {
+            if !children.is_empty() {
+                for child in children.snapshot().iter() {
+                    if let Some((result, inv)) = child.try_get_resource_with_variance(key, theme_variant) {
+                        return Some((result, inv && !saw_theme_dicts));
+                    }
+                    if !saw_theme_dicts && child.resource_key_variance((key,)).1 {
+                        saw_theme_dicts = true;
+                    }
+                }
+            }
+        }
+
+        None
+    }
+
     /// Tries to find a resource in the style's resources and then in its
     /// child styles.
     pub fn try_get_resource(&self, key: &ResourceKey, theme_variant: Option<&ThemeVariant>) -> Option<ResourceValue> {
@@ -432,6 +490,18 @@ impl IResourceNode for StyleBaseHandle {
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource_with_variance(key, theme)
     }
 }
 

@@ -223,7 +223,7 @@ impl PivotHeaderManager {
                             header_item.set_content(pivot_item.header());
                         }
                     }
-                }))
+                }).detach())
             }
             None => {
                 header_item.set_content(item.cloned());

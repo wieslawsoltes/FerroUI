@@ -78,7 +78,12 @@ impl BrowserScreen {
     pub fn refresh(&self) {
         self.is_current.set(browser_screen_helper::is_current(&self.screen));
         self.base.set_display_name(browser_screen_helper::get_display_name(&self.screen));
-        self.base.set_scaling(browser_screen_helper::get_scaling(&self.screen));
+        // Browser screen bounds, working area, and window placement APIs (`screen.avail*`,
+        // `window.screenX/Y`, `moveTo`, `resizeTo`) all operate in 1x CSS logical pixels,
+        // matching `BrowserTopLevelImpl::desktop_scaling() == 1.0` and macOS (`FerroUI.Native`).
+        // Keeping screen scaling at 1.0 prevents HiDPI (`DPR != 1.0`) from double-scaling
+        // `Window` startup positioning while canvases continue rendering at `render_scaling()` (DPR).
+        self.base.set_scaling(1.0);
         self.base.set_is_primary(browser_screen_helper::is_primary(&self.screen));
         self.base.set_current_orientation(to_screen_orientation(browser_screen_helper::get_current_orientation(
             &self.screen,
@@ -162,24 +167,47 @@ impl ScreensBaseImpl for BrowserScreens {
         screen.refresh();
     }
 
-    fn screen_from_top_level_core(&self, _top_level: &dyn ITopLevelImpl) -> Option<Rc<Screen>> {
+    fn screen_from_top_level_core(&self, top_level: &dyn ITopLevelImpl) -> Option<Rc<Screen>> {
+        let container = top_level
+            .as_any()
+            .downcast_ref::<crate::BrowserTopLevelImpl>()
+            .and_then(|tl| tl.container())
+            .or_else(|| {
+                top_level
+                    .as_any()
+                    .downcast_ref::<crate::BrowserWindowImpl>()
+                    .and_then(|win| win.container())
+            });
+        if let Some(container) = container {
+            if let Some(screen_obj) =
+                browser_screen_helper::get_screen_for_element(&container, &BrowserWindowingPlatform::global_this())
+            {
+                let key = BrowserScreenKey(screen_obj);
+                if let Some(found) = self
+                    .all_platform_screens()
+                    .into_iter()
+                    .find(|screen| screen.screen == key.0)
+                {
+                    return Some(found.base.screen().clone());
+                }
+                let ad_hoc = BrowserScreen::new(key.0);
+                ad_hoc.refresh();
+                return Some(ad_hoc.base.screen().clone());
+            }
+        }
         self.all_platform_screens().into_iter().find(|screen| screen.is_current()).map(|screen| screen.base.screen().clone())
     }
 
     fn screen_from_point_core(&self, point: PixelPoint) -> Option<Rc<Screen>> {
-        if self.is_extended.get() {
-            ScreenHelper::screen_from_point(point, &IScreenImpl::all_screens(self))
-        } else {
-            None
-        }
+        let screens = IScreenImpl::all_screens(self);
+        ScreenHelper::screen_from_point(point, &screens)
+            .or_else(|| (!self.is_extended.get()).then(|| screens.into_iter().next()).flatten())
     }
 
     fn screen_from_rect_core(&self, rect: PixelRect) -> Option<Rc<Screen>> {
-        if self.is_extended.get() {
-            ScreenHelper::screen_from_rect(rect, &IScreenImpl::all_screens(self))
-        } else {
-            None
-        }
+        let screens = IScreenImpl::all_screens(self);
+        ScreenHelper::screen_from_rect(rect, &screens)
+            .or_else(|| (!self.is_extended.get()).then(|| screens.into_iter().next()).flatten())
     }
 
     fn request_screen_details_core(&self) -> Pin<Box<dyn Future<Output = bool>>> {

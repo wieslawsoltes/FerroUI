@@ -39,3 +39,9 @@ impl IDisposable for EglImage {
         }
     }
 }
+
+impl Drop for EglImage {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
