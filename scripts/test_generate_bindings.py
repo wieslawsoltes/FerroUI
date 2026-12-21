@@ -425,6 +425,16 @@ class GoTests(unittest.TestCase):
                 with open(os.path.join(directory, name), encoding="utf-8") as file:
                     self.assertEqual(file.read(), text, f"{directory}/{name} is stale: python3 scripts/generate_go_bindings.py")
 
+    def test_full_abi_surface_and_pay_for_use_subpackages(self):
+        abi_files = {k: v for k, v in self.files.items() if k.startswith("abi/") and k != "abi/constants/constants.go"}
+        self.assertGreaterEqual(len(abi_files), 25)
+        combined = "\n".join(abi_files.values())
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', combined, f"missing C ABI function {fn['name']} in Go abi subpackages")
+        self.assertIn("FERRO_ABI_VERSION int64 = 1", self.files["abi/constants/constants.go"])
+        self.assertIn("type SignalTable struct", self.files["signals.go"])
+        self.assertIn("type FrameEncoder struct", self.files["signals.go"])
+
 
 class DartTests(unittest.TestCase):
     """What can be checked without a Dart SDK; the job of capi.yml analyzes and runs it."""
