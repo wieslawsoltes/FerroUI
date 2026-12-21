@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:data="using:FerroUI.Data"
              x:Class="WinUIThemeGallery.Pages.TextInputPage">
   <!-- TextBox in its states (a placeholder, a text, pointer over, disabled, read-only, a
        password, several lines, a validation error shown by DataValidationErrors), Label,
@@ -55,11 +54,11 @@
       <TextBlock Grid.Row="7" Text="Validation error" VerticalAlignment="Top" Margin="0,6,0,0" />
       <TextBox Grid.Row="7" Grid.Column="1" Text="Not an address">
         <DataValidationErrors.Error>
-          <data:DataValidationException>
+          <DataValidationException>
             <x:Arguments>
               <x:String>Enter a valid email address.</x:String>
             </x:Arguments>
-          </data:DataValidationException>
+          </DataValidationException>
         </DataValidationErrors.Error>
       </TextBox>
     </Grid>
