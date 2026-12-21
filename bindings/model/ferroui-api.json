@@ -71145,7 +71145,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 1856339992980416388,
+ "model_fingerprint": 2907186745967238103,
  "generated_areas": [
   {
    "name": "base",
@@ -79756,6 +79756,7 @@
     "ferro_composition_visual_collection_get",
     "ferro_composition_visual_collection_set",
     "ferro_compositor_new",
+    "ferro_compositor_platform_graphics",
     "ferro_compositor_render_loop",
     "ferro_compositor_use_ui_thread_for_synchronous_commits",
     "ferro_compositor_server",
@@ -79824,6 +79825,7 @@
     "ferro_default_render_timer_frames_per_second",
     "ferro_layout_pass_timing_new",
     "ferro_platform_render_interface_context_manager_new",
+    "ferro_platform_render_interface_context_manager_platform_graphics",
     "ferro_platform_render_interface_context_manager_capture_platform_render_interface",
     "ferro_platform_render_interface_context_manager_has_platform_render_interface",
     "ferro_platform_render_interface_context_manager_release_platform_handles",

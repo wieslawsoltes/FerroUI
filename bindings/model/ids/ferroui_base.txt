@@ -11432,3 +11432,5 @@
 11431	method ferroui_base::platform::TextMenuCommands::is_empty
 11432	method ferroui_base::platform::TextMenuCommands::with
 11433	method ferroui_base::TypeInfo::ensure_first_use_properties
+11434	method ferroui_base::rendering::composition::Compositor::platform_graphics
+11435	method ferroui_base::rendering::PlatformRenderInterfaceContextManager::platform_graphics
