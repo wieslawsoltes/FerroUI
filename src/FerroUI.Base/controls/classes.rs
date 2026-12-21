@@ -52,18 +52,18 @@ pub(crate) trait IClassesChangedListener {
 /// only on other classes can not change by it.
 pub(crate) struct ClassChange<'a> {
     name: Option<&'a str>,
-    /// The bit of the class ([`engine::bit`]), 0 where it has none, once it was asked for.
-    bit: Cell<Option<Mask>>,
+    /// The bit of the class ([`engine::bit`]), 0 where it has none, where the classes know it.
+    bit: Option<Mask>,
 }
 
 impl<'a> ClassChange<'a> {
     /// Any classes changed, in any number.
     pub(crate) fn any() -> Self {
-        Self { name: None, bit: Cell::new(None) }
+        Self { name: None, bit: None }
     }
 
     fn one(name: &'a str, bit: Option<Mask>) -> Self {
-        Self { name: Some(name), bit: Cell::new(bit) }
+        Self { name: Some(name), bit }
     }
 
     /// The class that changed, `None` where any did.
@@ -71,14 +71,10 @@ impl<'a> ClassChange<'a> {
         self.name
     }
 
-    /// The bit of the class that changed, 0 where it has none; `None` where any did.
+    /// The bit of the class that changed, 0 where it has none: known where the rules of the element ask for classes,
+    /// which look it up for their mask; `None` where it is not known, or any class changed.
     pub(crate) fn bit(&self) -> Option<Mask> {
-        let name = self.name?;
-        Some(self.bit.get().unwrap_or_else(|| {
-            let bit = engine::class_number(name).map_or(0, engine::bit);
-            self.bit.set(Some(bit));
-            bit
-        }))
+        self.bit
     }
 }
 
