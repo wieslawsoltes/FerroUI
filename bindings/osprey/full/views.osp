@@ -3558,6 +3558,13 @@ fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1171, attrBoolVal
 // topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
 // (TopLevel).
 fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1172, attrBoolValue: value }
+// platformMenuUseSystemMenu(value: bool) -> Attr<M>: sets PlatformMenu.UseSystemMenu
+// (PlatformMenu).
+fn platformMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1173, attrBoolValue: value }
+// autofillGroup(value: string) -> Attr<M>: sets Autofill.Group (Autofill).
+fn autofillGroup(value) = AttrText { attrTextProperty: 1174, attrTextValue: value }
+// autofillIsEnabled(value: bool) -> Attr<M>: sets Autofill.IsEnabled (Autofill).
+fn autofillIsEnabled(value) = AttrBool { attrBoolProperty: 1175, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 
