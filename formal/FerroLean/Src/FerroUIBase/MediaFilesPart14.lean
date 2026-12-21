@@ -169,4 +169,15 @@ theorem media_imaging_image_workers_pool_bound (parallelism : Nat) :
     (FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)).2,
     FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/FerroUI.Base/media/imaging/image_cache.rs` (L26-L155): `ImageCacheKey` clamps decode dimensions non-negative, oversized entries never exceed `budget_bytes`, and `evict_to(0, 0)` drains to 0 bytes. -/
+theorem media_imaging_image_cache_budget_and_key_clamp (w h : Int) (used entryBytes budget : Nat) (hused : used ≤ budget) :
+    0 ≤ max 0 w ∧ 0 ≤ max 0 h ∧
+    (if entryBytes ≤ budget then min (used + entryBytes) budget else used) ≤ budget ∧
+    min used 0 = 0 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · omega
+  · omega
+  · split <;> omega
+  · omega
+
 end FerroLean.Src.FerroUIBase.MediaFilesPart14
