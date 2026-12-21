@@ -45,6 +45,9 @@ pub enum PrintError {
     Io(String),
     /// The document produced no page or a page that cannot be printed.
     Document(String),
+    /// A raster page needs a GPU and the host has no graphics device (a headless host) or lost
+    /// it: pages are never rasterized on the CPU. A target that takes PDF prints without one.
+    NoGpuDevice,
 }
 
 impl fmt::Display for PrintError {
@@ -54,6 +57,9 @@ impl fmt::Display for PrintError {
             PrintError::Printer(message) => write!(f, "the printer cannot print the job: {message}"),
             PrintError::Io(message) => write!(f, "the output could not be written: {message}"),
             PrintError::Document(message) => write!(f, "the document could not be printed: {message}"),
+            PrintError::NoGpuDevice => f.write_str(
+                "no GPU device to render raster pages on (pages are not rasterized on the CPU; print to PDF needs none)",
+            ),
         }
     }
 }

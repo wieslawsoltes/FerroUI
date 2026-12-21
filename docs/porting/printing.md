@@ -161,3 +161,52 @@ use.
 - `PrintPageTemplate` composes a header and a footer around the body of each page (a dock
   panel); the decorations are made again with the final page count once pagination ends, and
   `PrintPageTemplate::page_numbers()` is the common "Page 3 of 12" footer.
+
+### 5.3 Page rendering and recording (#1883)
+
+- `record_page(page, ticket)` draws a page with the immediate renderer into `PageRecorder`, a
+  drawing context core that keeps every call as backend-neutral commands (`RecordedPage`): a tree
+  of `PageGroup`s for the pushed states (transform, clip path, opacity, opacity mask), and
+  `Fill`, `Stroke`, `Glyphs` and `Image` commands. Rectangles, rounded rectangles, ellipses and
+  lines become Bezier paths; geometries give their path data (`IGeometryImpl::try_get_path_data`);
+  brushes are resolved for the shape they paint (solid colors and linear and radial gradients,
+  with the brush opacity in their colors); text runs keep their typeface, size, origin, glyph
+  ids, positions and the characters of each cluster (for ToUnicode maps); images keep their
+  pixels as RGBA. The page is clipped to its content rectangle and placed there, scaled by the
+  ticket's page scaling (`page_content_transform`). Nothing is rasterized.
+- What cannot be kept as vectors is listed once per page in `RecordedPage::unsupported` and left
+  out of the vector output: effects, custom drawing operations, 3D scenes, box shadows, tile
+  brushes, conic gradients (their first color), brush transforms, geometries of a backend without
+  path data and images whose pixels cannot be read.
+- `PageRasterizer::render_page` renders a page at the ticket's resolution in bands
+  (`plan_bands`): a band is at most `RasterLimits::max_texture_size` pixels a side (8192 by
+  default, lowered to the backend's `max_offscreen_render_target_pixel_size`) and
+  `max_band_bytes` (64 MB by default); one band target exists at a time, and each band is read
+  back once and handed to a sink (`PageBand`, with `to_rgb` for raster printers). A letter page
+  at 600 DPI is three bands; an A3 landscape page at 1200 DPI is 21 bands of at most 64 MB.
+- The bands are drawn on the GPU only. The rasterizer makes a backend context for a graphics
+  device (`create_backend_context`) and draws each band into one of its offscreen render
+  targets (`create_offscreen_render_target`), the targets the compositor snapshots visuals into,
+  then reads the band back from the target's snapshot. The device is the one given
+  (`with_graphics`), the one the compositor of a top level renders with (`for_top_level`,
+  through `Compositor::platform_graphics`), or the one the platform registers
+  (`Arc<dyn IPlatformGraphics>` in the locator). The backends draw these targets on the device of
+  the context (Skia's Graphite or Ganesh surfaces, Vello's wgpu textures), in the mode they draw
+  windows in.
+- Nothing is drawn on the CPU: without a graphics device (a headless host) a raster page fails
+  with `PrintError::NoGpuDevice`, and a backend that cannot read its targets back fails it with
+  `PrintError::NotSupported`. The render target bitmaps of the backends, which Skia and Vello
+  draw in memory, are not used. Targets that take PDF get the vector output (5.4), which needs no
+  rasterization; the managed provider prints that way.
+- Base change: `Compositor::platform_graphics()` (`src/FerroUI.Base/rendering/composition/compositor.rs`)
+  gives the graphics device a compositor was created with, so that off-screen work renders on
+  the GPU of a window whose platform does not register its device in the locator.
+- Backend change: the Skia geometries now give their path data (`try_get_path_data` in
+  `src/Skia/FerroUI.Skia/geometry_impl.rs`), as the Vello, Direct2D, Quartz and ProGPU ones
+  already did; a conic becomes the cubic that approximates it. It is behind the feature
+  `printing` of `ferroui-skia`, off by default, because the method sits in the vtable of every
+  Skia geometry: on by default it would link into every application that draws a geometry
+  (+2,648 bytes in hello world). The `printing` features of `ferroui` and `ferroui-desktop` turn
+  it on; an application that names `ferroui-printing` on its own turns on `ferroui-skia/printing`
+  as well, or the geometries of its pages are left out of the vector output (listed in
+  `RecordedPage::unsupported`).
