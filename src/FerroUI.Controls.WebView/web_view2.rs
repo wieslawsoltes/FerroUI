@@ -7,24 +7,37 @@ use crate::engine::{
     WebViewError, WebViewNavigation,
 };
 use crate::engines;
+use crate::frames::{
+    FramePath, IWebViewFrameProducer, WebViewKeyEvent, WebViewPointerEvent,
+    WebViewPointerEventKind, WebViewViewport,
+};
 use crate::event_args::{
     CoreWebView2InitializedEventArgs, NavigationCompletedEventArgs, NavigationStartingEventArgs,
     NewWindowRequestedEventArgs, WebMessageReceivedEventArgs,
 };
 use crate::json;
-use ferroui_base::input::InputElementImpl;
+use ferroui_base::input::{
+    Cursor, FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt,
+    KeyEventArgs, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs,
+    PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs,
+    StandardCursorType, TextInputEventArgs,
+};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, ferro_property,
     instantiate, DirectProperty, FerroLocator, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
-    FerroPropertyChangedEventArgs, LocatorExtensions, Ref, StyledElementImpl, StyledProperty,
-    VisualImpl, WeakRef,
+    FerroPropertyChangedEventArgs, LocatorExtensions, PixelSize, Rect, Ref, Size,
+    StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl, VisualImplExt,
+    VisualTreeAttachmentEventArgs, WeakRef,
 };
 use ferroui_controls::platform::IPlatformHandle;
 use ferroui_controls::{
-    ControlImpl, NativeControlHost, NativeControlHostImpl, NativeControlHostImplExt,
+    ControlImpl, NativeControlHost, NativeControlHostImpl, NativeControlHostImplExt, TopLevel,
 };
+use ferroui_media::MediaSubscription;
+use ferroui_media_controls::TexturePresenter;
 use ferroui_system::events::Event;
 use ferroui_system::task::{Shared, SharedSender};
 use std::cell::{Cell, RefCell};
@@ -79,18 +92,16 @@ pub struct WebView2 {
     options: RefCell<CoreWebView2EnvironmentOptions>,
     /// The airspace mode of the engine of this attachment.
     effective_airspace_mode: Cell<WebViewAirspaceMode>,
+    /// The GPU frame path of the engine, in the `GpuSurface` and `Offscreen` modes.
+    frame_path: RefCell<Option<FramePath>>,
+    /// The subscriptions of the frame path: the frames shown, the visibility and the scale.
+    frame_subscriptions: RefCell<Vec<Subscription>>,
+    frame_presented: RefCell<Option<MediaSubscription>>,
 }
 
 ferro_class!(WebView2: NativeControlHost);
 ferro_class_info!(WebView2 { new: WebView2::new });
-ferro_impl_classes!(
-    WebView2: StyledElementImpl,
-    VisualImpl,
-    LayoutableImpl,
-    InteractiveImpl,
-    InputElementImpl,
-    ControlImpl
-);
+ferro_impl_classes!(WebView2: StyledElementImpl, InteractiveImpl, ControlImpl);
 
 ferro_properties! { impl WebView2 {
     ferro_property!(
@@ -135,6 +146,24 @@ ferro_properties! { impl WebView2 {
 }}
 
 impl WebView2 {
+    fn static_constructor() {
+        // In the frame modes the page is not a native view: the input method composes into the
+        // page while an editable element of it has the focus.
+        InputElement::text_input_method_client_requested_event()
+            .add_class_handler::<WebView2>(|view, e| {
+                let client = view
+                    .frame_path
+                    .borrow()
+                    .as_ref()
+                    .filter(|path| path.text_client.is_editing())
+                    .map(|path| path.text_client.clone());
+                if let Some(client) = client {
+                    e.set_client(Some(client));
+                }
+            })
+            .detach();
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
         Self {
@@ -160,6 +189,9 @@ impl WebView2 {
             new_window_requested: Event::new(),
             options: RefCell::new(CoreWebView2EnvironmentOptions::default()),
             effective_airspace_mode: Cell::new(WebViewAirspaceMode::Embedded),
+            frame_path: RefCell::new(None),
+            frame_subscriptions: RefCell::new(Vec::new()),
+            frame_presented: RefCell::new(None),
         }
     }
 
@@ -434,8 +466,175 @@ impl WebView2 {
         };
         self.effective_airspace_mode.set(mode);
         let control = engine.native_control();
+        // In a frame mode with a frame path the page is shown in FerroUI's scene; the native view
+        // stays attached (for the accessibility of the platform) and hidden.
+        let producer = (mode != WebViewAirspaceMode::Embedded)
+            .then(|| engine.frame_producer())
+            .flatten();
         *self.engine.borrow_mut() = Some(engine);
+        if let Some(producer) = producer {
+            self.open_frame_path(producer);
+        }
         Ok(control)
+    }
+
+    /// Whether the page is shown through the GPU frame path of its engine (in FerroUI's scene).
+    pub fn is_frame_path_open(&self) -> bool {
+        self.frame_path.borrow().is_some()
+    }
+
+    fn open_frame_path(&self, producer: Rc<dyn IWebViewFrameProducer>) {
+        let presenter = TexturePresenter::new();
+        // One device pixel of a frame is one device pixel of the window: the presenter is laid
+        // out at the size of the frame it shows (`arrange_override`), and fills it.
+        presenter.set_stretch(ferroui_base::media::Stretch::Fill);
+        presenter.set_is_hit_test_visible(false);
+        let path = FramePath::new(self, producer.clone(), presenter.clone());
+        path.text_client.set_producer(&producer);
+        let weak = self.to_ref().downgrade();
+        *self.frame_presented.borrow_mut() = Some(presenter.frame_presented().subscribe(move |_| {
+            if let Some(view) = weak.upgrade() {
+                view.invalidate_arrange();
+            }
+        }));
+        *self.frame_path.borrow_mut() = Some(path);
+        self.visual_children().add(presenter.upcast());
+        self.set_clip_to_bounds(true);
+        self.set_focusable(true);
+        let weak = self.to_ref().downgrade();
+        let visibility = self.is_effectively_visible_changed(move || {
+            if let Some(view) = weak.upgrade() {
+                view.update_frame_path();
+            }
+        });
+        self.frame_subscriptions.borrow_mut().push(visibility);
+        if let Some(top) = TopLevel::get_top_level(Some(self)) {
+            let weak = self.to_ref().downgrade();
+            let scaling = top.scaling_changed(move || {
+                if let Some(view) = weak.upgrade() {
+                    view.update_frame_path();
+                }
+            });
+            self.frame_subscriptions.borrow_mut().push(scaling);
+        }
+        self.update_frame_path();
+        self.try_update_native_control_position();
+    }
+
+    fn close_frame_path(&self) {
+        let Some(path) = self.frame_path.borrow_mut().take() else {
+            return;
+        };
+        self.frame_subscriptions.borrow_mut().clear();
+        self.frame_presented.borrow_mut().take();
+        path.close();
+        let presenter: Ref<Visual> = path.presenter.clone().upcast();
+        self.visual_children().remove(&presenter);
+        self.clear_value(ferroui_base::Visual::clip_to_bounds_property());
+        self.clear_value(InputElement::focusable_property());
+        self.set_cursor(None);
+    }
+
+    /// Gives the producer the size of the page and whether it is shown: called when the bounds,
+    /// the scale, the visibility or the attachment change.
+    fn update_frame_path(&self) {
+        let path = self.frame_path.borrow();
+        let Some(path) = path.as_ref() else {
+            return;
+        };
+        let bounds = self.bounds();
+        let scale = TopLevel::get_top_level(Some(self))
+            .map(|top| top.render_scaling())
+            .unwrap_or(1.);
+        let viewport = WebViewViewport {
+            size: PixelSize::new(
+                (bounds.width * scale).round().max(0.) as i32,
+                (bounds.height * scale).round().max(0.) as i32,
+            ),
+            scale,
+        };
+        let active = self.is_attached_to_visual_tree()
+            && self.is_effectively_visible()
+            && viewport.size.width > 0
+            && viewport.size.height > 0;
+        if active && path.viewport.get() != Some(viewport) {
+            path.viewport.set(Some(viewport));
+            path.producer.resize(viewport);
+        }
+        if path.active.replace(active) != active {
+            path.producer.set_active(active);
+        }
+    }
+
+    /// The engine published a frame (on the UI thread, after a coalesced wake).
+    pub(crate) fn present_frames(&self) {
+        let presenter = self
+            .frame_path
+            .borrow()
+            .as_ref()
+            .map(|path| path.presenter.clone());
+        if let Some(presenter) = presenter {
+            presenter.present_latest();
+        }
+    }
+
+    fn frame_producer(&self) -> Option<Rc<dyn IWebViewFrameProducer>> {
+        self.frame_path
+            .borrow()
+            .as_ref()
+            .map(|path| path.producer.clone())
+    }
+
+    /// A pointer event of the control for the page, at its position on the page.
+    fn page_pointer_event(
+        &self,
+        kind: WebViewPointerEventKind,
+        e: &PointerEventArgs,
+        button: Option<MouseButton>,
+        click_count: i32,
+        wheel_delta: Vector,
+    ) -> WebViewPointerEvent {
+        let point = e.get_current_point(Some(self.as_visual()));
+        let properties = point.properties;
+        WebViewPointerEvent {
+            kind,
+            pointer_id: e.pointer().id(),
+            pointer_type: e.pointer().type_(),
+            position: point.position,
+            button,
+            is_left_button_pressed: properties.is_left_button_pressed,
+            is_middle_button_pressed: properties.is_middle_button_pressed,
+            is_right_button_pressed: properties.is_right_button_pressed,
+            modifiers: e.key_modifiers(),
+            click_count,
+            wheel_delta,
+            pressure: properties.pressure,
+        }
+    }
+
+    fn send_pointer(&self, event: WebViewPointerEvent) -> bool {
+        self.frame_producer()
+            .is_some_and(|producer| producer.pointer_input(&event))
+    }
+
+    fn send_key(&self, e: &KeyEventArgs, is_down: bool) {
+        let Some(producer) = self.frame_producer() else {
+            return;
+        };
+        let event = WebViewKeyEvent {
+            is_down,
+            key: e.key,
+            physical_key: e.physical_key,
+            key_symbol: e.key_symbol.clone(),
+            modifiers: e.key_modifiers,
+        };
+        if producer.key_input(&event) {
+            e.set_handled(true);
+        }
+    }
+
+    fn as_visual(&self) -> &Visual {
+        self
     }
 
     fn engine_initialized(&self, result: Result<(), WebViewError>) {
@@ -495,6 +694,7 @@ impl WebView2 {
     }
 
     fn close_engine(&self) {
+        self.close_frame_path();
         let engine = self.engine.borrow_mut().take();
         let core = self.core.borrow_mut().take();
         self.is_ready.set(false);
@@ -548,6 +748,9 @@ impl WebView2 {
 impl FerroObjectImpl for WebView2 {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
+        if change.property() == Visual::bounds_property().as_property() {
+            this.update_frame_path();
+        }
         if change.property() == Self::source_property().as_property()
             && !this.is_syncing_source.get()
         {
@@ -583,6 +786,10 @@ impl NativeControlHostImpl for WebView2 {
         }
     }
 
+    fn is_native_control_shown(this: &Self) -> bool {
+        this.frame_path.borrow().is_none()
+    }
+
     fn destroy_native_control_core(this: &Self, control: Rc<dyn IPlatformHandle>) {
         // The next attachment tries again.
         *this.failure.borrow_mut() = None;
@@ -590,6 +797,172 @@ impl NativeControlHostImpl for WebView2 {
             this.close_engine();
         } else {
             Self::parent_destroy_native_control_core(this, control);
+        }
+    }
+}
+
+impl VisualImpl for WebView2 {
+    fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        Self::parent_on_attached_to_visual_tree(this, e);
+        this.update_frame_path();
+    }
+
+    fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        Self::parent_on_detached_from_visual_tree(this, e);
+        // A detached view retires its frames at once; the engine itself ends with the native
+        // view, a little later (the control may only be moving to another window).
+        this.update_frame_path();
+    }
+}
+
+impl LayoutableImpl for WebView2 {
+    fn arrange_override(this: &Self, final_size: Size) -> Size {
+        let path = this.frame_path.borrow();
+        if let Some(path) = path.as_ref() {
+            // The frame shown keeps its own size until the engine publishes one of the new size:
+            // a frame is never stretched to the bounds.
+            let scale = path.viewport.get().map_or(1., |viewport| viewport.scale);
+            let visible = path
+                .presenter
+                .presented_frame()
+                .map(|frame| (frame.visible.width, frame.visible.height));
+            let size = crate::frames::frame_arrange_size(visible, scale, final_size);
+            path.presenter.arrange(Rect::from_size(size));
+        }
+        final_size
+    }
+}
+
+impl InputElementImpl for WebView2 {
+    fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
+        Self::parent_on_pointer_entered(this, e);
+        this.send_pointer(this.page_pointer_event(
+            WebViewPointerEventKind::Entered,
+            e,
+            None,
+            0,
+            Vector::ZERO,
+        ));
+    }
+
+    fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
+        Self::parent_on_pointer_exited(this, e);
+        this.send_pointer(this.page_pointer_event(
+            WebViewPointerEventKind::Exited,
+            e,
+            None,
+            0,
+            Vector::ZERO,
+        ));
+    }
+
+    fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
+        Self::parent_on_pointer_moved(this, e);
+        let event =
+            this.page_pointer_event(WebViewPointerEventKind::Moved, e, None, 0, Vector::ZERO);
+        if this.send_pointer(event) {
+            e.set_handled(true);
+        }
+    }
+
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        Self::parent_on_pointer_pressed(this, e);
+        if this.frame_producer().is_none() {
+            return;
+        }
+        // The page takes the focus and the pointer, as a native view would.
+        this.focus();
+        e.pointer().capture(Some(&this.to_ref().upcast::<InputElement>()));
+        let button = e.get_current_point(None).properties.pointer_update_kind.get_mouse_button();
+        let event = this.page_pointer_event(
+            WebViewPointerEventKind::Pressed,
+            e,
+            Some(button),
+            e.click_count(),
+            Vector::ZERO,
+        );
+        this.send_pointer(event);
+        e.set_handled(true);
+    }
+
+    fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        Self::parent_on_pointer_released(this, e);
+        if this.frame_producer().is_none() {
+            return;
+        }
+        let event = this.page_pointer_event(
+            WebViewPointerEventKind::Released,
+            e,
+            Some(e.initial_press_mouse_button()),
+            0,
+            Vector::ZERO,
+        );
+        this.send_pointer(event);
+        e.pointer().capture(None);
+        e.set_handled(true);
+    }
+
+    fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
+        Self::parent_on_pointer_capture_lost(this, e);
+        if let Some(producer) = this.frame_producer() {
+            producer.pointer_input(&WebViewPointerEvent {
+                kind: WebViewPointerEventKind::CaptureLost,
+                pointer_id: e.pointer().id(),
+                pointer_type: e.pointer().type_(),
+                position: ferroui_base::Point::default(),
+                button: None,
+                is_left_button_pressed: false,
+                is_middle_button_pressed: false,
+                is_right_button_pressed: false,
+                modifiers: Default::default(),
+                click_count: 0,
+                wheel_delta: Vector::ZERO,
+                pressure: 0.,
+            });
+        }
+    }
+
+    fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
+        Self::parent_on_pointer_wheel_changed(this, e);
+        let event =
+            this.page_pointer_event(WebViewPointerEventKind::Wheel, e, None, 0, e.delta());
+        if this.send_pointer(event) {
+            e.set_handled(true);
+        }
+    }
+
+    fn on_key_down(this: &Self, e: &KeyEventArgs) {
+        Self::parent_on_key_down(this, e);
+        this.send_key(e, true);
+    }
+
+    fn on_key_up(this: &Self, e: &KeyEventArgs) {
+        Self::parent_on_key_up(this, e);
+        this.send_key(e, false);
+    }
+
+    fn on_text_input(this: &Self, e: &TextInputEventArgs) {
+        Self::parent_on_text_input(this, e);
+        let Some(producer) = this.frame_producer() else {
+            return;
+        };
+        if let Some(text) = e.text.as_deref().filter(|text| !text.is_empty()) {
+            producer.text_input(text);
+            e.set_handled(true);
+        }
+    }
+
+    fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
+        Self::parent_on_got_focus(this, e);
+        if let Some(producer) = this.frame_producer() {
+            producer.focus_changed(true);
+        }
+    }
+
+    fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
+        Self::parent_on_lost_focus(this, e);
+        if let Some(producer) = this.frame_producer() {
+            producer.focus_changed(false);
         }
     }
 }
@@ -691,6 +1064,36 @@ impl IWebViewEngineEvents for EngineEvents {
             owner.navigate(uri);
         }
         true
+    }
+
+    fn cursor_changed(&self, cursor: StandardCursorType) {
+        if let Some(owner) = self.owner.upgrade() {
+            if owner.is_frame_path_open() {
+                owner.set_cursor(Some(Cursor::new(cursor)));
+            }
+        }
+    }
+
+    fn text_input_rect_changed(&self, rect: Option<Rect>) {
+        let Some(owner) = self.owner.upgrade() else {
+            return;
+        };
+        let client = owner
+            .frame_path
+            .borrow()
+            .as_ref()
+            .map(|path| path.text_client.clone());
+        if let Some(client) = client {
+            let was_editing = client.is_editing();
+            client.set_rect(rect);
+            // The input method asks for a client again when an editable element gets or loses
+            // the focus.
+            if was_editing != client.is_editing() {
+                owner.raise_event(
+                    &ferroui_base::input::text_input::TextInputMethodClientRequeryRequestedEventArgs::with_event(),
+                );
+            }
+        }
     }
 
     fn web_message_received(&self, source: &str, json: &str) {

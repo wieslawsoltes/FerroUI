@@ -259,7 +259,7 @@ fn setter_should_apply_binding_without_activator_with_style_priority() {
         assert_eq!(e.property(), Decorator::tag_property().as_property());
         assert_eq!(e.priority(), BindingPriority::Style);
         r.increment();
-    });
+    }).detach();
 
     try_attach(&style, &control, None);
 
@@ -281,7 +281,7 @@ fn setter_should_apply_binding_with_activator_with_style_trigger_priority() {
         assert_eq!(e.property(), Decorator::tag_property().as_property());
         assert_eq!(e.priority(), BindingPriority::StyleTrigger);
         r.increment();
-    });
+    }).detach();
 
     try_attach(&style, &control, None);
 
@@ -643,7 +643,7 @@ fn setter_binding_follows_its_source_and_replaces_a_current_value() {
     control.property_changed(move |e| {
         assert_eq!(e.property(), Border::background_property().as_property());
         r.increment();
-    });
+    }).detach();
 
     data.bar.replace(green());
     data.property_changed.raise("Bar");

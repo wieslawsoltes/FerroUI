@@ -1,0 +1,9 @@
+# The stable IDs of the generated items of `ferroui_themes_simple` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_themes_simple::ExcludedDocument
+2	function ferroui_themes_simple::excluded_documents
+3	function ferroui_themes_simple::register_types
+4	class ferroui_themes_simple::SimpleTheme
+5	assoc_const ferroui_themes_simple::SimpleTheme::DOCUMENT_URI
+6	constructor ferroui_themes_simple::SimpleTheme::new
+7	constructor ferroui_themes_simple::SimpleTheme::with_service_provider
+8	method ferroui_themes_simple::SimpleTheme::as_style

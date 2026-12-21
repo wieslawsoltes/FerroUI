@@ -1665,7 +1665,7 @@ impl SelectingItemsControl {
             if let Some(this) = weak.upgrade() {
                 this.text_search_timer_tick();
             }
-        });
+        }).detach();
         timer.start();
         *self.state.text_search_timer.borrow_mut() = Some((timer, tick));
     }
