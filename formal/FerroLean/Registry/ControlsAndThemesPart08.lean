@@ -307,7 +307,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Components.FerroBoard.FerroBoardControls.Root.ferroboard_controls_default_xmlns_complete_and_distinct" "FerroBoard Controls Default XML Namespace" "components/FerroBoard/src/FerroBoard.Controls/native_markup.rs" "L30-L42" "FerroBoard.Controls maps all 5 public namespaces uniquely to the default FerroUI XML namespace.",
   LawEntry.mk "FerroLean.Components.FerroBoard.FerroBoardCoreFerro.Root.ferroboard_core_default_xmlns_complete_and_distinct" "FerroBoard Core Default XML Namespace" "components/FerroBoard/src/FerroBoard.Core.Ferro/lib.rs" "L15-L31" "FerroBoard.Core maps all 9 public namespaces uniquely to the default FerroUI XML namespace.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced" "controlsAndThemes" "src/FerroUI.Controls/data_transfer_manager.rs" "L1-L45" "DataTransferManager deferral acquire/complete preserves balance and dispatches iff pending hits zero.",
-  LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart08.text_menu_use_system_menu_slot_and_owner_lifecycle" "controlsAndThemes" "src/FerroUI.Controls/text_menu.rs" "L31-L70" "text_menu.rs: TextMenu.UseSystemMenu slot obeys local-override/clear laws and menu close is fail-closed."
+  LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart08.text_menu_use_system_menu_slot_and_owner_lifecycle" "controlsAndThemes" "src/FerroUI.Controls/text_menu.rs" "L31-L70" "text_menu.rs: TextMenu.UseSystemMenu slot obeys local-override/clear laws and menu close is fail-closed.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.Upstream122.table_view_row_automation_peer_contract" "controlsAndThemes" "src/FerroUI.Controls/automation/peers/table_view_row_automation_peer.rs" "L16-L21" "table_view_row_automation_peer.rs: upstream 12.2.0 module bounds invariant is bounded and idempotent."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08
