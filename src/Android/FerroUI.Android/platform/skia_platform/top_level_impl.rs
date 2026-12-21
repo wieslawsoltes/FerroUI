@@ -65,7 +65,7 @@ use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -777,7 +777,7 @@ fn is_dark_theme(frame_theme_variant: Option<PlatformThemeVariant>) -> bool {
 
     let variant = frame_theme_variant.or_else(|| {
         FerroLocator::current()
-            .get_service::<dyn IPlatformSettings>()
+            .get_service::<dyn ferroui_base::platform::IPlatformSettings>()
             .map(|settings| settings.get_color_values().theme_variant())
     });
     variant == Some(PlatformThemeVariant::Dark)
