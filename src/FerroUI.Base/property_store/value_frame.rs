@@ -14,6 +14,9 @@ pub(crate) type SharedEntries = Rc<[Rc<dyn IValueEntry>]>;
 /// The entries of a frame: its own, shared ones, or both. The size is that of a vector.
 enum Entries {
     Own(Vec<Rc<dyn IValueEntry>>),
+    /// One entry of its own, held without a vector: the frame of a binding of a setter, of the bindings of a template
+    /// to a part of it, has one.
+    One(Rc<dyn IValueEntry>),
     Shared(SharedEntries),
     Both(Box<(SharedEntries, Vec<Rc<dyn IValueEntry>>)>),
 }
@@ -23,6 +26,7 @@ impl Entries {
     fn parts(&self) -> (&[Rc<dyn IValueEntry>], &[Rc<dyn IValueEntry>]) {
         match self {
             Self::Own(own) => (own, &[]),
+            Self::One(one) => (std::slice::from_ref(one), &[]),
             Self::Shared(shared) => (shared, &[]),
             Self::Both(both) => (&both.0, &both.1),
         }
@@ -38,6 +42,7 @@ impl Entries {
     fn own(&self) -> &[Rc<dyn IValueEntry>] {
         match self {
             Self::Own(own) => own,
+            Self::One(one) => std::slice::from_ref(one),
             Self::Shared(_) => &[],
             Self::Both(both) => &both.1,
         }
@@ -47,11 +52,28 @@ impl Entries {
         if let Self::Shared(shared) = self {
             *self = Self::Both(Box::new((shared.clone(), Vec::new())));
         }
+        if matches!(self, Self::One(_)) {
+            let Self::One(one) = std::mem::replace(self, Self::Own(Vec::new())) else { unreachable!() };
+            *self = Self::Own(vec![one]);
+        }
         match self {
             Self::Own(own) => own,
             Self::Both(both) => &mut both.1,
-            Self::Shared(_) => unreachable!("shared entries were joined by own ones above"),
+            Self::One(_) | Self::Shared(_) => unreachable!("one entry and shared ones were made a list above"),
         }
+    }
+
+    /// Adds an entry of its own; the first of a frame without any is held without a vector.
+    fn push(&mut self, value: Rc<dyn IValueEntry>) {
+        match self {
+            Self::Own(own) if own.capacity() == 0 => *self = Self::One(value),
+            _ => self.own_mut().push(value),
+        }
+    }
+
+    /// Whether the frame has no entry of its own and no room made for one.
+    fn is_bare(&self) -> bool {
+        matches!(self, Self::Own(own) if own.capacity() == 0)
     }
 }
 
@@ -170,7 +192,7 @@ impl ValueFrameBase {
 
     pub fn add(&self, value: Rc<dyn IValueEntry>) {
         debug_assert!(!value.property().is_direct());
-        self.entries.borrow_mut().own_mut().push(value);
+        self.entries.borrow_mut().push(value);
     }
 
     pub fn remove(&self, property: &FerroProperty) {
@@ -178,6 +200,12 @@ impl ValueFrameBase {
         // A shared entry never completes.
         let mut entries = self.entries.borrow_mut();
         if entries.own().is_empty() {
+            return;
+        }
+        if let Entries::One(one) = &*entries {
+            if one.property().id() == property.id() {
+                *entries = Entries::Own(Vec::new());
+            }
             return;
         }
         let entries = entries.own_mut();
@@ -189,8 +217,10 @@ impl ValueFrameBase {
     /// Makes room for `additional` entries, and no more: the frame of a style
     /// gets one for each of its setters, once.
     pub fn reserve(&self, additional: usize) {
-        if additional > 0 {
-            self.entries.borrow_mut().own_mut().reserve_exact(additional);
+        let mut entries = self.entries.borrow_mut();
+        // One entry is held without a vector.
+        if additional > 1 || additional == 1 && !entries.is_bare() {
+            entries.own_mut().reserve_exact(additional);
         }
     }
 
