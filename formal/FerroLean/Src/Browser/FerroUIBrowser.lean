@@ -1,3 +1,4 @@
+import FerroLean.Src.Browser.FerroUIBrowser.AppNotifications
 import FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize
 import FerroLean.Src.Browser.FerroUIBrowser.Haptics
 import FerroLean.Src.Browser.FerroUIBrowser.Interop
