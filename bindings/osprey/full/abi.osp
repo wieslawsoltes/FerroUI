@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = 6047541553785843756
+fn apiFingerprint() = -4511169567853926625
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -1738,6 +1738,7 @@ fn decodePixelWidthPropertyId() = 1169
 fn uriSourcePropertyId() = 1170
 fn textMenuUseSystemMenuPropertyId() = 1171
 fn topLevelAutoInputPanePaddingPropertyId() = 1172
+fn platformMenuUseSystemMenuPropertyId() = 1173
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
