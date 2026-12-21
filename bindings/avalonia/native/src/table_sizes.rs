@@ -95,6 +95,7 @@ pub(crate) static SIZES: &[(&TypeInfo, usize)] = sizes!(
     ferroui_base::media::effects::library::InteractivePointerSpotlightEffect,
     ferroui_base::media::effects::library::InteractiveReactiveGridEffect,
     ferroui_base::media::effects::library::InteractiveWaterRippleEffect,
+    ferroui_base::media::imaging::BitmapImage,
     ferroui_base::media::imaging::CroppedBitmap,
     ferroui_base::styling::ContainerQuery,
     ferroui_base::styling::ControlTheme,

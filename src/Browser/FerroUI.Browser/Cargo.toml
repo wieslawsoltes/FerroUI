@@ -25,7 +25,8 @@ ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-view = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 wasm-bindgen.workspace = true
-# The options object of the Notification API (`browser_app_notification_manager.rs`, #1276).
+# The functions of the page the notification and badge services call or give it
+# (`interop/notification_helper.rs`, `browser_badge_notification_manager.rs`, #1276).
 js-sys.workspace = true
 # The URLs of the launcher and the storage (C5 of #423).
 url.workspace = true
@@ -54,6 +55,10 @@ haptics = []
 # user gesture (`browser_share.rs`). Off by default, so an application that does not share links
 # none of it; without it `DataTransferManager::is_supported` is `false`.
 share = []
+# The input element pickers and `<select>` of the page for the picker controls (#1855,
+# `browser_platform_picker.rs`). Off by default, so an application without them links none of it;
+# without it the controls show their drawn flyouts.
+system-pickers = []
 live-inspector = ["dep:ferroui-inspect", "dep:serde_json"]
 inspector-example = ["live-inspector", "dep:ferroui-themes-simple", "ferroui-view/xaml"]
 

@@ -227,6 +227,7 @@ const TYPES: &[&TypeInfo] = types![
     crate::media::effects::library::InteractiveReactiveGridEffect,
     crate::media::effects::library::InteractiveWaterRippleEffect,
     // FerroUI.Media.Imaging
+    crate::media::imaging::BitmapImage,
     crate::media::imaging::CroppedBitmap,
     // FerroUI.Styling
     crate::styling::Container,

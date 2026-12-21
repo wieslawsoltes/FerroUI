@@ -44,6 +44,7 @@ mod swap_chain_top_level_impl;
 mod sync_root;
 mod win32_dispatcher_impl;
 mod win32_gl_manager;
+mod win32_image_fetcher;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
@@ -62,7 +63,9 @@ mod window_impl;
 mod window_impl_app_wnd_proc;
 mod window_impl_custom_caption_proc;
 
-#[cfg(windows)]
+// The parts of the app notifications that are not calls of the system are compiled and tested
+// everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod app_notification_manager;
 #[cfg(windows)]
 mod badge_notification_manager;

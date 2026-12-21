@@ -194,6 +194,9 @@
 193	enum ferroui_ios::ios_platform_feedback::Haptic
 194	function ferroui_ios::ios_platform_feedback::feedback_haptic_plan
 195	function ferroui_ios::ios_platform_feedback::feedback_to_haptic
-196	function ferroui_ios::input_handler::convert_modifier_keys
-197	assoc_const ferroui_ios::ios_platform_feedback::ImpactStyle::ALL
-198	method ferroui_ios::IosRenderingMode::to_string
+196	function ferroui_ios::image_fetcher::outcome_of_response
+197	function ferroui_ios::image_fetcher::error_of_url_error
+198	function ferroui_ios::image_fetcher::expected_total
+199	function ferroui_ios::input_handler::convert_modifier_keys
+200	assoc_const ferroui_ios::ios_platform_feedback::ImpactStyle::ALL
+201	method ferroui_ios::IosRenderingMode::to_string

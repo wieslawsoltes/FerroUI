@@ -714,6 +714,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::media::AcrylicBrushBackgroundSource as MarkupTyped>::MARKUP,
     <crate::input::ScrollPhysicsKind as MarkupTyped>::MARKUP,
     <crate::input::OverscrollEffect as MarkupTyped>::MARKUP,
+    <crate::media::imaging::DecodePixelType as MarkupTyped>::MARKUP,
+    <crate::media::imaging::BitmapCreateOptions as MarkupTyped>::MARKUP,
 ];
 
 /// Registers what the untyped value conversions need of the types of this file that
@@ -772,6 +774,9 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::media::AcrylicBrushBackgroundSource>();
     ValueTypes::register_used::<crate::input::ScrollPhysicsKind>();
     ValueTypes::register_used::<crate::input::OverscrollEffect>();
+    ValueTypes::register_used::<crate::media::imaging::DecodePixelType>();
+    ValueTypes::register_used::<crate::media::imaging::BitmapCreateOptions>();
+    crate::media::imaging::BitmapImage::register_value_conversions();
     ValueTypes::register_used::<Thickness>();
     ValueTypes::register_used::<Rect>();
     ValueTypes::register_used::<KeyGesture>();
@@ -1008,6 +1013,18 @@ impl crate::data::core::ValueTypeRegistration for crate::rendering::composition:
 impl crate::data::core::ValueTypeRegistration for crate::media::AcrylicBrushBackgroundSource {
     fn register_value_conversions() {
         ValueTypes::register_nullable_enum::<crate::media::AcrylicBrushBackgroundSource>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::DecodePixelType {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::media::imaging::DecodePixelType>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::BitmapCreateOptions {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::media::imaging::BitmapCreateOptions>();
     }
 }
 

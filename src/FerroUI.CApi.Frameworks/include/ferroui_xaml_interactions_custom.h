@@ -2354,6 +2354,114 @@ FerroStatus ferro_notification_manager_behavior_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_manager_behavior_notification_manager(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_new(FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::content`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_content(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::set_content`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_set_content(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::arguments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_arguments(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::set_arguments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_set_arguments(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::button_style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_button_style(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::set_button_style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_button_definition_set_button_style(FerroHandle object, int32_t value);
+
+// Calls `ferroui_xaml_interactions_custom::AppNotificationButtonDefinitions::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_button_definitions_new(FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_new(FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::build_notification`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_build_notification(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_title(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::additional_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_additional_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_additional_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_additional_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::hero_image`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_hero_image(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_hero_image`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_hero_image(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::arguments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_arguments(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_arguments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_arguments(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::tag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_tag(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_tag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_tag(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_group(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_group(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::scenario`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_scenario(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::set_scenario`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_set_scenario(FerroHandle object, int32_t value);
+
+// Calls `ferroui_xaml_interactions_custom::ShowAppNotificationAction::buttons`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_app_notification_action_buttons(FerroHandle object, FerroHandle* out);
+
 // Calls `ferroui_xaml_interactions_custom::ShowErrorNotificationAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_error_notification_action_new(FerroHandle* out);

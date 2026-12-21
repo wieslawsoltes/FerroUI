@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 1250064495861740355
+let ferroApiFingerprintOfBindings: Int64 = 7131071923592322362
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -1136,6 +1136,16 @@ public struct DayOfWeek: RawRepresentable, Hashable, Sendable {
     public static let thursday = DayOfWeek(rawValue: 4)
     public static let friday = DayOfWeek(rawValue: 5)
     public static let saturday = DayOfWeek(rawValue: 6)
+}
+
+/// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+/// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+/// `DecodePixelType`).
+public struct DecodePixelType: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let physical = DecodePixelType(rawValue: 0)
+    public static let logical = DecodePixelType(rawValue: 1)
 }
 
 /// Defines the available docking modes for a control in a [`DockPanel`].
@@ -18336,5 +18346,62 @@ extension XamlAmbientLightProtocol {
     public var color: String {
         get { ferroGetStringValue(handle, 170) }
         nonmutating set { ferroSetStringValue(handle, 170, newValue) }
+    }
+}
+
+/// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
+/// `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an
+/// `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
+/// [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files
+/// are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an
+/// application binds in the locator, else by the platform's
+/// ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no
+/// HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or
+/// the decode size changes, and when the last subscription goes away (the last `Image` showing the
+/// image unloads); a later subscription loads it again. Neither the image nor the load keeps an
+/// `Image` alive. Unless [`create_options`](Self::create_options) has
+/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+/// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+/// bitmap, and their loads that run at the same time share one download and one decode.
+/// [`decode_pixel_width`](Self::decode_pixel_width) and
+/// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one
+/// of them the aspect ratio is kept, with both the image is decoded to exactly that size. With
+/// [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render
+/// scaling of the `Image` that shows the bitmap. In XAML, `<Image Source="https://..."/>` makes a
+/// `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.
+public protocol BitmapImageProtocol: FerroObjectProtocol {}
+
+public struct BitmapImage: BitmapImageProtocol, Hashable {
+    public static let typeId: Int64 = 544
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+    public init() { self.handle = ferroCreateObject(BitmapImage.typeId) }
+}
+
+extension BitmapImageProtocol {
+    /// CreateOptions. Defines the `CreateOptions` property.
+    public var createOptions: String {
+        get { ferroGetStringValue(handle, 1166) }
+        nonmutating set { ferroSetStringValue(handle, 1166, newValue) }
+    }
+    /// DecodePixelHeight. Defines the `DecodePixelHeight` property.
+    public var decodePixelHeight: Int64 {
+        get { ferroGetI64Value(handle, 1167) }
+        nonmutating set { ferroSetI64Value(handle, 1167, newValue) }
+    }
+    /// DecodePixelType. Defines the `DecodePixelType` property.
+    public var decodePixelType: DecodePixelType {
+        get { DecodePixelType(rawValue: ferroGetI64Value(handle, 1168)) }
+        nonmutating set { ferroSetI64Value(handle, 1168, newValue.rawValue) }
+    }
+    /// DecodePixelWidth. Defines the `DecodePixelWidth` property.
+    public var decodePixelWidth: Int64 {
+        get { ferroGetI64Value(handle, 1169) }
+        nonmutating set { ferroSetI64Value(handle, 1169, newValue) }
+    }
+    /// UriSource. Defines the `UriSource` property.
+    public var uriSource: String {
+        get { ferroGetStringValue(handle, 1170) }
+        nonmutating set { ferroSetStringValue(handle, 1170, newValue) }
     }
 }

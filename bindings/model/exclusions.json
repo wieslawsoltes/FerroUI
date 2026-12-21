@@ -836,6 +836,291 @@
       "path": "ferroui_android::interop::java::new_byte_array",
       "kind": "function",
       "reason": "Android-only `#[cfg(target_os = \"android\")]` JNI byte-array helper returning `JavaLocal` (#1971); internal JNI interop helper not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::platform_picker_use_system_picker",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1918); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue",
+      "kind": "enum",
+      "reason": "iOS-specific tagged-union picker result enum behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::date_to_seconds",
+      "kind": "function",
+      "reason": "iOS-specific picker date marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::seconds_to_date",
+      "kind": "function",
+      "reason": "iOS-specific picker date marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::time_to_seconds",
+      "kind": "function",
+      "reason": "iOS-specific picker time marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::seconds_to_time",
+      "kind": "function",
+      "reason": "iOS-specific picker time marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::minute_interval",
+      "kind": "function",
+      "reason": "iOS-specific picker minute-interval helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::calendar_identifier",
+      "kind": "function",
+      "reason": "iOS-specific calendar-identifier mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::locale_identifier",
+      "kind": "function",
+      "reason": "iOS-specific locale-identifier mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::first_weekday",
+      "kind": "function",
+      "reason": "iOS-specific weekday mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::color_to_components",
+      "kind": "function",
+      "reason": "iOS-specific color marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::components_to_color",
+      "kind": "function",
+      "reason": "iOS-specific color marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::initial_row",
+      "kind": "function",
+      "reason": "iOS-specific UIPickerView row-selection helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::settle_row",
+      "kind": "function",
+      "reason": "iOS-specific UIPickerView row-settle helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::IosPlatformPicker",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(all(feature = \"system-pickers\", target_os = \"ios\"))]` opaque UIKit picker bridge (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_date",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_time",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_color",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_font",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_item",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::IosPlatformPicker::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(all(feature = \"system-pickers\", target_os = \"ios\"))]` constructor taking `Weak<FerroView>` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_base::platform::notifications::AppNotification::inline_image",
+      "kind": "method",
+      "reason": "Returns an optional Rust tuple `Option<(&str, AppNotificationImageCrop)>` (#1903); individual C ABI accessors cover the image fields."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::Notifications::get_capabilities",
+      "kind": "trait_method",
+      "reason": "Linux D-Bus `zbus` proxy trait method returning `zbus::Result<Vec<String>>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::Notifications::notification_replied",
+      "kind": "trait_method",
+      "reason": "Linux D-Bus `zbus` proxy signal method returning `zbus::Result<()>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification",
+      "kind": "trait",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy trait accepting `HashMap<&str, Value>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::add_notification",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy method taking `HashMap<&str, Value>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::remove_notification",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy method returning `zbus::Result<()>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::action_invoked",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy signal method using `zbus::zvariant::OwnedValue` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::version",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy property returning `zbus::Result<u32>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_android::interop::java::new_optional_string_array",
+      "kind": "function",
+      "reason": "Android JNI interop helper taking `&[Option<&str>]` (#1975); internal JVM bridge."
+    },
+    {
+      "path": "ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::construct",
+      "kind": "constructor",
+      "reason": "Rust `Ref<AppNotificationButtonDefinition>` constructor (#1903); C callers use `ferro_app_notification_button_definition_new`."
+    },
+    {
+      "path": "ferroui_xaml_interactions_custom::AppNotificationButtonDefinitions::list",
+      "kind": "method",
+      "reason": "Returns Rust `FerroList<Ref<AppNotificationButtonDefinition>>` (#1903); internal XAML collection backing."
+    },
+    {
+      "path": "ferroui_xaml_interactions_custom::ShowAppNotificationAction::construct",
+      "kind": "constructor",
+      "reason": "Rust `Ref<ShowAppNotificationAction>` constructor (#1903); C callers use `ferro_show_app_notification_action_new`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::set_platform_image_fetcher",
+      "kind": "function",
+      "reason": "Registers a Rust factory closure (`PlatformImageFetcherFactory`) for the platform image fetcher (#1943); internal platform wiring."
+    },
+    {
+      "path": "ferroui_base::platform::IBitmapDecoder::decode",
+      "kind": "trait_method",
+      "reason": "Platform bitmap decoder trait returning crate-internal `Result<DecodedImage, Box<dyn Error>>` (#1943); internal decoding bridge."
+    },
+    {
+      "path": "ferroui_base::platform::set_platform_bitmap_decoder",
+      "kind": "function",
+      "reason": "Registers a Rust factory closure (`PlatformBitmapDecoderFactory`) for the platform bitmap decoder (#1943); internal platform wiring."
+    },
+    {
+      "path": "ferroui_base::media::imaging::Bitmap::decode_to_size",
+      "kind": "constructor",
+      "reason": "Rust bitmap decoder constructor returning crate-internal error shape (#1943); C callers load bitmaps via `ferro_image_*` and `BitmapImage`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::construct",
+      "kind": "constructor",
+      "reason": "Internal Rust class constructor returning `Rc<BitmapImage>` (#1943); C callers use `ferro_bitmap_image_new`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::error",
+      "kind": "method",
+      "reason": "Returns `Option<Rc<dyn std::error::Error>>` (#1943); external trait object has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::image_failed",
+      "kind": "method",
+      "reason": "Event handler taking `&dyn std::error::Error` (#1943); external trait object callback has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::download_progress",
+      "kind": "method",
+      "reason": "Event subscription taking a Rust closure over `&DownloadProgressEventArgs` (#1943); closure signature not lowered directly."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::draw",
+      "kind": "method",
+      "reason": "Takes internal `DrawingContext` opaque renderer parameter (#1943); internal rendering method."
+    },
+    {
+      "path": "ferroui_base::media::imaging::ImageFetchSink::complete",
+      "kind": "method",
+      "reason": "Takes `Result<Vec<u8>, ImageFetchError>` data-enum result (#1943); internal fetcher callback sink."
+    },
+    {
+      "path": "ferroui_base::media::imaging::ImageFetchSink::on_cancelled",
+      "kind": "method",
+      "reason": "Takes `impl FnOnce() + Send + 'static` Rust cancellation closure (#1943); internal fetcher cancellation hook."
+    },
+    {
+      "path": "ferroui_base::platform::BitmapDecoder::decode",
+      "kind": "method",
+      "reason": "Rust bitmap decoder method returning crate-internal error shape (#1943); internal decoding helper."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps",
+      "kind": "trait",
+      "reason": "Rust MVU builder extension trait (`ferroui_view` DSL) (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::uri_source",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::decode_pixel_width",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::decode_pixel_height",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::decode_pixel_type",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::create_options",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::image_fetcher::IosImageFetcher",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` opaque NSURLSession image fetcher (#1943); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::image_fetcher::IosImageFetcher::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` constructor for `IosImageFetcher` (#1943); internal platform bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::image_fetcher_helper::wait",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::image_fetcher_helper::take_body",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::image_decoding_helper::decode",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper returning `PromiseFuture` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::image_decoding_helper::take_pixels",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
     }
   ]
 }

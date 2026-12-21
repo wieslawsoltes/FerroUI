@@ -4705,6 +4705,9 @@ int64_t ferro_type_xaml_light(void);
 // Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543. Never fails. Any thread.
 int64_t ferro_type_xaml_ui_command(void);
 
+// Registers `BitmapImage` (with its default constructor) and returns its type ID, 544. Never fails. Any thread.
+int64_t ferro_type_bitmap_image(void);
+
 // Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and returns
 // its positive ID, or a negative status. [`ferro_list_release`] gives the ID back; the controls
 // that show the list keep it alive. UI thread only.

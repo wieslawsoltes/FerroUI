@@ -462,7 +462,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 1250064495861740355;
+const int _apiFingerprint = 7131071923592322362;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -1201,6 +1201,14 @@ extension type const DayOfWeek(int value) {
   static const DayOfWeek thursday = DayOfWeek(4);
   static const DayOfWeek friday = DayOfWeek(5);
   static const DayOfWeek saturday = DayOfWeek(6);
+}
+
+/// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+/// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+/// `DecodePixelType`).
+extension type const DecodePixelType(int value) {
+  static const DecodePixelType physical = DecodePixelType(0);
+  static const DecodePixelType logical = DecodePixelType(1);
 }
 
 /// Defines the available docking modes for a control in a [`DockPanel`].
@@ -12686,4 +12694,47 @@ extension type XamlAmbientLight._(int handle) implements XamlLight {
   /// element or brush it is set on.
   static bool getIsTarget(FerroObject target) => _getBool(target.handle, 1146);
   static void setIsTarget(FerroObject target, bool value) => _setBool(target.handle, 1146, value);
+}
+
+/// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
+/// `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image:
+/// an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
+/// [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress).
+/// Files are read on a worker thread, URLs are fetched by the
+/// [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the
+/// platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework
+/// crates have no HTTP client), and the bitmap is published on the UI thread. A load is
+/// cancelled when the URI or the decode size changes, and when the last subscription goes away
+/// (the last `Image` showing the image unloads); a later subscription loads it again. Neither
+/// the image nor the load keeps an `Image` alive. Unless
+/// [`create_options`](Self::create_options) has
+/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+/// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+/// bitmap, and their loads that run at the same time share one download and one decode.
+/// [`decode_pixel_width`](Self::decode_pixel_width) and
+/// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
+/// one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
+/// With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
+/// render scaling of the `Image` that shows the bitmap. In XAML, `<Image
+/// Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
+/// image source converts it to one.
+extension type BitmapImage._(int handle) implements FerroObject {
+  static const int typeId = 544;
+  factory BitmapImage() => BitmapImage._(_create(typeId));
+  BitmapImage.of(FerroObject object) : this._(object.handle);
+  /// CreateOptions. Defines the `CreateOptions` property.
+  String get createOptions => _getString(handle, 1166);
+  set createOptions(String value) => _setString(handle, 1166, value);
+  /// DecodePixelHeight. Defines the `DecodePixelHeight` property.
+  int get decodePixelHeight => _getI64(handle, 1167);
+  set decodePixelHeight(int value) => _setI64(handle, 1167, value);
+  /// DecodePixelType. Defines the `DecodePixelType` property.
+  DecodePixelType get decodePixelType => DecodePixelType(_getI64(handle, 1168));
+  set decodePixelType(DecodePixelType value) => _setI64(handle, 1168, value.value);
+  /// DecodePixelWidth. Defines the `DecodePixelWidth` property.
+  int get decodePixelWidth => _getI64(handle, 1169);
+  set decodePixelWidth(int value) => _setI64(handle, 1169, value);
+  /// UriSource. Defines the `UriSource` property.
+  String get uriSource => _getString(handle, 1170);
+  set uriSource(String value) => _setString(handle, 1170, value);
 }

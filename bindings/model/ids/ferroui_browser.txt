@@ -418,7 +418,11 @@
 417	trait_method ferroui_browser::BrowserAppBuilder::with_accessibility_settings
 418	trait_method ferroui_browser::BrowserAppBuilder::with_text_scaling
 419	method ferroui_browser::BrowserPlatformSettings::on_media_changed
-420	method ferroui_browser::interop::completion_helper::PromiseError::to_string
-421	method ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces
-422	method ferroui_browser::BrowserScreenKey::value_equals
-423	method ferroui_browser::BrowserScreenKey::value_hash
+420	method ferroui_browser::BrowserElementBridge::acquire_at
+421	method ferroui_browser::BrowserElement::move_to
+422	struct ferroui_browser::BrowserBitmapDecoder
+423	struct ferroui_browser::BrowserImageFetcher
+424	method ferroui_browser::interop::completion_helper::PromiseError::to_string
+425	method ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces
+426	method ferroui_browser::BrowserScreenKey::value_equals
+427	method ferroui_browser::BrowserScreenKey::value_hash

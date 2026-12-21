@@ -11,7 +11,7 @@ public enum FerroPropKind : byte { Bool = 1, Number = 2, Integer = 3, String = 4
 public static class FerroIds
 {
     public const int AbiVersion = 1;
-    public const long Fingerprint = 1250064495861740355L;
+    public const long Fingerprint = 7131071923592322362L;
 
     public static class Types
     {
@@ -558,6 +558,7 @@ public static class FerroIds
         public const long XamlCompositionBrushBase = 541L;
         public const long XamlLight = 542L;
         public const long XamlUICommand = 543L;
+        public const long BitmapImage = 544L;
     }
 
     public static class Properties
@@ -1726,6 +1727,12 @@ public static class FerroIds
         public const long IsTextScaleFactorEnabled = 1162L;
         public const long TextElement_IsTextScaleFactorEnabled = 1163L;
         public const long SystemNavigationManager_IsBackGestureEnabled = 1164L;
+        public const long PlatformPicker_UseSystemPicker = 1165L;
+        public const long CreateOptions = 1166L;
+        public const long DecodePixelHeight = 1167L;
+        public const long DecodePixelType = 1168L;
+        public const long DecodePixelWidth = 1169L;
+        public const long UriSource = 1170L;
     }
 
     public static class Events
@@ -1863,6 +1870,7 @@ public static class FerroIds
         ["BezierSegment"] = 20L,
         ["BindingEvaluator"] = 21L,
         ["BitmapCache"] = 22L,
+        ["BitmapImage"] = 544L,
         ["Block"] = 23L,
         ["BlurEffect"] = 24L,
         ["Bold"] = 25L,
@@ -2589,6 +2597,7 @@ public static class FerroIds
         ["ContextFlyout"] = (199L, FerroPropKind.Object),
         ["ContextMenu"] = (200L, FerroPropKind.Object),
         ["CornerRadius"] = (201L, FerroPropKind.Parsed),
+        ["CreateOptions"] = (1166L, FerroPropKind.Parsed),
         ["Culture"] = (202L, FerroPropKind.Parsed),
         ["CurrentPage"] = (203L, FerroPropKind.Object),
         ["CurrentSourcePageType"] = (204L, FerroPropKind.Parsed),
@@ -2607,6 +2616,9 @@ public static class FerroIds
         ["DayFormat"] = (217L, FerroPropKind.String),
         ["DayTitleTemplate"] = (218L, FerroPropKind.Unsupported),
         ["DayVisible"] = (219L, FerroPropKind.Bool),
+        ["DecodePixelHeight"] = (1167L, FerroPropKind.Integer),
+        ["DecodePixelType"] = (1168L, FerroPropKind.Enum),
+        ["DecodePixelWidth"] = (1169L, FerroPropKind.Integer),
         ["DecreaseButton"] = (220L, FerroPropKind.Object),
         ["DefaultButton"] = (221L, FerroPropKind.Enum),
         ["DefaultFocusAdorner"] = (222L, FerroPropKind.Unsupported),
@@ -3110,6 +3122,7 @@ public static class FerroIds
         ["PlatformDialog.DestructiveButton"] = (717L, FerroPropKind.Enum),
         ["PlatformDialog.UseSystemDialog"] = (718L, FerroPropKind.Bool),
         ["PlatformFeedback.FeedbackType"] = (719L, FerroPropKind.Enum),
+        ["PlatformPicker.UseSystemPicker"] = (1165L, FerroPropKind.Bool),
         ["PlatformTransparencyCompensationLevel"] = (720L, FerroPropKind.Number),
         ["Point"] = (721L, FerroPropKind.Parsed),
         ["Point1"] = (722L, FerroPropKind.Parsed),
@@ -3487,6 +3500,7 @@ public static class FerroIds
         ["UnsetGlyph"] = (1089L, FerroPropKind.String),
         ["UnsetImage"] = (1090L, FerroPropKind.Parsed),
         ["UpdateTextOnSelect"] = (1091L, FerroPropKind.Bool),
+        ["UriSource"] = (1170L, FerroPropKind.Parsed),
         ["UseFloatingPlaceholder"] = (1092L, FerroPropKind.Bool),
         ["UseLayoutRounding"] = (1093L, FerroPropKind.Bool),
         ["UseLightDismissOverlayMode"] = (1094L, FerroPropKind.Bool),

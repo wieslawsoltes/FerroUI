@@ -2,6 +2,7 @@
 #![cfg(windows)]
 mod bitmap;
 mod external_objects;
+mod wic_decoder;
 mod writeable_bitmap;
 pub use external_objects::{device_luid, native_device, D3D11Texture};
 pub fn device_generation() -> u64 {
@@ -89,6 +90,7 @@ impl Direct2DApplicationExtensions for AppBuilder {
                 let (render_interface, font_manager, _) = Direct2DRenderInterface::create_standalone();
                 #[cfg(ferro_memory_diagnostics)]
                 memory_counters::register();
+                ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(render_interface)
@@ -124,6 +126,10 @@ impl Direct2DRenderInterface {
         )
     }
 }
+
+// WIC on the image workers, each with its own factory (#1908). A decoder of the backend's
+// own: the loading of the backend decodes with the factory of the backend under its lock.
+static BITMAP_DECODER: BitmapDecoder = BitmapDecoder::Decoder(&wic_decoder::WicBitmapDecoder);
 fn resized(
     stream: &mut dyn Read,
     dimension: i32,

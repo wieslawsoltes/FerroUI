@@ -327,8 +327,10 @@ impl DrawingContextImpl {
         self.sink().pop_clip();
     }
 
-    /// Draws with the offset of a shadow before the transform of the context: the offset is in the
-    /// space of the box, like the blur and the spread, and follows its scale and rotation (#2427).
+    /// Draws with the shadow offset applied in local logical space before
+    /// the context transform so offsets scale and rotate with the box
+    /// (matching Skia's `shadow_offset_transform` from `#2427`, Quartz,
+    /// and Direct2D).
     fn with_box_shadow_offset(&mut self, shadow: &BoxShadow, draw: impl FnOnce(&mut Self)) {
         let old_transform = self.current_transform;
         self.current_transform = Matrix::create_translation(shadow.offset_x, shadow.offset_y) * old_transform;

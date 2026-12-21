@@ -15,8 +15,11 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["skia"]
-skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+default = ["skia", "image-fetcher"]
+skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+# Network image fetching and off-UI-thread bitmap decoding hooks (#1906, #1908). On by default for
+# desktop Rust apps; disabled in by-use C ABI builds that do not enable the `images` area.
+image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
 # `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
 direct2d = ["dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
@@ -56,6 +59,10 @@ haptics = ["ferroui-native/haptics"]
 # desktop, so an application that does not share links none of it; without it
 # `DataTransferManager::is_supported` is `false`.
 share = ["ferroui-native/share", "ferroui-win32/share"]
+# The color and font panels of macOS as the pickers of the picker controls
+# (`ferroui-native/system-pickers`, #1855). Opt-in on the desktop, so an application without them
+# links none of it; without it the controls show their drawn flyouts.
+system-pickers = ["ferroui-native/system-pickers"]
 # The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.
@@ -67,7 +74,7 @@ frame-capture = ["ferroui-base/frame-capture", "ferroui-skia?/frame-capture"]
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-skia = { workspace = true, optional = true }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 

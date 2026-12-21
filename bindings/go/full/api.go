@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = 1250064495861740355
+const apiFingerprint int64 = 7131071923592322362
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -241,6 +241,17 @@ const (
 	DayOfWeekThursday DayOfWeek = 4
 	DayOfWeekFriday DayOfWeek = 5
 	DayOfWeekSaturday DayOfWeek = 6
+)
+
+// DecodePixelType: How
+// [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+// `DecodePixelType`).
+type DecodePixelType int64
+
+const (
+	DecodePixelTypePhysical DecodePixelType = 0
+	DecodePixelTypeLogical DecodePixelType = 1
 )
 
 // Dock: Defines the available docking modes for a control in a [`DockPanel`].
@@ -16198,3 +16209,58 @@ func (o XamlAmbientLight) SetColor(value string) error { return setString(o.h, 1
 func XamlAmbientLightIsTarget(target Wrapper) bool { return getBool(target.Handle(), 1146) }
 // XamlAmbientLightSetIsTarget writes the attached property XamlAmbientLight.IsTarget.
 func XamlAmbientLightSetIsTarget(target Wrapper, value bool) error { return setBool(target.Handle(), 1146, value) }
+
+// BitmapImage: An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a
+// file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks
+// for the image: an `Image` that shows it, or a handler of
+// [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or
+// [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are
+// fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator,
+// else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher);
+// the framework crates have no HTTP client), and the bitmap is published on the UI thread. A
+// load is cancelled when the URI or the decode size changes, and when the last subscription
+// goes away (the last `Image` showing the image unloads); a later subscription loads it again.
+// Neither the image nor the load keeps an `Image` alive. Unless
+// [`create_options`](Self::create_options) has
+// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+// bitmap, and their loads that run at the same time share one download and one decode.
+// [`decode_pixel_width`](Self::decode_pixel_width) and
+// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
+// one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
+// With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
+// render scaling of the `Image` that shows the bitmap. In XAML, `<Image
+// Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
+// image source converts it to one.
+type BitmapImage struct{ Object }
+
+// NewBitmapImage creates a BitmapImage, with one reference counted.
+func NewBitmapImage() (BitmapImage, error) {
+	object, err := create(544)
+	return As[BitmapImage](object), err
+}
+
+// CreateOptions reads CreateOptions. Defines the `CreateOptions` property.
+func (o BitmapImage) CreateOptions() string { return getString(o.h, 1166) }
+// SetCreateOptions writes CreateOptions.
+func (o BitmapImage) SetCreateOptions(value string) error { return setString(o.h, 1166, value) }
+
+// DecodePixelHeight reads DecodePixelHeight. Defines the `DecodePixelHeight` property.
+func (o BitmapImage) DecodePixelHeight() int64 { return getI64(o.h, 1167) }
+// SetDecodePixelHeight writes DecodePixelHeight.
+func (o BitmapImage) SetDecodePixelHeight(value int64) error { return setI64(o.h, 1167, value) }
+
+// DecodePixelType reads DecodePixelType. Defines the `DecodePixelType` property.
+func (o BitmapImage) DecodePixelType() DecodePixelType { return DecodePixelType(getI64(o.h, 1168)) }
+// SetDecodePixelType writes DecodePixelType.
+func (o BitmapImage) SetDecodePixelType(value DecodePixelType) error { return setI64(o.h, 1168, int64(value)) }
+
+// DecodePixelWidth reads DecodePixelWidth. Defines the `DecodePixelWidth` property.
+func (o BitmapImage) DecodePixelWidth() int64 { return getI64(o.h, 1169) }
+// SetDecodePixelWidth writes DecodePixelWidth.
+func (o BitmapImage) SetDecodePixelWidth(value int64) error { return setI64(o.h, 1169, value) }
+
+// UriSource reads UriSource. Defines the `UriSource` property.
+func (o BitmapImage) UriSource() string { return getString(o.h, 1170) }
+// SetUriSource writes UriSource.
+func (o BitmapImage) SetUriSource(value string) error { return setString(o.h, 1170, value) }

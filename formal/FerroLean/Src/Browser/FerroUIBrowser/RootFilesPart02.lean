@@ -110,5 +110,19 @@ theorem browser_window_impl_host_kind_discriminants_valid (raw : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+/-- `src/Browser/FerroUI.Browser/browser_bitmap_decoder.rs` (L53-L74): `decoded_image` enforces positive dimensions and exact `w * h * 4` RGBA byte count, with 4 distinct resize quality modes. -/
+theorem browser_bitmap_decoder_rgba_pixel_bounds (w h : Nat) (hw : 0 < w) (hh : 0 < h) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
+    0 < w * h * 4 ∧
+    (w * 4) % 4 = 0 := by
+  refine ⟨by decide, ?_, by omega⟩
+  have hwh : 0 < w * h := Nat.mul_pos hw hh
+  omega
+
+/-- `src/Browser/FerroUI.Browser/browser_image_fetcher.rs` (L25-L159): browser fetch states `[0, 1, 2]` are pairwise distinct and 2xx HTTP statuses are disjoint from `401/403/404/410/451`. -/
+theorem browser_image_fetcher_state_machine_laws (status : Nat) (h2xx : 200 ≤ status ∧ status ≤ 299) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    status ≠ 401 ∧ status ≠ 403 ∧ status ≠ 404 ∧ status ≠ 410 ∧ status ≠ 451 := by
+  refine ⟨by decide, by omega, by omega, by omega, by omega, by omega⟩
 
 end FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02

@@ -16011,6 +16011,26 @@ FerroStatus ferro_pager_control_set_suffix_text(FerroHandle object, const char* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_template_settings(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls::PlatformPicker::get_use_system_picker`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_picker_get_use_system_picker(FerroHandle element, bool* out, bool* present);
+
+// Calls `ferroui_controls::PlatformPicker::set_use_system_picker`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_picker_set_use_system_picker(FerroHandle element, bool has_value, bool value);
+
+// Calls `ferroui_controls::PlatformPicker::platform_pickers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_picker_platform_pickers(FerroHandle element, FerroHandle* out);
+
+// Calls `ferroui_controls::PlatformPicker::get_system_picker`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_picker_get_system_picker(FerroHandle element, int32_t kind, FerroHandle* out);
+
+// Calls `ferroui_controls::PlatformPicker::anchor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_picker_anchor(FerroHandle visual, FerroBaseRect* out);
+
 // Calls `ferroui_controls::navigation::NavigationError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_navigation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);

@@ -400,6 +400,64 @@ pub unsafe extern "C" fn ferro_ios_user_activity_type_browsing_web(buffer: *mut 
     })
 }
 
+/// Calls `ferroui_ios::image_fetcher::outcome_of_response` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_outcome_of_response(has_status: bool, status: i64, bytes: *const u8, bytes_count: i64, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = match ::ferroui_ios::image_fetcher::outcome_of_response(if has_status { Some(shim::signed_index(status)?) } else { None }, bytes.to_vec()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        buffer.copy(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::outcome_of_response` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_outcome_of_response_view(has_status: bool, status: i64, bytes: *const u8, bytes_count: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = match ::ferroui_ios::image_fetcher::outcome_of_response(if has_status { Some(shim::signed_index(status)?) } else { None }, bytes.to_vec()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::error_of_url_error` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_error_of_url_error(code: i64, description: *const c_char, description_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let description = unsafe { shim::text(description, description_length) }?;
+        let result = ::ferroui_ios::image_fetcher::error_of_url_error(shim::signed_index(code)?, description.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::imaging::ImageFetchError>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::expected_total` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_expected_total(expected: i64, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::image_fetcher::expected_total(expected);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::input_handler::device_kind` (generated; see `include/ferroui_ios.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_device_kind(touch_type: i64, out: *mut i32, present: *mut bool) -> FerroStatus {
