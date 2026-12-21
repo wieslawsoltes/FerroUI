@@ -420,3 +420,5 @@
 419	method ferroui_browser::BrowserPlatformSettings::on_media_changed
 420	method ferroui_browser::BrowserElementBridge::acquire_at
 421	method ferroui_browser::BrowserElement::move_to
+422	struct ferroui_browser::BrowserBitmapDecoder
+423	struct ferroui_browser::BrowserImageFetcher

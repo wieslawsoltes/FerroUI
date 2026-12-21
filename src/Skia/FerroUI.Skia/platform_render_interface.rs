@@ -57,6 +57,8 @@ impl PlatformRenderInterface {
         // Skia's caches and the GPU contexts in the memory diagnostics of the developer tools (#1909).
         #[cfg(ferro_memory_diagnostics)]
         crate::memory_counters::register();
+        #[cfg(feature = "async-bitmap-decode")]
+        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         Self { max_resource_bytes, use_stencil_buffers, default_pixel_format: to_pixel_format(ColorType::N32) }
     }
 
@@ -378,3 +380,20 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         Rc::new(SkiaRegionImpl::new())
     }
 }
+
+/// The render interface the image workers load bitmaps with (#1908): the codecs and the scaling of
+/// the bitmaps of the backend run on the CPU without state of their own, and its bitmaps are shared
+/// between threads, so an image is decoded on a worker straight into the bitmap the UI thread then
+/// takes. Its loading uses none of the options of a render interface (the limits of the GPU, the
+/// pixel format of the platform), so one for the process serves every thread.
+#[cfg(feature = "async-bitmap-decode")]
+static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
+    max_resource_bytes: None,
+    use_stencil_buffers: None,
+    default_pixel_format: PixelFormats::BGRA8888,
+};
+
+/// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
+#[cfg(feature = "async-bitmap-decode")]
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);
