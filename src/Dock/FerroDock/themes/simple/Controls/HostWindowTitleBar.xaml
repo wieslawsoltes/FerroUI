@@ -1,17 +1,13 @@
-<ResourceDictionary x:DataType="fd:HostWindowTitleBar" xmlns:fd="using:FerroDock.Ferro.Controls"
-                    xmlns:ov="using:FerroDock.Ferro.Controls.Overlays"
-                    xmlns:bh="using:FerroDock.Ferro.Behaviors"
-                    xmlns:pc="using:FerroDock.Ferro.Converters"
-                    xmlns:sp="using:FerroDock.Settings" xmlns="https://github.com/ferroui"
+<ResourceDictionary x:DataType="HostWindowTitleBar" xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     x:CompileBindings="True">
   <Design.PreviewWith>
     <Border>
-      <fd:HostWindowTitleBar Background="SkyBlue" Height="30" Width="300" Foreground="Black" />
+      <HostWindowTitleBar Background="SkyBlue" Height="30" Width="300" Foreground="Black" />
     </Border>
   </Design.PreviewWith>
 
-  <ControlTheme x:Key="{x:Type fd:HostWindowTitleBar}" TargetType="fd:HostWindowTitleBar" x:DataType="fd:HostWindowTitleBar">
+  <ControlTheme x:Key="{x:Type HostWindowTitleBar}" TargetType="HostWindowTitleBar" x:DataType="HostWindowTitleBar">
 
     <Setter Property="Foreground" Value="{DynamicResource DockTabForegroundBrush}"/>
     <Setter Property="VerticalAlignment" Value="Top" />

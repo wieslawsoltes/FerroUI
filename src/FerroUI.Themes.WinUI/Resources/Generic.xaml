@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -624,7 +623,7 @@
       <SolidColorBrush x:Key="CloseButtonBackgroundPressed" Color="#f1707a" />
       <SolidColorBrush x:Key="CloseButtonStrokePressed" Color="Black" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <Color x:Key="SystemAltHighColor">#FF000000</Color>
       <Color x:Key="SystemAltLowColor">#33000000</Color>
       <Color x:Key="SystemAltMediumColor">#99000000</Color>
