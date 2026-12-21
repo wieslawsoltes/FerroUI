@@ -7,7 +7,7 @@ use crate::xkb_common_keymap::XkbCommonKeymap;
 use crate::xkb_compose_state::{XkbComposeState, XkbComposeStatus};
 use crate::xkb_compose_table::XkbComposeTable;
 use crate::xkb_context::XkbContext;
-use crate::xkb_key_transform::{IXkbKeymap, XkbKeyTransform};
+use crate::xkb_key_transform::XkbKeyTransform;
 use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
 use ferroui_base::input::{Key, KnownPlatformKeyInfoFormats, PlatformKeyInfo, RawInputModifiers};
 use wayland_client::protocol::wl_keyboard::{self, WlKeyboard};
