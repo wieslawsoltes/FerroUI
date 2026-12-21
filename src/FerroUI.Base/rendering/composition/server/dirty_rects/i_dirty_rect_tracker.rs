@@ -112,10 +112,16 @@ pub(super) fn contains_rect(outer: &LtrbRect, rect: LtrbRect) -> bool {
     rect.left >= outer.left && rect.right <= outer.right && rect.top >= outer.top && rect.bottom <= outer.bottom
 }
 
-/// C# `LtrbPixelRect.FromRectUnscaled`: left/top are truncated towards zero,
-/// right/bottom are rounded up.
+/// Outward pixel snap: left/top are floored, right/bottom are ceiled, so the
+/// pixel rectangle always conservatively encloses `rect` (including negative
+/// coordinates).
 pub(super) fn pixel_rect_from_rect_unscaled(rect: LtrbRect) -> LtrbPixelRect {
-    LtrbPixelRect::new(rect.left as i32, rect.top as i32, rect.right.ceil() as i32, rect.bottom.ceil() as i32)
+    LtrbPixelRect::new(
+        rect.left.floor() as i32,
+        rect.top.floor() as i32,
+        rect.right.ceil() as i32,
+        rect.bottom.ceil() as i32,
+    )
 }
 
 /// C# `LtrbPixelRect.ToLtrbRectUnscaled`.
@@ -209,6 +215,14 @@ pub(super) const SEPARATE_RECTS: usize = 16;
 /// it for what is far apart, and not for what is close.
 pub(super) const JOINED_SHARE: f64 = 0.25;
 
+/// Tightly packed dirty rectangles whose union wastes less than 20% clean pixels
+/// always merge regardless of absolute size; looser merges down to [`JOINED_SHARE`]
+/// are capped at [`MAX_JOINED_WASTED_AREA`] clean pixels so two large disjoint regions
+/// (e.g. animated patches on opposite sides of a dashboard or `patchwork/17`) never
+/// collapse across hundreds of thousands of static pixels (such as complex charts).
+const TIGHT_JOINED_SHARE: f64 = 0.80;
+const MAX_JOINED_WASTED_AREA: f64 = 200_000.0;
+
 /// Makes the dirty rectangles of a frame rectangles of whole pixels that
 /// do not overlap and cover their area: what a frame draws, one rectangle
 /// after the other, on a target that is not given a clip of several
@@ -275,8 +289,12 @@ fn join_dirty_rects(rects: &mut Vec<LtrbRect>) {
         for first in 0..rects.len() {
             for second in first + 1..rects.len() {
                 let both = area(rects[first].union(rects[second]));
-                let share = ((dirty[first] + dirty[second]) / both).min(1.0);
-                if share >= JOINED_SHARE && share > best_share {
+                let combined = (dirty[first] + dirty[second]).min(both);
+                let share = (combined / both).min(1.0);
+                let wasted = both - combined;
+                if (share >= TIGHT_JOINED_SHARE || (share >= JOINED_SHARE && wasted <= MAX_JOINED_WASTED_AREA))
+                    && share > best_share
+                {
                     best = Some((first, second));
                     best_share = share;
                 }
@@ -530,11 +548,9 @@ pub(crate) mod tests {
         }
     }
 
-    /// A stream geometry built by a [`MockStreamGeometryBuilder`], with the
-    /// log of the figure commands it was built from.
-    pub(crate) struct MockStreamGeometry {
-        pub log: Arc<std::sync::Mutex<Vec<String>>>,
-    }
+    /// A stream geometry built by a [`MockStreamGeometryBuilder`]; the builder keeps the log of
+    /// the figure commands.
+    pub(crate) struct MockStreamGeometry;
 
     /// A stream geometry builder that records the figure commands it
     /// receives.
@@ -571,7 +587,7 @@ pub(crate) mod tests {
 
     impl crate::platform::IStreamGeometryBuilder for MockStreamGeometryBuilder {
         fn to_geometry(&mut self) -> Arc<dyn IGeometryImpl> {
-            Arc::new(MockStreamGeometry { log: self.log.clone() })
+            Arc::new(MockStreamGeometry)
         }
     }
 
@@ -1042,13 +1058,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn pixel_rect_conversion_truncates_left_top_and_ceils_right_bottom() {
+    fn pixel_rect_conversion_floors_left_top_and_ceils_right_bottom() {
         let px = pixel_rect_from_rect_unscaled(LtrbRect::new(1.7, 2.2, 3.1, 4.0));
         assert_eq!(LtrbPixelRect::new(1, 2, 4, 4), px);
-        // Truncation is towards zero, not a floor.
+        // Outward floor/ceil snap encloses negative coordinates without shrinkage
+        // (matching `LtrbPixelRect::from_rect_with_dpi(..., 1.0)` and
+        // `FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.outward_pixel_snap_encloses_all_intervals`).
         let px = pixel_rect_from_rect_unscaled(LtrbRect::new(-1.7, -0.2, -0.5, 0.5));
-        assert_eq!(LtrbPixelRect::new(-1, 0, 0, 1), px);
-        assert_eq!(LtrbRect::new(-1.0, 0.0, 0.0, 1.0), pixel_rect_to_ltrb_rect_unscaled(px));
+        assert_eq!(LtrbPixelRect::new(-2, -1, 0, 1), px);
+        assert_eq!(LtrbRect::new(-2.0, -1.0, 0.0, 1.0), pixel_rect_to_ltrb_rect_unscaled(px));
     }
 
     #[test]

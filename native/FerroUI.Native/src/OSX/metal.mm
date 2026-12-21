@@ -264,20 +264,13 @@ public:
             _layer.presentsWithTransaction = YES;
             [CATransaction commit];
         } else {
-            uint64_t gen = ++_transactionGeneration;
-            ComPtr<FrnMetalRenderTarget> selfRef = comself(this);
-            // Defer clearing presentsWithTransaction until after the final live-resize
-            // CATransaction commits on the main runloop.
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (selfRef->_transactionGeneration == gen) {
-                    [CATransaction begin];
-                    [CATransaction setDisableActions:YES];
-                    selfRef->_layer.presentsWithTransaction = NO;
-                    [CATransaction commit];
-                    selfRef->_inLiveResize.store(false, std::memory_order_release);
-                    selfRef->_pendingMainThreadTransaction.store(false, std::memory_order_release);
-                }
-            });
+            // A final AppKit paint can supersede this generation before the
+            // main queue turns. End live resize now so that paint can schedule
+            // its own completion. Keep background frames gated until then.
+            _pendingMainThreadTransaction.store(true, std::memory_order_release);
+            _inLiveResize.store(false, std::memory_order_release);
+            ++_transactionGeneration;
+            EndMainThreadTransaction();
         }
     }
 

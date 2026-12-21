@@ -5468,3 +5468,281 @@ fn own_composition_visual_reads_without_materializing_elided_parent() {
     let rb = child_cv.try_get_valid_readback().expect("child readback remains valid");
     assert_eq!(rb.matrix, Matrix::create_translation(40.0, 60.0));
 }
+
+// --- frame capture (#2257) ----------------------------------------------------------------
+
+/// A backend context whose render targets keep their frame and are drawn on directly (no layer),
+/// and whose offscreen targets are logged.
+struct DirectTargetsContext {
+    log: crate::rendering::testing::DrawingLog,
+}
+
+impl crate::platform::IOptionalFeatureProvider for DirectTargetsContext {
+    fn try_get_feature(&self, _feature_type: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
+        None
+    }
+}
+
+impl crate::platform::IPlatformRenderInterfaceContext for DirectTargetsContext {
+    fn create_render_target(
+        &self,
+        _surfaces: &[Arc<dyn crate::platform::surfaces::IPlatformRenderSurface>],
+    ) -> Rc<dyn crate::platform::IRenderTarget> {
+        let target = crate::rendering::testing::MockRenderTarget::new(self.log.clone());
+        target.properties.set(crate::platform::RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+        });
+        target
+    }
+    fn create_offscreen_render_target(
+        &self,
+        pixel_size: PixelSize,
+        _scaling: Vector,
+        _enable_text_antialiasing: bool,
+    ) -> Rc<dyn crate::platform::IDrawingContextLayerImpl> {
+        self.log.push(format!("Offscreen {pixel_size}"));
+        Rc::new(crate::rendering::testing::MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+    }
+    fn is_lost(&self) -> bool {
+        false
+    }
+    fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+        None
+    }
+    fn dispose(&self) {}
+}
+
+#[test]
+fn capture_frame_reads_back_the_layer_the_target_drew() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.run_jobs();
+    assert_eq!(1, log.count("CreateLayer"), "{:?}", log.entries());
+    log.clear();
+
+    let task = s.renderer.composition_target().capture_frame();
+
+    assert!(!task.is_completed(), "the capture waits for the next batch");
+    s.run_jobs();
+    let frame = task.take_result().expect("the capture ran").expect("the capture succeeded");
+    assert_eq!(PixelSize::new(1000, 1000), frame.pixel_size());
+    // The layer is read: nothing is drawn again, and no offscreen target is created.
+    assert_eq!(0, log.count("DrawRectangle"), "{:?}", log.entries());
+    assert_eq!(0, log.count("CreateLayer"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_takes_the_changes_made_before_the_call() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.run_jobs();
+    log.clear();
+
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    assert!(task.is_completed_successfully());
+    // The batch of the capture drew the new control before the layer was read.
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_of_a_target_without_a_layer_draws_the_tree_offscreen_with_the_same_backend() {
+    let s = CompositorCanvas::with_size_and_setup(Size::new(200.0, 100.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log, _| {
+            let context: Rc<dyn crate::platform::IPlatformRenderInterfaceContext> =
+                Rc::new(DirectTargetsContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.run_jobs();
+    assert_eq!(0, log.count("CreateLayer"), "{:?}", log.entries());
+    log.clear();
+
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    let frame = task.take_result().expect("the capture ran").expect("the capture succeeded");
+    assert_eq!(PixelSize::new(200, 100), frame.pixel_size());
+    assert_eq!(1, log.count("Offscreen 200, 100"), "{:?}", log.entries());
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_is_not_ready_while_the_target_waits_for_its_surface() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.run_jobs();
+    log.leave_targets_not_ready(true);
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    let error = task.exception().expect("the capture failed");
+    let error = super::FrameCaptureError::of(&error).expect("a frame capture error");
+    assert_eq!(super::FrameCaptureErrorKind::NotReady, error.kind());
+}
+
+#[test]
+fn capture_frame_of_a_disposed_target_fails_at_once() {
+    let s = CompositorCanvas::new();
+    let target = bare_target(&s);
+    target.dispose();
+
+    let task = target.capture_frame();
+
+    assert!(task.is_faulted());
+    let error = task.exception().expect("the capture failed");
+    assert_eq!(
+        super::FrameCaptureErrorKind::NotReady,
+        super::FrameCaptureError::of(&error).expect("a frame capture error").kind()
+    );
+}
+
+#[test]
+fn a_backend_with_a_device_captures_offscreen_only_on_that_device() {
+    use crate::platform::{IDrawingContextLayerImpl, IDrawingContextLayerWithRenderContextAffinityImpl};
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl};
+    use super::server::offscreen_capture_allowed;
+
+    struct OnDevice(MockDrawingContextLayerImpl);
+    impl crate::platform::IBitmapImpl for OnDevice {
+        fn dpi(&self) -> Vector {
+            self.0.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.0.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            0
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.0.save(stream, options)
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for OnDevice {
+        fn blit(&self, context: &mut dyn crate::platform::IDrawingContextImpl) {
+            self.0.blit(context)
+        }
+        fn can_blit(&self) -> bool {
+            true
+        }
+        fn is_corrupted(&self) -> bool {
+            false
+        }
+        fn create_drawing_context(&self) -> Box<dyn crate::platform::IDrawingContextImpl> {
+            self.0.create_drawing_context()
+        }
+        fn create_shared_snapshot(&self) -> Arc<crate::platform::SharedBitmapImpl> {
+            self.0.create_shared_snapshot()
+        }
+        fn as_layer_with_render_context_affinity(&self) -> Option<&dyn IDrawingContextLayerWithRenderContextAffinityImpl> {
+            Some(self)
+        }
+    }
+    impl IDrawingContextLayerWithRenderContextAffinityImpl for OnDevice {
+        fn has_render_context_affinity(&self) -> bool {
+            true
+        }
+        fn create_non_affined_snapshot(&self) -> Arc<crate::platform::SharedBitmapImpl> {
+            self.0.create_shared_snapshot()
+        }
+    }
+
+    let size = PixelSize::new(4, 4);
+    let in_memory = MockDrawingContextLayerImpl::new(DrawingLog::new(), size);
+    let on_device = OnDevice(MockDrawingContextLayerImpl::new(DrawingLog::new(), size));
+    // Without a device the window is drawn in memory by the backend: its offscreen target is the same renderer.
+    assert!(offscreen_capture_allowed(false, &in_memory));
+    // With a device, only a target on that device: anything else would be another renderer.
+    assert!(!offscreen_capture_allowed(true, &in_memory));
+    assert!(offscreen_capture_allowed(true, &on_device));
+}
+
+#[test]
+fn compare_framebuffers_reports_counts_bounds_tolerance_and_size_mismatch() {
+    use crate::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
+    use super::{compare_framebuffers, FrameCaptureErrorKind};
+
+    struct MemFb {
+        pixels: Vec<u8>,
+        size: PixelSize,
+        format: PixelFormat,
+        alpha: AlphaFormat,
+    }
+    impl ILockedFramebuffer for MemFb {
+        fn address(&self) -> *mut u8 {
+            self.pixels.as_ptr().cast_mut()
+        }
+        fn size(&self) -> PixelSize {
+            self.size
+        }
+        fn row_bytes(&self) -> i32 {
+            self.size.width * 4
+        }
+        fn dpi(&self) -> Vector {
+            Vector::new(96.0, 96.0)
+        }
+        fn format(&self) -> PixelFormat {
+            self.format
+        }
+        fn alpha_format(&self) -> AlphaFormat {
+            self.alpha
+        }
+        fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+            let mut copy = self.pixels.clone();
+            access(&mut copy);
+        }
+        fn dispose(&self) {}
+    }
+
+    let size = PixelSize::new(4, 3);
+    let mut actual = vec![100u8; 4 * 3 * 4];
+    let expected = actual.clone();
+    // Exact match: 0 diffs, total = 12, empty bounds.
+    let a = MemFb { pixels: actual.clone(), size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let e = MemFb { pixels: expected, size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let res = compare_framebuffers(&a, &e, 0, false).expect("identical framebuffers");
+    assert_eq!(res.differing_pixels, 0);
+    assert_eq!(res.total_pixels, 12);
+    assert_eq!(res.diff_bounds, crate::PixelRect::new(0, 0, 0, 0));
+    assert!(res.diff_image.is_none());
+
+    // Differ at (1, 1) by +3 on red and (3, 2) by +10 on green.
+    actual[(1 * 4 + 1) * 4] = 103;
+    actual[(2 * 4 + 3) * 4 + 1] = 110;
+    let a = MemFb { pixels: actual, size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let res0 = compare_framebuffers(&a, &e, 0, false).expect("tol=0");
+    assert_eq!(res0.differing_pixels, 2);
+    assert_eq!(res0.total_pixels, 12);
+    assert_eq!(res0.diff_bounds, crate::PixelRect::new(1, 1, 3, 2));
+
+    // Tolerance 5 absorbs (1, 1) (+3) and leaves only (3, 2) (+10).
+    let res5 = compare_framebuffers(&a, &e, 5, false).expect("tol=5");
+    assert_eq!(res5.differing_pixels, 1);
+    assert_eq!(res5.diff_bounds, crate::PixelRect::new(3, 2, 1, 1));
+
+    // Size mismatch returns InvalidArgument.
+    let small = MemFb {
+        pixels: vec![0u8; 2 * 2 * 4],
+        size: PixelSize::new(2, 2),
+        format: PixelFormats::RGBA8888,
+        alpha: AlphaFormat::Premul,
+    };
+    let err = compare_framebuffers(&a, &small, 0, false).err().expect("size mismatch");
+    assert_eq!(err.kind(), FrameCaptureErrorKind::InvalidArgument);
+}

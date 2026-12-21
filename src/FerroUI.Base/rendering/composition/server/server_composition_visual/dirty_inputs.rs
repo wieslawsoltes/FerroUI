@@ -12,6 +12,7 @@ const COMPOSITION_FIELDS_MASK: F = F::OPACITY
     .union(F::SIZE)
     .union(F::SIZE_ANIMATED)
     .union(F::RENDER_OPTIONS)
+    .union(F::TEXT_OPTIONS)
     .union(F::EFFECT)
     .union(F::BACKDROP_EFFECT)
     .union(F::BACKDROP_EFFECT_BOUNDS_SOURCE)

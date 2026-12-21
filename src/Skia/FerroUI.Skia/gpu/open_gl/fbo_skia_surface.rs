@@ -179,7 +179,7 @@ impl ISkiaSurface for FboSkiaSurface {
             self.pixel_size.width,
             self.pixel_size.height,
             GL_COLOR_BUFFER_BIT,
-            GL_LINEAR,
+            GL_NEAREST,
         );
         gl.bind_framebuffer(GL_READ_FRAMEBUFFER, old_read);
     }
@@ -206,5 +206,11 @@ impl ISkiaSurface for FboSkiaSurface {
         self.fbo.set(0);
         self.texture.set(0);
         self.depth_stencil.set(0);
+    }
+}
+
+impl Drop for FboSkiaSurface {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }

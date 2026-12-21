@@ -359,13 +359,15 @@ impl Session {
         if partial.is_some_and(|partial| !partial.can_present()) {
             return false;
         }
-        self.context.gl_interface().flush();
         if !self.skip_waits {
+            self.context.gl_interface().flush();
             self.display.egl_interface().wait_gl();
         }
         if let Some(before_swap) = &self.before_swap {
             before_swap();
         }
+        // Per the EGL specification `eglSwapBuffers` implicitly flushes pending GL commands for
+        // the surface, so calling `glFlush()` beforehand is redundant when `skip_waits` is true.
         match (partial, &self.partial) {
             (Some(partial), _) => {
                 let presented = match partial.present() {

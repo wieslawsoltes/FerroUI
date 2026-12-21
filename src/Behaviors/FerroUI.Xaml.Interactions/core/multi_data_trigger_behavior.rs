@@ -307,7 +307,7 @@ impl MultiDataTriggerBehavior {
             if let (Some(behavior), Some(sender)) = (behavior.upgrade(), sender.upgrade()) {
                 behavior.condition_property_changed(&sender, e);
             }
-        });
+        }).detach();
         self.subscribed_conditions.borrow_mut().push((condition.clone(), Subscription::new(subscription)));
         self.update_condition_subscription(condition);
     }
