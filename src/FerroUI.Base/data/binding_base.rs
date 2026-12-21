@@ -76,6 +76,14 @@ impl<T: BindingBase + ?Sized> BindingBase for Rc<T> {
     fn reference_id(&self) -> *const () {
         (**self).reference_id()
     }
+
+    fn is_resource_reference(&self) -> bool {
+        (**self).is_resource_reference()
+    }
+
+    fn resolve_resource(&self, target: &crate::StyledElement, property: &'static FerroProperty) -> Option<Option<crate::BoxedValue>> {
+        (**self).resolve_resource(target, property)
+    }
 }
 
 #[cfg(test)]

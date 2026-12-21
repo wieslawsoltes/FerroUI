@@ -187,11 +187,12 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
 
         if change.is_for(HANDLER, Self::theme_property().as_property()) {
             this.on_control_theme_changed();
-        } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property())
-            && !this.actual_theme_variant_changed.is_empty()
-        {
-            for (_, handler) in this.actual_theme_variant_changed.snapshot().iter() {
-                handler();
+        } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property()) {
+            this.values().style_resources_changed(this, None);
+            if !this.actual_theme_variant_changed.is_empty() {
+                for (_, handler) in this.actual_theme_variant_changed.snapshot().iter() {
+                    handler();
+                }
             }
         }
     }
@@ -1584,6 +1585,7 @@ impl StyledElement {
 
         self.last_resources_changed_event_args.set(e);
 
+        self.values().style_resources_changed(self, Some(&e));
         if !self.resources_changed.is_empty() {
             for (_, handler) in self.resources_changed.snapshot().iter() {
                 handler(&e);

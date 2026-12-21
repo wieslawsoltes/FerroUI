@@ -35,8 +35,8 @@ pub(super) struct StyleExtra {
     activators: Vec<(Activated, Rc<RuleTurned>)>,
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
-    /// The resources and the theme variant of the element, listened to for its resource entries.
-    resources: Option<Rc<crate::property_store::resource_entry::ResourceListening>>,
+    /// The values of resource setters the element keeps, looked up again when its resources or theme variant change.
+    resources: SmallVec<[Weak<crate::property_store::resource_entry::ResourceEntry>; 2]>,
 }
 
 /// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
@@ -512,7 +512,7 @@ impl ValueStore {
             let mut entries = vec![None; set.own_entries.len()];
             let mut activators = Vec::new();
             let mut animations = Vec::new();
-            let mut resources = None;
+            let mut resources = SmallVec::new();
             let mut parent = None;
             if let Some(extra) = &mut extra {
                 for (at, (rule, entry)) in extra.set.own_entries.iter().enumerate() {
@@ -529,7 +529,8 @@ impl ValueStore {
                     }
                 }
                 parent = extra.parent.take();
-                resources = extra.resources.take();
+                resources = std::mem::take(&mut extra.resources);
+                resources.retain(|entry: &mut Weak<crate::property_store::resource_entry::ResourceEntry>| entry.strong_count() > 0);
                 for running in std::mem::take(&mut extra.animations) {
                     let stays = set.rules.iter().any(|rule| Rc::ptr_eq(rule, &running.rule)) && removed >> running.rule.type_ as u8 & 1 == 0;
                     if stays {
@@ -661,13 +662,30 @@ impl ValueStore {
     ) -> Option<Rc<dyn IValueEntry>> {
         let entry = crate::property_store::resource_entry::ResourceEntry::new(element, property, binding, priority)?;
         let rare = self.rare.get()?;
-        let listening = {
-            let mut extra = rare.style_extra.borrow_mut();
-            let extra = extra.as_mut()?;
-            extra.resources.get_or_insert_with(|| crate::property_store::resource_entry::ResourceListening::new(element)).clone()
-        };
-        listening.add(&entry);
+        let mut extra = rare.style_extra.borrow_mut();
+        let extra = extra.as_mut()?;
+        extra.resources.retain(|known| known.strong_count() > 0);
+        extra.resources.push(Rc::downgrade(&entry));
         Some(entry)
+    }
+
+    /// The resources (`Some`) or the theme variant of the element changed: the values of its resource setters are looked
+    /// up again, each unless it was after the change was made (an element attached to a tree is told after the styles it
+    /// gets there have looked up), before the handlers of the element are told.
+    pub(crate) fn style_resources_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
+        let Some(rare) = self.rare.get() else { return };
+        let entries: SmallVec<[Rc<crate::property_store::resource_entry::ResourceEntry>; 4]> = {
+            let extra = rare.style_extra.borrow();
+            match extra.as_ref() {
+                Some(extra) if !extra.resources.is_empty() => extra.resources.iter().filter_map(Weak::upgrade).collect(),
+                _ => return,
+            }
+        };
+        for entry in entries {
+            if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
+                entry.look_up(element);
+            }
+        }
     }
 
     /// The entry of a rule that the element made for itself, if it did.
@@ -881,6 +899,11 @@ impl ValueStore {
     }
 
     /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.
+    /// Whether a frame of the element has an entry for the property.
+    fn frames_give(&self, property: &FerroProperty) -> bool {
+        self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.base().contains(property)))
+    }
+
     fn frames_have_one_of(&self, edge: &Edge) -> bool {
         self.rare.get().is_some_and(|rare| {
             let frames = rare.frames.borrow();
@@ -1114,7 +1137,8 @@ impl ValueStore {
     /// the value, and weaker ones are not asked before their turn. Whether it was told.
     fn tell_kept(&self, owner: &FerroObject, change: &engine::Change, known: Option<&EffectiveValueRef>) -> bool {
         let (Place::Of(..), Some(state)) = (change.place, self.rare.state()) else { return false };
-        if self.has_frames() {
+        // Frames that do not give the property (a binding of a template to another one) have no say in its look.
+        if self.has_frames() && self.frames_give(change.property) {
             return false;
         }
         let id = change.property.id();
