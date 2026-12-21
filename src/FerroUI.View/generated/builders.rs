@@ -12428,6 +12428,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::PlatformFeedback>::feedback_type_property(), value)
     }
 
+    /// Sets the attached [`PlatformMenu::use_system_menu_property`](ferroui_controls::PlatformMenu::use_system_menu_property).
+    fn platform_menu_use_system_menu<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformMenu>::use_system_menu_property(), value)
+    }
+
     /// Sets the attached [`PlatformPicker::use_system_picker_property`](ferroui_controls::PlatformPicker::use_system_picker_property).
     fn platform_picker_use_system_picker<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
         self.prop(<ferroui_controls::PlatformPicker>::use_system_picker_property(), value)
