@@ -136,6 +136,8 @@ export class FerroExports {
 
     private static readonly DOM_HELPER_NAMES = {
         DarkModeChanged: "DomHelper_DarkModeChanged",
+        // Not in the original (#1833).
+        ContrastChanged: "DomHelper_ContrastChanged",
         AnimationsEnabledChanged: "DomHelper_AnimationsEnabledChanged",
         DocumentVisibilityChanged: "DomHelper_DocumentVisibilityChanged",
         LanguageChanged: "DomHelper_LanguageChanged",

@@ -24,6 +24,7 @@ use crate::automation::NodeActionArguments;
 use crate::explore_by_touch_helper::{IExploreByTouchCallbacks, INVALID_ID};
 use crate::ferro_access_helper::{populate_host_node, write_node_info};
 use crate::ferro_view::FerroView;
+use crate::i_android_navigation_service::{AndroidBackEvent, AndroidBackGesturePhase};
 use crate::log::{self, LogPriority};
 use crate::platform::skia_platform::{SurfaceProperties, TopLevelImpl};
 use crate::platform::android_insets_manager::AnimationEasing;
@@ -133,6 +134,7 @@ pub unsafe fn on_load(vm: *mut c_void, build: fn() -> AppBuilder) -> i32 {
             FERRO_INPUT_CONNECTION,
             NATIVE_CLICK_LISTENER,
             crate::platform::storage::android_storage_item::STORAGE_HELPER,
+            crate::platform::android_image_fetcher::IMAGE_FETCH,
             crate::platform::android_app_notification_manager::NOTIFICATION_HELPER,
             PLATFORM_HELPER,
             CONFIGURATION_CHANGED_RECEIVER,
@@ -209,6 +211,21 @@ fn register_all() {
                     c"nativeHandleOnBackPressed",
                     c"(J)Z",
                     activity_handle_on_back_pressed as unsafe extern "system" fn(_, _, _) -> _
+                ),
+                native!(
+                    c"nativeOnBackStarted",
+                    c"(JFFFI)V",
+                    activity_on_back_started as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                ),
+                native!(
+                    c"nativeOnBackProgressed",
+                    c"(JFFFI)V",
+                    activity_on_back_progressed as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                ),
+                native!(
+                    c"nativeOnBackCancelled",
+                    c"(J)V",
+                    activity_on_back_cancelled as unsafe extern "system" fn(_, _, _)
                 ),
                 native!(c"nativeOnStart", c"(J)V", activity_on_start as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeOnStop", c"(J)V", activity_on_stop as unsafe extern "system" fn(_, _, _)),
@@ -287,6 +304,11 @@ fn register_all() {
             &[
                 native!(c"nativeTextMenuItem", c"(JI)V", text_menu_item as unsafe extern "system" fn(_, _, _, _)),
                 native!(c"nativeTextMenuClosed", c"(J)V", text_menu_closed as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeTextMenuProcessText",
+                    c"(J)I",
+                    text_menu_process_text as unsafe extern "system" fn(_, _, _) -> _
+                ),
             ],
         );
     }
@@ -580,6 +602,45 @@ unsafe extern "system" fn activity_handle_on_back_pressed(
     })
 }
 
+/// A sample of the predictive back gesture to the activity of `handle` (#1825).
+fn activity_back_gesture(handle: jlong, phase: AndroidBackGesturePhase, event: AndroidBackEvent) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_back_gesture(phase, event);
+        }
+    })
+}
+
+unsafe extern "system" fn activity_on_back_started(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    progress: jfloat,
+    x: jfloat,
+    y: jfloat,
+    edge: jint,
+) {
+    let event = AndroidBackEvent { progress, touch_x: x, touch_y: y, swipe_edge: edge };
+    activity_back_gesture(handle, AndroidBackGesturePhase::Started, event);
+}
+
+unsafe extern "system" fn activity_on_back_progressed(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    progress: jfloat,
+    x: jfloat,
+    y: jfloat,
+    edge: jint,
+) {
+    let event = AndroidBackEvent { progress, touch_x: x, touch_y: y, swipe_edge: edge };
+    activity_back_gesture(handle, AndroidBackGesturePhase::Progressed, event);
+}
+
+unsafe extern "system" fn activity_on_back_cancelled(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    activity_back_gesture(handle, AndroidBackGesturePhase::Cancelled, AndroidBackEvent::default());
+}
+
 unsafe extern "system" fn activity_on_start(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
     guard((), || {
         if let Some(activity) = FerroActivity::from_handle(handle) {
@@ -700,6 +761,12 @@ unsafe extern "system" fn view_autofill_fill(
         let autofill = FerroView::from_handle(handle).and_then(|view| view.top_level_impl().autofill_if_created().cloned());
         autofill.is_some_and(|autofill| autofill.fill(virtual_id, &value)) as JBoolean
     })
+}
+
+/// A text action of another application starts from the floating text toolbar (#1808): the
+/// request code to start it for a result with, or `0` to start it read-only.
+unsafe extern "system" fn text_menu_process_text(_env: *mut JNIEnv, _class: jobject, handle: jlong) -> jint {
+    guard(0, || FerroView::from_handle(handle).map_or(0, |view| view.top_level_impl().begin_process_text()))
 }
 
 /// The floating text toolbar ended (#1793).
