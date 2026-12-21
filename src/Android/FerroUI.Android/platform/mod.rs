@@ -30,6 +30,8 @@ pub(crate) mod android_platform_pickers;
 pub(crate) mod android_text_magnifier;
 pub(crate) mod android_text_menu;
 pub(crate) mod android_platform_settings;
+#[cfg(feature = "printing")]
+pub(crate) mod android_print_provider;
 #[cfg(feature = "share")]
 pub(crate) mod android_share;
 pub(crate) mod android_screens;
