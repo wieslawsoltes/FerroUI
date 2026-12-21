@@ -691,6 +691,15 @@ pub struct Counterpart {
     pub value: u64,
 }
 
+/// A text of .NET as a value of the property of FerroUI `own`, where that takes texts.
+pub(crate) fn text_value(own: &'static FerroProperty, units: &[u16]) -> Option<BoxedValue> {
+    let text = String::from_utf16_lossy(units);
+    if own.as_styled::<Option<String>>().is_some() {
+        return Some(Rc::new(Some(text)));
+    }
+    own.as_styled::<String>().map(|_| Rc::new(text) as BoxedValue)
+}
+
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
 /// the value now: .NET is not told, for nobody there hears it. UI thread only.
 ///

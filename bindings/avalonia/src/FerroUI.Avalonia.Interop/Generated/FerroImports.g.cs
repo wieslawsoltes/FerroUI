@@ -1295,6 +1295,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_changed")]
     public static partial void BindingChanged(void* binding, int step, ManagedItem* read, BindingFailure* failure);
 
+    /// <summary>Tells an expression that its last step has a text, which the target takes as it is:
+    /// <c>form</c> is the string as the object .NET keeps for the target, and the units are what the
+    /// property of FerroUI beside the one of the target gets of it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_text")]
+    public static partial void BindingText(void* binding, int step, FerroObjectForm* form, char* text, int units);
+
     /// <summary>Writes the value of the target to the source, at once or after the delay of the binding.
     /// Whether it was written.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_write")]

@@ -27,8 +27,10 @@ pub const PLACE_BITS: u32 = 16;
 struct Place {
     form: Form,
     count: Cell<usize>,
-    /// What the object is for FerroUI, where a style gives it for both.
+    /// What the object is for FerroUI, where a style or a binding gives it for both.
     native: OnceCell<BoxedValue>,
+    /// The property of FerroUI beside the one that has the object gets that from here, not from what gave the object.
+    goes_beside: Cell<bool>,
 }
 
 /// An object of .NET, or none.
@@ -46,7 +48,7 @@ impl ManagedObject {
         if form.number == 0 {
             return Self(None);
         }
-        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1), native: OnceCell::new() })))))
+        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1), native: OnceCell::new(), goes_beside: Cell::new(false) })))))
     }
 
     pub fn form(&self) -> Form {
@@ -65,6 +67,19 @@ impl ManagedObject {
         if let Some(place) = self.place() {
             let _ = place.native.set(native);
         }
+    }
+
+    /// Notes what the object is for FerroUI, which [`crate::store::tell`] gives the property of FerroUI beside the one that has it.
+    pub fn set_beside(&self, native: BoxedValue) {
+        self.set_native(native);
+        if let Some(place) = self.place() {
+            place.goes_beside.set(true);
+        }
+    }
+
+    /// What the property of FerroUI beside the one with the object has to get.
+    pub fn beside(&self) -> Option<BoxedValue> {
+        self.place().filter(|place| place.goes_beside.get()).and_then(|place| place.native.get().cloned())
     }
 
     /// What the object is for FerroUI, when that came with it.

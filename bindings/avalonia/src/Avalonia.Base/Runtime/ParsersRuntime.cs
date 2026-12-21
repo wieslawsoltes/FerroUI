@@ -20,7 +20,6 @@ namespace Avalonia.Utilities
     /// <summary>A converter from the text of markup.</summary>
     internal static class TextConverter
     {
-        internal static bool IsText(Type type) => type == typeof(string);
         internal static object? From(object? value, Func<string, object?> parse) => value is string text ? parse(text) : null;
 
         /// <summary>The numbers of a text between commas or spaces.</summary>

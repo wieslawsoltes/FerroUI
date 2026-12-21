@@ -350,13 +350,18 @@ namespace Avalonia.Data
             if (_binding == 0 || _accessors[step] == null) return;
             // Data may change on any thread; what is bound to it is of the UI thread.
             if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => Changed(step, value)); return; }
+            // A string for a text goes as it is, kept once: by the target.
+            bool isText = value is string && step == _accessors.Length - 1 && _isInStore && _converter is null && _sink is null && _format is null && _targetProperty is StyledProperty<string> { ValidateValue: null } && _target.TakesBeside(_targetProperty);
             ManagedItem item;
             BindingFailure failure = default;
-            Give(value, &item, &failure);
+            if (isText) (_made, _hasMade) = (value, true);
+            else Give(value, &item, &failure);
             FerroElementBridge.Enter();
             try
             {
-                FerroImports.BindingChanged((void*)_binding, step, &item, &failure);
+                var form = isText ? _target.KeepValue(value) : default;
+                if (isText) fixed (char* chars = (string)value!) FerroImports.BindingText((void*)_binding, step, &form, chars, ((string)value!).Length);
+                else FerroImports.BindingChanged((void*)_binding, step, &item, &failure);
                 Finish();
             }
             finally { FerroElementBridge.Leave(); }

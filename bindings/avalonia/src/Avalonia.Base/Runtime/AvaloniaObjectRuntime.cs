@@ -182,10 +182,6 @@ namespace Avalonia
                 VerifyAccess();
         }
 
-        /// <summary>The objects that inherit values from this one.</summary>
-        internal int InheritanceChildCount => _heirs?.Count ?? 0;
-        internal AvaloniaObject? InheritanceChildAt(int index) => _heirs!.At(this, index);
-
         /// <summary>The objects that inherit from one, in the order they came, by the weak handles they have. Each knows its place, so that one among
         /// many leaves without a search; a place nobody has any more goes when there is no room.</summary>
         private sealed class Heirs
@@ -530,11 +526,14 @@ namespace Avalonia
             if (property.IsElement) OnElementWritten();
         }
 
+        /// <summary>Whether FerroUI may give the property beside one of .NET its value with that: nothing waits for it, and it does not change it itself.</summary>
+        internal bool TakesBeside(AvaloniaProperty property) => property.OwnKind != 0 && _ferroHandle != 0 && !IsSyncSuspended && FerroSharedRing.ActiveBatchRing is null && property.ReportedBy is null;
+
         /// <summary>Writes an object and what it is in FerroUI with one call, where nobody in .NET hears the change: false where not.</summary>
         private unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm* form)
         {
             // Writes that wait in the ring come first.
-            if (_record == 0 || IsSyncSuspended || FerroSharedRing.ActiveBatchRing is not null || property.ReportedBy is not null || _propertyChanged != null || _inpcHandler != null || _ferroHandle == 0
+            if (_record == 0 || !TakesBeside(property) || _propertyChanged != null || _inpcHandler != null
                 || (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) != 0 || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
             var own = new Counterpart { Property = (void*)property.Own, Id = property.FerroPropertyId };
             string? text = null;

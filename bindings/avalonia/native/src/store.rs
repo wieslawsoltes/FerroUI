@@ -462,6 +462,18 @@ fn is_unheard(this: &FerroObject, property: &FerroProperty) -> bool {
         })
 }
 
+/// Gives the property of FerroUI beside one of .NET what came with the new value of that: .NET, which would give it when it is told, needs
+/// not be told then.
+fn give_beside(this: &FerroObject, own: &'static FerroProperty, change: &FerroPropertyChangedEventArgs<'_>) {
+    if !change.is_effective_value_change() {
+        return;
+    }
+    let Some(native) = change.new_value().downcast_ref::<ManagedObject>().and_then(ManagedObject::beside) else { return };
+    if this.value_priority(own) != BindingPriority::LocalValue || !this.get_value_untyped(own).value_eq(&*native) {
+        this.set_value_untyped(own, native.as_any(), BindingPriority::LocalValue);
+    }
+}
+
 /// Tells .NET a change of a property it knows.
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let number = number_of(change.property());
@@ -469,6 +481,9 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return;
     }
     let own = own_beside(change.property());
+    if let Some(own) = own {
+        give_beside(this, own, change);
+    }
     let is_given = own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change));
     // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
     if (own.is_none() || is_given) && is_unheard(this, change.property()) {

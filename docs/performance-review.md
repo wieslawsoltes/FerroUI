@@ -53,11 +53,9 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 
 ## Order of work
 
-1. **One property for a value that is an object.** A text, a brush or a template is kept twice: as the .NET
-   object in a slot, and as the value FerroUI works with in a property of its own. A binding that gives a
-   text writes the first, tells .NET, which writes the second with another call. By the profile of a text
-   binding the call back and the second write are about half of an update. The same way is taken by a
-   brush that is set and by one a style gives.
+1. **The way of a binding inside FerroUI.** Setting the text of a text block takes 72 ns; the update of a
+   binding that does it takes about 520 ns, most of it between the changed member and the property, and
+   more than a third of that for memory.
 2. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
    of an element. A read is then no call, as a value of the element itself is none now.
 3. **Setting and clearing single values**: a clear and a set that is heard, without a call each.
@@ -70,6 +68,11 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 |---|---|---:|---:|---|
 | The selection is not read again after each selection: 5 calls instead of 14, 552 bytes instead of 1,000 | select an item of a list | 2,456 ns | 2,043 ns | 1.2x faster (0.22x of the official packages) |
 | A change of the selection carries its ranges, and makes lists of them when a handler asks: in FerroUI alone 7,742 instructions instead of 14,937 and 2 blocks of memory instead of 15 | select an item of a list | 2,043 ns | 1,795 ns | 1.1x faster (0.25x of the official packages) |
+| A string for a text goes to FerroUI once, with its characters: one call instead of two, no call back, 96 bytes instead of 176 | a binding to a text, updated | 627 ns | 520 ns | 1.2x faster (0.32x of the official packages) |
+
+A text had been kept twice, as the object of .NET and as the text of FerroUI, with a call back to .NET
+between the two. That was taken for half of the time of an update; without it an update takes a sixth
+less. The rest is the way of the binding itself.
 
 What is left of selecting an item is about 500 ns of FerroUI's own; the rest is what is told to .NET, the
 events made of it and their memory.

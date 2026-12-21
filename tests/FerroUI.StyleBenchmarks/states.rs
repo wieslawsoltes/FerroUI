@@ -6,7 +6,7 @@ use crate::scene::{element, page, panel_of, style, Scene, Theme};
 use ferroui_base::reactive::{IObserver, LightweightSubject};
 use ferroui_base::styling::{Selectors, Setter};
 use ferroui_base::{to_binding, BoxedValue, Ref, StyledElement, Visual};
-use ferroui_controls::{Border, ComboBox, Control, ItemsSource, ListBox, StackPanel};
+use ferroui_controls::{Border, ComboBox, Control, ItemsSource, ListBox, StackPanel, TextBlock};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -289,6 +289,7 @@ pub fn run(run: &Run) {
         next(scene, all, &[":selected"])
     });
     run.case("select: by index, in a list of 100,000", by_index);
+    run.case("text: of a text block, set", texts);
     run.case("select: 1,000 items", || {
         let (scene, all) = fluent("ListBoxItem", 1_000);
         turn(scene, all, &[":selected"], true)
@@ -353,6 +354,25 @@ fn by_index() -> Case {
         for _ in 0..COUNT {
             next.set((next.get() + 1) % (100 * COUNT));
             list.set_selected_index(next.get());
+        }
+    })
+}
+
+/// Another text for each of a thousand text blocks in a window: what a binding to a text does in the end.
+fn texts() -> Case {
+    const COUNT: usize = 1_000;
+    let blocks: Vec<Ref<TextBlock>> = (0..COUNT).map(|_| TextBlock::new()).collect();
+    let scene = Scene::new(Theme::None);
+    for block in &blocks {
+        scene.panel.children().add(block);
+    }
+    scene.lay_out();
+    let is_one = Cell::new(false);
+    Case::new(COUNT, || {}, move || {
+        let _ = &scene;
+        is_one.set(!is_one.get());
+        for block in &blocks {
+            block.set_text(Some(if is_one.get() { "one" } else { "two" }));
         }
     })
 }

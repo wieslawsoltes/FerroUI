@@ -14,12 +14,6 @@ using Avalonia.Media;
 
 namespace Avalonia
 {
-    public abstract partial class AvaloniaProperty
-    {
-        /// <summary>What a property of its own tells before and after a change; none has it here.</summary>
-        internal Action<AvaloniaObject, bool>? Notifying => null;
-    }
-
     public partial class Visual
     {
         internal bool IsAttachedToVisualTree => VisualRoot != null;
@@ -70,12 +64,6 @@ namespace Avalonia.Input
                 if (child is InputElement { IsPointerOver: true } inner) return Hovered(inner);
             return at;
         }
-    }
-
-    public partial class FocusManager
-    {
-        internal static FocusManager? GetFocusManager(IInputElement? element)
-            => (element as Visual)?.VisualRoot is InputElement root ? new FocusManager(root) : null;
     }
 }
 
