@@ -8,6 +8,7 @@
 import ctypes as _c
 import enum as _enum
 import os as _os
+import struct as _struct
 import sys as _sys
 
 
@@ -176,14 +177,21 @@ def _get_bool(handle, prop):
     return bool(_get_bool_raw(handle, prop, False))
 
 
+_STR_BUF = _c.create_string_buffer(256)
+_STR_LEN = _I(0)
+
+
 def _get_str(handle, prop):
-    length = _I(0)
-    buffer = _c.create_string_buffer(256)
-    status = _get_str_raw(handle, prop, buffer, 256, _c.byref(length))
+    _STR_LEN.value = 0
+    status = _get_str_raw(handle, prop, _STR_BUF, 256, _c.byref(_STR_LEN))
+    if status == _OK:
+        return _STR_BUF.raw[:_STR_LEN.value].decode("utf-8")
     if status == _BUFFER_TOO_SMALL:
-        buffer = _c.create_string_buffer(length.value + 1)
-        status = _get_str_raw(handle, prop, buffer, length.value + 1, _c.byref(length))
-    return buffer.raw[:length.value].decode("utf-8") if status == _OK else ""
+        needed = _STR_LEN.value + 1
+        buffer = _c.create_string_buffer(needed)
+        status = _get_str_raw(handle, prop, buffer, needed, _c.byref(_STR_LEN))
+        return buffer.raw[:_STR_LEN.value].decode("utf-8") if status == _OK else ""
+    return ""
 
 
 def _get_object(handle, prop):
@@ -656,6 +664,235 @@ class Operation:
         self.release()
 
 
+_slice_release = _fn("ferro_slice_release", _S, _I)
+_opaque_retain = _fn("ferro_opaque_retain", _S, _H)
+_opaque_release = _fn("ferro_opaque_release", _S, _H)
+
+
+class _FerroSignalTable(_c.Structure):
+    _fields_ = [
+        ("layout", _c.c_uint32),
+        ("capacity", _c.c_uint32),
+        ("values", _c.POINTER(_c.c_uint64)),
+        ("versions", _c.POINTER(_c.c_uint64)),
+        ("dirty", _c.POINTER(_c.c_uint64)),
+        ("changed", _c.POINTER(_c.c_uint64)),
+        ("kinds", _c.POINTER(_c.c_uint32)),
+    ]
+
+
+_signal_table_raw = _fn("ferro_signal_table", _c.POINTER(_FerroSignalTable), _I)
+_signal_new_raw = _fn("ferro_signal_new", _I, _S)
+_signal_free_raw = _fn("ferro_signal_free", _S, _I)
+_signal_bind_raw = _fn("ferro_signal_bind", _I, _I, _H, _I)
+_signal_unbind_raw = _fn("ferro_signal_unbind", _S, _I)
+_signals_apply_raw = _fn("ferro_signals_apply", _I)
+_frame_commit_bytes_raw = _fn("ferro_frame_commit_bytes", _S, _H, _c.c_void_p, _I)
+_frame_find_raw = _fn("ferro_frame_find", _H, _H, _I)
+_frame_clear_raw = _fn("ferro_frame_clear", _S, _H)
+
+_SIGNAL_I64 = 1
+_SIGNAL_F64 = 2
+_SIGNAL_BOOL = 3
+_batch_depth = [0]
+
+
+class BatchScope:
+    """Coalesces signal writes so `ferro_signals_apply` runs once on outermost exit."""
+
+    def __enter__(self):
+        _batch_depth[0] += 1
+        return self
+
+    def __exit__(self, *_):
+        _batch_depth[0] -= 1
+        if _batch_depth[0] == 0:
+            applied = _signals_apply_raw()
+            if applied < 0:
+                raise FerroError(applied, _error_text())
+
+
+class Signal:
+    """Shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting)."""
+
+    __slots__ = ("_table", "slot", "_kind")
+
+    def __init__(self, table, slot, kind):
+        self._table = table
+        self.slot = int(slot)
+        self._kind = kind
+
+    def get(self):
+        bits = self._table.values[self.slot]
+        if self._kind == _SIGNAL_F64:
+            return _struct.unpack("<d", _struct.pack("<Q", bits))[0]
+        if self._kind == _SIGNAL_BOOL:
+            return bits != 0
+        return _struct.unpack("<q", _struct.pack("<Q", bits))[0]
+
+    def _encode(self, value):
+        if self._kind == _SIGNAL_F64:
+            return _struct.unpack("<Q", _struct.pack("<d", float(value)))[0]
+        if self._kind == _SIGNAL_BOOL:
+            return 1 if value else 0
+        return _struct.unpack("<Q", _struct.pack("<q", int(value)))[0]
+
+    def set(self, value):
+        bits = self._encode(value)
+        self._table.values[self.slot] = bits
+        word = self.slot >> 6
+        self._table.dirty[word] = self._table.dirty[word] | (1 << (self.slot & 63))
+
+    def set_if_changed(self, value):
+        bits = self._encode(value)
+        if self._table.values[self.slot] == bits:
+            return False
+        self._table.values[self.slot] = bits
+        word = self.slot >> 6
+        self._table.dirty[word] = self._table.dirty[word] | (1 << (self.slot & 63))
+        return True
+
+    def bind(self, element, prop_id):
+        binding = _signal_bind_raw(self.slot, element.handle, int(prop_id))
+        if binding <= 0:
+            raise FerroError(binding, _error_text())
+        return binding
+
+    @staticmethod
+    def unbind(binding):
+        if binding > 0:
+            _check(_signal_unbind_raw(int(binding)))
+
+    def free(self):
+        if self.slot >= 0:
+            slot, self.slot = self.slot, -1
+            _signal_free_raw(slot)
+
+
+class SignalTable:
+    """Process-wide shared-memory signal table."""
+
+    __slots__ = ("_table",)
+
+    def __init__(self, capacity=256):
+        ptr = _signal_table_raw(int(capacity))
+        if not ptr:
+            raise FerroError(-1, _error_text())
+        self._table = ptr.contents
+
+    @property
+    def capacity(self):
+        return self._table.capacity
+
+    def _create(self, kind, initial):
+        slot = _signal_new_raw(kind)
+        if slot < 0:
+            raise FerroError(slot, _error_text())
+        sig = Signal(self._table, slot, kind)
+        sig.set(initial)
+        return sig
+
+    def create_f64(self, initial=0.0):
+        return self._create(_SIGNAL_F64, initial)
+
+    def create_i64(self, initial=0):
+        return self._create(_SIGNAL_I64, initial)
+
+    def create_bool(self, initial=False):
+        return self._create(_SIGNAL_BOOL, initial)
+
+    def apply(self):
+        if _batch_depth[0] == 0:
+            applied = _signals_apply_raw()
+            if applied < 0:
+                raise FerroError(applied, _error_text())
+            return applied
+        return 0
+
+
+class FrameEncoder:
+    """Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`)."""
+
+    __slots__ = ("_buf",)
+
+    def __init__(self):
+        self._buf = bytearray()
+
+    def reset(self):
+        self._buf.clear()
+        return self
+
+    def __len__(self):
+        return len(self._buf)
+
+    def open(self, type_id, key=0):
+        self._buf += _struct.pack("<IIqq", 1, 24, int(type_id), int(key))
+        return self
+
+    def close(self):
+        self._buf += _struct.pack("<II", 2, 8)
+        return self
+
+    def str(self, prop_id, value):
+        raw = str(value).encode("utf-8")
+        padded = (len(raw) + 7) & ~7
+        self._buf += _struct.pack("<IIqq", 3, 24 + padded, int(prop_id), len(raw))
+        self._buf += raw
+        if padded > len(raw):
+            self._buf += b"\x00" * (padded - len(raw))
+        return self
+
+    def f64(self, prop_id, value):
+        self._buf += _struct.pack("<IIqd", 4, 24, int(prop_id), float(value))
+        return self
+
+    def i64(self, prop_id, value):
+        self._buf += _struct.pack("<IIqq", 5, 24, int(prop_id), int(value))
+        return self
+
+    def bool_(self, prop_id, value):
+        self._buf += _struct.pack("<IIqq", 6, 24, int(prop_id), 1 if value else 0)
+        return self
+
+    def on(self, event_id, tag, value_prop=0):
+        self._buf += _struct.pack("<IIqqq", 7, 32, int(event_id), int(tag), int(value_prop))
+        return self
+
+    def key_str(self, key):
+        raw = str(key).encode("utf-8")
+        padded = (len(raw) + 7) & ~7
+        self._buf += _struct.pack("<IIq", 9, 16 + padded, len(raw))
+        self._buf += raw
+        if padded > len(raw):
+            self._buf += b"\x00" * (padded - len(raw))
+        return self
+
+    def memo(self, version, tag_base=0):
+        self._buf += _struct.pack("<IIqq", 10, 24, int(version), int(tag_base))
+        return self
+
+    def reuse(self, key, version, tag_base=0):
+        self._buf += _struct.pack("<IIqqq", 11, 32, int(key), int(version), int(tag_base))
+        return self
+
+    def bind(self, prop_id, slot):
+        self._buf += _struct.pack("<IIqq", 12, 24, int(prop_id), int(slot))
+        return self
+
+    def commit(self, root):
+        arr = (_c.c_ubyte * len(self._buf)).from_buffer(self._buf)
+        _check(_frame_commit_bytes_raw(root.handle, arr, len(self._buf)))
+
+    @staticmethod
+    def find(root, key):
+        h = _frame_find_raw(root.handle, int(key))
+        return FerroObject(h) if h else None
+
+    @staticmethod
+    def clear(root):
+        _check(_frame_clear_raw(root.handle))
+
+
 class SliceView:
     """Zero-copy view over a `FerroSlice` returned by a generated `*_view` function
     (docs/c-abi-generator.md, section 8). Exposes `memory` (ctypes array) and `view` (Python
@@ -694,7 +931,7 @@ class SliceView:
                 self.view = None
             self.memory = None
             token, self._token = self._token, 0
-            _check(_fn("ferro_slice_release", _S, _I)(token))
+            _check(_slice_release(token))
 
 
 class OpaqueHandle:
@@ -706,12 +943,12 @@ class OpaqueHandle:
         self.handle = int(handle)
 
     def retain(self):
-        _check(_fn("ferro_opaque_retain", _S, _H)(self.handle))
+        _check(_opaque_retain(self.handle))
 
     def release(self):
         if self.handle:
             handle, self.handle = self.handle, 0
-            _check(_fn("ferro_opaque_release", _S, _H)(handle))
+            _check(_opaque_release(handle))
 
     def __enter__(self):
         return self
@@ -2419,3 +2656,207 @@ class Window(WindowBase):
         used for global tracking of opening windows.
         """
         return _subscribe(self.handle, 103, lambda sender: handler(Window(sender)))
+
+
+TYPES = {
+    "Animatable": 7,
+    "StyledElement": 417,
+    "Visual": 525,
+    "Layoutable": 202,
+    "Interactive": 180,
+    "InputElement": 176,
+    "Control": 81,
+    "TemplatedControl": 452,
+    "ContentControl": 74,
+    "Button": 33,
+    "Panel": 276,
+    "StackPanel": 408,
+    "TextBlock": 463,
+    "TopLevel": 496,
+    "WindowBase": 534,
+    "Window": 532,
+}
+
+PROPS = {
+    "actual_theme_variant": 10,
+    "actual_transparency_level": 11,
+    "allow_focus_on_interaction": 24,
+    "are_horizontal_snap_points_regular": 36,
+    "are_vertical_snap_points_regular": 38,
+    "background": 73,
+    "background_sizing": 74,
+    "border_brush": 90,
+    "border_thickness": 91,
+    "bounds": 96,
+    "cache_mode": 103,
+    "can_maximize": 116,
+    "can_minimize": 117,
+    "can_resize": 122,
+    "click_mode": 153,
+    "client_size": 154,
+    "clip": 155,
+    "clip_to_bounds": 157,
+    "clock": 160,
+    "closing_behavior": 169,
+    "command": 174,
+    "command_parameter": 175,
+    "content": 192,
+    "content_template": 196,
+    "content_template_selector": 197,
+    "context_flyout": 199,
+    "context_menu": 200,
+    "corner_radius": 201,
+    "cursor": 205,
+    "data_context": 211,
+    "desired_size": 239,
+    "effect": 283,
+    "extend_client_area_title_bar_height_hint": 296,
+    "extend_client_area_to_decorations_hint": 297,
+    "flyout": 317,
+    "focus_adorner": 320,
+    "focusable": 321,
+    "font_family": 322,
+    "font_features": 323,
+    "font_size": 324,
+    "font_stretch": 325,
+    "font_style": 326,
+    "font_weight": 327,
+    "foreground": 333,
+    "frame_size": 336,
+    "has_mirror_transform": 361,
+    "height": 374,
+    "horizontal_alignment": 378,
+    "horizontal_content_alignment": 381,
+    "hot_key": 389,
+    "icon": 391,
+    "inlines": 415,
+    "is_active": 423,
+    "is_cancel": 430,
+    "is_default": 438,
+    "is_effectively_enabled": 444,
+    "is_enabled": 445,
+    "is_extended_into_window_decorations": 448,
+    "is_focused": 450,
+    "is_hit_test_visible": 455,
+    "is_keyboard_focus_within": 464,
+    "is_pointer_over": 480,
+    "is_pressed": 481,
+    "is_tab_stop": 498,
+    "is_text_trimmed": 503,
+    "is_visible": 510,
+    "letter_spacing": 568,
+    "margin": 584,
+    "max_height": 593,
+    "max_width": 601,
+    "min_height": 613,
+    "min_width": 615,
+    "name": 631,
+    "off_screen_margin": 662,
+    "opacity": 668,
+    "opacity_mask": 669,
+    "orientation": 671,
+    "owner": 677,
+    "padding": 678,
+    "parent": 699,
+    "render_transform": 778,
+    "render_transform_origin": 779,
+    "requested_theme_variant": 782,
+    "shadow": 858,
+    "show_activated": 863,
+    "show_in_taskbar": 868,
+    "size_to_content": 877,
+    "spacing": 890,
+    "system_backdrop": 919,
+    "tab_index": 921,
+    "tag": 936,
+    "template": 940,
+    "templated_control_is_template_focus_target": 942,
+    "templated_parent": 943,
+    "text": 944,
+    "text_block_baseline_offset": 946,
+    "text_block_layout_rounding_placement": 947,
+    "text_block_line_height": 948,
+    "text_block_line_spacing": 949,
+    "text_block_max_lines": 950,
+    "text_block_text_alignment": 951,
+    "text_block_text_line_bounds": 952,
+    "text_block_text_trimming": 953,
+    "text_block_text_wrapping": 954,
+    "text_decorations": 959,
+    "theme": 994,
+    "title": 1008,
+    "top_level_auto_safe_area_padding": 1031,
+    "top_level_system_bar_color": 1032,
+    "topmost": 1035,
+    "transitions": 1038,
+    "translation": 1039,
+    "transparency_background_fallback": 1040,
+    "transparency_level_hint": 1041,
+    "use_layout_rounding": 1093,
+    "use_win_ui_measure_rounding": 1097,
+    "vertical_alignment": 1104,
+    "vertical_content_alignment": 1107,
+    "visual_flow_direction": 1121,
+    "visual_parent": 1122,
+    "width": 1128,
+    "window_decoration_margin": 1131,
+    "window_decorations": 1133,
+    "window_decorations_theme": 1134,
+    "window_startup_location": 1137,
+    "window_state": 1138,
+    "z_index": 1151,
+    "is_text_scale_factor_enabled": 1162,
+    "top_level_auto_input_pane_padding": 1172,
+}
+
+EVENTS = {
+    "back_requested": 3,
+    "click": 6,
+    "context_canceled": 11,
+    "context_requested": 13,
+    "double_tapped": 16,
+    "getting_focus": 26,
+    "got_focus": 27,
+    "holding": 28,
+    "horizontal_snap_points_changed": 29,
+    "is_text_trimmed_changed": 34,
+    "key_down": 35,
+    "key_up": 36,
+    "loaded": 37,
+    "losing_focus": 38,
+    "lost_focus": 39,
+    "pinch": 49,
+    "pinch_ended": 50,
+    "pointer_capture_changing": 51,
+    "pointer_capture_lost": 52,
+    "pointer_entered": 53,
+    "pointer_exited": 55,
+    "pointer_moved": 57,
+    "pointer_pressed": 58,
+    "pointer_released": 59,
+    "pointer_touch_pad_gesture_magnify": 60,
+    "pointer_touch_pad_gesture_rotate": 61,
+    "pointer_touch_pad_gesture_swipe": 62,
+    "pointer_wheel_changed": 63,
+    "pull_gesture": 64,
+    "pull_gesture_ended": 65,
+    "request_bring_into_view": 71,
+    "right_tapped": 72,
+    "scroll_gesture": 74,
+    "scroll_gesture_ended": 75,
+    "scroll_gesture_inertia_starting": 76,
+    "size_changed": 80,
+    "swipe_gesture": 84,
+    "swipe_gesture_ended": 85,
+    "tapped": 86,
+    "template_applied": 87,
+    "text_input": 93,
+    "text_input_method_client_requested": 94,
+    "unloaded": 99,
+    "vertical_snap_points_changed": 101,
+    "window_closed": 102,
+    "window_opened": 103,
+    "back_gesture_cancelled": 105,
+    "back_gesture_progressed": 106,
+    "back_gesture_started": 107,
+}
