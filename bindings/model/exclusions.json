@@ -69,6 +69,10 @@
     {
       "crate": "ferroui_controls_map",
       "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_printing",
+      "reason": "Opt-in cross-platform printing, preview, PDF/XPS/IPP spooling, and print dialog crate added in #1938-#2009 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
@@ -1378,6 +1382,66 @@
       "path": "ferroui_browser::BrowserCredentialImpl",
       "kind": "struct",
       "reason": "Browser-only WebAuthn passkeys backend (`#[cfg(feature = \"passkeys\")]`) implementing `ICredentialImpl` via JS interop; C callers use `CredentialManager`."
+    },
+    {
+      "path": "ferroui_freedesktop::PortalPrintProvider",
+      "kind": "struct",
+      "reason": "Opt-in FreeDesktop XDG Print Portal provider (#1890); Rust platform print provider excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_freedesktop::PortalPrintProvider::new",
+      "kind": "constructor",
+      "reason": "Opt-in FreeDesktop XDG Print Portal provider constructor (#1890); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_browser::printing::BrowserPrintProvider",
+      "kind": "struct",
+      "reason": "Opt-in browser print provider (#1892); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_browser::printing::BrowserPrintProvider::new",
+      "kind": "constructor",
+      "reason": "Opt-in browser print provider constructor (#1892); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_browser::printing::BROWSER_PRINTER_ID",
+      "kind": "const",
+      "reason": "Opt-in browser print provider constant (#1892); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_browser::printing::BrowserPrintProvider::browser_printer",
+      "kind": "static_method",
+      "reason": "Opt-in browser print provider metadata helper (#1892); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_browser::printing::BrowserPrintProvider::capabilities",
+      "kind": "static_method",
+      "reason": "Opt-in browser print provider capability helper (#1892); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_browser::interop::printing_helper::add_image_page",
+      "kind": "function",
+      "reason": "Internal browser JS printing bridge (#1892) taking JsValue."
+    },
+    {
+      "path": "ferroui_browser::interop::printing_helper::print",
+      "kind": "function",
+      "reason": "Internal browser JS printing bridge (#1892) taking JsValue."
+    },
+    {
+      "path": "ferroui_browser::interop::printing_helper::download",
+      "kind": "function",
+      "reason": "Internal browser JS printing bridge (#1892) behind feature `printing`."
+    },
+    {
+      "path": "ferroui_freedesktop::IPortalParentWindow",
+      "kind": "trait",
+      "reason": "Opt-in printing platform integration item (#1881/#1890); excluded until ferroui-printing C ABI area."
+    },
+    {
+      "path": "ferroui_freedesktop::IPortalParentWindow::acquire_portal_parent_lease",
+      "kind": "trait_method",
+      "reason": "Opt-in printing platform integration item (#1881/#1890); excluded until ferroui-printing C ABI area."
     },
     {
       "path": "ferroui_win32::direct_x::IDXGI_SWAP_CHAIN3_GUID",

@@ -39292,6 +39292,10 @@ FerroStatus ferro_composition_visual_collection_set(FerroHandle this, int64_t in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_new(FerroHandle gpu, bool use_ui_thread_for_synchronous_commits, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::Compositor::platform_graphics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_platform_graphics(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_base::rendering::composition::Compositor::render_loop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_render_loop(FerroHandle this, FerroHandle* out);
@@ -39563,6 +39567,10 @@ FerroStatus ferro_layout_pass_timing_new(int32_t pass_counter, int64_t elapsed, 
 // Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_render_interface_context_manager_new(FerroHandle graphics, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::platform_graphics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_render_interface_context_manager_platform_graphics(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::capture_platform_render_interface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

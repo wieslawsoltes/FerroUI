@@ -194,18 +194,37 @@ public:
 // Not released at exit: .NET is already shut down by then
 static ComStaticPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
 static ComStaticPtr<IFrnDispatcher> _dispatcher;
-// The passkeys of the `passkeys` feature of ferroui-native (FRN_PASSKEYS): without it the factory
-// has no extension and is the single interface object it was.
+#if FRN_PRINTING
+// FrnPrinting.mm (#1888), with the `printing` feature: without it the factory does not answer
+// IFrnPrinting.
+extern HRESULT FrnGetPrinterNames(ComPtr<IFrnStringArray>& ppv);
+extern HRESULT FrnShowPageLayout(const ComPtr<IFrnTopLevel>& topLevel, FrnPrintSettings settings,
+                                 const ComPtr<IFrnPrintEvents>& events);
+extern HRESULT FrnShowPrintPanel(const ComPtr<IFrnTopLevel>& topLevel, FrnPrintSettings settings,
+                                 const char* printerName, const char* jobName, int pageCount,
+                                 const ComPtr<IFrnPrintEvents>& events);
+extern HRESULT FrnRunPrintOperation(const ComPtr<IFrnTopLevel>& topLevel, const void* pdf, int length,
+                                    FrnPrintSettings settings, const char* printerName, const char* jobName,
+                                    bool showPanel, const ComPtr<IFrnPrintEvents>& events);
+#endif
 #if FRN_PASSKEYS
-// FrnPasskeys.mm (#1821).
+// FrnPasskeys.mm (#1821), with the `passkeys` feature: without it the factory does not answer
+// IFrnPasskeys.
 extern HRESULT FrnStartPasskeyRequest(bool create, const ComPtr<IFrnTopLevel>& topLevel, const char* optionsJson,
                                       const ComPtr<IFrnPasskeyEvents>& events, ComPtr<IFrnPasskeyRequest>& ppv);
 extern bool FrnIsPasskeySupported();
+#endif
 // The factory, and the optional extensions queried from it (their vtables are their own, so the
 // one of IFerroNativeFactory stays unchanged).
+#if FRN_PRINTING || FRN_PASSKEYS
 class FerroNative : public ComObject,
-                    public virtual MicroComImpl<IFerroNativeFactory>,
-                    public virtual MicroComImpl<IFrnPasskeys>
+                    public virtual MicroComImpl<IFerroNativeFactory>
+#if FRN_PRINTING
+                  , public virtual MicroComImpl<IFrnPrinting>
+#endif
+#if FRN_PASSKEYS
+                  , public virtual MicroComImpl<IFrnPasskeys>
+#endif
 #else
 class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
 #endif
@@ -213,10 +232,15 @@ class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativ
     
 public:
     FORWARD_IUNKNOWN()
-#if FRN_PASSKEYS
+#if FRN_PRINTING || FRN_PASSKEYS
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
+#if FRN_PRINTING
+    INTERFACE_MAP_ENTRY(IFrnPrinting, IID_IFrnPrinting)
+#endif
+#if FRN_PASSKEYS
     INTERFACE_MAP_ENTRY(IFrnPasskeys, IID_IFrnPasskeys)
+#endif
     END_INTERFACE_MAP()
 #endif
     
@@ -391,6 +415,34 @@ public:
         ::SetDockMenu(nativeMenu ? nativeMenu->GetNative() : nil);
         return S_OK;
     }
+
+#if FRN_PRINTING
+    // IFrnPrinting: the print panel, the page layout and the print operation (FrnPrinting.mm).
+    virtual HRESULT GetPrinterNames(ComPtr<IFrnStringArray>& ppv) override
+    {
+        return FrnGetPrinterNames(ppv);
+    }
+
+    virtual HRESULT ShowPageLayout(const ComPtr<IFrnTopLevel>& topLevel, FrnPrintSettings settings,
+                                   const ComPtr<IFrnPrintEvents>& events) override
+    {
+        return FrnShowPageLayout(topLevel, settings, events);
+    }
+
+    virtual HRESULT ShowPrintPanel(const ComPtr<IFrnTopLevel>& topLevel, FrnPrintSettings settings,
+                                   const char* printerName, const char* jobName, int pageCount,
+                                   const ComPtr<IFrnPrintEvents>& events) override
+    {
+        return FrnShowPrintPanel(topLevel, settings, printerName, jobName, pageCount, events);
+    }
+
+    virtual HRESULT RunPrintOperation(const ComPtr<IFrnTopLevel>& topLevel, const void* pdf, int length,
+                                      FrnPrintSettings settings, const char* printerName, const char* jobName,
+                                      bool showPanel, const ComPtr<IFrnPrintEvents>& events) override
+    {
+        return FrnRunPrintOperation(topLevel, pdf, length, settings, printerName, jobName, showPanel, events);
+    }
+#endif
 
 #if FRN_PASSKEYS
     // IFrnPasskeys: passkeys through AuthenticationServices (FrnPasskeys.mm).

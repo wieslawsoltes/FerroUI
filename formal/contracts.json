@@ -6446,7 +6446,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -54103,6 +54103,42 @@
       "pattern": "class FerroError\\(Exception\\):[\\s\\S]*?_H = _c\\.c_uint64[\\s\\S]*?\\\"ferro_abi_version\\\""
     },
     {
+      "id": "bindings.lean4.lean4_binding_abi_version_handle_and_status_guard",
+      "file": "bindings/lean4/full/FerroUI/Abi/Types.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_abi_version_handle_and_status_guard",
+      "pattern": "abbrev Handle := UInt64[\\s\\S]*?def abiVersion : Int32 := 1[\\s\\S]*?def statusOk : Status := 0"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_c_shim_dlopen_and_signals",
+      "file": "bindings/lean4/full/c/ferro_shim_common.h",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_abi_version_handle_and_status_guard",
+      "pattern": "FERRO_ATOMIC_STORE_REL[\\s\\S]*?typedef uint64_t FerroHandle;[\\s\\S]*?#define FERRO_RESOLVE"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_frame_wire_alignment_and_opcodes",
+      "file": "bindings/lean4/full/FerroUI/Frame.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_frame_wire_alignment_and_opcodes",
+      "pattern": "def pad8 \\(n : Nat\\) : Nat := \\(\\(n \\+ 7\\) / 8\\) \\* 8[\\s\\S]*?theorem netBalance_eq_zero"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_signal_table_bitset_and_kinds",
+      "file": "bindings/lean4/full/FerroUI/Signals.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_signal_table_bitset_and_kinds",
+      "pattern": "theorem signal_bitset_bijection[\\s\\S]*?structure SharedSlot"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_verified_history_and_timer_invariants",
+      "file": "bindings/lean4/full/FerroUI/Verified.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_verified_history_and_timer_invariants",
+      "pattern": "theorem redo_undo_push_exact[\\s\\S]*?structure BoundedTimer"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_full_surface_pay_for_use_trimming",
+      "file": "bindings/lean4/full/FerroUI/Generated.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_full_surface_pay_for_use_trimming",
+      "pattern": "structure Operation[\\s\\S]*?structure SliceView[\\s\\S]*?structure OpaqueHandle"
+    },
+    {
       "id": "bindings.model.capi_canonical_id_table_bijection",
       "file": "bindings/model/ferroui-api.json",
       "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",
@@ -62629,6 +62665,12 @@
       "file": "src/FerroUI.Native/mac_os_credentials.rs",
       "pattern": "pub\\(crate\\) fn credential_error\\(",
       "law": "FerroLean.Src.FerroUINative.MacOsCredentials.mac_credential_error_cancel_exclusive"
+    },
+    {
+      "id": "src.ferro_ui_printing.lib_exports",
+      "file": "src/FerroUI.Printing/lib.rs",
+      "pattern": "pub use i_print_provider::",
+      "law": "FerroLean.Src.FerroUIPrinting.RootFilesPart01.lib_module_exports_contract"
     },
     {
       "id": "up122.android_access_role_helper_contract",
