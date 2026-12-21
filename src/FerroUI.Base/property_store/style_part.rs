@@ -1142,12 +1142,24 @@ impl ValueStore {
     /// Tells a change of a property with an effective value that is a part of a look at all: the setter at its place gives
     /// the value, and weaker ones are not asked before their turn. Whether it was told.
     fn tell_kept(&self, owner: &FerroObject, change: &engine::Change, known: Option<&EffectiveValueRef>) -> bool {
-        let (Place::Of(..), Some(state)) = (change.place, self.rare.state()) else { return false };
-        // Frames that do not give the property (a binding of a template to another one) have no say in its look.
-        if self.has_frames() && self.frames_give(change.property) {
-            return false;
-        }
+        let Some(state) = self.rare.state() else { return false };
         let id = change.property.id();
+        // A frame that gives the property too (the binding of a template to a part of it) has a rank of its own among
+        // the rules: where it is weaker than the rule that gives the value, the change is told as without it; where it
+        // is stronger, or no rule gives the property any more, the frame gives the value. Several frames, or one of the
+        // rank of the rule, or an animation (which has a base value under it) are left to a look at the property.
+        // Frames that do not give the property have no say in its look.
+        if self.has_frames() && self.frames_give(change.property) {
+            let Some((frame, given)) = self.single_frame_giver(change.property) else { return false };
+            let at = frame.base().frame_priority();
+            let rank = state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank);
+            match rank {
+                Some(rank) if at > rank => {}
+                Some(rank) if at == rank => return false,
+                _ => return self.tell_frame_value(owner, change.property, known, &frame, &given),
+            }
+        }
+        let Place::Of(..) = change.place else { return false };
         let Some((rule, place)) = state.on_for(id).next() else { return false };
         let priority = state.set().rules[rule as usize].priority;
         let Some(entry) = self.rule_entry(owner, &state, rule, place).filter(|_| Place::of(&state, rule, place) == change.place) else {
@@ -1169,6 +1181,51 @@ impl ValueStore {
         let is_diverted = self.going().is_some_and(|going| going.met.borrow().is_some());
         if let Some(value) = self.get_rare_effective_value(change.property).filter(|_| !is_diverted) {
             self.end_evaluation_of(owner, change.property, &value);
+        }
+        true
+    }
+
+    /// The one active frame of the element that has an entry for `property`, with the entry: `None` where none or several
+    /// do, or where that frame is an animation (a look gives the base value under it as well).
+    fn single_frame_giver(&self, property: &FerroProperty) -> Option<(Rc<dyn ValueFrame>, Rc<dyn IValueEntry>)> {
+        let rare = self.rare.get()?;
+        let frames: SmallVec<[Rc<dyn ValueFrame>; 4]> = rare.frames.borrow().iter().filter(|frame| frame.base().contains(property)).cloned().collect();
+        let [frame] = frames.as_slice() else { return None };
+        if frame.base().priority() <= crate::data::BindingPriority::Animation || !frame.is_active() {
+            return None;
+        }
+        let (_, entry) = frame.base().entry_place(property)?;
+        Some((frame.clone(), entry))
+    }
+
+    /// Tells the value a frame gives a property where no rule that is stronger does: what a look at the property does,
+    /// for the one frame that gives it. Whether it was told; nothing is where the value has that entry already.
+    fn tell_frame_value(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        known: Option<&EffectiveValueRef>,
+        frame: &Rc<dyn ValueFrame>,
+        given: &Rc<dyn IValueEntry>,
+    ) -> bool {
+        let Some(known) = known else { return false };
+        if known.is_overriden_current_value() {
+            return false;
+        }
+        let priority = frame.base().priority();
+        if known.priority() == priority && known.value_entry().is_some_and(|held| entry_ptr_eq(&held, given)) {
+            return true;
+        }
+        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+        let _guard = EvaluatingGuard(self);
+        known.begin_reevaluation(false, false);
+        if !Self::has_higher_priority(given, priority, Some(&**known), None) || !given.has_value() {
+            return false;
+        }
+        known.set_and_raise(owner, given, priority);
+        let is_diverted = self.going().is_some_and(|going| going.met.borrow().is_some());
+        if let Some(value) = self.get_rare_effective_value(property).filter(|_| !is_diverted) {
+            self.end_evaluation_of(owner, property, &value);
         }
         true
     }
