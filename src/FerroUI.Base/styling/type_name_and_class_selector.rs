@@ -27,6 +27,8 @@ pub(crate) struct TypeNameAndClassSelector {
     identity_type: Cell<Option<&'static TypeInfo>>,
     is_concrete_type: Cell<bool>,
     name: RefCell<Option<String>>,
+    /// The style engine was given the name (`engine::names`), which it keeps for the life of the thread.
+    name_given: Cell<bool>,
     selector_string: OnceCell<String>,
 }
 
@@ -57,6 +59,7 @@ impl TypeNameAndClassSelector {
             identity_type: Cell::new(None),
             is_concrete_type: Cell::new(is_concrete_type),
             name: RefCell::new(None),
+            name_given: Cell::new(false),
             selector_string: OnceCell::new(),
         }
     }
@@ -111,6 +114,7 @@ impl TypeNameAndClassSelector {
             identity_type: Cell::new(self.identity_type.get()),
             is_concrete_type: Cell::new(self.is_concrete_type.get()),
             name: RefCell::new(self.name.borrow().clone()),
+            name_given: Cell::new(false),
             selector_string: OnceCell::new(),
         }
     }
@@ -148,6 +152,16 @@ impl TypeNameAndClassSelector {
 
     pub fn set_name(&self, name: &str) {
         *self.name.borrow_mut() = Some(name.to_string());
+        self.name_given.set(false);
+    }
+
+    /// Gives the name to `give` once: the style engine keeps the names it was given.
+    pub(crate) fn give_name(&self, give: impl FnOnce(&str)) {
+        if !self.name_given.replace(true) {
+            if let Some(name) = self.name.borrow().as_deref() {
+                give(name);
+            }
+        }
     }
 
     /// Whether the selector matches the target type exactly, as opposed to

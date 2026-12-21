@@ -129,7 +129,9 @@ animated rules, and the values it looked up by key.
   activators below it, and tells them in the order they began to listen. Stopping is constant time:
   each activator keeps its place in the list, which is shortened when half is empty.
 - **Class tests** of activators compare bits (`ClassMatch`, shared by a selector): one mask test instead
-  of comparing names, with the name comparison kept where a class is named twice.
+  of comparing names, with the name comparison kept where a class is named twice. The match keeps what
+  the engine compiles of its names (`ClassNumbers`), and a selector gives the engine its element name
+  once: the number of a class and a given name last for the life of the thread.
 - **Looks of combined activators** (`and`, `or`, `not`, and those of container queries): a look at
   the element's state looks at each input once and takes its answer from those looks; an evaluation
   after it would read every input a second time and find the same.
@@ -205,6 +207,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | One invalidation handler per visual, a token per brush (both engines) | focus the next text box | 64,228 | 60,103 | 1.1x faster |
 | Combined activators look at each input once: this engine before and after | focus the next text box | 60,103 | 55,776 | 1.08x faster |
 | The order of a template part's changes without allocations: this engine before and after | select the next item | 30,142 | 27,388 | 1.1x faster |
+| Selectors keep the numbers of their classes and give their name once: this engine before and after | the first window, Fluent | 24,733,636 | 24,124,810 | 1.03x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
 | Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
 | Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
@@ -225,7 +228,7 @@ presence bits of an edge kept once, one presence build per state change, checks 
 activators by flags of the set, constant-time stopping of activators above, the look skipped where a
 single frame's rank decides.
 
-**Still slower than the original:** the first window of a theme (0.88 to 0.93x), a value by a
+**Still slower than the original:** the first window of a theme (0.92 to 0.94x), a value by a
 binding or a template in a style (0.80 to 0.83x), attaching a single plain element (0.93x), and
 attaching an element with a property selector (0.87x: the element makes the activator of its open rule
 and the place to keep it). The value itself costs the same in both engines; the difference is the
@@ -272,6 +275,9 @@ What comes next, each keeping the same values and notifications:
 3. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,
    inheritance, transitions) as one precomputed route instead of a walk through each class.
 4. **Themes and templates built ahead of time** for the first window: the parts of a template, their
-   states and bindings prepared once per template and theme, and each instance made from that image.
+   states and bindings prepared once per template and theme, and each instance made from that image. On
+   a first window the engine makes every rule list for the first time: 15% of its instructions go to
+   making them (about 7,600 for each list joined), most of it compiling selectors for each kind of
+   element; the original's engine has no such step and matches each element instead.
 5. **Values in tables of the element**: the values of an element in one compact table allocated once,
    small values inline, instead of an object with a reference count for each value.

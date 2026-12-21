@@ -2,7 +2,8 @@ use super::{StyleActivator, StyleActivatorBase};
 use crate::controls::{ClassChange, Classes, IClassesChangedListener};
 use crate::styling::engine::{self, Mask};
 use crate::{StyledElement, WeakRef};
-use std::cell::Cell;
+use smallvec::SmallVec;
+use std::cell::{Cell, OnceCell};
 use std::num::NonZeroU64;
 use std::rc::{Rc, Weak};
 
@@ -13,11 +14,27 @@ pub(crate) struct ClassMatch {
     /// The bits of the names and the epoch of the numbers they are of; none where a name has no bit or is there twice
     /// (the original counts, so the element has to have it twice).
     want: Cell<(Mask, u32)>,
+    /// What the style engine compiles of the names: given once, as the number of a class never changes.
+    numbers: OnceCell<ClassNumbers>,
+}
+
+/// The bits of the names, the numbers of those without one, and whether a name is there twice
+/// (`styling::engine::compile::ClassTest`).
+#[derive(Clone)]
+pub(crate) struct ClassNumbers {
+    pub mask: Mask,
+    pub high: SmallVec<[u32; 2]>,
+    pub is_twice: bool,
 }
 
 impl ClassMatch {
     pub(crate) fn new(names: Rc<[String]>) -> Rc<Self> {
-        Rc::new(Self { names, want: Cell::new((0, 0)) })
+        Rc::new(Self { names, want: Cell::new((0, 0)), numbers: OnceCell::new() })
+    }
+
+    /// The numbers of the names, made by `make` the first time.
+    pub(crate) fn numbers(&self, make: impl FnOnce(&[String]) -> ClassNumbers) -> &ClassNumbers {
+        self.numbers.get_or_init(|| make(&self.names))
     }
 
     pub(crate) fn names(&self) -> &Rc<[String]> {

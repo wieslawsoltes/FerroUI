@@ -6,6 +6,7 @@
 //! else (other elements, a position, a property, a container) makes the rule *open*: it is matched at each element.
 
 use super::names::{self, Mask};
+use crate::styling::activators::ClassNumbers;
 use crate::styling::{
     ContainerQuery, ControlTheme, NestingSelector, NotSelector, OrSelector, Selector, SelectorMatchResult,
     Style, StyleBase, TemplateSelector, TypeNameAndClassSelector,
@@ -161,24 +162,26 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
     use SelectorMatchResult::*;
 
     if let Some(node) = selector.node::<TypeNameAndClassSelector>() {
-        if let Some(name) = node.name() {
-            names::name_element(&name);
-        }
+        node.give_name(names::name_element);
         let has_name = match node.match_fixed(element) {
             Ok(has_name) => has_name,
             Err(result) => return Ok((result, None)),
         };
-        let names = node.classes();
-        if !names.is_empty() {
-            let mut test = ClassTest { mask: 0, high: SmallVec::new(), is_twice: false, names: names.clone() };
-            for (index, name) in names.iter().enumerate() {
-                test.is_twice |= names[..index].contains(name);
-                let class = names::name_class(name);
-                match names::bit(class) {
-                    0 => test.high.push(class),
-                    bit => test.mask |= bit,
+        let classes = node.class_match();
+        if !classes.names().is_empty() {
+            let numbers = classes.numbers(|names| {
+                let mut numbers = ClassNumbers { mask: 0, high: SmallVec::new(), is_twice: false };
+                for (index, name) in names.iter().enumerate() {
+                    numbers.is_twice |= names[..index].contains(name);
+                    let class = names::name_class(name);
+                    match names::bit(class) {
+                        0 => numbers.high.push(class),
+                        bit => numbers.mask |= bit,
+                    }
                 }
-            }
+                numbers
+            });
+            let test = ClassTest { mask: numbers.mask, high: numbers.high.clone(), is_twice: numbers.is_twice, names: classes.names().clone() };
             return Ok((Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) })));
         }
         return Ok((if has_name { AlwaysThisInstance } else { AlwaysThisType }, None));
