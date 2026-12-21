@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:FerroDock.Model.Controls;assembly=FerroDock"
              x:Class="FerroDock.Ferro.Diagnostics.Controls.GridDockSplitterDebugView"
-             x:DataType="controls:IGridDockSplitter"
+             x:DataType="IGridDockSplitter"
              x:CompileBindings="True">
   <Grid RowDefinitions="Auto" ColumnDefinitions="Auto,*">
     <TextBlock Text="ResizeDirection" Grid.Row="0" Grid.Column="0" />
