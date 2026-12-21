@@ -12510,3 +12510,4 @@
 12509	method ferroui_base::Vector3D::operator_mul_f64
 12510	method ferroui_base::Vector3D::operator_div_f64
 12511	method ferroui_base::Vector3D::to_string
+12512	struct ferroui_base::data::ResourceFound
