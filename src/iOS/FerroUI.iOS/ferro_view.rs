@@ -553,6 +553,29 @@ impl FerroView {
         self.ivars().cursor_rect.get()
     }
 
+    /// The text content type of the focused field of a form in the autofill of the platform
+    /// (#1819), once a text box of the view took part in it.
+    #[cfg(feature = "autofill")]
+    pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
+        self.ivars().state.get()?.top_level_impl.autofill.get()?.content_type()
+    }
+
+    /// No autofill without the `autofill` feature.
+    #[cfg(not(feature = "autofill"))]
+    #[inline(always)]
+    pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
+        None
+    }
+
+    /// Ends the editing of the keyboard of this view, as `set_client(None)` does: the view takes
+    /// the first responder back from the text input responder (#1819, a committed form).
+    #[cfg(feature = "autofill")]
+    pub(crate) fn end_text_input(&self) {
+        if self.is_driving_text() {
+            self.becomeFirstResponder();
+        }
+    }
+
     /// The text input options the text input method was given.
     pub(crate) fn text_input_options(&self) -> Option<TextInputOptions> {
         self.ivars().options.borrow().clone()
@@ -747,6 +770,10 @@ pub struct TopLevelImpl {
     picker: OnceCell<Rc<IosPlatformPicker>>,
     /// The edit menu of the system (#1795).
     text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
+    /// The password AutoFill of the system (#1819), created when a text box first takes part;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
+    autofill: OnceCell<Rc<crate::ios_autofill::IosAutofill>>,
     /// The context menus and edit menus of the menus of the framework (#1859).
     menu: Rc<crate::ios_platform_menu::IosPlatformMenu>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
@@ -791,6 +818,8 @@ impl TopLevelImpl {
             #[cfg(feature = "system-pickers")]
             picker: OnceCell::new(),
             text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
+            #[cfg(feature = "autofill")]
+            autofill: OnceCell::new(),
             menu: crate::ios_platform_menu::IosPlatformMenu::new(view),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
@@ -965,6 +994,28 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
             let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
+        }
+
+        // The password AutoFill with the `autofill` feature only: this arm names the autofill, so
+        // an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill = self
+                .autofill
+                .get_or_init(|| Rc::new(crate::ios_autofill::IosAutofill::new(self.view.clone())))
+                .clone();
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = autofill;
+            return Some(Rc::new(autofill));
+        }
+
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature; with
+        // the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));
+            return Some(Rc::new(credentials));
         }
 
         None
