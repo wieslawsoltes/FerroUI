@@ -155,6 +155,20 @@ internal static partial class Operations
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList() };
             return (() => { for (int i = 0; i < n; i++) list.SelectedIndex = ++s_value % (100 * n); }, static () => { });
         }),
+        new("a window of 100,000 elements appears", static n =>
+        {
+            Window? shown = null;
+            return new Case(() =>
+            {
+                var rows = Enumerable.Range(0, n / 10).Select(row =>
+                {
+                    var panel = new StackPanel { Orientation = Orientation.Horizontal };
+                    for (int i = 0; i < 500; i++) panel.Children.Add(new Border { Width = 40, Height = 12, Background = Brushes.Gray, Child = new TextBlock { Text = "tile" } });
+                    return panel;
+                });
+                (shown, _) = Show(rows);
+            }, () => shown?.Close()) { Before = () => { shown?.Close(); shown = null; Dispatcher.UIThread.RunJobs(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); } };
+        }, 100),
         new("show a window and close it", static n =>
         {
             return (() => { for (int i = 0; i < n / 10; i++) { var (window, _) = Show(Borders(10)); window.Close(); Dispatcher.UIThread.RunJobs(); } }, static () => { });

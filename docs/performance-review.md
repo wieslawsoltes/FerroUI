@@ -42,10 +42,10 @@ The rest of the 25 are between 0.7 and 0.95x.
 
 From the measurements of [performance-map.md](performance-map.md), taken before the present packages:
 
-- **A large window in .NET** (352,176 elements, 3.3 s to the first frame): the collector takes 1.3 s.
-  Without a collector beside the program the time from the start of the program to the first frame was
-  2.03 instead of 2.70 s. An element takes a quarter of the memory it took then, so this has to be
-  measured again, with the pauses of a running program.
+- **A large window in .NET** (100,000 elements, without drawing) appears in 335 ms, with the official
+  packages in 1,784 ms: 5.3x faster, with 979 bytes of .NET for an element instead of 10,740. The older
+  numbers of the map, 3.3 s for 352,176 elements with 1.3 s for the collector, are from before that. The
+  collector still takes a part of it, see below.
 - **The first window of a theme**: 0.92 to 0.94x of the original's style engine. Making its rules takes
   about 15%.
 - **A page of pictures, text and a chat**: the thread that draws sets the time, 30 ms a frame in .NET
@@ -58,8 +58,23 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 2. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
    of an element. A read is then no call, as a value of the element itself is none now.
 3. **Setting and clearing single values**: a clear and a set that is heard, without a call each.
-4. **Large windows**: the collector measured again with the present packages, then elements made in blocks.
-5. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
+4. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
+
+## Measured and left as it is
+
+**The settings of the collector.** What they do for the large window, and to a program that holds 100,000
+objects and goes on allocating for 12 seconds:
+
+| Setting | The window appears | Steps longer than a frame of 16 ms | The longest |
+|---|---:|---:|---:|
+| As .NET sets it | 335 ms | 4 | 18 ms |
+| No collector beside the program | 226 ms | 282 | 61 ms |
+| A young generation of 64 MB | 307 ms | 275 | 43 ms |
+| No collector beside the program while the window is built only | the same as without | | |
+
+The first two make a running program stop visibly, and the last one brings nothing: having the collector
+beside the program costs, not that it runs. An application that builds large windows and shows no motion
+can choose `ConcurrentGarbageCollection` for itself; the packages do not.
 
 ## Done
 
