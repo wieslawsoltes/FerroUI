@@ -39,6 +39,9 @@ The CI runners are limited, so a pull request uses them once, when its code is f
 
 1. Build and test the change locally (the commands of the jobs are in the workflows and in
    [docs/ci.md](docs/ci.md)); `scripts/ci/changed_areas.py` says which jobs CI would run for it.
+   What a macOS, Linux, Windows or WSL machine needs for that, including the GPU in WSL, and the
+   checks to run before pushing, are in
+   [docs/development-environment.md](docs/development-environment.md).
 2. Open the pull request as a draft (`gh pr create --draft`), or split the work into a stack of
    drafts. A draft runs no workflow. A stack is one line, never a tree: the parts of one area
    (a core and its platform parts, say) follow each other, each based on the one before it, so
