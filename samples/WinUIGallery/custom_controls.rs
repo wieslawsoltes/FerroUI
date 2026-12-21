@@ -397,7 +397,7 @@ pub(crate) fn temperature_converter() -> Result<Ref<UserControl>, XamlLoadError>
         if let (Some(input), Some(button)) = (weak_input.upgrade(), weak_button.upgrade()) {
             button.set_is_enabled(!input.text().unwrap_or_default().trim().is_empty());
         }
-    });
+    }).detach();
     let weak_input = input.downgrade();
     let weak_result = control.get_control::<TextBlock>("ResultTextBlock").downgrade();
     button.click(move |_, _| {
@@ -452,7 +452,7 @@ pub(crate) fn wire(page_id: &str, root: &Ref<Control>) -> Result<(), XamlLoadErr
         if let (Some(password), Some(submit)) = (weak_password.upgrade(), weak_submit.upgrade()) {
             submit.set_is_enabled(password.is_valid());
         }
-    });
+    }).detach();
     // The third example: the UserControl.
     let converter = temperature_converter()?;
     root.get_control::<ContentControl>("TemperatureHost")

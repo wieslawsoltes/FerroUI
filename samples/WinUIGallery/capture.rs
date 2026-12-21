@@ -18,6 +18,8 @@ use std::path::PathBuf;
 use winui_gallery::{App, GalleryView};
 
 fn main() -> Result<(), Box<dyn Error>> {
+    // Captures are made without the network: the map pages draw their bundled tiles.
+    winui_gallery::set_online_maps(false);
     let mut pages = vec!["Button".to_string()];
     let mut output_dir = PathBuf::from("gallery-captures");
     let mut dark = false;

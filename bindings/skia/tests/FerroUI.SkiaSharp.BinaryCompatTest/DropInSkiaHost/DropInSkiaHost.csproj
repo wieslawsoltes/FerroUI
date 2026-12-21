@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- References ONLY packed FerroUI.SkiaSharp from local NuGet feed + unmodified UpstreamSkiaPlugin.dll! -->
+  <ItemGroup>
+    <PackageReference Include="FerroUI.SkiaSharp" Version="3.119.4-ferroui.1" />
+    <Reference Include="UpstreamSkiaPlugin">
+      <HintPath>../UpstreamSkiaPlugin/bin/Release/net11.0/UpstreamSkiaPlugin.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

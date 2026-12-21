@@ -219,7 +219,7 @@ fn coerce_value_raises_property_changed() {
         assert_eq!(50, e.get_new_value::<i32>());
         assert_eq!(BindingPriority::LocalValue, e.priority());
         r.increment();
-    });
+    }).detach();
 
     assert_eq!(99, target.foo());
 
@@ -306,7 +306,7 @@ fn coerce_value_updates_inherited_value() {
         assert_eq!(50, e.get_new_value::<i32>());
         assert_eq!(BindingPriority::Inherited, e.priority());
         r.increment();
-    });
+    }).detach();
 
     assert_eq!(99, child.get_value(Class1::inherited_property()));
 
@@ -339,7 +339,7 @@ fn default_value_can_be_coerced() {
         assert_eq!(20, e.get_new_value::<i32>());
         assert_eq!(BindingPriority::Unset, e.priority());
         r.increment();
-    });
+    }).detach();
 
     target.coerce_value(Class1::foo_property());
 
@@ -385,7 +385,7 @@ fn clear_value_respects_coerced_default_value() {
         assert_eq!(20, e.get_new_value::<i32>());
         assert_eq!(BindingPriority::Unset, e.priority());
         r.increment();
-    });
+    }).detach();
 
     target.clear_value(Class1::foo_property());
 
@@ -465,7 +465,7 @@ fn deactivating_style_respects_coerced_default_value() {
         assert_eq!(20, e.get_new_value::<i32>());
         assert_eq!(BindingPriority::Unset, e.priority());
         r.set(r.get() + 1);
-    });
+    }).detach();
 
     target.classes().remove("foo");
 
