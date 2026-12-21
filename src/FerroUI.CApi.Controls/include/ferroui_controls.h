@@ -10199,6 +10199,10 @@ FerroStatus ferro_control_bring_into_view_rect(FerroHandle object, FerroBaseRect
 // ferro_last_error(). Any thread.
 FerroStatus ferro_controls_new(FerroHandle* out);
 
+// Calls `ferroui_controls::CredentialManager::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_credential_manager_is_supported(FerroHandle top_level, bool* out);
+
 // Calls `ferroui_controls::Decorator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_decorator_new(FerroHandle* out);
@@ -19780,6 +19784,30 @@ FerroStatus ferro_popup_flyout_base_to_popup_host_provider(FerroHandle object, F
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::show_at_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_show_at_with(FerroHandle object, FerroHandle placement_target, bool show_at_pointer);
+
+// Calls `ferroui_controls::Autofill::get_is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_get_is_enabled(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::Autofill::set_is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_set_is_enabled(FerroHandle element, bool value);
+
+// Calls `ferroui_controls::Autofill::get_group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_get_group(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::Autofill::set_group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_set_group(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_controls::Autofill::commit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_commit(bool has_group, const char* group, int64_t group_length);
+
+// Calls `ferroui_controls::Autofill::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_cancel(bool has_group, const char* group, int64_t group_length);
 
 // Calls `ferroui_controls::TextBox::cut_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

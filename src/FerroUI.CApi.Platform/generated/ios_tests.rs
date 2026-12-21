@@ -149,11 +149,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_i_ferro_view_controller_preferred_status_bar_style(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_preferred_status_bar_style");
     assert!(ferro_i_ferro_view_controller_set_preferred_status_bar_style(0, 0) < 0, "ferro_i_ferro_view_controller_set_preferred_status_bar_style");
     assert!(unsafe { ferro_i_ferro_view_controller_prefers_status_bar_hidden(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_prefers_status_bar_hidden");
-    assert!(ferro_i_ferro_view_controller_set_prefers_status_bar_hidden(0, false) < 0, "ferro_i_ferro_view_controller_set_prefers_status_bar_hidden");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(ferro_i_ferro_view_controller_set_prefers_status_bar_hidden(0, false) < 0, "ferro_i_ferro_view_controller_set_prefers_status_bar_hidden");
     assert!(unsafe { ferro_i_ferro_view_controller_safe_area_padding(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_safe_area_padding");
     assert!(unsafe { ferro_i_ferro_view_controller_safe_area_padding_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_safe_area_padding_changed");
     assert!(unsafe { ferro_ios_safe_area_padding_of(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ios_safe_area_padding_of");
@@ -165,10 +165,6 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_activatable_lifetime_new(0, std::ptr::null_mut()) } < 0, "ferro_activatable_lifetime_new");
     assert!(unsafe { ferro_accessibility_scroll_direction_from_native(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_accessibility_scroll_direction_from_native");
     assert!(unsafe { ferro_app_delegate_events_new(std::ptr::null_mut()) } < 0, "ferro_app_delegate_events_new");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(ferro_app_delegate_events_on_activated(0, 0) < 0, "ferro_app_delegate_events_on_activated");
     assert!(ferro_app_delegate_events_on_deactivated(0, 0) < 0, "ferro_app_delegate_events_on_deactivated");
     assert!(unsafe { ferro_app_delegate_events_continue_user_activity(0, std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_app_delegate_events_continue_user_activity");

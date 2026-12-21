@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 6047541553785843756;
-const selection_fingerprint: i64 = -8750882915089152810;
+const api_fingerprint: i64 = -7213890681309250644;
+const selection_fingerprint: i64 = 838153907321346096;
 
 const builtin = @import("builtin");
 
