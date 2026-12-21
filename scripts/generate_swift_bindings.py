@@ -34,9 +34,14 @@ import json
 import os
 import sys
 
+from pathlib import Path
+
 from generate_cpp_bindings import kinds_of, ordered
 from generate_dart_bindings import _word_count, camel, pascal
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -82,6 +87,18 @@ public final class FerroErrors: @unchecked Sendable {
     public var handler: (FerroError) -> Void = { error in fatalError("ferroui: \(error)") }
 }
 
+public let ferroOk: Int64 = 0
+public let ferroNotSupported: Int64 = -12
+public let ferroCanceled: Int64 = -17
+public let ferroPending: Int64 = 1
+
+private func ferroNotSupportedError(_ name: String) -> FerroError {
+    FerroError(
+        status: ferroNotSupported,
+        message: "symbol '\(name)' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library"
+    )
+}
+
 private enum Library {
     static let handle: UnsafeMutableRawPointer = {
         let name: String
@@ -106,10 +123,29 @@ private enum Library {
         }
         return unsafeBitCast(address, to: type)
     }
+
+    static func optional<T>(_ name: String, _ type: T.Type) -> T? {
+        guard let address = dlsym(handle, name) else {
+            return nil
+        }
+        return unsafeBitCast(address, to: type)
+    }
+
+    static func require<T>(_ name: String, _ type: T.Type) throws -> T {
+        guard let fn = optional(name, type) else {
+            throw ferroNotSupportedError(name)
+        }
+        return fn
+    }
 }
 
-typealias EventFunction = @convention(c) (UnsafeMutableRawPointer?, UInt64, Int64) -> Int64
-typealias ReleaseFunction = @convention(c) (UnsafeMutableRawPointer?) -> Void
+/// Returns true when `name` is exported by the loaded FerroUI library.
+public func hasSymbol(_ name: String) -> Bool {
+    dlsym(Library.handle, name) != nil
+}
+
+public typealias EventFunction = @convention(c) (UnsafeMutableRawPointer?, UInt64, Int64) -> Int64
+public typealias ReleaseFunction = @convention(c) (UnsafeMutableRawPointer?) -> Void
 typealias StartFunction = @convention(c) (Int64) -> Int64
 
 private let ferroLastError = Library.function("ferro_last_error", (@convention(c) () -> UnsafePointer<CChar>?).self)
@@ -148,10 +184,12 @@ private let ferroSubscribeData = Library.function(
 private let ferroUnsubscribe = Library.function("ferro_unsubscribe", (@convention(c) (Int64) -> Int32).self)
 private let ferroAppRun = Library.function(
     "ferro_app_run", (@convention(c) (UnsafeRawPointer?, StartFunction?, Int64) -> Int32).self)
-private let ferroMarkupLoad = Library.function(
-    "ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
-private let ferroMarkupFind = Library.function(
-    "ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+private func requireMarkupLoad() throws -> (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64) {
+    try Library.require("ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
+private func requireMarkupFind() throws -> (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64) {
+    try Library.require("ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
 
 private func lastError() -> String {
     guard let message = ferroLastError() else { return "the call failed" }
@@ -275,7 +313,8 @@ extension FerroObjectProtocol {
     public func close() throws { try ferroCheck(ferroClose(handle)) }
     /// The element named `name` in the markup this object was loaded from (`loadMarkup`).
     public func find(_ name: String) throws -> FerroObject {
-        let found = ferroMarkupFind(handle, name, Int64(name.utf8.count))
+        let fn = try requireMarkupFind()
+        let found = fn(handle, name, Int64(name.utf8.count))
         if found == 0 { throw FerroError(status: -1, message: lastError()) }
         return FerroObject(handle: found)
     }
@@ -303,7 +342,8 @@ public func raiseEvent(_ object: some FerroObjectProtocol, _ event: Int64) throw
 
 /// Loads XAML and returns its root object (needs a library with the feature `markup`).
 public func loadMarkup(_ text: String) throws -> FerroObject {
-    let handle = ferroMarkupLoad(text, Int64(text.utf8.count))
+    let fn = try requireMarkupLoad()
+    let handle = fn(text, Int64(text.utf8.count))
     if handle == 0 { throw FerroError(status: -1, message: lastError()) }
     return FerroObject(handle: handle)
 }
@@ -448,6 +488,546 @@ def attached_lines(prop, declaration, taken):
     return lines
 
 
+# The data of the event being handled (docs/c-abi.md, section 34): read from inside a handler.
+INPUT = r"""
+private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
+private let ferroEventText = Library.function("ferro_event_text", (@convention(c) () -> UnsafePointer<CChar>?).self)
+private let ferroEventSetHandled = Library.function("ferro_event_set_handled", (@convention(c) (Bool) -> Int32).self)
+private let ferroEventSource = Library.function("ferro_event_source", (@convention(c) () -> UInt64).self)
+private let ferroEventCapture = Library.function("ferro_event_capture", (@convention(c) (UInt64) -> Int32).self)
+private let ferroFocusMove = Library.function("ferro_focus_move", (@convention(c) (UInt64, Int32) -> Int32).self)
+
+/// The event being handled (docs/c-abi.md, section 34): call these from inside a handler.
+public enum Event {
+    public static let modifiers: Int32 = 1
+    public static let key: Int32 = 2
+    public static let physicalKey: Int32 = 3
+    public static let keyDevice: Int32 = 4
+    public static let `repeat`: Int32 = 5
+    public static let pointerId: Int32 = 6
+    public static let pointerType: Int32 = 7
+    public static let primary: Int32 = 8
+    public static let pressure: Int32 = 9
+    public static let twist: Int32 = 10
+    public static let tiltX: Int32 = 11
+    public static let tiltY: Int32 = 12
+    public static let contactWidth: Int32 = 13
+    public static let contactHeight: Int32 = 14
+    public static let buttons: Int32 = 15
+    public static let clickCount: Int32 = 16
+    public static let timestamp: Int32 = 17
+    public static let wheelX: Int32 = 18
+    public static let wheelY: Int32 = 19
+    public static let wheelPixelsX: Int32 = 20
+    public static let wheelPixelsY: Int32 = 21
+    public static let scale: Int32 = 22
+    public static let angle: Int32 = 23
+    public static let angleDelta: Int32 = 24
+    public static let deltaX: Int32 = 25
+    public static let deltaY: Int32 = 26
+    public static let handled: Int32 = 27
+    public static let route: Int32 = 28
+    public static let navigationMethod: Int32 = 29
+    public static let caret: Int32 = 30
+    public static let fromInputMethod: Int32 = 31
+
+    /// One field of the event; NaN when it has none.
+    public static func value(_ field: Int32) -> Double { ferroEventValue(field) }
+
+    /// The text of the event (text input, a composition, the character of a key), or nil.
+    public static func text() -> String? { ferroEventText().map { String(cString: $0) } }
+
+    public static func setHandled(_ handled: Bool = true) throws { try ferroCheck(ferroEventSetHandled(handled)) }
+
+    /// The element the event was raised on first (release it).
+    public static func source() -> FerroObject { FerroObject(handle: ferroEventSource()) }
+
+    /// Captures the pointer of the event to `target` (nil releases it).
+    public static func capture(_ target: FerroObject?) throws { try ferroCheck(ferroEventCapture(target?.handle ?? 0)) }
+}
+
+/// Moves the focus of the window of `element`: 0 next, 1 previous, 2 first, 3 last, 4 left, 5 right,
+/// 6 up, 7 down (XY navigation).
+public func focusMove(_ element: some FerroObjectProtocol, _ direction: Int32) throws {
+    try ferroCheck(ferroFocusMove(element.handle, direction))
+}
+"""
+
+# Animations (docs/c-abi.md, section 36): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+private let ferroAnimationCreate = Library.function("ferro_animation_create", (@convention(c) (Double) -> UInt64).self)
+private let ferroAnimationKeyFrame = Library.function(
+    "ferro_animation_key_frame", (@convention(c) (UInt64, Double, Int64, Double) -> Int32).self)
+private let ferroAnimationSetEasing = Library.function(
+    "ferro_animation_set_easing", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> Int32).self)
+private let ferroAnimationStart = Library.function(
+    "ferro_animation_start", (@convention(c) (UInt64, UInt64, UnsafeRawPointer?, Int64) -> Int64).self)
+private let ferroAnimationPause = Library.function("ferro_animation_pause", (@convention(c) (Int64) -> Int32).self)
+private let ferroAnimationResume = Library.function("ferro_animation_resume", (@convention(c) (Int64) -> Int32).self)
+private let ferroAnimationSeek = Library.function("ferro_animation_seek", (@convention(c) (Int64, Double) -> Int32).self)
+private let ferroAnimationStop = Library.function("ferro_animation_stop", (@convention(c) (Int64) -> Int32).self)
+private let ferroAnimationClockManual = Library.function("ferro_animation_clock_manual", (@convention(c) (Bool) -> Int32).self)
+private let ferroAnimationClockAdvance = Library.function("ferro_animation_clock_advance", (@convention(c) (Double) -> Int32).self)
+
+/// A run of an animation on an element.
+public struct AnimationRun {
+    public let id: Int64
+    public func pause() throws { try ferroCheck(ferroAnimationPause(id)) }
+    public func resume() throws { try ferroCheck(ferroAnimationResume(id)) }
+    public func seek(_ seconds: Double) throws { try ferroCheck(ferroAnimationSeek(id, seconds)) }
+    public func stop() throws { try ferroCheck(ferroAnimationStop(id)) }
+}
+
+/// A key-frame animation (docs/c-abi.md, section 36).
+public struct KeyFrameAnimation: FerroObjectProtocol, Hashable {
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    public static func create(duration: Double) throws -> KeyFrameAnimation {
+        let handle = ferroAnimationCreate(duration)
+        if handle == 0 { throw FerroError(status: -1, message: lastError()) }
+        return KeyFrameAnimation(handle: handle)
+    }
+
+    /// At `cue` (0 to 1) the property (an ID of `propertyId`) is `value`.
+    @discardableResult
+    public func keyFrame(_ cue: Double, _ property: Int64, _ value: Double) throws -> KeyFrameAnimation {
+        try ferroCheck(ferroAnimationKeyFrame(handle, cue, property, value))
+        return self
+    }
+
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    @discardableResult
+    public func easing(_ name: String) throws -> KeyFrameAnimation {
+        try ferroCheck(ferroAnimationSetEasing(handle, name, Int64(name.utf8.count)))
+        return self
+    }
+
+    public func start(_ target: some FerroObjectProtocol) throws -> AnimationRun {
+        let run = ferroAnimationStart(handle, target.handle, nil, 0)
+        if run <= 0 { throw FerroError(status: run, message: lastError()) }
+        return AnimationRun(id: run)
+    }
+
+    /// Runs started from now on follow `clockAdvance` instead of the frames (tests).
+    public static func clockManual(_ enabled: Bool) throws { try ferroCheck(ferroAnimationClockManual(enabled)) }
+
+    public static func clockAdvance(_ seconds: Double) throws { try ferroCheck(ferroAnimationClockAdvance(seconds)) }
+}
+"""
+
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 32): the wrappers of the group of
+# calls `images`, emitted when the selection has it. Swift initializes these globals lazily, so a
+# library without the group is asked for none of them.
+IMAGES = r"""
+private let ferroLastErrorCode = Library.function("ferro_last_error_code", (@convention(c) () -> Int32).self)
+private let ferroBitmapCreate = Library.function(
+    "ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
+private let ferroBitmapFromPixels = Library.function(
+    "ferro_bitmap_from_pixels",
+    (@convention(c) (Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> UInt64).self)
+private let ferroBitmapDecode = Library.function(
+    "ferro_bitmap_decode", (@convention(c) (UnsafePointer<UInt8>?, Int64, Int32) -> UInt64).self)
+private let ferroBitmapPixelWidth = Library.function("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapPixelHeight = Library.function("ferro_bitmap_pixel_height", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapNativeFormat = Library.function("ferro_bitmap_native_format", (@convention(c) () -> Int64).self)
+private let ferroBufferLock = Library.function(
+    "ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
+private let ferroBufferRelease = Library.function("ferro_buffer_release", (@convention(c) (Int64) -> Int32).self)
+private let ferroBufferGeneration = Library.function("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBufferRead = Library.function(
+    "ferro_buffer_read",
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?, Int64) -> Int32).self)
+private let ferroBufferWrite = Library.function(
+    "ferro_buffer_write",
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> Int32).self)
+
+private func ferroIssued(_ handle: UInt64) throws -> UInt64 {
+    if handle == 0 { throw FerroError(status: Int64(ferroLastErrorCode()), message: lastError()) }
+    return handle
+}
+
+private func ferroValue(_ result: Int64) throws -> Int64 {
+    if result < 0 { throw FerroError(status: result, message: lastError()) }
+    return result
+}
+
+/// A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// one is written in place through `lock()`.
+public struct Bitmap: FerroObjectProtocol, Hashable {
+    public static let bgra8888: Int32 = 1
+    public static let rgba8888: Int32 = 2
+    public static let rgb565: Int32 = 3
+    public static let gray8: Int32 = 4
+    public static let premul: Int32 = 0
+    public static let unpremul: Int32 = 1
+    public static let opaque: Int32 = 2
+
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    /// A writeable bitmap, transparent.
+    public static func create(width: Int32, height: Int32, format: Int32 = bgra8888, alpha: Int32 = premul) throws -> Bitmap {
+        let fn = try Library.require("ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
+        return Bitmap(handle: try ferroIssued(fn(width, height, format, alpha)))
+    }
+
+    /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
+    public static func fromPixels(width: Int32, height: Int32, pixels: [UInt8], stride: Int32, format: Int32 = bgra8888,
+                                  alpha: Int32 = premul) throws -> Bitmap {
+        let handle = pixels.withUnsafeBufferPointer { ferroBitmapFromPixels(width, height, format, alpha, stride, $0.baseAddress, Int64($0.count)) }
+        return Bitmap(handle: try ferroIssued(handle))
+    }
+
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    public static func decode(_ bytes: [UInt8], writeable: Bool = false) throws -> Bitmap {
+        let handle = bytes.withUnsafeBufferPointer { ferroBitmapDecode($0.baseAddress, Int64($0.count), writeable ? 1 : 0) }
+        return Bitmap(handle: try ferroIssued(handle))
+    }
+
+    /// The pixel format the renderer keeps without a conversion.
+    public static func nativeFormat() throws -> Int32 { Int32(try ferroValue(ferroBitmapNativeFormat())) }
+
+    public var pixelWidth: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelWidth(handle))) } }
+    public var pixelHeight: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelHeight(handle))) } }
+    /// Raised by every release of a lock that wrote.
+    public var generation: UInt64 { get throws { UInt64(try ferroValue(ferroBufferGeneration(handle))) } }
+
+    public func lock(_ access: Int32 = BufferLock.write) throws -> BufferLock { try BufferLock(self, access) }
+
+    /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+    public func writePixels(x: Int32, y: Int32, width: Int32, height: Int32, pixels: [UInt8], stride: Int32) throws {
+        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count)) }
+        try ferroCheck(status)
+    }
+
+    /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
+    public func readPixels(x: Int32, y: Int32, width: Int32, height: Int32, stride: Int32) throws -> [UInt8] {
+        var pixels = [UInt8](repeating: 0, count: Int(stride) * Int(height))
+        let status = pixels.withUnsafeMutableBufferPointer {
+            ferroBufferRead(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count))
+        }
+        try ferroCheck(status)
+        return pixels
+    }
+}
+
+/// The memory of an object locked (docs/c-abi.md, section 32): `memory` is its bytes, the memory
+/// itself, rows `stride` bytes apart, valid until `release()` (or the end of the lock), which raises
+/// the generation of the content after a write and shows the new pixels.
+public final class BufferLock {
+    public static let read: Int32 = 1
+    public static let write: Int32 = 2
+    public static let readWrite: Int32 = 3
+
+    private var id: Int64
+    public let format: Int32
+    public let alpha: Int32
+    public let width: Int32
+    public let height: Int32
+    public let stride: Int32
+    public let generation: UInt64
+    public let memory: UnsafeMutableBufferPointer<UInt8>
+
+    public init(_ object: some FerroObjectProtocol, _ access: Int32 = BufferLock.write) throws {
+        // The FerroBuffer of the C ABI: 48 bytes, read at the offsets of its fields.
+        let lockFn = try Library.require("ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: 48, alignment: 8)
+        defer { buffer.deallocate() }
+        id = try ferroValue(lockFn(object.handle, access, buffer))
+        format = buffer.load(fromByteOffset: 4, as: Int32.self)
+        alpha = buffer.load(fromByteOffset: 8, as: Int32.self)
+        width = buffer.load(fromByteOffset: 12, as: Int32.self)
+        height = buffer.load(fromByteOffset: 16, as: Int32.self)
+        stride = buffer.load(fromByteOffset: 20, as: Int32.self)
+        let data = buffer.load(fromByteOffset: 24, as: UnsafeMutablePointer<UInt8>?.self)
+        let length = buffer.load(fromByteOffset: 32, as: Int64.self)
+        generation = buffer.load(fromByteOffset: 40, as: UInt64.self)
+        memory = UnsafeMutableBufferPointer(start: data, count: Int(length))
+    }
+
+    /// Gives the memory back; `memory` is no longer valid.
+    public func release() throws {
+        let lock = id
+        id = 0
+        if lock != 0 { try ferroCheck(ferroBufferRelease(lock)) }
+    }
+
+    deinit {
+        if id != 0 { _ = ferroBufferRelease(id) }
+    }
+}
+"""
+
+MODEL_V2_RUNTIME = r"""
+typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
+
+private final class OpCallbacks: @unchecked Sendable {
+    static let shared = OpCallbacks()
+    var table: [Int: (Int64, Int32) -> Void] = [:]
+    var next = 1
+}
+
+private let dispatchOpComplete: CompletionDataFunction = { data, opId, status in
+    OpCallbacks.shared.table[Int(bitPattern: data)]?(opId, status)
+    return 0
+}
+
+private let releaseOpCallback: ReleaseFunction = { data in
+    OpCallbacks.shared.table[Int(bitPattern: data)] = nil
+}
+
+/// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
+public final class FerroOperation {
+    public private(set) var id: Int64
+
+    public init(id: Int64) { self.id = id }
+
+    public static func create() throws -> FerroOperation {
+        let fn = try Library.require("ferro_operation_new", (@convention(c) () -> Int64).self)
+        let opId = fn()
+        if opId <= 0 { throw FerroError(status: opId, message: lastError()) }
+        return FerroOperation(id: opId)
+    }
+
+    public func status() throws -> Int32 {
+        let fn = try Library.require("ferro_operation_status", (@convention(c) (Int64) -> Int32).self)
+        return fn(id)
+    }
+
+    public func progress() throws -> Double {
+        let fn = try Library.require("ferro_operation_progress", (@convention(c) (Int64) -> Double).self)
+        return fn(id)
+    }
+
+    public func setProgress(_ value: Double) throws {
+        let fn = try Library.require("ferro_operation_set_progress", (@convention(c) (Int64, Double) -> Int32).self)
+        try ferroCheck(fn(id, value))
+    }
+
+    public func value() throws -> Int64 {
+        let fn = try Library.require("ferro_operation_value", (@convention(c) (Int64) -> Int64).self)
+        return fn(id)
+    }
+
+    public func setValue(_ value: Int64) throws {
+        let fn = try Library.require("ferro_operation_set_value", (@convention(c) (Int64, Int64) -> Int32).self)
+        try ferroCheck(fn(id, value))
+    }
+
+    public func error() throws -> String? {
+        let fn = try Library.require("ferro_operation_error", (@convention(c) (Int64) -> UnsafePointer<CChar>?).self)
+        return fn(id).map { String(cString: $0) }
+    }
+
+    public func onComplete(_ callback: @escaping (Int64, Int32) -> Void) throws {
+        let fn = try Library.require(
+            "ferro_operation_on_complete_data",
+            (@convention(c) (Int64, CompletionDataFunction?, UnsafeMutableRawPointer?, ReleaseFunction?) -> Int32).self
+        )
+        let table = OpCallbacks.shared
+        let key = table.next
+        table.next += 1
+        table.table[key] = callback
+        try ferroCheck(fn(id, dispatchOpComplete, UnsafeMutableRawPointer(bitPattern: key), releaseOpCallback))
+    }
+
+    public func complete(status: Int32 = 0, message: String = "") throws {
+        let fn = try Library.require(
+            "ferro_operation_complete",
+            (@convention(c) (Int64, Int32, UnsafePointer<CChar>?, Int64) -> Int32).self
+        )
+        if message.isEmpty {
+            try ferroCheck(fn(id, status, nil, 0))
+        } else {
+            try ferroCheck(fn(id, status, message, Int64(message.utf8.count)))
+        }
+    }
+
+    public func cancel() throws {
+        let fn = try Library.require("ferro_operation_cancel", (@convention(c) (Int64) -> Int32).self)
+        try ferroCheck(fn(id))
+    }
+
+    public func release() throws {
+        let current = id
+        id = 0
+        if current != 0 {
+            let fn = try Library.require("ferro_operation_release", (@convention(c) (Int64) -> Int32).self)
+            try ferroCheck(fn(current))
+        }
+    }
+
+    deinit {
+        if id != 0, let fn = Library.optional("ferro_operation_release", (@convention(c) (Int64) -> Int32).self) {
+            _ = fn(id)
+        }
+    }
+}
+
+/// Zero-copy typed buffer view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Valid until `release()`.
+public final class SliceView<Element> {
+    private var token: Int64
+    public let itemSize: Int64
+    public let elements: UnsafeBufferPointer<Element>
+
+    public init(data: UnsafeRawPointer?, count: Int64, itemSize: Int64, token: Int64) {
+        self.token = token
+        self.itemSize = itemSize
+        if let ptr = data, count > 0 {
+            self.elements = UnsafeBufferPointer(start: ptr.assumingMemoryBound(to: Element.self), count: Int(count))
+        } else {
+            self.elements = UnsafeBufferPointer(start: nil, count: 0)
+        }
+    }
+
+    public func release() throws {
+        let current = token
+        token = 0
+        if current != 0 {
+            let fn = try Library.require("ferro_slice_release", (@convention(c) (Int64) -> Int32).self)
+            try ferroCheck(fn(current))
+        }
+    }
+
+    deinit {
+        if token != 0, let fn = Library.optional("ferro_slice_release", (@convention(c) (Int64) -> Int32).self) {
+            _ = fn(token)
+        }
+    }
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+public struct OpaqueHandle: Hashable {
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    public func retain() throws {
+        let fn = try Library.require("ferro_opaque_retain", (@convention(c) (UInt64) -> Int32).self)
+        try ferroCheck(fn(handle))
+    }
+
+    public func release() throws {
+        let fn = try Library.require("ferro_opaque_release", (@convention(c) (UInt64) -> Int32).self)
+        try ferroCheck(fn(handle))
+    }
+}
+"""
+
+_SWIFT_TYPES = {
+    "void": "Void",
+    "bool": "Bool",
+    "char": "CChar",
+    "int8_t": "Int8",
+    "uint8_t": "UInt8",
+    "int16_t": "Int16",
+    "uint16_t": "UInt16",
+    "int32_t": "Int32",
+    "uint32_t": "UInt32",
+    "int64_t": "Int64",
+    "uint64_t": "UInt64",
+    "float": "Float",
+    "double": "Double",
+    "size_t": "Int",
+    "FerroStatus": "Int32",
+    "FerroHandle": "UInt64",
+    "FerroEventDataFn": "EventFunction?",
+    "FerroReleaseFn": "ReleaseFunction?",
+}
+
+
+def _swift_type(base_type, is_ptr=False, is_const=False, struct_names=()):
+    if is_ptr:
+        if base_type == "void":
+            return "UnsafeRawPointer?" if is_const else "UnsafeMutableRawPointer?"
+        inner = _SWIFT_TYPES.get(base_type) or (base_type if base_type in struct_names else None)
+        if inner is None:
+            return "UnsafeRawPointer?" if is_const else "UnsafeMutableRawPointer?"
+        return f"UnsafePointer<{inner}>?" if is_const else f"UnsafeMutablePointer<{inner}>?"
+    return _SWIFT_TYPES.get(base_type) or (base_type if base_type in struct_names else "UnsafeRawPointer?")
+
+
+def _swift_array_type(elem_type, dims):
+    t = elem_type
+    for dim in reversed(dims):
+        t = "(" + ", ".join([t] * dim) + ")"
+    return t
+
+
+def _swift_ident(name):
+    return f"`{name}`" if name in RESERVED or name in ("self", "Self", "in", "repeat", "default") else name
+
+
+def _emit_model_v2_swift(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    struct_names = {st.name for st in structs}
+    lines = ["// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----", ""]
+    for df in defines:
+        lines.append(f"public let {df.name}: Int32 = {df.value}")
+    if defines:
+        lines.append("")
+    for st in structs:
+        if st.doc:
+            lines += comment(st.doc, "")
+        lines.append(f"public struct {st.name} {{")
+        for fld in st.fields:
+            ft = _swift_type(fld.base_type, fld.is_ptr, fld.is_const, struct_names)
+            if fld.array_dims:
+                ft = _swift_array_type(ft, fld.array_dims)
+            lines.append(f"    public var {_swift_ident(fld.name)}: {ft}")
+        init_params = ", ".join(
+            f"{_swift_ident(fld.name)}: {_swift_array_type(_swift_type(fld.base_type, fld.is_ptr, fld.is_const, struct_names), fld.array_dims) if fld.array_dims else _swift_type(fld.base_type, fld.is_ptr, fld.is_const, struct_names)}"
+            for fld in st.fields
+        )
+        lines.append(f"    public init({init_params}) {{")
+        for fld in st.fields:
+            nm = _swift_ident(fld.name)
+            lines.append(f"        self.{nm} = {nm}")
+        lines.append("    }")
+        lines.append("}")
+        lines.append("")
+    for fn in fns:
+        # Swift @convention(c) without a C module map cannot pass Swift structs by value safely
+        # across x86_64 SysV and ARM64 ABIs; pointer-to-struct and scalar parameters are exact.
+        if fn.ret_type in struct_names or any((not p.is_ptr and p.base_type in struct_names) for p in fn.params):
+            continue
+        ret_t = _swift_type(fn.ret_type, False, False, struct_names)
+        c_params = []
+        sw_params = []
+        call_args = []
+        for idx, p in enumerate(fn.params):
+            pname = _swift_ident(p.name or f"arg{idx}")
+            if p.is_fn_ptr:
+                pt = "UnsafeRawPointer?"
+                c_pt = "UnsafeRawPointer?"
+                arg_expr = pname
+            elif p.is_ptr and p.base_type in struct_names:
+                pt = f"UnsafePointer<{p.base_type}>?" if p.is_const else f"UnsafeMutablePointer<{p.base_type}>?"
+                c_pt = "UnsafeRawPointer?" if p.is_const else "UnsafeMutableRawPointer?"
+                arg_expr = f"{pname}.map {{ UnsafeRawPointer($0) }}" if p.is_const else f"{pname}.map {{ UnsafeMutableRawPointer($0) }}"
+            else:
+                pt = _swift_type(p.base_type, p.is_ptr, p.is_const, struct_names)
+                c_pt = pt
+                arg_expr = pname
+            c_params.append(c_pt)
+            sw_params.append(f"_ {pname}: {pt}")
+            call_args.append(arg_expr)
+        c_sig = f"(@convention(c) ({', '.join(c_params)}) -> {ret_t}).self"
+        lines.append(f"public func {fn.name}({', '.join(sw_params)}) throws -> {ret_t} {{")
+        lines.append(f'    let fn = try Library.require("{fn.name}", {c_sig})')
+        lines.append(f"    return fn({', '.join(call_args)})")
+        lines.append("}")
+        lines.append("")
+    return lines
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     properties = {prop["name"]: prop for prop in model["properties"]}
@@ -460,6 +1040,14 @@ def generate(model, manifest=None):
               f"let ferroBufferTooSmall: Int32 = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"let ferroApiFingerprintOfBindings: Int64 = {model['fingerprint']}",
               f"let ferroSelectionFingerprintOfBindings: Int64 = {selection.fingerprint}", ""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_model_v2_swift(model, manifest)
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("func ferroRegisterTypes() {")
     for entry in entries:

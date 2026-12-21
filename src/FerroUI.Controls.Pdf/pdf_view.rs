@@ -12,12 +12,14 @@ use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyModifiers, P
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::IBrush;
-use ferroui_base::platform::AssetLoader;
+use ferroui_base::platform::{AssetLoader, ResourceDestination, WebResourceLoader, WebResourceRequest};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::utilities::{HandlerList, UriRef};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty, Vector, VisualImpl,
+    VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
 use ferroui_controls::{ControlImpl, ScrollViewer};
@@ -77,6 +79,17 @@ pub struct PdfView {
     page_cache_budget: Cell<u64>,
     parts: RefCell<Parts>,
     link_handlers: Rc<LinkClickedHandlers>,
+    active_load_token: RefCell<Option<CancellationToken>>,
+    load_generation: Cell<u64>,
+}
+
+impl Drop for PdfView {
+    fn drop(&mut self) {
+        if let Some(token) = self.active_load_token.borrow_mut().take() {
+            token.cancel();
+        }
+        *self.document.borrow_mut() = None;
+    }
 }
 
 ferro_class!(PdfView: TemplatedControl);
@@ -90,7 +103,14 @@ ferroui_base::ferro_class_info!(PdfView {
         ],
     },
 });
-ferro_impl_classes!(PdfView: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
+ferro_impl_classes!(PdfView: StyledElementImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
+
+impl VisualImpl for PdfView {
+    fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        this.cancel_pending_load();
+        Self::parent_on_detached_from_visual_tree(this, e);
+    }
+}
 
 impl FerroObjectImpl for PdfView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -205,6 +225,15 @@ impl PdfView {
             page_cache_budget: Cell::new(DEFAULT_PAGE_CACHE_BUDGET),
             parts: RefCell::new(Parts::default()),
             link_handlers: Rc::new(HandlerList::new()),
+            active_load_token: RefCell::new(None),
+            load_generation: Cell::new(0),
+        }
+    }
+
+    fn cancel_pending_load(&self) {
+        self.load_generation.set(self.load_generation.get().wrapping_add(1));
+        if let Some(token) = self.active_load_token.borrow_mut().take() {
+            token.cancel();
         }
     }
 
@@ -383,13 +412,60 @@ impl PdfView {
         }
     }
 
-    /// Opens the document `Source` names: a `ferres://` asset, or a file.
+    /// Opens the document `Source` names: a `ferres://` asset, a local path / `file://` URI, or
+    /// asynchronously via [`WebResourceLoader`] for `data:`, `https:`, `http:`, and custom web
+    /// resource schemes.
     fn load_source(&self) {
+        self.cancel_pending_load();
         let Some(source) = self.source().filter(|source| !source.trim().is_empty()) else {
             self.set_document(None);
             return;
         };
-        let data = read_source(source.trim());
+        let trimmed = source.trim();
+        if let Ok(req) = WebResourceRequest::parse(trimmed) {
+            let scheme = req.scheme();
+            let is_data = scheme.as_deref() == Some("data");
+            let is_local_or_asset = matches!(
+                scheme.as_deref(),
+                None | Some("file") | Some("ferres") | Some("resm")
+            );
+            if !is_local_or_asset {
+                let req = req.with_destination(ResourceDestination::Document);
+                let loader = if is_data {
+                    Some(WebResourceLoader::current())
+                } else {
+                    WebResourceLoader::try_current().filter(|l| l.can_load(&req))
+                };
+                if let Some(loader) = loader {
+                    let generation = self.load_generation.get();
+                    let token = CancellationToken::new();
+                    *self.active_load_token.borrow_mut() = Some(token.clone());
+                    let weak = self.to_ref().downgrade();
+                    let _ = Dispatcher::ui_thread().spawn_local(async move {
+                        let fetched = loader.load(req, &token).await;
+                        let Some(view) = weak.upgrade() else { return };
+                        if view.load_generation.get() != generation || token.is_cancelled() {
+                            return;
+                        }
+                        view.active_load_token.borrow_mut().take();
+                        match fetched {
+                            Ok(lease) => {
+                                let data = lease.as_bytes().to_vec();
+                                drop(lease);
+                                if let Err(error) = view.load_from_bytes(data, None) {
+                                    *view.error.borrow_mut() = Some(error);
+                                }
+                            }
+                            Err(err) => {
+                                *view.error.borrow_mut() = Some(PdfError::Io(err.to_string()));
+                            }
+                        }
+                    });
+                    return;
+                }
+            }
+        }
+        let data = read_source(trimmed);
         let result = data.and_then(|data| self.load_from_bytes(data, None));
         if let Err(error) = result {
             *self.error.borrow_mut() = Some(error);
@@ -405,6 +481,13 @@ fn read_source(source: &str) -> Result<Vec<u8>, PdfError> {
         let mut data = Vec::new();
         stream.read_to_end(&mut data).map_err(|error| PdfError::Io(error.to_string()))?;
         return Ok(data);
+    }
+    #[cfg(any(unix, windows, target_os = "redox", target_os = "wasi", target_os = "hermit"))]
+    if let Ok(parsed) = UriRef::parse(source) {
+        if let Some(url) = parsed.as_url().filter(|u| u.scheme().eq_ignore_ascii_case("file")) {
+            let path = url.to_file_path().map_err(|_| PdfError::Io(format!("invalid file URI: {source}")))?;
+            return std::fs::read(path).map_err(|error| PdfError::Io(error.to_string()));
+        }
     }
     std::fs::read(source).map_err(|error| PdfError::Io(error.to_string()))
 }

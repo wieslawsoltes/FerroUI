@@ -1,4 +1,5 @@
 import { FerroExports } from "./ferroExports";
+import { errorNameOf } from "./realm";
 
 // Not in the original, where the runtime turns a promise of the page into a task of the
 // framework. A function of this module that answers with a promise returns the promise; the
@@ -26,17 +27,15 @@ export class CompletionHelper {
         return exports;
     }
 
-    // A DOMException is not an Error in every browser; both carry a name and a message.
+    // A DOMException is not an Error in every browser (and cross-window errors come from another
+    // realm); both carry a string name and message.
     private static errorName(reason: unknown): string {
-        if (reason instanceof Error || reason instanceof DOMException) {
-            return reason.name;
-        }
-        return "";
+        return errorNameOf(reason);
     }
 
     private static errorMessage(reason: unknown): string {
-        if (reason instanceof Error || reason instanceof DOMException) {
-            return reason.message;
+        if (reason != null && typeof reason === "object" && typeof (reason as { message?: unknown }).message === "string") {
+            return (reason as { message: string }).message;
         }
         return String(reason);
     }

@@ -159,8 +159,9 @@ fn gradients_follow_the_box_they_fill() {
     let brush: &dyn IBrush = brush.as_ref();
     let transform = Matrix::create_scale(2.0, 2.0) * Matrix::create_translation(8.0, 8.0);
 
+    type DrawShapeFn<'a> = Box<dyn Fn(&mut ProGpuDrawingContext) + 'a>;
     // Local box (4, 4) to (36, 20): device (16, 16) to (80, 48).
-    let shapes: [(&str, Box<dyn Fn(&mut ProGpuDrawingContext)>); 4] = [
+    let shapes: [(&str, DrawShapeFn<'_>); 4] = [
         ("rectangle", Box::new(|context| {
             context.draw_rectangle(Some(brush), None, RoundedRect::from(Rect::new(4.0, 4.0, 32.0, 16.0)), &BoxShadows::default());
         })),
@@ -355,4 +356,256 @@ fn analytic_shape_recognition_and_geometry_fast_paths() {
     });
     assert_eq!([220, 40, 40, 255], pixel(&clipped, 40, 32), "inside rounded geometry clip");
     assert_eq!([255, 255, 255, 255], pixel(&clipped, 11, 13), "outside rounded corner of geometry clip");
+}
+
+fn render_on_gpu(gpu: &Rc<crate::gpu::Gpu>, draw: impl FnOnce(&mut ProGpuDrawingContext)) -> Vec<u8> {
+    let target = crate::gpu::GpuTexture::new(gpu.device(), SIZE, SIZE);
+    let target_for_cb = target.clone();
+    let gpu_for_cb = gpu.clone();
+    let mut ctx = ProGpuDrawingContext::with_gpu(
+        gpu.take_scene(),
+        Some(gpu.clone()),
+        Some(Box::new(move |mut recording| {
+            let engine = gpu_for_cb.offscreen().expect("offscreen engine");
+            recording
+                .render(engine, target_for_cb.view(), Some(target_for_cb.raw()), SIZE, SIZE, false)
+                .expect("render frame");
+            gpu_for_cb.return_scene(recording.scene);
+        })),
+    )
+    .with_viewport(ferroui_base::PixelSize::new(SIZE as i32, SIZE as i32));
+    ctx.clear(Color::from_rgb(255, 255, 255));
+    draw(&mut ctx);
+    ctx.dispose();
+    target.read()
+}
+
+fn solid_bitmap(w: i32, h: i32, rgba: [u8; 4]) -> crate::ProGpuBitmap {
+    let mut bytes = Vec::with_capacity((w * h * 4) as usize);
+    for _ in 0..(w * h) {
+        bytes.extend_from_slice(&rgba);
+    }
+    crate::ProGpuBitmap::from_pixels(
+        ferroui_base::platform::PixelFormat::RGBA8888,
+        ferroui_base::platform::AlphaFormat::Premul,
+        &bytes,
+        ferroui_base::PixelSize::new(w, h),
+        Vector::new(96.0, 96.0),
+        w * 4,
+    )
+    .expect("bitmap")
+}
+
+#[test]
+fn atlas_packed_bitmaps_share_one_page_and_have_zero_bilinear_edge_bleed() {
+    use ferroui_base::media::imaging::BitmapInterpolationMode;
+    use ferroui_base::media::RenderOptions;
+    let Ok(dev) = ProGpuDevice::new() else {
+        crate::skip_or_fail_gpu_test("no WebGPU device");
+        return;
+    };
+    let gpu = crate::gpu::Gpu::new(dev);
+    let red = solid_bitmap(32, 32, [255, 0, 0, 255]);
+    let blue = solid_bitmap(32, 32, [0, 0, 255, 255]);
+    let pixels = render_on_gpu(&gpu, |ctx| {
+        ctx.push_render_options(RenderOptions {
+            bitmap_interpolation_mode: BitmapInterpolationMode::HighQuality,
+            ..RenderOptions::default()
+        });
+        ctx.draw_bitmap(&red, 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(0.0, 0.0, 48.0, 48.0));
+        ctx.draw_bitmap(&blue, 1.0, Rect::new(0.0, 0.0, 32.0, 32.0), Rect::new(48.0, 0.0, 48.0, 48.0));
+        ctx.pop_render_options();
+    });
+    assert_eq!(gpu.bitmap_cache_entry_count(), 2, "both bitmaps cached");
+    assert_eq!(
+        gpu.bitmap_cache_gpu_bytes(),
+        u64::from(crate::image_memory::ATLAS_SMALL_PAGE_DIM) * u64::from(crate::image_memory::ATLAS_SMALL_PAGE_DIM) * 4,
+        "both thumbnails must share one single 576x576 shelf atlas page"
+    );
+    for &(x, y) in &[(0, 0), (24, 24), (47, 0), (47, 47), (0, 47)] {
+        assert_eq!([255, 0, 0, 255], pixel(&pixels, x, y), "red tile edge ({x},{y}) must not bleed blue");
+    }
+    for &(x, y) in &[(48, 0), (72, 24), (95, 0), (95, 47), (48, 47)] {
+        assert_eq!([0, 0, 255, 255], pixel(&pixels, x, y), "blue tile edge ({x},{y}) must not bleed red");
+    }
+}
+
+#[test]
+fn clip_culled_bitmaps_allocate_zero_gpu_textures() {
+    let Ok(dev) = ProGpuDevice::new() else {
+        crate::skip_or_fail_gpu_test("no WebGPU device");
+        return;
+    };
+    let gpu = crate::gpu::Gpu::new(dev);
+    let offscreen = solid_bitmap(128, 128, [10, 200, 30, 255]);
+    let _ = render_on_gpu(&gpu, |ctx| {
+        ctx.push_clip(Rect::new(0.0, 0.0, 48.0, 48.0));
+        ctx.draw_bitmap(&offscreen, 1.0, Rect::new(0.0, 0.0, 128.0, 128.0), Rect::new(64.0, 64.0, 32.0, 32.0));
+        ctx.pop_clip();
+    });
+    assert_eq!(gpu.bitmap_cache_entry_count(), 0, "clipped-out bitmap must not upload");
+    assert_eq!(gpu.bitmap_cache_gpu_bytes(), 0, "clipped-out bitmap must allocate zero GPU bytes");
+}
+
+#[test]
+fn vt_s3_fifo_forward_scroll_bounds_gpu_memory_and_reclaims_retired() {
+    let Ok(dev) = ProGpuDevice::new() else {
+        crate::skip_or_fail_gpu_test("no WebGPU device");
+        return;
+    };
+    let gpu = crate::gpu::Gpu::new(dev);
+    let mut bitmaps = Vec::new();
+    let max_expected = crate::image_memory::INACTIVE_SMALL_MAX_BYTES + 600 * 600 * 4 * 2;
+    for i in 0..16u8 {
+        let bmp = solid_bitmap(600, 600, [i.wrapping_mul(17), 80, 160, 255]);
+        let _ = render_on_gpu(&gpu, |ctx| {
+            ctx.draw_bitmap(&bmp, 1.0, Rect::new(0.0, 0.0, 600.0, 600.0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        });
+        assert!(
+            gpu.bitmap_cache_gpu_bytes() <= max_expected,
+            "forward scroll GPU cache {} exceeded scan-resistant bound {max_expected}",
+            gpu.bitmap_cache_gpu_bytes()
+        );
+        bitmaps.push(bmp);
+    }
+    drop(bitmaps);
+    let _ = render_on_gpu(&gpu, |_ctx| {});
+    assert_eq!(gpu.bitmap_cache_entry_count(), 0, "dropped bitmaps reclaimed on next frame");
+    assert_eq!(gpu.bitmap_cache_gpu_bytes(), 0, "GPU bytes drop to zero after all bitmaps dropped");
+}
+
+#[test]
+fn cold_encoded_bitmap_preserves_lock_and_save_after_gpu_upload() {
+    use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+    use ferroui_base::platform::{IBitmapImpl, IReadableBitmapImpl};
+    let Ok(dev) = ProGpuDevice::new() else {
+        crate::skip_or_fail_gpu_test("no WebGPU device");
+        return;
+    };
+    let gpu = crate::gpu::Gpu::new(dev);
+    let src = solid_bitmap(128, 128, [42, 128, 210, 255]);
+    let mut png = Vec::new();
+    src.save(&mut png, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default()))
+        .expect("encode png");
+    let decoded = crate::ProGpuBitmap::decode(&png).expect("decode png");
+    let _ = render_on_gpu(&gpu, |ctx| {
+        ctx.draw_bitmap(&decoded, 1.0, Rect::new(0.0, 0.0, 128.0, 128.0), Rect::new(0.0, 0.0, 96.0, 96.0));
+    });
+    let lock = decoded.lock();
+    let ptr = lock.address();
+    assert!(!ptr.is_null());
+    decoded.dispose();
+    let mut first = [0u8; 4];
+    lock.with_data(&mut |bytes| first.copy_from_slice(&bytes[0..4]));
+    assert_eq!(first, [42, 128, 210, 255], "locked pixels stay valid and exact across dispose");
+    lock.dispose();
+}
+
+#[test]
+fn oversized_zoomed_filled_path_and_vector_clip_mask_render_without_error() {
+    use crate::geometry::PathBuilder;
+    use ferroui_base::platform::IGeometryContext;
+
+    let Some(engine) = device() else { return };
+    let render_sized = |draw: &dyn Fn(&mut ProGpuDrawingContext)| -> Vec<u8> {
+        let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+            .with_target_size(SIZE, SIZE)
+            .with_band_clear();
+        context.clear(Color::from_rgb(255, 255, 255));
+        draw(&mut context);
+        let (mut scene, error) = context.finish();
+        assert!(error.is_none(), "recording: {error:?}");
+        let stream = scene.build().expect("the stream of the scene").to_vec();
+        engine.update_scene(&stream).expect("the scene");
+        let dev = engine.device();
+        let (texture, view) = dev.create_target(SIZE, SIZE);
+        engine
+            .render_scene(scene.scene_id(), scene.generation(), &view, Some(&texture), SIZE, SIZE, false)
+            .expect("oversized path/clip must not fail with status 3");
+        dev.read_rgba8(&texture, SIZE, SIZE)
+    };
+
+    let mut b = PathBuilder::default();
+    b.begin_figure(Point::new(-500.0, -500.0), true);
+    b.line_to(Point::new(500.0, -500.0), true);
+    b.line_to(Point::new(500.0, 500.0), true);
+    b.line_to(Point::new(4.8, 4.8), true);
+    b.line_to(Point::new(-500.0, 4.8), true);
+    b.end_figure(true);
+    let oversized_path = b.finish();
+    assert!(oversized_path.analytic_shape().is_none(), "must exercise the non-analytic path pipeline");
+    let oversized_geom = ProGpuGeometry::new(oversized_path);
+    let zoom10 = Matrix::create_scale(10.0, 10.0);
+
+    let red = solid(220, 40, 40);
+    let filled = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        ctx.draw_geometry(Some(red.as_ref() as &dyn IBrush), None, oversized_geom.as_ref());
+    });
+    assert_eq!([220, 40, 40, 255], pixel(&filled, 24, 24), "oversized filled path top-left interior");
+    assert_eq!([220, 40, 40, 255], pixel(&filled, 80, 60), "oversized filled path right-of-diagonal interior");
+    assert_eq!([255, 255, 255, 255], pixel(&filled, 24, 72), "oversized filled path bottom-left exterior");
+    assert_eq!([255, 255, 255, 255], pixel(&filled, 60, 80), "oversized filled path below-diagonal exterior");
+
+    let gradient = ImmutableLinearGradientBrush::new(
+        &[
+            ImmutableGradientStop::new(0.0, Color::from_rgb(0, 0, 255)),
+            ImmutableGradientStop::new(1.0, Color::from_rgb(0, 255, 0)),
+        ],
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Relative)),
+        Some(RelativePoint::new(1.0, 0.0, RelativeUnit::Relative)),
+        None,
+    );
+    let grad_filled = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        ctx.draw_geometry(Some(&gradient as &dyn IBrush), None, oversized_geom.as_ref());
+    });
+    assert_ne!([255, 255, 255, 255], pixel(&grad_filled, 24, 24), "oversized gradient path interior renders");
+    assert_eq!([255, 255, 255, 255], pixel(&grad_filled, 24, 72), "oversized gradient path exterior stays white");
+
+    let blue = solid(30, 90, 220);
+    let clipped = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        ctx.push_geometry_clip(oversized_geom.as_ref());
+        ctx.set_transform(Matrix::IDENTITY);
+        ctx.draw_rectangle(Some(blue.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+        ctx.pop_geometry_clip();
+    });
+    assert_eq!([30, 90, 220, 255], pixel(&clipped, 24, 24), "inside oversized vector clip");
+    assert_eq!([30, 90, 220, 255], pixel(&clipped, 80, 60), "inside oversized vector clip right of diagonal");
+    assert_eq!([255, 255, 255, 255], pixel(&clipped, 24, 72), "outside oversized vector clip");
+    assert_eq!([255, 255, 255, 255], pixel(&clipped, 60, 80), "outside oversized vector clip below diagonal");
+
+    let translucent = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(128, 30, 90, 220)));
+    let shadows = BoxShadows::new(BoxShadow {
+        offset_x: 0.0,
+        offset_y: 4.0,
+        blur: 8.0,
+        spread: 0.0,
+        color: Color::from_argb(140, 0, 0, 0),
+        is_inset: false,
+    });
+    let shadowed = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        let rr = RoundedRect::from_uniform_radii(Rect::new(-500.0, -500.0, 1000.0, 504.0), Vector::new(4.0, 4.0));
+        ctx.draw_rectangle(Some(translucent.as_ref() as &dyn IBrush), None, rr, &shadows);
+    });
+    assert_ne!([255, 255, 255, 255], pixel(&shadowed, 48, 20), "oversized translucent box shadow card renders interior");
+
+    let mut off = PathBuilder::default();
+    off.begin_figure(Point::new(2000.0, 2000.0), true);
+    off.line_to(Point::new(2100.0, 2000.0), true);
+    off.line_to(Point::new(2050.0, 2100.0), true);
+    off.end_figure(true);
+    let off_geom = ProGpuGeometry::new(off.finish());
+    let culled = render_sized(&|ctx| {
+        ctx.push_geometry_clip(off_geom.as_ref());
+        ctx.draw_rectangle(Some(red.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+        ctx.pop_geometry_clip();
+    });
+    assert_eq!([255, 255, 255, 255], pixel(&culled, 48, 48), "off-screen geometry clip culls child draws");
 }

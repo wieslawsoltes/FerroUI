@@ -380,6 +380,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cargo-ferro"
+version = "0.7.0-preview.1"
+
+[[package]]
 name = "cbindgen"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -565,6 +569,7 @@ dependencies = [
  "ferroui-controls-inking",
  "ferroui-controls-keytips",
  "ferroui-controls-livecharts",
+ "ferroui-controls-map",
  "ferroui-controls-markdown",
  "ferroui-controls-motion",
  "ferroui-controls-pdf",
@@ -641,6 +646,7 @@ dependencies = [
  "ferroui-progpu",
  "ferroui-render3d",
  "ferroui-skia",
+ "ferroui-vello",
  "wasm-bindgen",
 ]
 
@@ -1340,202 +1346,54 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-controls-deferred-content-control"
+name = "ferrodock"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-themes-fluent",
-]
-
-[[package]]
-name = "ferrodock-controls-proportional-stack-panel"
-version = "0.7.0-preview.1"
-dependencies = [
+ "bitflags 2.13.2",
  "ferrodock-model",
  "ferrodock-model-reactiveui",
  "ferroui-base",
  "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
-]
-
-[[package]]
-name = "ferrodock-controls-recycling"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling-model",
- "ferrodock-controls-recycling-model-ferro",
- "ferrodock-runtime",
- "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
- "ferroui-headless",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-controls-recycling-model"
-version = "0.7.0-preview.1"
-
-[[package]]
-name = "ferrodock-controls-recycling-model-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling-model",
- "ferrodock-runtime",
- "ferroui-base",
- "ferroui-build-scan",
-]
-
-[[package]]
-name = "ferrodock-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "bitflags 2.13.2",
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-model-reactiveui-services",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
+ "ferroui-fonts-inter",
  "ferroui-headless",
  "ferroui-markup-xaml",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
+ "ferroui-splat",
  "ferroui-system",
  "ferroui-themes-fluent",
- "indexmap",
- "url",
-]
-
-[[package]]
-name = "ferrodock-ferro-diagnostics"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-ferro",
- "ferrodock-ferro-themes-fluent",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-fonts-inter",
- "ferroui-headless",
- "ferroui-markup-xaml",
- "ferroui-reactiveui",
- "ferroui-reactiveui-controls",
- "ferroui-system",
- "ferroui-themes-fluent",
-]
-
-[[package]]
-name = "ferrodock-ferro-themes-browser"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-ferro-themes-fluent",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
- "ferroui-themes-fluent",
-]
-
-[[package]]
-name = "ferrodock-ferro-themes-fluent"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
- "ferroui-themes-fluent",
- "url",
-]
-
-[[package]]
-name = "ferrodock-ferro-themes-simple"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
  "ferroui-themes-simple",
+ "indexmap",
+ "syn 2.0.119",
  "url",
 ]
 
 [[package]]
-name = "ferrodock-markup-extension"
+name = "ferrodock-bindings-tests"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferrodock",
+ "ferrodock-model",
+ "ferrodock-model-reactiveui",
  "ferroui-base",
- "ferroui-build-scan",
- "ferroui-markup-xaml",
+ "ferroui-controls",
+ "ferroui-headless",
+ "ferroui-themes-fluent",
 ]
 
 [[package]]
 name = "ferrodock-markup-tests"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-controls-recycling-model-ferro",
- "ferrodock-ferro",
- "ferrodock-ferro-diagnostics",
- "ferrodock-ferro-themes-browser",
- "ferrodock-ferro-themes-fluent",
- "ferrodock-ferro-themes-simple",
- "ferrodock-markup-extension",
+ "ferrodock",
  "ferrodock-model",
- "ferrodock-model-ferro",
  "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-model-reactiveui-services",
- "ferrodock-serializer-system-text-json",
+ "ferrodock-serializer-json",
  "ferrodock-serializer-system-text-json-generators",
  "ferrodock-serializer-system-text-json-generators-rust",
- "ferrodock-serializer-system-text-json-reactiveui",
- "ferrodock-settings",
  "ferroui-base",
  "ferroui-build",
  "ferroui-build-scan",
@@ -1557,9 +1415,10 @@ name = "ferrodock-model"
 version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
- "ferrodock-controls-recycling-model",
  "ferroui-base",
+ "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-system",
@@ -1567,71 +1426,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-model-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling-model-ferro",
- "ferrodock-model",
- "ferrodock-model-reactiveui",
- "ferrodock-runtime",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-reactiveui",
- "ferroui-system",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "ferrodock-model-reactiveui"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferrodock-controls-recycling-model",
  "ferrodock-model",
  "ferroui-reactive",
  "ferroui-reactiveui",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-model-reactiveui-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-reactiveui",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-model-reactiveui-services"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model",
- "ferrodock-model-reactiveui",
- "ferroui-reactive",
- "ferroui-reactiveui",
- "ferroui-splat",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-model-reactiveui-services-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model-reactiveui-services",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-reactive",
- "ferroui-reactiveui",
- "ferroui-reactiveui-controls",
  "ferroui-splat",
  "ferroui-system",
 ]
@@ -1640,18 +1440,10 @@ dependencies = [
 name = "ferrodock-reactiveui-sample"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-ferro-diagnostics",
- "ferrodock-ferro-themes-browser",
- "ferrodock-ferro-themes-fluent",
+ "ferrodock",
  "ferrodock-model",
- "ferrodock-model-ferro",
  "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-serializer-system-text-json",
- "ferrodock-serializer-system-text-json-reactiveui",
- "ferrodock-settings",
+ "ferrodock-serializer-json",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -1667,19 +1459,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-runtime"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferroui-base",
-]
-
-[[package]]
 name = "ferrodock-serializer-generated-tests"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
- "ferrodock-serializer-system-text-json",
+ "ferrodock-serializer-json",
  "ferrodock-serializer-system-text-json-generators",
  "ferrodock-serializer-system-text-json-generators-rust",
  "ferroui-build-scan",
@@ -1687,11 +1472,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-serializer-system-text-json"
+name = "ferrodock-serializer-json"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
+ "ferroui-reactiveui",
  "ferroui-system",
  "ryu",
  "serde",
@@ -1718,35 +1504,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-serializer-system-text-json-reactiveui"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model",
- "ferrodock-model-reactiveui",
- "ferrodock-serializer-system-text-json",
- "ferroui-reactiveui",
-]
-
-[[package]]
-name = "ferrodock-settings"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-headless",
-]
-
-[[package]]
 name = "ferrodock-settings-markup-tests"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferrodock",
  "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-settings",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -1910,6 +1672,10 @@ dependencies = [
  "ferroboard-controls",
  "ferroboard-core",
  "ferroboard-core-ferro",
+ "ferrodock",
+ "ferrodock-model",
+ "ferrodock-model-reactiveui",
+ "ferrodock-serializer-json",
  "ferroribbon",
  "ferroribbon-core",
  "ferroui-base",
@@ -1992,6 +1758,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-avalonia-native"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-capi",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-direct2d",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-ios",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-skia-capi",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-x11",
+ "png",
+ "skia-safe",
+ "url",
+]
+
+[[package]]
 name = "ferroui-base"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2002,10 +1806,12 @@ dependencies = [
  "ferroui-system",
  "icu_locale_core",
  "libc",
+ "percent-encoding",
  "rust_decimal",
  "rustc-hash 2.1.3",
  "serde_json",
  "smallvec",
+ "syn 3.0.6",
  "time",
  "url",
 ]
@@ -2067,8 +1873,10 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "naga 30.0.1",
  "roxmltree 0.20.0",
+ "serde",
  "serde_json",
  "toml 1.1.6+spec-1.1.0",
+ "winnow 1.0.4",
  "xamlx",
 ]
 
@@ -2088,15 +1896,278 @@ dependencies = [
  "cbindgen",
  "ferroui-android",
  "ferroui-base",
+ "ferroui-browser",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
+ "ferroui-diagnostics",
+ "ferroui-fonts-inter",
+ "ferroui-headless",
+ "ferroui-ios",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
+ "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-x11",
+ "objc2",
  "serde_json",
+ "url",
+]
+
+[[package]]
+name = "ferroui-capi-app"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-capi-frameworks",
+ "ferroui-capi-platform",
+]
+
+[[package]]
+name = "ferroui-capi-base"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-system",
+]
+
+[[package]]
+name = "ferroui-capi-controls"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-controls",
+ "ferroui-system",
+]
+
+[[package]]
+name = "ferroui-capi-controls-extra"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroribbon-platform",
+ "ferroui-animated-visuals",
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-controls",
+ "ferroui-controls-charts",
+ "ferroui-controls-color-picker",
+ "ferroui-controls-context-help",
+ "ferroui-controls-flip-view",
+ "ferroui-controls-icons",
+ "ferroui-controls-inking",
+ "ferroui-controls-items-view",
+ "ferroui-controls-keytips",
+ "ferroui-controls-livecharts",
+ "ferroui-controls-markdown",
+ "ferroui-controls-motion",
+ "ferroui-controls-password-box",
+ "ferroui-controls-pdf",
+ "ferroui-controls-repeater",
+ "ferroui-controls-split-menu",
+ "ferroui-controls-teaching-tip",
+ "ferroui-controls-treedatagrid",
+ "ferroui-controls-webview",
+ "ferroui-controls-wizard",
+ "ferroui-edit",
+ "ferroui-edit-core",
+ "ferroui-livecharts",
+ "ferroui-media-camera-controls",
+ "ferroui-media-controls",
+ "ferroui-media-video-controls",
+ "ferroui-media3d",
+ "ferroui-reactiveui-controls",
+ "ferroui-render3d",
+ "ferroui-system",
+ "ferroui-treedatagrid-core",
+]
+
+[[package]]
+name = "ferroui-capi-frameworks"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-controls",
+ "ferroui-controls-treedatagrid",
+ "ferroui-dependency-injection",
+ "ferroui-devtools",
+ "ferroui-diagnostics",
+ "ferroui-dialogs",
+ "ferroui-dynamic-data",
+ "ferroui-fonts-inter",
+ "ferroui-fonts-web",
+ "ferroui-fonts-web-core",
+ "ferroui-hot-patch",
+ "ferroui-hot-reload",
+ "ferroui-inspect",
+ "ferroui-markup",
+ "ferroui-markup-syntax",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-markup-xaml-winui",
+ "ferroui-mcp",
+ "ferroui-motion",
+ "ferroui-pretext",
+ "ferroui-protranslate",
+ "ferroui-protranslate-core",
+ "ferroui-protranslate-formats",
+ "ferroui-protranslate-studio",
+ "ferroui-reactive",
+ "ferroui-reactiveui",
+ "ferroui-reload-protocol",
+ "ferroui-splat",
+ "ferroui-static-view-locator",
+ "ferroui-svg",
+ "ferroui-system",
+ "ferroui-textmate",
+ "ferroui-textmate-grammars",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-treedatagrid-core",
+ "ferroui-view",
+ "ferroui-view-syntax",
+ "ferroui-xaml-behaviors",
+ "ferroui-xaml-behaviors-animations",
+ "ferroui-xaml-interactions",
+ "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-draganddrop",
+ "ferroui-xaml-interactions-draggable",
+ "ferroui-xaml-interactions-events",
+ "ferroui-xaml-interactions-reactiveui",
+ "ferroui-xaml-interactions-responsive",
+ "ferroui-xaml-interactivity",
+]
+
+[[package]]
+name = "ferroui-capi-gen"
+version = "0.7.0-preview.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "ferroui-capi-platform"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroboard-controls",
+ "ferroboard-core",
+ "ferroboard-core-ferro",
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-capi-frameworks",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-controls-treedatagrid",
+ "ferroui-designer",
+ "ferroui-designer-animation",
+ "ferroui-designer-collaboration",
+ "ferroui-designer-collaboration-host",
+ "ferroui-designer-core",
+ "ferroui-designer-language",
+ "ferroui-designer-project",
+ "ferroui-designer-rsx",
+ "ferroui-designer-support",
+ "ferroui-designer-tools",
+ "ferroui-desktop",
+ "ferroui-dialogs",
+ "ferroui-direct2d",
+ "ferroui-freedesktop",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-headless-vnc",
+ "ferroui-hot-reload",
+ "ferroui-inspect",
+ "ferroui-ios",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup",
+ "ferroui-markup-syntax",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-mcp",
+ "ferroui-media",
+ "ferroui-media-android",
+ "ferroui-media-apple",
+ "ferroui-media-browser",
+ "ferroui-media-camera",
+ "ferroui-media-camera-android",
+ "ferroui-media-camera-apple",
+ "ferroui-media-camera-browser",
+ "ferroui-media-camera-linux",
+ "ferroui-media-camera-windows",
+ "ferroui-media-controls",
+ "ferroui-media-linux",
+ "ferroui-media-metal",
+ "ferroui-media-opengl",
+ "ferroui-media-qr",
+ "ferroui-media-qr-android",
+ "ferroui-media-qr-apple",
+ "ferroui-media-video",
+ "ferroui-media-video-android",
+ "ferroui-media-video-apple",
+ "ferroui-media-video-browser",
+ "ferroui-media-video-linux",
+ "ferroui-media-video-windows",
+ "ferroui-media-windows",
+ "ferroui-metal",
+ "ferroui-motion",
+ "ferroui-motion-editor",
+ "ferroui-native",
+ "ferroui-opengl",
+ "ferroui-pretext",
+ "ferroui-pretext-contracts",
+ "ferroui-pretext-layout",
+ "ferroui-pretext-media",
+ "ferroui-quartz",
+ "ferroui-reactive",
+ "ferroui-reactive-testing",
+ "ferroui-reactiveui",
+ "ferroui-reactiveui-testing",
+ "ferroui-reload-protocol",
+ "ferroui-remote-protocol",
+ "ferroui-render3d",
+ "ferroui-skia",
+ "ferroui-splat",
+ "ferroui-system",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-treedatagrid-core",
+ "ferroui-vello",
+ "ferroui-view",
+ "ferroui-view-syntax",
+ "ferroui-vulkan",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-winui",
+ "ferroui-x11",
+ "ferroui-xaml-interactions",
+ "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-responsive",
+ "ferroui-xaml-interactivity",
 ]
 
 [[package]]
@@ -2259,6 +2330,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-map"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ureq",
+]
+
+[[package]]
 name = "ferroui-controls-markdown"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2398,6 +2479,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-virtual-image"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-svg",
+ "ferroui-system",
+ "js-sys",
+ "rustc-hash 2.1.3",
+ "ureq",
+ "url",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "ferroui-controls-webview"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2409,6 +2506,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml-loader",
  "ferroui-media",
+ "ferroui-media-android",
  "ferroui-media-controls",
  "ferroui-system",
  "ferroui-x11",
@@ -3129,6 +3227,7 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
+ "ferroui-xaml-interactions-custom",
  "url",
  "xamlx",
 ]
@@ -3740,6 +3839,8 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-splat",
@@ -3866,6 +3967,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-resources-web"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-system",
+ "js-sys",
+ "ureq",
+ "url",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "ferroui-rich-text-oracle"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3888,8 +4002,17 @@ dependencies = [
  "ferroui-vulkan",
  "skia-bindings",
  "skia-safe",
+ "skrifa 0.44.0",
  "smallvec",
  "url",
+]
+
+[[package]]
+name = "ferroui-skia-capi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "skia-bindings",
+ "skia-safe",
 ]
 
 [[package]]
@@ -10220,6 +10343,7 @@ dependencies = [
  "ferroui-controls-inking",
  "ferroui-controls-items-view",
  "ferroui-controls-keytips",
+ "ferroui-controls-map",
  "ferroui-controls-motion",
  "ferroui-controls-password-box",
  "ferroui-controls-repeater",

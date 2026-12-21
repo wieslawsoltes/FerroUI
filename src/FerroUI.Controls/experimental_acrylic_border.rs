@@ -171,7 +171,7 @@ impl ExperimentalAcrylicBorder {
             if let Some(this) = weak.upgrade() {
                 this.update_material_subscription();
             }
-        });
+        }).detach();
         *self.material_subscription.borrow_mut() = Some(Subscription::new(material_subscription));
         self.sync_material(Some(composition_visual));
     }
