@@ -994,6 +994,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(text_menu));
         }
 
+        // Printing (#1889, the feature `printing`): the print sheet of the system; created when the
+        // print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(crate::ios_print_provider::IosPrintProvider::new(self.view.clone()));
+            return Some(Rc::new(provider));
+        }
+
         // The password AutoFill with the `autofill` feature only: this arm names the autofill, so
         // an application built without the feature links none of it.
         #[cfg(feature = "autofill")]
