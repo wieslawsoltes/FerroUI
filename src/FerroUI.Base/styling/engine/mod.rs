@@ -293,6 +293,13 @@ pub(crate) fn has_nothing(element: &StyledElement, scope: u32) -> Option<bool> {
     if list.open.len() != list.items.len() {
         return Some(false);
     }
+    // Rules that ask for classes above have a rule here exactly where one could match: no activator is made to know.
+    if list.open.iter().all(|open| open.above_test.is_some() && open.style.upgrade().is_some()) {
+        let could = list.open.iter().any(|open| {
+            open.above.is_none_or(|above| above.holds(element)) && open.above_test.as_ref().is_some_and(|test| test.could_match(element))
+        });
+        return Some(!could);
+    }
     let mut activated = Vec::new();
     Some(matches!(list.resolve(element, &mut activated), Ok(None)) && activated.is_empty())
 }

@@ -75,32 +75,50 @@ impl AboveTest {
         self.above.iter().all(|(_, wanted)| wanted.names().is_empty() || wanted.is_matched_by(&classes))
     }
 
-    /// The activator of the rule at `element`; `None` where the selector never matches it.
-    pub(crate) fn activator_for(self: &Rc<Self>, element: &StyledElement) -> Option<Rc<dyn IStyleActivator>> {
-        if !self.own.iter().all(|node| part(node).is_some_and(|part| part.match_fixed(element).is_ok())) {
-            return None;
-        }
-        let mut providers = SmallVec::new();
+    /// Whether the selector can match `element` at all: its own part does, and an element above can.
+    pub(crate) fn could_match(&self, element: &StyledElement) -> bool {
+        self.own_matches(element) && self.providers_of(element, |_| ()) > 0
+    }
+
+    fn own_matches(&self, element: &StyledElement) -> bool {
+        self.own.iter().all(|node| part(node).is_some_and(|part| part.match_fixed(element).is_ok()))
+    }
+
+    /// Visits the elements above `element` that can match, nearest first; their number.
+    fn providers_of(&self, element: &StyledElement, mut visit: impl FnMut(&StyledElement)) -> usize {
+        let mut count = 0;
         let mut above = element.parent();
         while let Some(ancestor) = above {
             if self.can_match(&ancestor) {
-                providers.push(ancestor.to_ref().downgrade());
+                visit(&ancestor);
+                count += 1;
             }
             if self.is_child {
                 break;
             }
             above = ancestor.parent();
         }
-        if providers.is_empty() {
+        count
+    }
+
+    /// The activator of the rule at `element`; `None` where the selector never matches it.
+    pub(crate) fn activator_for(self: &Rc<Self>, element: &StyledElement) -> Option<Rc<dyn IStyleActivator>> {
+        if !self.own_matches(element) {
             return None;
         }
+        let count = self.providers_of(element, |_| ());
+        if count == 0 {
+            return None;
+        }
+        let mut providers = SmallVec::with_capacity(count);
+        self.providers_of(element, |ancestor| providers.push(ancestor.to_ref().downgrade()));
         let test = self.clone();
         Some(Rc::new_cyclic(|this| AboveActivator {
             base: StyleActivatorBase::new(),
             this: this.clone(),
             test,
+            slots: RefCell::new(SmallVec::with_capacity(providers.len())),
             providers,
-            slots: RefCell::new(SmallVec::new()),
         }))
     }
 }
