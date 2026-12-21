@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createMessageConnection, StreamMessageReader, StreamMessageWriter } from 'vscode-jsonrpc/node';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import type { RoomCommand } from './collaborationProtocol';
 import { commandFor } from './tools';
 
@@ -27,6 +27,9 @@ export class CollaborationClient {
     }
 
     static async start(context: vscode.ExtensionContext, output: vscode.OutputChannel): Promise<CollaborationClient> {
+        if (!vscode.workspace.isTrusted) {
+            throw new Error('FerroUI collaboration requires a trusted workspace.');
+        }
         const command = await commandFor('preview', context);
         const client = new CollaborationClient(spawn(command, ['--collaboration'], { windowsHide: true }), output);
         try {

@@ -79,7 +79,7 @@ impl WindowFrame {
             WindowFrame::Device(surface) => {
                 if let Some(texture) = surface.texture() {
                     let premultiply = texture.alpha() == crate::gpu::VelloTextureAlpha::Straight;
-                    device.copy_texture_to_texture(texture.view(), target, premultiply);
+                    device.copy_texture_to_target(texture.texture(), texture.view(), target, premultiply);
                 }
             }
             WindowFrame::Memory(surface, mirror) => {
@@ -98,18 +98,23 @@ impl WindowFrame {
                     }
                 };
                 let mirror = mirror.as_ref().expect("the texture of the frame was just made");
-                let rect = match changed {
-                    None => None,
+                match changed {
+                    None => {}
                     Some(SurfaceChange::All) => {
-                        Some(VelloScenePixelRect { x0: 0, y0: 0, x1: width as u16, y1: height as u16 })
+                        let rect = VelloScenePixelRect { x0: 0, y0: 0, x1: width as u16, y1: height as u16 };
+                        device.write_pixels_to_texture(image.data.data(), width, rect, mirror);
                     }
-                    Some(SurfaceChange::Rect(rect)) => Some(rect),
-                };
-                if let Some(rect) = rect {
-                    device.write_pixels_to_texture(image.data.data(), width, rect, mirror);
+                    Some(SurfaceChange::Rect(rect)) => {
+                        device.write_pixels_to_texture(image.data.data(), width, rect, mirror);
+                    }
+                    Some(SurfaceChange::Rects(rects)) => {
+                        for rect in rects {
+                            device.write_pixels_to_texture(image.data.data(), width, rect, mirror);
+                        }
+                    }
                 }
                 let view = mirror.create_view(&wgpu::TextureViewDescriptor::default());
-                device.copy_texture_to_texture(&view, target, false);
+                device.copy_texture_to_target(mirror, &view, target, false);
             }
         }
     }

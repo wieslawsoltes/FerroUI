@@ -9,7 +9,9 @@ use ferroui_base::media::{
     FontFamily, FontManager, FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationSettings, FontWeight,
     GlyphTypeface, Typeface,
 };
-use ferroui_base::platform::IFontManagerImpl;
+use ferroui_base::platform::{IFontManagerImpl, MemoryTrimLevel};
+use ferroui_base::reactive::Subscription;
+use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::Locale;
 use ferroui_base::{FerroLocator, LocatorExtensions};
@@ -728,9 +730,8 @@ impl Shared {
         language
     }
 
-    /// Lets go of the least recently used faces nothing else holds, until the fonts fit.
-    fn enforce_memory_budget(&self) {
-        let budget = self.memory_budget.get();
+    /// Lets go of the least recently used faces nothing else holds, until the fonts fit `budget`.
+    fn enforce_memory_budget_limit(&self, budget: usize) {
         let shaper = self.feature_shaper.borrow();
         // The references the collection holds itself: the slot or its list of instances, and the
         // shaper's table for a face that declares features.
@@ -774,6 +775,36 @@ impl Shared {
             slot.instances.clear();
             slot.glyph_typeface = None;
             slot.evicted = true;
+        }
+    }
+
+    /// Lets go of the least recently used faces nothing else holds, until the fonts fit.
+    fn enforce_memory_budget(&self) {
+        self.enforce_memory_budget_limit(self.memory_budget.get());
+    }
+
+    /// Releases any shaper references held for `slot`'s base typeface and derived instances.
+    fn release_slot_from_shaper(&self, slot: &Slot) {
+        if let Some(shaper) = self.feature_shaper.borrow().as_ref() {
+            for (_, instance) in &slot.instances {
+                shaper.remove(instance);
+            }
+            if let Some(typeface) = &slot.glyph_typeface {
+                shaper.remove(typeface);
+            }
+        }
+    }
+
+    /// Trims unused decoded web fonts in response to OS or compositor memory pressure.
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        let budget = self.memory_budget.get();
+        match level {
+            MemoryTrimLevel::Idle => self.enforce_memory_budget_limit(budget),
+            MemoryTrimLevel::Background => self.enforce_memory_budget_limit(budget / 2),
+            MemoryTrimLevel::Critical => {
+                self.enforce_memory_budget_limit(0);
+                *self.invisible.borrow_mut() = None;
+            }
         }
     }
 
@@ -914,6 +945,7 @@ impl Shared {
 pub struct WebFontCollection {
     key: url::Url,
     shared: Rc<Shared>,
+    _trim_subscription: Option<Subscription>,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -1000,7 +1032,21 @@ impl WebFontCollection {
             reported_languages: RefCell::new(Vec::new()),
             listeners: RefCell::new(Vec::new()),
         });
-        Self { key, shared }
+        let weak = Rc::downgrade(&shared);
+        let trim_sub = Compositor::register_memory_trim_callback(move |level| {
+            if let Some(strong) = weak.upgrade() {
+                strong.trim_memory(level);
+            }
+        });
+        Self { key, shared, _trim_subscription: Some(trim_sub) }
+    }
+
+    /// Trims unused decoded web fonts according to `level` (`Idle`, `Background`, `Critical`).
+    ///
+    /// Called automatically when [`Compositor::request_memory_trim`] runs on OS memory pressure
+    /// or backgrounding.
+    pub fn trim_memory(&self, level: MemoryTrimLevel) {
+        self.shared.trim_memory(level);
     }
 
     /// Replaces what fetches fonts.
@@ -1124,8 +1170,21 @@ impl WebFontCollection {
     pub fn delete(&self, id: FontFaceId) -> bool {
         let removed = self.shared.set.borrow_mut().delete(id);
         if removed {
-            self.shared.faces.borrow_mut().retain(|slot| slot.id != id);
+            {
+                let mut faces = self.shared.faces.borrow_mut();
+                for slot in faces.iter().filter(|slot| slot.id == id) {
+                    self.shared.release_slot_from_shaper(slot);
+                }
+                faces.retain(|slot| slot.id != id);
+            }
             self.shared.jobs.borrow_mut().retain(|job| job.id != id);
+            self.shared.finished.borrow_mut().retain(|(fid, _, _)| *fid != id);
+            self.shared.waiting_fetches.borrow_mut().retain(|fid| *fid != id);
+            #[cfg(feature = "incremental")]
+            {
+                self.shared.pending_extensions.borrow_mut().retain(|fid| *fid != id);
+                self.shared.patch_jobs.borrow_mut().retain(|job| job.id != id);
+            }
             self.shared.deliver_events();
             self.shared.fonts_changed();
         }
@@ -1136,8 +1195,21 @@ impl WebFontCollection {
     pub fn clear(&self) {
         self.shared.set.borrow_mut().clear();
         let members: Vec<FontFaceId> = self.shared.set.borrow().members().collect();
-        self.shared.faces.borrow_mut().retain(|slot| members.contains(&slot.id));
+        {
+            let mut faces = self.shared.faces.borrow_mut();
+            for slot in faces.iter().filter(|slot| !members.contains(&slot.id)) {
+                self.shared.release_slot_from_shaper(slot);
+            }
+            faces.retain(|slot| members.contains(&slot.id));
+        }
         self.shared.jobs.borrow_mut().retain(|job| members.contains(&job.id));
+        self.shared.finished.borrow_mut().retain(|(fid, _, _)| members.contains(fid));
+        self.shared.waiting_fetches.borrow_mut().retain(|fid| members.contains(fid));
+        #[cfg(feature = "incremental")]
+        {
+            self.shared.pending_extensions.borrow_mut().retain(|fid| members.contains(fid));
+            self.shared.patch_jobs.borrow_mut().retain(|job| members.contains(&job.id));
+        }
         self.shared.deliver_events();
         self.shared.fonts_changed();
     }
@@ -1319,9 +1391,26 @@ impl IFontCollection for WebFontCollection {
     }
 
     fn dispose(&self) {
+        {
+            let mut faces = self.shared.faces.borrow_mut();
+            for slot in faces.iter() {
+                self.shared.release_slot_from_shaper(slot);
+            }
+            faces.clear();
+        }
+        if let Some(shaper) = self.shared.feature_shaper.borrow().as_ref() {
+            shaper.clear();
+        }
         self.shared.jobs.borrow_mut().clear();
         self.shared.finished.borrow_mut().clear();
-        self.shared.faces.borrow_mut().clear();
+        self.shared.waiting_fetches.borrow_mut().clear();
+        #[cfg(feature = "incremental")]
+        {
+            self.shared.pending_extensions.borrow_mut().clear();
+            self.shared.patch_jobs.borrow_mut().clear();
+        }
+        *self.shared.invisible.borrow_mut() = None;
+        self.shared.listeners.borrow_mut().clear();
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -2234,5 +2323,84 @@ mod tests {
         assert_eq!(harness.collection.count(), 1);
         harness.collection.clear();
         assert_eq!(harness.collection.count(), 0);
+    }
+
+    #[test]
+    fn universal_web_resource_loader_integration_compositor_trim_and_dispose() {
+        use ferroui_base::platform::{
+            IWebResourceLoader, IWebResourceProvider, MemoryTrimLevel, StandardWebResourceLoader,
+            WebResourceError, WebResourceFuture, WebResourceLoader, WebResourcePayload,
+            WebResourcePolicy, WebResourceRequest,
+        };
+        use ferroui_base::rendering::composition::Compositor;
+        use ferroui_base::threading::{CancellationToken, Dispatcher};
+
+        struct FontProvider(std::sync::Arc<[u8]>);
+        impl IWebResourceProvider for FontProvider {
+            fn order(&self) -> i32 {
+                10
+            }
+            fn can_handle(&self, request: &WebResourceRequest) -> bool {
+                request.raw_uri().starts_with("webres://")
+            }
+            fn fetch(
+                &self,
+                request: &WebResourceRequest,
+                _cancellation_token: &CancellationToken,
+            ) -> WebResourceFuture<Result<Option<WebResourcePayload>, WebResourceError>> {
+                let bytes = self.0.clone();
+                let uri = request.resolved_uri_string();
+                Box::pin(async move {
+                    if uri.ends_with("inter.ttf") {
+                        Ok(Some(WebResourcePayload::new(bytes, uri, Some("font/ttf".into()), true)))
+                    } else {
+                        Err(WebResourceError::NotFound(uri))
+                    }
+                })
+            }
+        }
+
+        let _scope = Dispatcher::unit_test_scope();
+        let _locator = FerroLocator::enter_scope();
+        let loader = Rc::new(StandardWebResourceLoader::new(WebResourcePolicy::default()));
+        loader.register_provider(Rc::new(FontProvider(std::sync::Arc::from(inter()))));
+        WebResourceLoader::set_current(loader);
+
+        let collection = WebFontCollection::with_parts(
+            Rc::new(FontManagerImpl::new()),
+            Some(Rc::new(crate::DefaultFontFaceFetcher::default())),
+            Box::new(|| 0),
+        );
+        let ids = collection.add_style_sheet("@font-face { font-family: WebResFont; src: url(webres://inter.ttf) }");
+        collection.load("WebResFont", &request(), "A");
+        for _ in 0..20 {
+            Dispatcher::ui_thread().run_jobs(None);
+            collection.run_pending_work();
+            if collection.face_status(ids[0]) == Some(FontFaceLoadStatus::Loaded) {
+                break;
+            }
+        }
+        let loaded_bytes = || -> usize {
+            collection
+                .shared
+                .faces
+                .borrow()
+                .iter()
+                .filter(|s| s.glyph_typeface.is_some())
+                .map(|s| s.size)
+                .sum()
+        };
+        assert_eq!(collection.face_status(ids[0]), Some(FontFaceLoadStatus::Loaded));
+        assert!(loaded_bytes() > 0);
+
+        // Compositor Critical trim automatically evicts unused web font bytes.
+        Compositor::trim_all_on_current_thread(MemoryTrimLevel::Critical);
+        assert_eq!(loaded_bytes(), 0);
+        assert!(collection.shared.faces.borrow().iter().all(|s| s.glyph_typeface.is_none()));
+
+        // Dispose clears all faces, waiters, and listeners cleanly.
+        collection.dispose();
+        assert_eq!(collection.count(), 0);
+        assert_eq!(loaded_bytes(), 0);
     }
 }

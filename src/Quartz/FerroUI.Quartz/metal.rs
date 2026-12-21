@@ -113,7 +113,23 @@ impl IPlatformRenderInterfaceContext for MetalContext {
     fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
         Some(PixelSize::new(16384, 16384))
     }
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        let native_level = match level {
+            MemoryTrimLevel::Idle => 0,
+            MemoryTrimLevel::Background => 1,
+            MemoryTrimLevel::Critical => 2,
+        };
+        if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+            crate::drawing::trim_caches();
+            crate::geometry::trim_caches();
+        }
+        if matches!(level, MemoryTrimLevel::Critical) {
+            crate::fonts::trim_shape_cache();
+        }
+        unsafe { ffi::qm_trim_memory(self.generation, native_level) };
+    }
     fn dispose(&self) {
+        self.trim_memory(MemoryTrimLevel::Critical);
         unsafe { ffi::qm_finish_context(self.generation) }
     }
 }
@@ -156,22 +172,17 @@ impl MetalTarget {
             )
             .into());
         }
-        // Platform drawables are not retained between frames, matching the
-        // Skia Metal target contract. Unsupported formats keep a private frame.
-        let direct = if !session.is_y_flipped() {
-            unsafe { ffi::qm_surface_external(raw_texture) }
-        } else {
-            std::ptr::null_mut()
-        };
+        // Keep a persistent offscreen Metal surface matching `(size, dpi)` across frames so the
+        // compositor can perform dirty-rect incremental redraws instead of redrawing the entire
+        // window on every tick, and so gradients/shaders do not copy the drawable to a private
+        // texture on every draw. `qm_present` blits the retained surface to the swapchain drawable.
+        let dpi = Vector::new(96., 96.) * session.scaling();
         let mut frame = self.frame.borrow_mut();
-        if !direct.is_null() {
-            *frame = Some(Bitmap::from_context(
-                size,
-                Vector::new(96., 96.) * session.scaling(),
-                unsafe { ffi::Owned::new(direct) },
-            ));
-        } else {
-            let bitmap = match Bitmap::try_new(size, Vector::new(96., 96.) * session.scaling()) {
+        let reused = frame.as_ref().is_some_and(|existing| {
+            existing.pixel_size() == size && (existing.dpi().x - dpi.x).abs() < 1e-6 && (existing.dpi().y - dpi.y).abs() < 1e-6
+        });
+        if !reused {
+            let bitmap = match Bitmap::try_new(size, dpi) {
                 Ok(bitmap) => bitmap,
                 Err(error) => {
                     session.dispose();
@@ -202,7 +213,7 @@ impl MetalTarget {
         Ok((
             Box::new(bitmap.drawing(false, Some(done))) as Box<dyn IDrawingContextImpl>,
             RenderTargetDrawingContextProperties {
-                previous_frame_is_retained: false,
+                previous_frame_is_retained: reused,
             },
         ))
     }
@@ -210,7 +221,7 @@ impl MetalTarget {
 impl IRenderTarget for MetalTarget {
     fn properties(&self) -> RenderTargetProperties {
         RenderTargetProperties {
-            retains_previous_frame_contents: false,
+            retains_previous_frame_contents: true,
             is_suitable_for_direct_rendering: true,
             ..Default::default()
         }
@@ -250,6 +261,11 @@ impl IRenderTarget for MetalTarget {
     fn dispose(&self) {
         self.frame.borrow_mut().take();
         self.target.dispose();
+    }
+}
+impl Drop for MetalTarget {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 /// Cumulative GPU counters: surfaces, paint operations, image operations, presentations,

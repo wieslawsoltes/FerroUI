@@ -116,6 +116,17 @@ impl Node {
 
 type Link = Option<Arc<Node>>;
 
+fn merge_or_branch(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
+    if left.metrics.length + right.metrics.length <= LEAF_CAPACITY {
+        let mut text = Vec::with_capacity(left.metrics.length + right.metrics.length);
+        copy_node(&left, 0, left.metrics.length, &mut text);
+        copy_node(&right, 0, right.metrics.length, &mut text);
+        let length = text.len();
+        return Node::leaf(text.into(), 0, length);
+    }
+    Node::branch(left, right)
+}
+
 fn balance(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
     if left.height > right.height + 1 {
         if let NodeKind::Branch {
@@ -124,16 +135,16 @@ fn balance(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
         } = &left.kind
         {
             if ll.height >= lr.height {
-                return Node::branch(ll.clone(), Node::branch(lr.clone(), right));
+                return merge_or_branch(ll.clone(), merge_or_branch(lr.clone(), right));
             }
             if let NodeKind::Branch {
                 left: lrl,
                 right: lrr,
             } = &lr.kind
             {
-                return Node::branch(
-                    Node::branch(ll.clone(), lrl.clone()),
-                    Node::branch(lrr.clone(), right),
+                return merge_or_branch(
+                    merge_or_branch(ll.clone(), lrl.clone()),
+                    merge_or_branch(lrr.clone(), right),
                 );
             }
         }
@@ -144,30 +155,26 @@ fn balance(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
         } = &right.kind
         {
             if rr.height >= rl.height {
-                return Node::branch(Node::branch(left, rl.clone()), rr.clone());
+                return merge_or_branch(merge_or_branch(left, rl.clone()), rr.clone());
             }
             if let NodeKind::Branch {
                 left: rll,
                 right: rlr,
             } = &rl.kind
             {
-                return Node::branch(
-                    Node::branch(left, rll.clone()),
-                    Node::branch(rlr.clone(), rr.clone()),
+                return merge_or_branch(
+                    merge_or_branch(left, rll.clone()),
+                    merge_or_branch(rlr.clone(), rr.clone()),
                 );
             }
         }
     }
-    Node::branch(left, right)
+    merge_or_branch(left, right)
 }
 
 fn concat_nodes(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
     if left.metrics.length + right.metrics.length <= LEAF_CAPACITY {
-        let mut text = Vec::with_capacity(left.metrics.length + right.metrics.length);
-        copy_node(&left, 0, left.metrics.length, &mut text);
-        copy_node(&right, 0, right.metrics.length, &mut text);
-        let length = text.len();
-        return Node::leaf(text.into(), 0, length);
+        return merge_or_branch(left, right);
     }
     if left.height > right.height + 1 {
         if let NodeKind::Branch {
@@ -187,7 +194,7 @@ fn concat_nodes(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
             return balance(concat_nodes(left, rl.clone()), rr.clone());
         }
     }
-    Node::branch(left, right)
+    merge_or_branch(left, right)
 }
 
 fn concat(left: Link, right: Link) -> Link {
@@ -733,5 +740,139 @@ mod tests {
         for i in 0..=5000 {
             assert_eq!(rope.line_index_at(i), Some(i / 2));
         }
+    }
+
+    #[test]
+    fn balance_preserves_heavy_branch_and_linear_leaf_cap() {
+        fn check_heavy_and_count(node: &Node) -> usize {
+            match &node.kind {
+                NodeKind::Leaf { .. } => 1,
+                NodeKind::Branch { left, right } => {
+                    assert!(
+                        node.metrics.length > LEAF_CAPACITY,
+                        "heavy-branch invariant violated: branch len {} <= {}",
+                        node.metrics.length,
+                        LEAF_CAPACITY
+                    );
+                    check_heavy_and_count(left) + check_heavy_and_count(right)
+                }
+            }
+        }
+
+        // Exact 4-step counterexample that previously created Branch(Leaf(1), Leaf(1)):
+        let l1 = Node::leaf(vec![b'a' as u16; 1].into(), 0, 1);
+        let l512 = Node::leaf(vec![b'b' as u16; LEAF_CAPACITY].into(), 0, LEAF_CAPACITY);
+        let b1 = concat_nodes(l1.clone(), l512);
+        let a = concat_nodes(l1.clone(), b1);
+        let root = concat_nodes(a, l1);
+        validate(&root);
+        let leaves = check_heavy_and_count(&root);
+        assert!(LEAF_CAPACITY * leaves < 3 * root.metrics.length);
+
+        // Adversarial alternating front/back 1-unit inserts + deletions:
+        let mut rope = Utf16Rope::new();
+        for i in 0..2000 {
+            let pos = if i % 2 == 0 { 0 } else { rope.len() };
+            rope = rope.replace(pos, 0, &Utf16Rope::from_utf16(&[b'x' as u16])).unwrap();
+        }
+        let r = rope.root.as_deref().unwrap();
+        validate(r);
+        let leaves = check_heavy_and_count(r);
+        assert!(
+            LEAF_CAPACITY * leaves < 3 * r.metrics.length,
+            "512 * {leaves} must be < 3 * {}",
+            r.metrics.length
+        );
+    }
+}
+
+#[cfg(test)]
+mod lean_formal_tests {
+    use super::Utf16Rope;
+    use crate::document::{AnchorMovementType, OffsetChangeMapEntry, TextDocument};
+    use std::path::PathBuf;
+
+    fn formal_dir() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join("formal")
+    }
+
+    /// Replays Lean-exported `formal/conformance_vectors.json` (`ropeCrlfAndArenaAnchors`)
+    /// directly against live `Utf16Rope`, `TextDocument` / `TextAnchorTree`, `OffsetChangeMapEntry`,
+    /// and verifies unwind-safe `end_update` guard (`EndUpdateGuard`).
+    #[test]
+    fn replay_lean_conformance_vectors_edit_core() {
+        let json = std::fs::read_to_string(formal_dir().join("conformance_vectors.json"))
+            .expect("formal/conformance_vectors.json must exist");
+        assert!(json.contains("\"suite\": \"FerroLean\""));
+
+        // 1. Replay every Lean CRLF boundary monoid vector across a live rope seam.
+        for &(left, right, exp_len, exp_breaks) in &[
+            (&[13u16][..], &[10u16][..], 2usize, 1usize),
+            (&[65, 13][..], &[10, 66][..], 4, 1),
+            (&[13, 13][..], &[10, 10][..], 4, 3),
+            (&[10][..], &[13][..], 2, 2),
+            (&[65, 66][..], &[67, 68][..], 4, 0),
+        ] {
+            let needle = format!(
+                "\"len\": {exp_len}, \"breaks\": {exp_breaks}, \"matchesFull\": true"
+            );
+            assert!(json.contains(&needle), "missing Lean CRLF conformance vector: {needle}");
+
+            let mut rope = Utf16Rope::from_utf16(left);
+            rope = rope
+                .replace(rope.len(), 0, &Utf16Rope::from_utf16(right))
+                .expect("concat across seam");
+            assert_eq!(rope.len(), exp_len);
+            assert_eq!(rope.line_count() - 1, exp_breaks);
+        }
+
+        // 2. Replay every Lean lazy-vs-eager anchor offset vector against live TextDocument + OffsetChangeMapEntry.
+        for &(start, rem, ins, after, off, exp_new) in &[
+            (5usize, 0usize, 3usize, false, 5usize, 5usize),
+            (5, 0, 3, true, 5, 8),
+            (5, 4, 2, false, 7, 5),
+            (5, 4, 2, true, 7, 7),
+            (5, 4, 2, false, 12, 10),
+            (5, 4, 2, false, 2, 2),
+        ] {
+            let needle = format!(
+                "\"start\": {start}, \"rem\": {rem}, \"ins\": {ins}, \"after\": {after}, \"offset\": {off}, \"newOffset\": {exp_new}, \"matchesEager\": true"
+            );
+            assert!(json.contains(&needle), "missing Lean anchor vector: {needle}");
+
+            let entry = OffsetChangeMapEntry::new(start, rem, ins);
+            let mv = if after {
+                AnchorMovementType::AfterInsertion
+            } else {
+                AnchorMovementType::BeforeInsertion
+            };
+            assert_eq!(entry.get_new_offset(off, mv), exp_new);
+
+            let doc = TextDocument::from_text("0123456789abcdef");
+            let anchor = doc.create_anchor(off).expect("create anchor");
+            anchor.set_movement_type(mv);
+            anchor.set_survive_deletion(true);
+            let repl = "X".repeat(ins);
+            doc.replace(start, rem, &repl).expect("replace");
+            assert_eq!(anchor.offset(), Ok(exp_new));
+        }
+
+        // 3. Regression for Bug 7.1 (`document_reentrant_rejected_and_end_update_unwind_safe`):
+        // subscriber panic during `end_update` must NOT wedge `update_depth` or `UndoHistory`.
+        let doc = TextDocument::from_text("hello");
+        let sub = doc.text_changed(|| panic!("boom in subscriber"));
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let guard = doc.begin_update().expect("begin_update");
+            doc.insert(5, "!").expect("insert");
+            drop(guard);
+        }));
+        assert!(res.is_err(), "subscriber panic expected");
+        drop(sub);
+        assert!(
+            !doc.is_in_update(),
+            "EndUpdateGuard must reset update_depth=0 on unwind"
+        );
+        doc.undo().expect("undo must succeed after caught end_update panic");
+        assert_eq!(doc.text(), "hello");
     }
 }
