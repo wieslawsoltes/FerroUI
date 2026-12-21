@@ -113,9 +113,16 @@ impl TextInputMethodClient for TextBoxTextInputMethodClient {
         use ferroui_base::input::text_input::TextInputContentType;
         let parent = focused_element.cast::<TextBox>().or_else(|| self.parent());
         if parent.as_ref().is_some_and(|parent| parent.password_char() != '\0') {
+            // A password kind stays (a new password is one to the platform's password service,
+            // #1817); any other kind becomes the password of its keyboard.
             options.content_type = match options.content_type {
-                TextInputContentType::Digits | TextInputContentType::Number | TextInputContentType::Pin => TextInputContentType::Pin,
-                _ => TextInputContentType::Password,
+                content if content.is_password() => content,
+                content => match content.keyboard_content_type() {
+                    TextInputContentType::Digits | TextInputContentType::Number | TextInputContentType::Pin => {
+                        TextInputContentType::Pin
+                    }
+                    _ => TextInputContentType::Password,
+                },
             };
             options.is_sensitive = true;
             options.multiline = false;
