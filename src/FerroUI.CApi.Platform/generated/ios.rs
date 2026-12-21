@@ -214,6 +214,55 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_ios::text_input_responder::AutofillTextContentType` with the value `value`.
+    pub fn autofill_text_content_type_from(value: i32) -> Outcome<::ferroui_ios::text_input_responder::AutofillTextContentType> {
+        match value {
+            0 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::Username),
+            1 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::Password),
+            2 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::NewPassword),
+            3 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::OneTimeCode),
+            4 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::EmailAddress),
+            5 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::TelephoneNumber),
+            6 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::Url),
+            7 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::Name),
+            8 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::GivenName),
+            9 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::MiddleName),
+            10 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::FamilyName),
+            11 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::FullStreetAddress),
+            12 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::StreetAddressLine1),
+            13 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::StreetAddressLine2),
+            14 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::AddressCity),
+            15 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::AddressState),
+            16 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::PostalCode),
+            17 => Ok(::ferroui_ios::text_input_responder::AutofillTextContentType::CountryName),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_ios::text_input_responder::AutofillTextContentType`.
+    pub fn autofill_text_content_type_to(value: ::ferroui_ios::text_input_responder::AutofillTextContentType) -> i32 {
+        match value {
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::Username => 0,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::Password => 1,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::NewPassword => 2,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::OneTimeCode => 3,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::EmailAddress => 4,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::TelephoneNumber => 5,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::Url => 6,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::Name => 7,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::GivenName => 8,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::MiddleName => 9,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::FamilyName => 10,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::FullStreetAddress => 11,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::StreetAddressLine1 => 12,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::StreetAddressLine2 => 13,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::AddressCity => 14,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::AddressState => 15,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::PostalCode => 16,
+            ::ferroui_ios::text_input_responder::AutofillTextContentType::CountryName => 17,
+        }
+    }
+
     /// The member of `ferroui_ios::text_input_responder::ReturnKeyAction` with the value `value`.
     pub fn return_key_action_from(value: i32) -> Outcome<::ferroui_ios::text_input_responder::ReturnKeyAction> {
         match value {
@@ -1466,6 +1515,19 @@ pub unsafe extern "C" fn ferro_ios_keyboard_type_with_scope(options: FerroHandle
     })
 }
 
+/// Calls `ferroui_ios::text_input_responder::autofill_text_content_type` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_autofill_text_content_type(content_type: i32, is_password: bool, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::text_input_responder::autofill_text_content_type(::ferroui_capi_base::enums::text_input_content_type_from(content_type)?, is_password);
+        match result { Some(result) => { present.set(true); out.set(crate::ios::enums::autofill_text_content_type_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::text_input_responder::return_key_type_of` (generated; see `include/ferroui_ios.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_return_key_type_of(options: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -1950,6 +2012,73 @@ pub unsafe extern "C" fn ferro_ios_safe_area_padding_of(size: ::ferroui_capi_bas
         shim::ui()?;
         let result = ::ferroui_ios::view_controller::safe_area_padding_of(size.into_rust()?, frame.into_rust()?);
         out.set(::ferroui_capi_base::FerroBaseThickness::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::base64url_encode` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_base64url_encode(bytes: *const u8, bytes_count: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = ::ferroui_ios::webauthn_json::base64url_encode(bytes);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::attachment_name` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_attachment_name(has_attachment: bool, attachment: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        let result = ::ferroui_ios::webauthn_json::attachment_name(if has_attachment { Some(shim::signed_index(attachment)?) } else { None });
+        buffer.set_optional(result, present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::registration` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_registration(credential_id: *const u8, credential_id_count: i64, client_data_json: *const u8, client_data_json_count: i64, attestation_object: *const u8, attestation_object_count: i64, has_attachment: bool, attachment: *const c_char, attachment_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let credential_id = unsafe { shim::slice(credential_id, credential_id_count) }?;
+        let client_data_json = unsafe { shim::slice(client_data_json, client_data_json_count) }?;
+        let attestation_object = unsafe { shim::slice(attestation_object, attestation_object_count) }?;
+        let attachment = if has_attachment { Some(unsafe { shim::text(attachment, attachment_length) }?) } else { None };
+        let result = ::ferroui_ios::webauthn_json::registration(credential_id, client_data_json, attestation_object, attachment);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PasskeyRegistration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::AUTHORIZATION_ERROR_DOMAIN` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_authorization_error_domain(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_ios::webauthn_json::AUTHORIZATION_ERROR_DOMAIN;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::credential_error` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_credential_error(domain: *const c_char, domain_length: i64, code: i64, description: *const c_char, description_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let domain = unsafe { shim::text(domain, domain_length) }?;
+        let description = unsafe { shim::text(description, description_length) }?;
+        let result = ::ferroui_ios::webauthn_json::credential_error(domain, shim::signed_index(code)?, description.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::CredentialError>(result));
         Ok(())
     })
 }
@@ -2556,6 +2685,81 @@ pub extern "C" fn ferro_view_controller_state_view_did_layout_subviews(this: Fer
             ::ferroui_ios::view_controller::ViewControllerState::view_did_layout_subviews(receiver, size.into_rust()?, frame.into_rust()?);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::Json::parse` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_json_parse(text: *const c_char, text_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::text(text, text_length) }?;
+        let result = match ::ferroui_ios::webauthn_json::Json::parse(text) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::webauthn_json::Json>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::Json::get` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_json_get(this: FerroHandle, key: *const c_char, key_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let key = unsafe { shim::text(key, key_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::webauthn_json::Json, _>(this, |receiver| {
+            let result = ::ferroui_ios::webauthn_json::Json::get(receiver, key);
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_ios::webauthn_json::Json>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::Json::as_str` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_json_as_str(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::webauthn_json::Json, _>(this, |receiver| {
+            let result = ::ferroui_ios::webauthn_json::Json::as_str(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::CreationRequest::from_json` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_creation_request_from_json(json: *const c_char, json_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let json = unsafe { shim::text(json, json_length) }?;
+        let result = match ::ferroui_ios::webauthn_json::CreationRequest::from_json(json) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::webauthn_json::CreationRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::webauthn_json::AssertionRequest::from_json` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_assertion_request_from_json(json: *const c_char, json_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let json = unsafe { shim::text(json, json_length) }?;
+        let result = match ::ferroui_ios::webauthn_json::AssertionRequest::from_json(json) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::webauthn_json::AssertionRequest>(result));
         Ok(())
     })
 }
