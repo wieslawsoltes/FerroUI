@@ -1,9 +1,8 @@
 <UserControl x:Class="FerroDockReactiveUISample.Views.DockableOptionsView"
              xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dm="using:FerroDock.Model.Core"
              xmlns:views="using:FerroDockReactiveUISample.Views"
-             x:DataType="dm:IDockable" x:CompileBindings="True">
+             x:DataType="IDockable" x:CompileBindings="True">
   <Grid RowDefinitions="Auto,Auto,Auto">
     <StackPanel Orientation="Horizontal" Spacing="2">
       <CheckBox IsChecked="{Binding CanClose}" ToolTip.Tip="CanClose" />
