@@ -51,7 +51,7 @@
     {
       "path": "src/Android/FerroUI.Android",
       "domain": "platformOs",
-      "fileCount": 89,
+      "fileCount": 90,
       "primaryLaw": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact"
     },
     {
@@ -1137,7 +1137,7 @@
     {
       "path": "src/Windows/FerroUI.Direct2D",
       "domain": "graphicsAndGpu",
-      "fileCount": 21,
+      "fileCount": 22,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
