@@ -6,6 +6,7 @@ import FerroLean.Src.FerroUIControls.ApplicationLifetimes
 import FerroLean.Src.FerroUIControls.ApplicationLifetimesFiles
 import FerroLean.Src.FerroUIControls.AutoCompleteBox
 import FerroLean.Src.FerroUIControls.AutoCompleteBoxFiles
+import FerroLean.Src.FerroUIControls.AutofillCredentials
 import FerroLean.Src.FerroUIControls.Automation
 import FerroLean.Src.FerroUIControls.AutomationFilesPart01
 import FerroLean.Src.FerroUIControls.AutomationFilesPart02

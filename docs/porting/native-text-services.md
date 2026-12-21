@@ -596,3 +596,23 @@ the same hook as the Android magnifier (#1794), which is in ferroui-controls and
 platform crate. It is left to that hook: once the hook exists, the iOS side is the three calls
 above on iOS 17 and later, checked on the simulator for whether the loupe shows the Metal layer's
 content. Before iOS 17 there is no public loupe.
+
+## 9. Autofill of text boxes
+
+Text boxes also take part in the autofill of the platform (saved passwords, one-time codes,
+contacts and addresses), part of the native OS integration program (#1816, #1817; the design is
+in docs/porting/native-os-integration.md, section 3.1). `TextInputOptions.ContentType` says what
+a text box holds (`UserName`, `Password`, `NewPassword`, `OneTimeCode`, `Email`, the parts of a
+name and of an address); `Autofill.Group` (inherited) makes the text boxes of a panel one form;
+`Autofill.IsEnabled="False"` (inherited) keeps a control, a page or a window out. A password box
+gives its text to nothing but the password service of the platform.
+
+```xml
+<StackPanel Autofill.Group="signin">
+  <TextBox TextInputOptions.ContentType="UserName" />
+  <PasswordBox TextInputOptions.ContentType="Password" />
+  <Button Content="Sign in" IsDefault="True" />
+</StackPanel>
+```
+
+Running the default button commits the form, so the platform can offer to save the password.
