@@ -57,6 +57,189 @@ Sign-in and address forms in a FerroUI app do not get the platform's autofill to
 1. #1820 Autofill in the browser: autocomplete attributes on the text input element
 1. #1821 Passkeys: a platform credential service for sign-in
 
+#### Autofill core (#1817)
+
+The contract the platforms implement, in ferroui-base (`ferroui_base::platform`), and the
+controls that feed it, in ferroui-controls.
+
+- **Content types.** `TextInputContentType` (the value of `TextInputOptions.ContentType`) gains
+  the autofill kinds the platforms share: `UserName`, `NewPassword`, `OneTimeCode`,
+  `TelephoneNumber`, `GivenName`, `MiddleName`, `FamilyName`, `StreetAddress`, `AddressLine1`,
+  `AddressLine2`, `AddressCity`, `AddressState`, `PostalCode`, `CountryName`, beside the existing
+  `Email`, `Name` (the full name) and `Password`. No payment cards in this epic. Each kind is typed
+  with the keyboard of `keyboard_content_type()` (`NewPassword` a password keyboard,
+  `OneTimeCode` and `TelephoneNumber` digits, the parts of a name a name keyboard, the rest the
+  normal one); the input method backends map that value, so a new kind has the keyboard and the
+  privacy of its keyboard kind everywhere. `is_password()` is true for `Password` and
+  `NewPassword`. The platform parts map the kinds themselves: Android autofill hints, the
+  `textContentType` of iOS and macOS, the browser's `autocomplete` tokens.
+- **Choice.** `Autofill.IsEnabled` (attached, inherited, default `true`) on a control, a page or
+  a window keeps its text boxes out; a read-only text box never takes part. `Autofill.Group`
+  (attached, inherited) names a form: one setter on the panel of a form groups its text boxes;
+  the text boxes outside any group form the group of their top level.
+- **Contract.** `IAutofillImpl` is an optional feature of the platform implementation of a top
+  level (`try_get_feature`), asked for when a text box first gets the focus; without it nothing
+  else runs and no state is kept. A session (`AutofillSession`: an id, the group, a `fields`
+  query and a `fill` callback) begins with the first focused field of a form;
+  `focus_changed(session, field)` and `value_changed(session, field)` follow the focus and the
+  text (not the platform's own fills); `commit(session)` and `cancel(session)` end it. A field
+  (`AutofillField`) has an id stable for the session, its content type, whether it is a password,
+  its value and its bounds in device-independent pixels of the top level. `fields` lists every
+  field of the form in the order of the visual tree, for a platform that describes the whole form
+  (Android's virtual structure); `fill(id, value)` replaces a field's text as one undoable edit.
+- **Passwords.** A text box with a `PasswordChar` (so every `PasswordBox`) or a password content
+  type is a password field. Its value is `None` unless the implementation says it hands values
+  only to the password service of the platform (`is_password_service()`); the `Debug` form of a
+  field never shows a password. A masked text box keeps a `NewPassword` content type in the
+  options its input method gets, so the platform can offer a strong password.
+- **Commit.** A form is committed when its window closes, when a button with `IsDefault` in its
+  group runs (before its `Click`), or when the application calls `Autofill::commit(group)`;
+  `Autofill::cancel(group)` abandons it. The next focus in the form begins a new session.
+- **Cost.** No statics or registrations run at start-up beyond the type table; a focus in a top
+  level without the feature costs one feature query; text changes check one thread-local list,
+  empty without a session.
+
+#### Autofill in the browser (#1820)
+
+The browser top level implements `IAutofillImpl` with a form mirror on the element bridge
+(`src/Browser/FerroUI.Browser/browser_autofill.rs`, `webapp/modules/ferroui/autofill.ts`).
+Browsers fill and save only real inputs of a form and show their suggestions for the focused one.
+
+- **Form.** A session gets a `<form>` of the view when one of its fields first has the focus:
+  an element of no size, `novalidate`, whose submit event is always cancelled, so nothing
+  navigates and no value leaves the page.
+- **Mirrors.** Each field with a token gets an `input` of the element bridge over its text box,
+  transparent and inert, in the form through its `form` attribute, with `autocomplete` and `name`
+  set to the token and `type=password` for a password (`email` and `tel` for those tokens). The
+  mirrors are observed (`BrowserElementAction::Observe`, added to the bridge for this: it runs
+  nothing, takes no presses and outlives presses on the view); a value the browser fills in
+  replaces the text of the field through the session's `fill`, once for its `input` and `change`.
+- **Tokens.** `UserName` `username`, `Password` `current-password`, `NewPassword`
+  `new-password`, `OneTimeCode` `one-time-code`, `Email` `email`, `TelephoneNumber` `tel`, `Name`
+  `name`, the parts of a name `given-name`, `additional-name`, `family-name`, `StreetAddress`
+  `street-address`, `AddressLine1` and `AddressLine2` `address-line1` and `address-line2`,
+  `AddressCity` `address-level2`, `AddressState` `address-level1`, `PostalCode` `postal-code`,
+  `CountryName` `country-name`. A masked field without a kind is a `current-password`; a PIN and
+  a field without a kind have no token and stay out of the form.
+- **Focus.** The focused field is the hidden input element of the view, the one the user types
+  into: while the field has the focus that element joins the form with the field's token (kept by
+  `applyMaskedInput` when the mask changes), so the browser offers its suggestions (the password
+  manager's list, the one-time code from a message, an address), and the mirror of that field is
+  disabled so the form has one input per field. A plain `input` event of the element (a fill;
+  typing sends an `InputEvent`) goes to the field instead of the input handler. The masking rules
+  of the element are unchanged.
+- **Commit.** The commit of a session writes the values of its fields into the mirrors, submits
+  the form and removes the form and its mirrors in the same call: the moment the browser offers
+  to save. Values, passwords included, are in the page only during that call
+  (`is_password_service()` is `true`: the browser's password manager is the password service of
+  the page). A submit the browser starts itself (an implicit submission) commits the form's group
+  through `Autofill::commit`; a cancel removes the form without a submit.
+- **Passkeys.** While a conditional passkey request of the view waits
+  (`CredentialManager::get_passkey_conditional`, "Passkeys in the browser" below), the sign-in
+  fields (`username`, `email`, `current-password`) carry the token `webauthn` as well
+  (`username webauthn`), on their mirrors and on the hidden input element while it stands for
+  one; their `name` stays the field name. The browser then lists the passkeys of the page in their
+  suggestions (https://web.dev/articles/passkey-form-autofill). The tokens change in place when
+  the request begins and ends; a form mirrored later takes the token of the moment.
+- **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
+  form are made with the first focused field that has a token.
+- **Feature.** The Rust part (`BrowserAutofill`, the feature arm of the top level and the two
+  exports of `autofill_helper.rs`) is the `autofill` feature of `ferroui-browser`, off by default:
+  an application with sign-in or address forms turns it on through `ferroui/autofill`. Without it
+  the text boxes take part in no autofill in the browser.
+
+#### Autofill on iOS and macOS (#1819)
+
+Both platforms fill through the text input object of the focused field, so their
+`IAutofillImpl` follows the focus and does not describe the form. Both report
+`is_password_service()`: the values reach nothing but the text input object, which hands a
+password to the password AutoFill of the system only.
+
+- **Content types.** The focused field of a form states what it holds: `UserName` is
+  `username`, `Password` `password`, `NewPassword` `newPassword`, `OneTimeCode` `oneTimeCode`,
+  `Email` `emailAddress`, `TelephoneNumber` `telephoneNumber`, `Url` `URL`, `Name` `name`,
+  `GivenName`, `MiddleName` and `FamilyName` the parts of a name, `StreetAddress`
+  `fullStreetAddress`, `AddressLine1` and `AddressLine2` `streetAddressLine1` and `2`,
+  `AddressCity`, `AddressState`, `PostalCode` and `CountryName` the same names. A masked text
+  box is `password` unless its content type is `OneTimeCode` (a code) or a digits kind (a PIN is
+  not the password of an account); the other kinds (`Normal`, `Alpha`, `Digits`, `Pin`,
+  `Number`, `Social`, `Search`) state none. Outside a form (no focused field of a session:
+  `Autofill.IsEnabled="False"`, a read-only box, a text control that is not a `TextBox`) the
+  text input object answers as before.
+- **iOS.** The text input responder answers `textContentType` from the focused field, before the
+  input scope of an exact-edit client; `isSecureTextEntry` is true for the password kinds (their
+  keyboard kind is `Password`), so `NewPassword` gets the strong password of the QuickType bar.
+  `passwordRules` stays what UIKit sets: the core has no rule string yet. A value picked in the
+  QuickType bar arrives as `insertText:` or `replaceRange:withText:`, one text input event and so
+  one edit of the text box, which the core reports as a typed change; iOS fills the field that
+  has the keyboard. The feature (`IosAutofill`) is created when a text box first takes part. On
+  a commit of the form whose field has the keyboard, the view takes the first responder back from
+  the text input responder, as when the text box loses the focus: the editing of a submitted form
+  ends, which the heuristics of iOS that offer to save a password look for.
+- **macOS.** The text input method of the top level is its `IAutofillImpl`. The view
+  (`NSTextInputClient`, `NSTextContent`) gets the `contentType` of the focused field for any
+  client, not only an exact-edit one: `username`, `password` and `oneTimeCode` from macOS 11,
+  `newPassword` and the kinds of a name, an address, a URL and a telephone number from macOS 14,
+  each behind an availability check (before macOS 14 a new password is a `password`). The
+  password kinds stay secure entries (Roman keyboard layouts only). The native library carries the
+  change as patch `0010` of `native/FerroUI.Native/patches/`.
+- **Features.** On iOS the Rust part (`IosAutofill`, the feature arm of the top level and the
+  content type of the focused field) is the `autofill` feature of `ferroui-ios`, on by default.
+  On macOS all of it, the Rust part (the feature arm, the `IAutofillImpl` of the input method,
+  the autofill content types) and the Objective-C part (`FRN_AUTOFILL`: the content types of the
+  password AutoFill and the contacts in `FrnView.mm`), is the `autofill` feature of
+  `ferroui-native`, off by default: an application with sign-in or address forms turns it on
+  through `ferroui-desktop/autofill` (or `ferroui/autofill`). Without the feature the text boxes
+  take part in no autofill on that platform.
+- **Associated domains, for app developers.** iOS and macOS match saved passwords to an app
+  through its associated domains, and offer to save a new password for an app with one. The app
+  declares the entitlement `com.apple.developer.associated-domains` with one
+  `webcredentials:<domain>` entry per site (for example `webcredentials:example.com`) in the
+  entitlements it is signed with; the provisioning profile must allow it. Each site serves
+  `https://<domain>/.well-known/apple-app-site-association` (JSON, no redirect) with
+  `{"webcredentials": {"apps": ["<team id>.<bundle id>"]}}`. While developing, the entry
+  `webcredentials:<domain>?mode=developer` reaches the site directly instead of through Apple's
+  cache, on a simulator and on a device with associated domains development turned on in its
+  developer settings. Without an associated domain the QuickType bar and the AutoFill menu still
+  offer the passwords the user picks from the Passwords list, but none for the site of the app.
+#### Autofill on Android (#1818)
+
+The Android top level implements `IAutofillImpl` with the autofill framework of the system, for
+views that draw their own content (`src/Android/FerroUI.Android/platform/android_autofill.rs`,
+`org.ferroui.android.FerroAutofill`).
+
+- **Structure.** `FerroView.onProvideAutofillVirtualStructure` describes the active form (the
+  session that last had the focus) as one virtual child per field: its virtual id,
+  `AUTOFILL_TYPE_TEXT`, the class `android.widget.EditText`, its bounds in pixels (the
+  device-independent bounds of the field scaled by the display density), `setDataIsSensitive`,
+  and its text, except for a password or a PIN. The virtual ids are unique in the view across the
+  open forms, so two forms never share one.
+- **Hints.** The content type gives the autofill hint, as `View.AUTOFILL_HINT_*` and
+  `HintConstants` spell it: `UserName` `username`, `Password` `password`, `NewPassword`
+  `newPassword`, `OneTimeCode` `smsOTPCode`, `Email` `emailAddress`, `TelephoneNumber` `phone`,
+  `Name` `name`, the parts of a name `personGivenName`, `personMiddleName`, `personFamilyName`,
+  `StreetAddress` and `AddressLine1` `streetAddress`, `AddressLine2` `extendedAddress`,
+  `AddressCity` `addressLocality`, `AddressState` `addressRegion`, `PostalCode` `postalCode`,
+  `CountryName` `addressCountry`. A masked field without a kind is a `password`; a PIN has no
+  hint. The `inputType` of a password or a PIN is the password variation of its class.
+- **Notifications.** The focus of a field is `AutofillManager.notifyViewEntered(view, id,
+  bounds)` with its bounds on the screen, its loss `notifyViewExited`; typed text is
+  `notifyValueChanged` (a password too: the autofill framework is the password service of
+  Android, `is_password_service()` is `true`); the commit and the cancel of a form are
+  `commit()` and `cancel()`. `FerroView.autofill(SparseArray<AutofillValue>)` fills the fields
+  through the session's `fill` callback.
+- **Web domain.** `AndroidPlatformOptions::autofill_web_domain` (default `None`) is the
+  `setWebDomain` of the view's structure, for an application whose site shares its passwords
+  through Digital Asset Links.
+- **Cost.** The service exists from the first focus of a text box that takes part, on Android
+  8.0 (API 26) and later; below that the top level has no autofill feature. The Java side is
+  created then too and only then marks the view `IMPORTANT_FOR_AUTOFILL_YES`. The two natives are
+  registered with those of `FerroView`, so no class is added to the start-up.
+- **Feature.** The Rust part (the module, the feature arm of the top level and the two natives)
+  is the `autofill` feature of `ferroui-android`, on by default: an application built with
+  `default-features = false` and without it links none of it, and its text boxes take part in no
+  autofill.
+
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
 Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.
@@ -1744,3 +1927,240 @@ FerroUI list of the same 200 items, with the physics, the effect and the fling r
 reports: on Android the list of the platform is an `android.widget.ListView` in the system theme
 that matches the catalog's (`samples/ControlCatalog.Android/platform_list_android.rs`, through the
 `PlatformListSample` native control host); elsewhere the page says the list is shown on Android.
+
+## Passkeys: the core (#1821)
+
+`ferroui_controls::CredentialManager` creates passkeys and signs in with them through the
+credential service of the platform; the platform shows its own UI over the window and FerroUI draws
+none:
+
+- `CredentialManager::is_supported(&top_level)`, `create_passkey(&top_level, PasskeyCreationOptions)`
+  and `get_passkey(&top_level, PasskeyRequestOptions)`, futures of `PasskeyRegistration` and
+  `PasskeyAssertion` or a `CredentialError` (`NotSupported`, `Cancelled`, `NoCredentials`,
+  `AlreadyRegistered`, `InvalidOptions`, `Platform`). The top level is the anchor of the
+  platform's UI (the presentation anchor of AuthenticationServices, the window of `webauthn.h`).
+  Each call asks the platform within the call, so that a call from a click keeps the user's
+  gesture (the browser and Android need it).
+- The options and the results are the JSON shapes of WebAuthn Level 3
+  (`PublicKeyCredentialCreationOptionsJSON`, `PublicKeyCredentialRequestOptionsJSON`,
+  `RegistrationResponseJSON`, `AuthenticationResponseJSON`), with base64url binary members: what a
+  relying party's server sends and verifies. `from_json` takes the server's options as they are;
+  `PasskeyCreationOptions::new` and `PasskeyRequestOptions::new` write the common ones (a
+  discoverable passkey, ES256 then RS256, user verification preferred). The core checks the
+  required members of the options and the shape of the results; the platform parses the rest.
+- Conditional mediation: `CredentialManager::is_conditional_mediation_available(&top_level)` and
+  `get_passkey_conditional(&top_level, PasskeyRequestOptions)`, which signs in with a passkey the
+  user picks from the autofill suggestions of a sign-in field (a text box with the content type
+  `UserName`, `Email` or `Password` in a form that takes part in autofill). Started when the
+  sign-in form is shown, without a gesture; it waits until the user picks a passkey. At most one
+  waits per top level: a new one, `create_passkey` or `get_passkey` ends it with `Cancelled`, and
+  dropping its future ends it. The contract's defaults are `false` and `NotSupported`, so a
+  platform without it needs nothing (implemented in the browser; AuthenticationServices'
+  `performAutoFillAssistedRequests` and the `PendingGetCredentialRequest` of Android's Credential
+  Manager are where the Apple and Android parts would go).
+- The contract: `ferroui_base::platform::ICredentialImpl`, an optional feature of the platform
+  implementation of a top level (`is_supported`, `create_passkey`, `get_passkey`, and with
+  defaults `is_conditional_mediation_available` and `get_passkey_conditional`), created on first
+  use, so hello world size and start-up do not change. A top level without it, or whose system has
+  no passkey service, answers `NotSupported` (Linux has none).
+
+The platform implementations are follow-ups in the platform crates: Android
+(`androidx.credentials.CredentialManager`, `CreatePublicKeyCredentialRequest` and
+`GetPublicKeyCredentialOption` with the JSON as is), iOS and macOS
+(`ASAuthorizationPlatformPublicKeyCredentialProvider`, `ASAuthorizationController` with the window
+as the presentation anchor), Windows (`WebAuthNAuthenticatorMakeCredential` and
+`WebAuthNAuthenticatorGetAssertion` of `webauthn.h`), and the browser
+(`navigator.credentials.create` and `get` with `PublicKeyCredential.parseCreationOptionsFromJSON`
+and `parseRequestOptionsFromJSON`, and `toJSON` of the result), followed by a sign-in page in the
+catalog against a local test relying party.
+
+Tests: `i_credential_impl.rs` (the JSON the builders write, escaping, the required members, the
+shape of results) and `credential_manager.rs` (a fake service on a mock top level: the options
+reach it, a malformed answer is an error, invalid options never reach it, no service or an
+unsupported one is `NotSupported`).
+
+### Passkeys in the browser (#1821)
+
+`ferroui_browser::BrowserCredentialImpl` is the `ICredentialImpl` of the browser top level,
+created when `CredentialManager` asks for it. `is_supported` is `true` with WebAuthn
+(`PublicKeyCredential`, `navigator.credentials`) in a secure context. `create_passkey` and
+`get_passkey` hand the WebAuthn JSON to `Passkeys` of the script module
+(`webapp/modules/ferroui/passkeys.ts`), which calls `navigator.credentials.create` or `get` with
+`publicKey` options before it returns: a call from a click runs inside the user's activation, which
+the browser requires. The options go through `PublicKeyCredential.parseCreationOptionsFromJSON` and
+`parseRequestOptionsFromJSON` where the browser has them; elsewhere the page converts the
+base64url members itself (`challenge`, `user.id`, the ids of `excludeCredentials` and
+`allowCredentials`). The result is the credential's `toJSON()`, or the same
+`RegistrationResponseJSON` / `AuthenticationResponseJSON` written by the page (with the transports,
+the authenticator data, the public key and its algorithm of a registration, and the user handle of
+an assertion). Rejections map by the name of their `DOMException`: `NotAllowedError` and
+`AbortError` are `Cancelled` (the browser does not tell a dismissed prompt from a missing passkey),
+`InvalidStateError` of a creation is `AlreadyRegistered`, `NotSupportedError` is `NotSupported`,
+`SecurityError` (the relying party is not the page's), `TypeError` and `SyntaxError` are
+`InvalidOptions`, the rest `Platform`.
+
+Conditional mediation (`get_passkey_conditional`, passkeys offered in the autofill list of a
+sign-in field) is built on the form mirror of the browser autofill (#1820, merged into this branch
+for it):
+
+- `Passkeys.getConditional` calls `navigator.credentials.get({ mediation: "conditional",
+  publicKey, signal })` once `PublicKeyCredential.isConditionalMediationAvailable()` resolves to
+  `true` (`NotSupportedError`, so `NotSupported`, otherwise). It needs no user activation.
+- The browser lists passkeys only for an input whose `autocomplete` ends in `webauthn`: while the
+  request waits, the sign-in fields of the autofill forms of the view carry that token (`username
+  webauthn`, `email webauthn`, `current-password webauthn`), on their mirrors and on the hidden
+  input element that stands for the focused field ("Autofill in the browser" above). The fields
+  must take part in autofill (`Autofill.IsEnabled`, the default) and have the content type
+  `UserName`, `Email` or `Password`.
+- One request waits per view (`ConditionalMediation` in `browser_credential_impl.rs`, the service
+  is one per view). Its `AbortController` is aborted, so the future resolves to `Cancelled`, when
+  a new conditional request begins (the token stays), before `create_passkey` and `get_passkey`
+  call the browser in the same call (the browser takes one request at a time, and the modal call
+  keeps the user's activation), when the future is dropped before it settles, and when the view
+  is disposed. When none waits any more the fields drop the token.
+- `is_conditional_mediation_available` is `PublicKeyCredential.isConditionalMediationAvailable()`
+  in a secure context, `false` where the browser lacks it.
+
+A sign-in page starts the conditional request when it is shown and keeps a "sign in with a
+passkey" button for the modal `get_passkey`; after a modal call that did not sign in, it starts
+the conditional request again.
+
+`BrowserCredentialImpl` and the feature arm of the top level are the `passkeys` feature of
+`ferroui-browser`, off by default: an application that signs in with passkeys turns it on through
+`ferroui/passkeys`. The passkeys in the autofill suggestions need the `autofill` feature too, which
+makes the form mirror. Without `passkeys` `CredentialManager` answers `NotSupported` in the
+browser.
+
+Tests: `browser_credential_impl.rs` (the error mapping, the host without a page, the conditional
+request: the token while it waits, a settle, a drop, a new request, a modal call and the
+disposal), `browser_autofill_tests.rs` (the `webauthn` tokens, a form mirrored while a request
+waits, the tokens changed in place, a sign-up form), `credential_manager.rs` (conditional mediation
+through the service, the defaults of the contract), `webapp/tests/passkeys.test.mjs` (base64url,
+the conversion of the options, the JSON of a credential without `toJSON`, the call before the
+promise returns, the browser's JSON helpers, rejections, the secure context, the conditional call
+with its signal, an abort before and after the browser is asked, no conditional mediation) and
+`webapp/tests/autofill.test.mjs` (the `name` of a `webauthn` token, the mask keeps it). Checked
+by hand in Chrome against a local test relying party (`localhost` is a secure context): create,
+sign in with an allow list and a discoverable passkey, cancel, and an excluded credential; and the
+conditional request: the passkey listed in the suggestions of the focused user name field, a
+sign-in from there, a modal sign-in while it waits.
+
+### Passkeys on Windows (#1821)
+
+`Win32Credentials` (`src/Windows/FerroUI.Win32/win32_credentials.rs`) is the `ICredentialImpl` of a
+Win32 window, made when the feature is asked for. It calls `WebAuthNAuthenticatorMakeCredential`
+and `WebAuthNAuthenticatorGetAssertion` of `webauthn.h` with the window as the owner of the system's
+dialog (Windows Hello, a security key, or a phone through hybrid transport). `webauthn.dll`
+(Windows 10 1903 and later) is loaded from the system directory on the first passkey call, so
+start-up does not load it; without it `is_supported` is `false`.
+
+- **Options.** The WebAuthn JSON (or a `{"publicKey": ...}` wrapper) is read by a small reader in
+  the module, so no JSON library is linked into Windows applications: the relying party, the user
+  (an id of 1 to 64 bytes), the challenge (at least 16 bytes), `pubKeyCredParams` (ES256 and RS256
+  when empty), `timeout`, the allow and exclude lists with their transports,
+  `authenticatorSelection` (attachment, `residentKey` or `requireResidentKey`, user verification)
+  and `attestation`. The request options must name `rpId`: an application has no origin to take it
+  from. Options Windows cannot take fail with `InvalidOptions` before any dialog.
+- **Client data.** The module writes `clientDataJSON` (`type`, the challenge, the origin
+  `https://<rp id>`, `crossOrigin: false`) and hands its bytes to Windows, which hashes them with
+  SHA-256. The relying party's server accepts that origin for the application.
+- **Results.** `RegistrationResponseJSON` (`id`, `rawId`, `clientDataJSON`, `attestationObject`,
+  `authenticatorData`, `transports`, `authenticatorAttachment` from the transport used) and
+  `AuthenticationResponseJSON` (`clientDataJSON`, `authenticatorData`, `signature`, `userHandle`
+  when the credential has one), base64url without padding.
+- **Threads.** Both calls block until the user closes the dialog, so each runs on a thread of its
+  own; the future completes on the UI thread. Dropping the future cancels the dialog with the
+  cancellation id of the call (`WebAuthNCancelCurrentOperation`). The option structures are filled
+  at the version the API of the system takes (`WebAuthNGetApiVersionNumber`: creation options 3 and
+  assertion options 4 on API 1 and 2, 4 and 5 from API 3 with `bPreferResidentKey`).
+- **Errors.** `NTE_USER_CANCELLED` and `ERROR_CANCELLED` are `Cancelled`, `NTE_EXISTS`
+  `AlreadyRegistered`, `NTE_NOT_FOUND` `NoCredentials`, `NTE_NOT_SUPPORTED` `NotSupported`,
+  `NTE_INVALID_PARAMETER` and `E_INVALIDARG` `InvalidOptions`; anything else is `Platform` with the
+  name `WebAuthNGetErrorName` gives.
+
+Tests (any host): the JSON reader, base64url, the reading of the builders' and of a server's
+options, the options Windows cannot take, the client data, the option versions, the response JSON
+and the errors. The Windows VM with Windows Hello checks a registration and a sign-in against a
+local test relying party, cancelling the dialog, and an excluded credential.
+
+`Win32Credentials` and the feature arm of the window are the `passkeys` feature of
+`ferroui-win32`, off by default: an application that signs in with passkeys turns it on through
+`ferroui-desktop/passkeys` (or `ferroui/passkeys`). Without it `CredentialManager` answers
+`NotSupported` on Windows.
+### Passkeys on iOS and macOS (#1821)
+
+The `ICredentialImpl` of an iOS top level (`ferroui_ios::ios_credentials::IosCredentials`) and of a
+macOS top level (`IFrnPasskeys` of the native library, `FrnPasskeys.mm`, behind
+`mac_os_credentials.rs` of `ferroui-native`) use AuthenticationServices: an
+`ASAuthorizationPlatformPublicKeyCredentialProvider` for the relying party (`rp.id` of the creation
+options, `rpId` of the request options, which Apple requires), a registration request
+(`challenge`, `user.name`, `user.id`, `user.displayName`, `authenticatorSelection.userVerification`,
+`attestation`, and `excludeCredentials` on iOS 17.4 and macOS 14.4 where the request has
+`excludedCredentials`) or an assertion request (`challenge`, `allowCredentials`,
+`userVerification`), performed by an `ASAuthorizationController` whose presentation anchor is the
+window of the top level. The system shows its own sheet; FerroUI draws nothing. Both are created
+for each request of the feature, so an application that never asks links and starts nothing.
+
+- **Results.** The credential is written as WebAuthn JSON with base64url members:
+  `RegistrationResponseJSON` with `clientDataJSON`, `attestationObject` and `transports`
+  (`hybrid`, `internal`); `AuthenticationResponseJSON` with `clientDataJSON`, `authenticatorData`,
+  `signature` and `userHandle`; `authenticatorAttachment` where the system reports it (iOS 16.6,
+  macOS 13.5). `authenticatorData`, `publicKey` and `publicKeyAlgorithm` of a registration are
+  not written separately: AuthenticationServices gives only the attestation object, which holds
+  them and which servers read.
+- **Errors.** `ASAuthorizationErrorCanceled` is `Cancelled`, `NotHandled` is `NoCredentials`,
+  `MatchedExcludedCredential` (iOS 18, macOS 15) is `AlreadyRegistered`; the others, among them
+  the failure of an application without the associated domain, are `Platform` with the system's
+  message. Options without the members Apple needs are `InvalidOptions`. Dropping the future
+  cancels the controller (`cancel`, iOS 16 and macOS 13).
+- **Application setup.** The application needs the associated domain `webcredentials:<rp id>` in
+  its entitlements and the relying party an `apple-app-site-association` file listing the
+  application; a macOS application must be signed with that entitlement.
+
+The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) and with
+`NSJSONSerialization` in the native library on macOS, whose crate has no Objective-C bindings.
+
+On iOS the Rust part (`IosCredentials` and the feature arm of the top level) is the `passkeys`
+feature of `ferroui-ios`, on by default: an application built without it links none of it, and
+`CredentialManager` answers `NotSupported` there.
+On macOS all of it, the Rust part (`MacCredentials` and the feature arm of the top level) and the
+Objective-C part (`FRN_PASSKEYS`: `FrnPasskeys.mm` and the `IFrnPasskeys` extension of the factory),
+is the `passkeys` feature of `ferroui-native`, off by default: an application that signs in with
+passkeys turns it on through `ferroui-desktop/passkeys` (or `ferroui/passkeys`). Without it
+`CredentialManager` answers `NotSupported` on macOS. The native library carries the change as patch
+`0020` of `native/FerroUI.Native/patches/`.
+## Passkeys on Android (#1821)
+
+`AndroidCredentials` (`src/Android/FerroUI.Android/platform/android_credentials.rs`, with
+`CredentialHelper` of the Java layer) is the `ICredentialImpl` of a top level whose context is an
+activity, created when `CredentialManager` asks for it:
+
+- The credential manager of the system, `android.credentials.CredentialManager` (API 34 and later):
+  `createCredential` with a `CreateCredentialRequest` and `getCredential` with a
+  `GetCredentialRequest` of one `CredentialOption`, both of the public key credential type. The
+  WebAuthn JSON goes to the providers as it is, in the bundle keys of that type
+  (`androidx.credentials.BUNDLE_KEY_REQUEST_JSON` and its subtype), with the user of the creation
+  options as the display information of the account chooser; the providers' registration and
+  authentication response JSON come back as they are, and the credential id and the user handle
+  are read from them.
+- The system shows its own UI over the activity; the outcome arrives on the main thread
+  (`NativeCallback`). Dropping the future before the outcome cancels the request
+  (`CancellationSignal`), which closes the UI.
+- Errors: a dismissed prompt and WebAuthn `NotAllowedError` are `Cancelled`, no matching passkey is
+  `NoCredentials`, `InvalidStateError` (a credential of the exclude list exists) is
+  `AlreadyRegistered`, `SecurityError` (the relying party is not associated with the application
+  through Digital Asset Links) and the other DOM errors of malformed options are `InvalidOptions`,
+  anything else `Platform` with the type and the message.
+- Before API 34 the system has no credential manager. The Jetpack library that reaches back to older
+  versions is an AndroidX dependency, which the Java layer does not take, so `is_supported` is
+  `false` there and `CredentialManager` answers `NotSupported` (a `DEVIATIONS.md` row).
+- The application's relying party needs a Digital Asset Links file that names the application's
+  package and signing certificate, as for any Android passkey.
+- The Rust part (the module and the feature arm of the top level) is the `passkeys` feature of
+  `ferroui-android`, on by default: an application built with `default-features = false` and
+  without it links none of it, and `CredentialManager` answers `NotSupported` there.
+
+Tests: `android_credentials.rs` (the exception types and the provider DOM errors to
+`CredentialError`, the results delivered by the callback). The emulator check (API 34 or later with
+a Google account and a screen lock) creates a passkey and signs in with it against the local test
+relying party, and cancels both prompts.
