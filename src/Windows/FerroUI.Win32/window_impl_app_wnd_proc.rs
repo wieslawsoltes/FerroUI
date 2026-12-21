@@ -1324,6 +1324,10 @@ mod imp {
                     if Imm32InputMethod::current().hwnd() != hwnd {
                         self.update_input_method(get_keyboard_layout(0));
                     }
+                    // A pending dead key can come from another window or process, where this window
+                    // never saw its WM_DEADCHAR. Ending it keeps the pending flag in sync (12.2.0).
+                    KeyInterop::end_pending_dead_key(get_keyboard_layout(0));
+                    self.set_dead_char_pending(false);
                 }
 
                 WindowsMessage::WM_KILLFOCUS => {
@@ -1332,13 +1336,6 @@ mod imp {
                     } else {
                         self.invoke_lost_focus();
                     }
-                }
-
-                WindowsMessage::WM_SETFOCUS => {
-                    // A pending dead key can come from another window or process, where this window
-                    // never saw its WM_DEADCHAR. Ending it keeps the pending flag in sync (12.2.0).
-                    KeyInterop::end_pending_dead_key(get_keyboard_layout(0));
-                    self.set_dead_char_pending(false);
                 }
 
                 WindowsMessage::WM_INPUTLANGCHANGE => {
