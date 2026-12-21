@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "unitCount": 48,
   "implementationCount": 19,
-  "totalSourceFiles": 884,
+  "totalSourceFiles": 888,
   "units": [
     {
       "path": "src/Android/FerroUI.Android/platform/input/text",
@@ -67,7 +67,7 @@
     {
       "path": "src/FerroUI.Controls/text_controls",
       "implementation": "controlsText",
-      "fileCount": 62,
+      "fileCount": 64,
       "primaryLaw": "FerroLean.Src.FerroUIControls.RootPart02.password_select_word_isolates_secret"
     },
     {
@@ -109,7 +109,7 @@
     {
       "path": "src/FerroUI.Edit/text_view",
       "implementation": "editView",
-      "fileCount": 44,
+      "fileCount": 46,
       "primaryLaw": "FerroLean.Src.FerroUIEditCore.Document.offset_change_entry_monotone"
     },
     {

@@ -10,23 +10,6 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
-    /// The member of `ferroui_themes_winui::DensityStyle` with the value `value`.
-    pub fn density_style_from(value: i32) -> Outcome<::ferroui_themes_winui::DensityStyle> {
-        match value {
-            0 => Ok(::ferroui_themes_winui::DensityStyle::Normal),
-            1 => Ok(::ferroui_themes_winui::DensityStyle::Compact),
-            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
-        }
-    }
-
-    /// The value of a member of `ferroui_themes_winui::DensityStyle`.
-    pub fn density_style_to(value: ::ferroui_themes_winui::DensityStyle) -> i32 {
-        match value {
-            ::ferroui_themes_winui::DensityStyle::Normal => 0,
-            ::ferroui_themes_winui::DensityStyle::Compact => 1,
-        }
-    }
-
     /// The member of `ferroui_themes_winui::converters::CornerRadiusToThicknessConverterKind` with the value `value`.
     pub fn corner_radius_to_thickness_converter_kind_from(value: i32) -> Outcome<::ferroui_themes_winui::converters::CornerRadiusToThicknessConverterKind> {
         match value {
@@ -611,7 +594,7 @@ pub unsafe extern "C" fn ferro_win_ui_theme_density_style(object: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_winui::WinUITheme>(object)?;
         let result = ::ferroui_themes_winui::WinUITheme::density_style(&receiver);
-        out.set(crate::themes_winui::enums::density_style_to(result));
+        out.set(::ferroui_capi_controls::enums::density_style_to(result));
         Ok(())
     })
 }
@@ -621,7 +604,7 @@ pub unsafe extern "C" fn ferro_win_ui_theme_density_style(object: FerroHandle, o
 pub extern "C" fn ferro_win_ui_theme_set_density_style(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_themes_winui::WinUITheme>(object)?;
-        ::ferroui_themes_winui::WinUITheme::set_density_style(&receiver, crate::themes_winui::enums::density_style_from(value)?);
+        ::ferroui_themes_winui::WinUITheme::set_density_style(&receiver, ::ferroui_capi_controls::enums::density_style_from(value)?);
         Ok(())
     })
 }

@@ -702,8 +702,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -8302383301704147251L;
-        internal const long SelectionFingerprint = -6527568516276044141L;
+        internal const long ApiFingerprint = 6047541553785843756L;
+        internal const long SelectionFingerprint = -2033529317691213051L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -1541,6 +1541,11 @@ namespace FerroUI.Bindings
         public static string Foreground<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 333);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Foreground<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 333, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITemplatedControl => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITemplatedControl { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.GetF64(self.Handle, 568);
@@ -1837,6 +1842,11 @@ namespace FerroUI.Bindings
         public static string Inlines<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 415);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Inlines<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 415, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITextBlock { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 503);

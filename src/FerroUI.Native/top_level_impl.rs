@@ -14,6 +14,12 @@ use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
 use crate::mac_os_scroll_phase::TrackpadScroll;
 #[cfg(feature = "alerts")]
 use crate::mac_os_platform_dialog::MacPlatformDialogs;
+#[cfg(feature = "haptics")]
+use crate::mac_os_platform_feedback::MacPlatformFeedback;
+#[cfg(feature = "share")]
+use crate::mac_os_share::MacShare;
+#[cfg(feature = "system-pickers")]
+use crate::mac_os_platform_pickers::MacPlatformPickers;
 #[cfg(feature = "platform-menu")]
 use crate::mac_os_platform_menu::MacPlatformMenu;
 #[cfg(feature = "text-menu")]
@@ -182,6 +188,18 @@ pub struct TopLevelImpl {
     /// `alerts` feature.
     #[cfg(feature = "alerts")]
     dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
+    /// The haptic feedback of the trackpad (#1837), made when a control first asks for it; the
+    /// `haptics` feature.
+    #[cfg(feature = "haptics")]
+    feedback: RefCell<Option<Rc<MacPlatformFeedback>>>,
+    /// The sharing service picker (#1848), made when the share UI is first asked for; the
+    /// `share` feature.
+    #[cfg(feature = "share")]
+    share: RefCell<Option<Rc<MacShare>>>,
+    /// The color and font panels as pickers (#1855), made when a control first asks for them;
+    /// the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: RefCell<Option<Rc<MacPlatformPickers>>>,
     /// The context menu of a text view (#1797), made when a text control first asks for it; the
     /// `text-menu` feature.
     #[cfg(feature = "text-menu")]
@@ -225,8 +243,6 @@ pub struct TopLevelImpl {
 
 impl TopLevelImpl {
     pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> Rc<TopLevelImpl> {
-        #[cfg(feature = "platform-menu")]
-        ferroui_controls::PlatformMenu::enable();
         let locator = FerroLocator::current();
         Rc::new(TopLevelImpl {
             input_root: RefCell::new(None),
@@ -237,6 +253,12 @@ impl TopLevelImpl {
             trackpad_scroll: TrackpadScroll::new(),
             #[cfg(feature = "alerts")]
             dialogs: RefCell::new(None),
+            #[cfg(feature = "haptics")]
+            feedback: RefCell::new(None),
+            #[cfg(feature = "share")]
+            share: RefCell::new(None),
+            #[cfg(feature = "system-pickers")]
+            pickers: RefCell::new(None),
             #[cfg(feature = "text-menu")]
             text_menu: RefCell::new(None),
             #[cfg(feature = "platform-menu")]
@@ -866,9 +888,31 @@ impl TopLevelImpl {
             return Some(Rc::new(dialogs));
         }
 
-        // The text menu with the `text-menu` feature only, the platform menus with the
-        // `platform-menu` feature only: these arms name them, so an application built without the
-        // features links none of them.
+        // The haptic feedback with the `haptics` feature only: this arm names it, so an application
+        // built without the feature links none of it.
+        #[cfg(feature = "haptics")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformFeedback>() {
+            let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> = self.feedback()?;
+            return Some(Rc::new(feedback));
+        }
+
+        // The share UI with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self.share()?;
+            return Some(Rc::new(share));
+        }
+
+        // The panels with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = self.pickers()?;
+            return Some(Rc::new(pickers));
+        }
+
+        // Without the `text-menu` feature the text controls show the menus of the framework.
         #[cfg(feature = "text-menu")]
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
             let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
@@ -895,6 +939,45 @@ impl TopLevelImpl {
         let dialogs = MacPlatformDialogs::for_native(native);
         *self.dialogs.borrow_mut() = Some(dialogs.clone());
         Some(dialogs)
+    }
+
+    /// The haptic feedback of the trackpad for the controls of the top-level (#1837); `None` once
+    /// it is disposed or for a native library without it.
+    #[cfg(feature = "haptics")]
+    fn feedback(&self) -> Option<Rc<MacPlatformFeedback>> {
+        if let Some(feedback) = self.feedback.borrow().clone() {
+            return Some(feedback);
+        }
+        let native = self.native()?.cast::<IFrnHapticFeedback>().ok()?;
+        let feedback = Rc::new(MacPlatformFeedback::new(Box::new(native)));
+        *self.feedback.borrow_mut() = Some(feedback.clone());
+        Some(feedback)
+    }
+
+    /// The share UI of the top-level (#1848); `None` once it is disposed or for a native library
+    /// without the picker.
+    #[cfg(feature = "share")]
+    fn share(&self) -> Option<Rc<MacShare>> {
+        if let Some(share) = self.share.borrow().clone() {
+            return Some(share);
+        }
+        let native = self.native()?.cast::<IFrnSharePicker>().ok()?;
+        let share = MacShare::for_native(native);
+        *self.share.borrow_mut() = Some(share.clone());
+        Some(share)
+    }
+
+    /// The color and font panels as the pickers of the controls of the top-level (#1855);
+    /// `None` once it is disposed or for a native library without them.
+    #[cfg(feature = "system-pickers")]
+    fn pickers(&self) -> Option<Rc<MacPlatformPickers>> {
+        if let Some(pickers) = self.pickers.borrow().clone() {
+            return Some(pickers);
+        }
+        let native = self.native()?.cast::<IFrnPickerPanels>().ok()?;
+        let pickers = MacPlatformPickers::for_native(native);
+        *self.pickers.borrow_mut() = Some(pickers.clone());
+        Some(pickers)
     }
 
     /// The context menu of a text view of the top-level (#1797); `None` once it is disposed or
@@ -965,6 +1048,30 @@ impl TopLevelImpl {
             }
         }
 
+        // The feedback holds the native top-level.
+        #[cfg(feature = "haptics")]
+        {
+            let feedback = self.feedback.borrow_mut().take();
+            drop(feedback);
+        }
+
+        // The share UI holds the native top-level.
+        #[cfg(feature = "share")]
+        {
+            let share = self.share.borrow_mut().take();
+            drop(share);
+        }
+
+        // The pickers hold the native top-level; an open panel is dismissed.
+        #[cfg(feature = "system-pickers")]
+        {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
+            let pickers = self.pickers.borrow_mut().take();
+            if let Some(pickers) = pickers {
+                pickers.dismiss();
+            }
+        }
+
         // The menu holds the native top-level.
         #[cfg(feature = "text-menu")]
         {
@@ -973,6 +1080,7 @@ impl TopLevelImpl {
                 ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
             }
         }
+
         #[cfg(feature = "platform-menu")]
         {
             let platform_menu = self.platform_menu.borrow_mut().take();

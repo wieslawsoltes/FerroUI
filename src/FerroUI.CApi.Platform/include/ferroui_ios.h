@@ -60,18 +60,14 @@
 /* The members of `ferroui_ios::ios_platform_feedback::ImpactStyle`. */
 #define FERRO_IOS_IMPACT_STYLE_LIGHT 0
 #define FERRO_IOS_IMPACT_STYLE_MEDIUM 1
+#define FERRO_IOS_IMPACT_STYLE_HEAVY 2
+#define FERRO_IOS_IMPACT_STYLE_SOFT 3
+#define FERRO_IOS_IMPACT_STYLE_RIGID 4
 
-/* The members of `ferroui_ios::ios_platform_menu::Presentation`. */
-#define FERRO_IOS_PRESENTATION_CLOSED 0
-#define FERRO_IOS_PRESENTATION_AWAITING 1
-#define FERRO_IOS_PRESENTATION_CONTEXT_MENU 2
-#define FERRO_IOS_PRESENTATION_EDIT_MENU 3
-
-/* The members of `ferroui_ios::ios_platform_menu::ShowAction`. */
-#define FERRO_IOS_SHOW_ACTION_CAPTURED 0
-#define FERRO_IOS_SHOW_ACTION_REPLACED 1
-#define FERRO_IOS_SHOW_ACTION_AWAIT 2
-#define FERRO_IOS_SHOW_ACTION_PRESENT_EDIT_MENU 3
+/* The members of `ferroui_ios::ios_platform_feedback::NotificationKind`. */
+#define FERRO_IOS_NOTIFICATION_KIND_SUCCESS 0
+#define FERRO_IOS_NOTIFICATION_KIND_WARNING 1
+#define FERRO_IOS_NOTIFICATION_KIND_ERROR 2
 
 /* The members of `ferroui_ios::ios_pointer_interaction::PointerKind`. */
 #define FERRO_IOS_POINTER_KIND_BUTTON 0
@@ -87,6 +83,14 @@
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_IN 1
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_OUT 2
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_IN_OUT 3
+
+/* `ferroui_ios::platform_settings::SystemAccessibility` as a C struct. */
+typedef struct FerroIosSystemAccessibility {
+    bool bold_text;
+    bool darker_system_colors;
+    bool reduce_motion;
+    bool reduce_transparency;
+} FerroIosSystemAccessibility;
 
 /* `ferroui_ios::text_input_responder::TextRangeIndices` as a C struct. */
 typedef struct FerroIosTextRangeIndices {
@@ -147,6 +151,22 @@ FerroStatus ferro_ferro_application_delegate_customize_app_builder(FerroHandle t
 // Calls `ferroui_ios::ferro_app_delegate::USER_ACTIVITY_TYPE_BROWSING_WEB`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_user_activity_type_browsing_web(char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::image_fetcher::outcome_of_response`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_outcome_of_response(bool has_status, int64_t status, const uint8_t* bytes, int64_t bytes_count, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_ios::image_fetcher::outcome_of_response`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_outcome_of_response_view(bool has_status, int64_t status, const uint8_t* bytes, int64_t bytes_count, FerroSlice* out);
+
+// Calls `ferroui_ios::image_fetcher::error_of_url_error`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_error_of_url_error(int64_t code, const char* description, int64_t description_length, FerroHandle* out);
+
+// Calls `ferroui_ios::image_fetcher::expected_total`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_expected_total(int64_t expected, uint64_t* out, bool* present);
 
 // Calls `ferroui_ios::input_handler::device_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -368,6 +388,27 @@ FerroStatus ferro_ios_ios_changed(int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_failed(int64_t* out);
 
+// Over this velocity toward the far edge, in points per second, a released
+// swipe goes back whatever its progress; under its opposite it springs
+// back. A FerroUI choice: UIKit does not publish the threshold of its
+// interactive pop. Any thread.
+//
+// Calls `ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_complete_velocity(double* out);
+
+// Calls `ferroui_ios::ios_back_gesture::leading_edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_leading_edge(double start_x, double width, bool right_to_left, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::ios_back_gesture::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_progress(double translation_x, double width, int32_t edge, double* out);
+
+// Calls `ferroui_ios::ios_back_gesture::completes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_completes(double progress, double velocity_x, int32_t edge, bool* out);
+
 // Calls `ferroui_ios::native_control_host_impl::hidden_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_hidden_frame(FerroBaseSize size, FerroBaseRect* out);
@@ -386,29 +427,13 @@ FerroStatus ferro_ios_default_sound(uint32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_feedback_plan(FerroHandle feedback, int32_t type_, bool* out, int32_t* out_, bool* present);
 
-// Calls `ferroui_ios::ios_platform_menu::key_input`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::ios_platform_feedback::feedback_haptic_plan`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
-FerroStatus ferro_ios_key_input(int32_t key, FerroHandle* out);
+FerroStatus ferro_ios_feedback_haptic_plan(FerroHandle feedback, int32_t type_, bool* out, FerroHandle* out_);
 
-// Calls `ferroui_ios::ios_platform_menu::menu_title`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::ios_platform_feedback::feedback_to_haptic`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
-FerroStatus ferro_ios_menu_title(const char* header, int64_t header_length, char* buffer, int64_t capacity, int64_t* length);
-
-// Calls `ferroui_ios::ios_platform_menu::action_identifier`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ios_action_identifier(uint32_t id, char* buffer, int64_t capacity, int64_t* length);
-
-// Calls `ferroui_ios::ios_platform_menu::item_of_action_identifier`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ios_item_of_action_identifier(const char* identifier, int64_t identifier_length, uint32_t* out, bool* present);
-
-// The time a context menu that took the menu of a long press keeps it
-// against a close of the framework: the interaction cancels the touches
-// of the press, which ends the press as cancelled. Any thread.
-//
-// Calls `ferroui_ios::ios_platform_menu::ADOPTION_GRACE`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_ios_adoption_grace(int64_t* out);
+FerroStatus ferro_ios_feedback_to_haptic(FerroHandle feedback, FerroHandle* out);
 
 // Calls `ferroui_ios::ios_pointer_interaction::kind_of_cursor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -479,6 +504,18 @@ FerroStatus ferro_ios_face_down(int64_t* out);
 // Calls `ferroui_ios::platform_settings::ISystemSettings::colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_system_settings_colors(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_ios::platform_settings::ISystemSettings::accessibility`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_settings_accessibility(FerroHandle this, FerroIosSystemAccessibility* out);
+
+// The default size of the body text style of iOS (at
+// `UIContentSizeCategoryLarge`): the text scale factor is the scale of
+// this size. Any thread.
+//
+// Calls `ferroui_ios::platform_settings::BODY_TEXT_SIZE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_body_text_size(double* out);
 
 // Calls `ferroui_ios::platform_settings::color_values`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -784,6 +821,34 @@ FerroStatus ferro_momentum_scrolling_start_inertia(FerroHandle this, FerroBasePo
 // ferro_last_error(). Any thread.
 FerroStatus ferro_momentum_scrolling_stop(FerroHandle this);
 
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_new(FerroHandle* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_is_enabled(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_is_running(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_begin(FerroHandle this, FerroBasePoint position, int32_t edge, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_edge(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_update(FerroHandle this, double progress, FerroBasePoint position);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_end(FerroHandle this, bool complete);
+
 // Calls `ferroui_ios::insets_manager::InsetsManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_new(FerroHandle* out);
@@ -792,45 +857,29 @@ FerroStatus ferro_insets_manager_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, void (*handler)(void*, bool), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
 
-// Calls `ferroui_ios::ios_platform_menu::MenuState::presentation`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_presentation(FerroHandle this, int32_t* out);
+FerroStatus ferro_text_scale_curve_is_identity(FerroHandle this, bool* out);
 
-// Calls `ferroui_ios::ios_platform_menu::MenuState::is_open`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_is_open(FerroHandle this, bool* out);
+FerroStatus ferro_text_scale_curve_scale(FerroHandle this, double font_size, double* out);
 
-// Calls `ferroui_ios::ios_platform_menu::MenuState::generation`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_generation(FerroHandle this, uint64_t* out);
+FerroStatus ferro_text_scale_curve_factor(FerroHandle this, double* out);
 
-// Calls `ferroui_ios::ios_platform_menu::MenuState::request`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_request(FerroHandle this, FerroHandle* out);
+FerroStatus ferro_platform_settings_content_size_category_did_change(FerroHandle this);
 
-// Calls `ferroui_ios::ios_platform_menu::MenuState::capture`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_capture(FerroHandle this, void (*ask)(void*), void* ask_data, FerroReleaseFn ask_release);
+FerroStatus ferro_platform_settings_bold_text_status_did_change(FerroHandle this);
 
-// Calls `ferroui_ios::ios_platform_menu::MenuState::show`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_show(FerroHandle this, FerroHandle request, bool has_interaction, int32_t* out);
-
-// Calls `ferroui_ios::ios_platform_menu::MenuState::abandon`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_abandon(FerroHandle this);
-
-// Calls `ferroui_ios::ios_platform_menu::MenuState::adopt`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_adopt(FerroHandle this, bool* out);
-
-// Calls `ferroui_ios::ios_platform_menu::MenuState::await_elapsed`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_await_elapsed(FerroHandle this, uint64_t generation, bool* out);
-
-// Calls `ferroui_ios::ios_platform_menu::MenuState::hide`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_menu_state_hide(FerroHandle this, int32_t* out, bool* present);
+FerroStatus ferro_platform_settings_accessibility_status_did_change(FerroHandle this);
 
 // Calls `ferroui_ios::platform_settings::PlatformSettings::trait_collection_did_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

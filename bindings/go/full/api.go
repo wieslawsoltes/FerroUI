@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -8302383301704147251
+const apiFingerprint int64 = 6047541553785843756
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -241,6 +241,17 @@ const (
 	DayOfWeekThursday DayOfWeek = 4
 	DayOfWeekFriday DayOfWeek = 5
 	DayOfWeekSaturday DayOfWeek = 6
+)
+
+// DecodePixelType: How
+// [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+// `DecodePixelType`).
+type DecodePixelType int64
+
+const (
+	DecodePixelTypePhysical DecodePixelType = 0
+	DecodePixelTypeLogical DecodePixelType = 1
 )
 
 // Dock: Defines the available docking modes for a control in a [`DockPanel`].
@@ -769,6 +780,8 @@ const (
 	KeyMediaSubtitle Key = 100025
 	KeyMediaTvGuide Key = 100026
 	KeyMediaPreviousChannel Key = 100027
+	KeyGamepadLeftShoulder Key = 200000
+	KeyGamepadRightShoulder Key = 200001
 )
 
 // KeyboardAcceleratorPlacementMode: Whether the tooltip of an element shows its keyboard
@@ -958,6 +971,17 @@ type NavigationViewSelectionFollowsFocus int64
 const (
 	NavigationViewSelectionFollowsFocusDisabled NavigationViewSelectionFollowsFocus = 0
 	NavigationViewSelectionFollowsFocusEnabled NavigationViewSelectionFollowsFocus = 1
+)
+
+// NavigationViewShoulderNavigationEnabled: When the shoulder buttons of a gamepad move the
+// selection between the items of the top pane (WinUI's
+// `NavigationViewShoulderNavigationEnabled`, with its values).
+type NavigationViewShoulderNavigationEnabled int64
+
+const (
+	NavigationViewShoulderNavigationEnabledWhenSelectionFollowsFocus NavigationViewShoulderNavigationEnabled = 0
+	NavigationViewShoulderNavigationEnabledAlways NavigationViewShoulderNavigationEnabled = 1
+	NavigationViewShoulderNavigationEnabledNever NavigationViewShoulderNavigationEnabled = 2
 )
 
 // NotificationPosition: Describes the possible positions for notifications that are displayed
@@ -2453,6 +2477,15 @@ func (o TextBlock) Inlines() string { return getString(o.h, 415) }
 // SetInlines writes Inlines.
 func (o TextBlock) SetInlines(value string) error { return setString(o.h, 415, value) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TextBlock) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TextBlock) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
+
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.
 func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 503) }
@@ -2824,6 +2857,15 @@ func (o TemplatedControl) SetFontWeight(value string) error { return setString(o
 func (o TemplatedControl) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
 func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 333, value) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TemplatedControl) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TemplatedControl) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
 func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 568) }
@@ -3582,6 +3624,24 @@ func TextElementSetFontWeight(target Wrapper, value string) error { return setSt
 func TextElementForeground(target Wrapper) string { return getString(target.Handle(), 966) }
 // TextElementSetForeground writes the attached property TextElement.Foreground.
 func TextElementSetForeground(target Wrapper, value string) error { return setString(target.Handle(), 966, value) }
+
+// TextElementIsTextScaleFactorEnabled reads the attached property
+// TextElement.IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property
+// (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...):
+// whether text follows the text size of the system
+// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
+// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
+// accessor of the property, and with the properties of the class where the build looks
+// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+// [`PlatformAccessibilityValues::bold_text_enabled`]:
+// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+func TextElementIsTextScaleFactorEnabled(target Wrapper) bool { return getBool(target.Handle(), 1163) }
+// TextElementSetIsTextScaleFactorEnabled writes the attached property TextElement.IsTextScaleFactorEnabled.
+func TextElementSetIsTextScaleFactorEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 1163, value) }
 
 // TextElementLanguage reads the attached property TextElement.Language. The inherited text
 // language, a locale. Markup accepts a BCP-47 language tag (an IETF tag, as for a culture),
@@ -5395,6 +5455,15 @@ func (o ContentPresenter) HorizontalContentAlignment() HorizontalAlignment { ret
 // SetHorizontalContentAlignment writes HorizontalContentAlignment.
 func (o ContentPresenter) SetHorizontalContentAlignment(value HorizontalAlignment) error { return setI64(o.h, 381, int64(value)) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o ContentPresenter) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o ContentPresenter) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
+
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
 func (o ContentPresenter) LetterSpacing() float64 { return getF64(o.h, 568) }
 // SetLetterSpacing writes LetterSpacing.
@@ -6444,9 +6513,9 @@ func (o TopLevel) FrameSize() string { return getString(o.h, 336) }
 // Defines the AutoInputPanePadding attached property: whether the main view of the top-level
 // gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that
 // the focused element can be scrolled above it (#1810). Not in the original.
-func TopLevelAutoInputPanePadding(target Wrapper) bool { return getBool(target.Handle(), 1162) }
+func TopLevelAutoInputPanePadding(target Wrapper) bool { return getBool(target.Handle(), 1172) }
 // TopLevelSetAutoInputPanePadding writes the attached property TopLevel.AutoInputPanePadding.
-func TopLevelSetAutoInputPanePadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1162, value) }
+func TopLevelSetAutoInputPanePadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1172, value) }
 
 // TopLevelAutoSafeAreaPadding reads the attached property TopLevel.AutoSafeAreaPadding.
 // Defines the AutoSafeAreaPadding attached property.
@@ -6471,6 +6540,24 @@ func (o TopLevel) SetTransparencyBackgroundFallback(value string) error { return
 func (o TopLevel) TransparencyLevelHint() string { return getString(o.h, 1041) }
 // SetTransparencyLevelHint writes TransparencyLevelHint.
 func (o TopLevel) SetTransparencyLevelHint(value string) error { return setString(o.h, 1041, value) }
+
+// OnBackGestureCancelled subscribes to BackGestureCancelled; the sender is valid for the call.
+// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+func (o TopLevel) OnBackGestureCancelled(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 105, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureProgressed subscribes to BackGestureProgressed; the sender is valid for the
+// call. Defines the `BackGestureProgressed` event: a running back gesture moves.
+func (o TopLevel) OnBackGestureProgressed(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 106, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureStarted subscribes to BackGestureStarted; the sender is valid for the call.
+// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+func (o TopLevel) OnBackGestureStarted(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 107, func(sender Object) { handler(As[TopLevel](sender)) })
+}
 
 // OnBackRequested subscribes to BackRequested; the sender is valid for the call. Defines the
 // `BackRequested` event.
@@ -6727,8 +6814,10 @@ type IconElement struct{ TemplatedControl }
 // default font of a font icon. The font is not bundled: off Windows an application supplies a
 // symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily`
 // (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent
-// and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon):
-// `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
+// and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control
+// ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
+// its size and weight with the text size and bold text settings of the system: the text part
+// of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 type FontIcon struct{ IconElement }
 
 // NewFontIcon creates a FontIcon, with one reference counted.
@@ -6765,8 +6854,7 @@ func (o IconSource) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
 func (o IconSource) SetForeground(value string) error { return setString(o.h, 333, value) }
 
-// FontIconSource: The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+// FontIconSource: The description of a [`FontIcon`] (WinUI's `FontIconSource`).
 type FontIconSource struct{ IconSource }
 
 // NewFontIconSource creates a FontIconSource, with one reference counted.
@@ -6800,6 +6888,13 @@ func (o FontIconSource) SetFontWeight(value string) error { return setString(o.h
 func (o FontIconSource) Glyph() string { return getString(o.h, 346) }
 // SetGlyph writes Glyph.
 func (o FontIconSource) SetGlyph(value string) error { return setString(o.h, 346, value) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: the value of the property of the icons the source makes
+// (WinUI's `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.
+func (o FontIconSource) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o FontIconSource) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
 
 // MirroredWhenRightToLeft reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft`
 // property.
@@ -9008,9 +9103,13 @@ type NavigationPageAutomationPeer struct{ ControlAutomationPeer }
 // `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 // order, the selected item stays in the pane, and an item selected in the menu moves into the
 // pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-// hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-// section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-// bar, the shoulder navigation and the selectors of templates and styles.
+// hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+// `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+// animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+// panes clear of the title bar of a window extended into its decorations
+// (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+// top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+// 10.4): the selectors of templates and styles.
 type NavigationView struct{ ContentControl }
 
 // NewNavigationView creates a NavigationView, with one reference counted.
@@ -9119,6 +9218,13 @@ func (o NavigationView) IsSettingsVisible() bool { return getBool(o.h, 488) }
 // SetIsSettingsVisible writes IsSettingsVisible.
 func (o NavigationView) SetIsSettingsVisible(value bool) error { return setBool(o.h, 488, value) }
 
+// IsTitleBarAutoPaddingEnabled reads IsTitleBarAutoPaddingEnabled. Defines the
+// `IsTitleBarAutoPaddingEnabled` property: whether the panes keep clear of the title bar of a
+// window extended into its decorations (`TemplateSettings.TopPadding`). `true` by default.
+func (o NavigationView) IsTitleBarAutoPaddingEnabled() bool { return getBool(o.h, 1160) }
+// SetIsTitleBarAutoPaddingEnabled writes IsTitleBarAutoPaddingEnabled.
+func (o NavigationView) SetIsTitleBarAutoPaddingEnabled(value bool) error { return setBool(o.h, 1160, value) }
+
 // MenuItemContainerStyle reads MenuItemContainerStyle. Defines the `MenuItemContainerStyle`
 // property: the control theme of the containers.
 // MenuItemContainerStyle is the object the property holds, with one reference counted: release it.
@@ -9199,6 +9305,13 @@ func (o NavigationView) SetSelectionFollowsFocus(value NavigationViewSelectionFo
 func (o NavigationView) SettingsItem() string { return getString(o.h, 856) }
 // SettingsItemObject is the object the property holds, with one reference counted: release it.
 func (o NavigationView) SettingsItemObject() Object { return getObject(o.h, 856) }
+
+// ShoulderNavigationEnabled reads ShoulderNavigationEnabled. Defines the
+// `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the
+// selection in the top pane. `WhenSelectionFollowsFocus` by default.
+func (o NavigationView) ShoulderNavigationEnabled() NavigationViewShoulderNavigationEnabled { return NavigationViewShoulderNavigationEnabled(getI64(o.h, 1161)) }
+// SetShoulderNavigationEnabled writes ShoulderNavigationEnabled.
+func (o NavigationView) SetShoulderNavigationEnabled(value NavigationViewShoulderNavigationEnabled) error { return setI64(o.h, 1161, int64(value)) }
 
 // TemplateSettings reads TemplateSettings. Defines the `TemplateSettings` property: the values
 // the template binds to (read-only).
@@ -12222,6 +12335,15 @@ func (o RichTextBlock) SetForeground(value string) error { return setString(o.h,
 
 // HasOverflowContent reads HasOverflowContent.
 func (o RichTextBlock) HasOverflowContent() bool { return getBool(o.h, 362) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o RichTextBlock) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o RichTextBlock) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
 
 // IsTextSelectionEnabled reads IsTextSelectionEnabled.
 func (o RichTextBlock) IsTextSelectionEnabled() bool { return getBool(o.h, 502) }
@@ -16091,3 +16213,58 @@ func (o XamlAmbientLight) SetColor(value string) error { return setString(o.h, 1
 func XamlAmbientLightIsTarget(target Wrapper) bool { return getBool(target.Handle(), 1146) }
 // XamlAmbientLightSetIsTarget writes the attached property XamlAmbientLight.IsTarget.
 func XamlAmbientLightSetIsTarget(target Wrapper, value bool) error { return setBool(target.Handle(), 1146, value) }
+
+// BitmapImage: An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a
+// file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks
+// for the image: an `Image` that shows it, or a handler of
+// [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or
+// [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are
+// fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator,
+// else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher);
+// the framework crates have no HTTP client), and the bitmap is published on the UI thread. A
+// load is cancelled when the URI or the decode size changes, and when the last subscription
+// goes away (the last `Image` showing the image unloads); a later subscription loads it again.
+// Neither the image nor the load keeps an `Image` alive. Unless
+// [`create_options`](Self::create_options) has
+// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+// bitmap, and their loads that run at the same time share one download and one decode.
+// [`decode_pixel_width`](Self::decode_pixel_width) and
+// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
+// one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
+// With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
+// render scaling of the `Image` that shows the bitmap. In XAML, `<Image
+// Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
+// image source converts it to one.
+type BitmapImage struct{ Object }
+
+// NewBitmapImage creates a BitmapImage, with one reference counted.
+func NewBitmapImage() (BitmapImage, error) {
+	object, err := create(544)
+	return As[BitmapImage](object), err
+}
+
+// CreateOptions reads CreateOptions. Defines the `CreateOptions` property.
+func (o BitmapImage) CreateOptions() string { return getString(o.h, 1166) }
+// SetCreateOptions writes CreateOptions.
+func (o BitmapImage) SetCreateOptions(value string) error { return setString(o.h, 1166, value) }
+
+// DecodePixelHeight reads DecodePixelHeight. Defines the `DecodePixelHeight` property.
+func (o BitmapImage) DecodePixelHeight() int64 { return getI64(o.h, 1167) }
+// SetDecodePixelHeight writes DecodePixelHeight.
+func (o BitmapImage) SetDecodePixelHeight(value int64) error { return setI64(o.h, 1167, value) }
+
+// DecodePixelType reads DecodePixelType. Defines the `DecodePixelType` property.
+func (o BitmapImage) DecodePixelType() DecodePixelType { return DecodePixelType(getI64(o.h, 1168)) }
+// SetDecodePixelType writes DecodePixelType.
+func (o BitmapImage) SetDecodePixelType(value DecodePixelType) error { return setI64(o.h, 1168, int64(value)) }
+
+// DecodePixelWidth reads DecodePixelWidth. Defines the `DecodePixelWidth` property.
+func (o BitmapImage) DecodePixelWidth() int64 { return getI64(o.h, 1169) }
+// SetDecodePixelWidth writes DecodePixelWidth.
+func (o BitmapImage) SetDecodePixelWidth(value int64) error { return setI64(o.h, 1169, value) }
+
+// UriSource reads UriSource. Defines the `UriSource` property.
+func (o BitmapImage) UriSource() string { return getString(o.h, 1170) }
+// SetUriSource writes UriSource.
+func (o BitmapImage) SetUriSource(value string) error { return setString(o.h, 1170, value) }

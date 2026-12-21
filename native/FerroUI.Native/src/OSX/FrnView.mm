@@ -7,6 +7,7 @@
 #include "FrnTextInputDispatch.h"
 #endif
 #include "FrnView.h"
+// The context menu of a text view: the `text-menu` feature of ferroui-native (FRN_TEXT_MENU).
 #if FRN_TEXT_MENU
 #include "FrnTextMenu.h"
 #endif
@@ -169,10 +170,9 @@
     return true;
 }
 
-// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
-// requestor, for the context menu and the application's Services menu alike. With the `text-menu`
-// feature of ferroui-native (FRN_TEXT_MENU) only.
 #if FRN_TEXT_MENU
+// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
+// requestor, for the context menu and the application's Services menu alike.
 - (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType
 {
     auto parent = _parent.tryGet();
