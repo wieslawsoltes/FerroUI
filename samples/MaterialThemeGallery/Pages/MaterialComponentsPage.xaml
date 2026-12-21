@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:material="using:FerroUI.Themes.Material"
              x:Class="MaterialThemeGallery.Pages.MaterialComponentsPage">
   <StackPanel Margin="24" Spacing="20">
     <StackPanel Spacing="4">
@@ -25,7 +24,7 @@
           <CheckBox Content="Keep me updated" IsChecked="True" />
           <WrapPanel ItemSpacing="8">
             <ToggleButton Theme="{StaticResource MaterialExpressiveFilterChip}" Content="Design" IsChecked="True">
-              <material:MaterialChip.LeadingIcon><PathIcon Theme="{StaticResource MaterialSymbolIcon}" Data="M3 17.25V21H6.75L17.81 9.94 14.06 6.19ZM20.71 7.04a.996 .996 0 0 0 0 -1.41l-2.34 -2.34a.996 .996 0 0 0 -1.41 0l-1.83 1.83 3.75 3.75 1.83 -1.83Z" /></material:MaterialChip.LeadingIcon>
+              <MaterialChip.LeadingIcon><PathIcon Theme="{StaticResource MaterialSymbolIcon}" Data="M3 17.25V21H6.75L17.81 9.94 14.06 6.19ZM20.71 7.04a.996 .996 0 0 0 0 -1.41l-2.34 -2.34a.996 .996 0 0 0 -1.41 0l-1.83 1.83 3.75 3.75 1.83 -1.83Z" /></MaterialChip.LeadingIcon>
             </ToggleButton>
             <ToggleButton Theme="{StaticResource MaterialElevatedFilterChip}" Content="Build" />
           </WrapPanel>
@@ -40,7 +39,7 @@
           <StackPanel Orientation="Horizontal" Spacing="16">
             <ProgressBar Theme="{StaticResource MaterialCircularProgress}" Value="72" Width="40" Height="40" />
             <ProgressBar Theme="{StaticResource MaterialWavyCircularProgress}" Value="68" Width="48" Height="48" />
-            <material:MaterialLoadingIndicator Theme="{StaticResource MaterialContainedLoadingIndicator}" IsIndeterminate="False" Value="65" />
+            <MaterialLoadingIndicator Theme="{StaticResource MaterialContainedLoadingIndicator}" IsIndeterminate="False" Value="65" />
             <ContentControl Theme="{StaticResource MaterialBadgeWithLabel}" Content="3" VerticalAlignment="Center" />
           </StackPanel>
         </StackPanel>
@@ -72,24 +71,24 @@
     </TabControl>
     <WrapPanel ItemSpacing="8" LineSpacing="8">
       <Button Theme="{StaticResource MaterialElevatedAssistChip}" Content="Add a task">
-        <material:MaterialChip.LeadingIcon><PathIcon Theme="{StaticResource MaterialSymbolIcon}" Data="M19 13H13V19H11V13H5V11H11V5H13V11H19Z" /></material:MaterialChip.LeadingIcon>
+        <MaterialChip.LeadingIcon><PathIcon Theme="{StaticResource MaterialSymbolIcon}" Data="M19 13H13V19H11V13H5V11H11V5H13V11H19Z" /></MaterialChip.LeadingIcon>
       </Button>
       <Button Theme="{StaticResource MaterialSuggestionChip}" Content="Plan tomorrow">
-        <material:MaterialChip.TrailingIcon><PathIcon Theme="{StaticResource MaterialSymbolIcon}" Data="M12 4 10.59 5.41 16.17 11H4V13H16.17L10.59 18.59 12 20 20 12Z" /></material:MaterialChip.TrailingIcon>
+        <MaterialChip.TrailingIcon><PathIcon Theme="{StaticResource MaterialSymbolIcon}" Data="M12 4 10.59 5.41 16.17 11H4V13H16.17L10.59 18.59 12 20 20 12Z" /></MaterialChip.TrailingIcon>
       </Button>
       <ToggleButton x:Name="RecipientChip" Theme="{StaticResource MaterialExpressiveInputChip}" Content="Alex" IsChecked="True"
-                    material:MaterialChip.IsDismissible="True" material:MaterialChip.DismissLabel="Remove Alex">
-        <material:MaterialChip.Avatar>
+                    MaterialChip.IsDismissible="True" MaterialChip.DismissLabel="Remove Alex">
+        <MaterialChip.Avatar>
           <Border Background="{DynamicResource MaterialTertiaryContainerBrush}" Width="24" Height="24">
             <TextBlock Text="AL" FontSize="10" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MaterialOnTertiaryContainerBrush}" />
           </Border>
-        </material:MaterialChip.Avatar>
+        </MaterialChip.Avatar>
       </ToggleButton>
       <Button x:Name="RestoreRecipient" Theme="{StaticResource MaterialTextButton}" Content="Restore Alex" IsVisible="False" />
-      <material:MaterialSegmentedGroup>
+      <MaterialSegmentedGroup>
         <RadioButton Content="Day" IsChecked="True" />
         <RadioButton Content="Week" />
-      </material:MaterialSegmentedGroup>
+      </MaterialSegmentedGroup>
       <Button Content="Disabled" IsEnabled="False" />
     </WrapPanel>
   </StackPanel>
