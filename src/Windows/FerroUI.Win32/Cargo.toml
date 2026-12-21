@@ -52,6 +52,7 @@ vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
 printing = [
     "dep:ferroui-printing",
     "dep:windows",
+    "dep:windows-core",
     "dep:windows-future",
     "windows-sys/Win32_Graphics_Printing",
     "windows-sys/Win32_UI_Controls_Dialogs",
@@ -141,6 +142,8 @@ windows = { version = "=0.62.2", optional = true, features = [
     "Win32_System_WinRT_Printing",
     "Win32_UI_Shell",
 ] }
+# `windows-core` for `#[implement(...)]` COM server expansion, the version `windows` uses.
+windows-core = { version = "=0.62.2", optional = true }
 # `IAsyncOperation` of `ShowPrintUIForWindowAsync`, the version `windows` uses.
 windows-future = { version = "=0.3.2", optional = true }
 
