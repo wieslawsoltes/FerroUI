@@ -61802,6 +61802,37 @@ pub extern "C" fn ferro_text_menu_hide_for(control: FerroHandle) -> FerroStatus 
     })
 }
 
+/// Calls `ferroui_controls::PlatformMenu::enable` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_menu_enable() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_controls::PlatformMenu::enable();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformMenu::get_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_menu_get_use_system_menu(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_base::FerroObject>(element)?;
+        let result = ::ferroui_controls::PlatformMenu::get_use_system_menu(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformMenu::set_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_menu_set_use_system_menu(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_base::FerroObject>(element)?;
+        ::ferroui_controls::PlatformMenu::set_use_system_menu(&element, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::MaskedTextBox::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_masked_text_box_new(out: *mut FerroHandle) -> FerroStatus {

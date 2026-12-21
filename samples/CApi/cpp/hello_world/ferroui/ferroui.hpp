@@ -233,8 +233,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 6047541553785843756;
-inline constexpr std::int64_t selection_fingerprint = -8750882915089152810;
+inline constexpr std::int64_t api_fingerprint = -4511169567853926625;
+inline constexpr std::int64_t selection_fingerprint = 179633804311959859;
 
 namespace detail {
 
