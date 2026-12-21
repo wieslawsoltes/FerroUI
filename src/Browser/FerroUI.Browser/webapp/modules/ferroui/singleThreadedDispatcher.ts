@@ -23,7 +23,8 @@ export class SingleThreadedDispatcherHelper {
     private static createPost(priority: string, callback: () => void): Post {
         const scheduler = (globalThis as any).scheduler;
         if (typeof scheduler?.postTask === "function") {
-            return () => { scheduler.postTask(callback, { priority }); };
+            const options = { priority };
+            return () => { scheduler.postTask(callback, options); };
         }
         if (typeof MessageChannel === "function") {
             const channel = new MessageChannel();

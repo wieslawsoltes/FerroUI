@@ -106,6 +106,7 @@ pub struct SurfaceRenderTarget {
     frame_text_rendering: Option<Rc<Cell<TextRenderingSettings>>>,
     gr_context: Option<Rc<dyn ISkiaGrContext>>,
     gpu: Option<Rc<dyn ISkiaGpu>>,
+    flush_on_frame_end: bool,
     dpi: Vector,
     pixel_size: PixelSize,
     version: Rc<Cell<i32>>,
@@ -158,10 +159,18 @@ impl SurfaceRenderTarget {
             frame_text_rendering: create_info.frame_text_rendering,
             gr_context: create_info.gr_context,
             gpu: create_info.gpu,
+            flush_on_frame_end: false,
             dpi: create_info.dpi,
             pixel_size,
             version: Rc::new(Cell::new(1)),
         }
+    }
+
+    /// Configures whether disposing a drawing context flushes the owning GPU context (used for
+    /// standalone offscreen render targets that have no window render session).
+    pub(crate) fn with_flush_on_frame_end(mut self, flush: bool) -> Self {
+        self.flush_on_frame_end = flush;
+        self
     }
 
     /// The properties of this render target.
@@ -278,6 +287,12 @@ impl IBitmapImpl for SurfaceRenderTarget {
     }
 }
 
+impl Drop for SurfaceRenderTarget {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
 impl IDrawingContextLayerImpl for SurfaceRenderTarget {
     fn blit(&self, context: &mut dyn IDrawingContextImpl) {
         let context = context
@@ -390,7 +405,8 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             ..CreateInfo::default()
         };
 
-        let frame_end = FrameEnd::Surface { version: self.version.clone(), drawn };
+        let flush_gpu = self.flush_on_frame_end.then(|| self.gpu.clone()).flatten();
+        let frame_end = FrameEnd::Surface { version: self.version.clone(), drawn, flush_gpu };
         Box::new(DrawingContextImpl::with_frame_end(create_info, Vec::new(), Some(frame_end)))
     }
 
@@ -405,6 +421,182 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
     fn draws_ahead_of_target(&self) -> bool {
         self.surface.draws_ahead_of_target()
     }
+
+    #[cfg(feature = "frame-capture")]
+    fn compare_frame_matches_on_gpu(
+        &self,
+        reference: &ferroui_base::platform::SharedBitmapImpl,
+        tolerance: u8,
+    ) -> Option<bool> {
+        self.compare_frame_matches_on_gpu_impl(reference, tolerance)
+    }
+}
+
+#[cfg(feature = "frame-capture")]
+impl SurfaceRenderTarget {
+    /// Compares this GPU layer against `reference` using an 8x8 tile-max SkSL shader reduction
+    /// on the GPU so matching frames read back only a tiny `<= 64x64` mask instead of the full
+    /// framebuffer (#2368).
+    fn compare_frame_matches_on_gpu_impl(
+        &self,
+        reference: &ferroui_base::platform::SharedBitmapImpl,
+        tolerance: u8,
+    ) -> Option<bool> {
+        use crate::runtime_effects::{self, ProgramKind, Uniforms};
+        use skia_safe::runtime_effect::ChildPtr;
+        use skia_safe::{BlendMode, ColorType, TileMode};
+
+        const DIFF_TILE8_SKSL: &str = r#"
+uniform shader actual;
+uniform shader reference;
+uniform float2 srcSize;
+uniform float tol;
+half4 main(float2 coord) {
+    float2 base = floor(coord) * 8.0;
+    for (int dy = 0; dy < 8; ++dy) {
+        float y = base.y + float(dy);
+        if (y >= srcSize.y) break;
+        for (int dx = 0; dx < 8; ++dx) {
+            float x = base.x + float(dx);
+            if (x >= srcSize.x) break;
+            float2 p = float2(x + 0.5, y + 0.5);
+            float4 a = floor(float4(actual.eval(p)) * 255.0 + 0.5);
+            float4 e = floor(float4(reference.eval(p)) * 255.0 + 0.5);
+            float4 d = abs(a - e);
+            if (max(max(d.r, d.g), max(d.b, d.a)) > tol) {
+                return half4(1.0, 0.0, 0.0, 1.0);
+            }
+        }
+    }
+    return half4(0.0, 0.0, 0.0, 0.0);
+}
+"#;
+        const REDUCE_TILE8_SKSL: &str = r#"
+uniform shader mask;
+uniform float2 srcSize;
+half4 main(float2 coord) {
+    float2 base = floor(coord) * 8.0;
+    for (int dy = 0; dy < 8; ++dy) {
+        float y = base.y + float(dy);
+        if (y >= srcSize.y) break;
+        for (int dx = 0; dx < 8; ++dx) {
+            float x = base.x + float(dx);
+            if (x >= srcSize.x) break;
+            if (mask.eval(float2(x + 0.5, y + 0.5)).r > 0.5) {
+                return half4(1.0, 0.0, 0.0, 1.0);
+            }
+        }
+    }
+    return half4(0.0, 0.0, 0.0, 0.0);
+}
+"#;
+
+        let gr_context = self.gr_context.as_ref()?;
+        let actual_image = self.snapshot_image();
+        let ref_image = reference_skia_image(reference)?;
+        let (w, h) = (actual_image.width(), actual_image.height());
+        if w <= 0 || h <= 0 || w != ref_image.width() || h != ref_image.height() {
+            return None;
+        }
+        // Only run the fast path on 8-bit RGBA/BGRA premul or opaque images whose colorspace
+        // matches so premultiplied RGBA channel deltas match CPU comparison exactly.
+        let is_8bit = |ct: ColorType| matches!(ct, ColorType::RGBA8888 | ColorType::BGRA8888);
+        if !is_8bit(actual_image.color_type()) || !is_8bit(ref_image.color_type()) {
+            return None;
+        }
+        if actual_image.alpha_type() == AlphaType::Unpremul || ref_image.alpha_type() == AlphaType::Unpremul {
+            return None;
+        }
+
+        let diff_effect = runtime_effects::compile(ProgramKind::Shader, DIFF_TILE8_SKSL)?;
+        let reduce_effect = runtime_effects::compile(ProgramKind::Shader, REDUCE_TILE8_SKSL)?;
+
+        let ref_gpu = drawable_image(Some(gr_context.as_ref()), ref_image, false);
+        let clamp = (TileMode::Clamp, TileMode::Clamp);
+        let nearest = SamplingOptions::default();
+        let actual_shader = actual_image.to_shader(clamp, nearest, None)?;
+        let ref_shader = ref_gpu.to_shader(clamp, nearest, None)?;
+
+        let mut uniforms = Uniforms::new(&diff_effect);
+        uniforms.float2("srcSize", [w as f32, h as f32]).float("tol", f32::from(tolerance) + 0.5);
+        let shader = runtime_effects::make_shader(
+            &diff_effect,
+            &uniforms,
+            &[ChildPtr::Shader(actual_shader), ChildPtr::Shader(ref_shader)],
+            None,
+        )?;
+
+        let props = SurfaceProps::default();
+        let mut cur_w = (w + 7) / 8;
+        let mut cur_h = (h + 7) / 8;
+        let mut cur_surface = gr_context.create_surface(
+            &ImageInfo::new((cur_w, cur_h), ColorType::RGBA8888, AlphaType::Premul, None),
+            &props,
+        )?;
+        let mut paint = Paint::default();
+        paint.set_blend_mode(BlendMode::Src);
+        paint.set_shader(shader);
+        cur_surface.canvas().draw_rect(Rect::from_wh(cur_w as f32, cur_h as f32), &paint);
+
+        while cur_w > 64 || cur_h > 64 {
+            let prev_image = cur_surface.image_snapshot();
+            let prev_shader = prev_image.to_shader(clamp, nearest, None)?;
+            let mut red_uniforms = Uniforms::new(&reduce_effect);
+            red_uniforms.float2("srcSize", [cur_w as f32, cur_h as f32]);
+            let red_shader = runtime_effects::make_shader(
+                &reduce_effect,
+                &red_uniforms,
+                &[ChildPtr::Shader(prev_shader)],
+                None,
+            )?;
+            let next_w = (cur_w + 7) / 8;
+            let next_h = (cur_h + 7) / 8;
+            let mut next_surface = gr_context.create_surface(
+                &ImageInfo::new((next_w, next_h), ColorType::RGBA8888, AlphaType::Premul, None),
+                &props,
+            )?;
+            let mut red_paint = Paint::default();
+            red_paint.set_blend_mode(BlendMode::Src);
+            red_paint.set_shader(red_shader);
+            next_surface.canvas().draw_rect(Rect::from_wh(next_w as f32, next_h as f32), &red_paint);
+            cur_surface = next_surface;
+            cur_w = next_w;
+            cur_h = next_h;
+        }
+
+        let small_raster = gr_context.snapshot_to_raster(&mut cur_surface)?;
+        let info = ImageInfo::new((cur_w, cur_h), ColorType::RGBA8888, AlphaType::Premul, None);
+        let row_bytes = info.min_row_bytes();
+        let mut bytes = vec![0u8; row_bytes * cur_h as usize];
+        if !small_raster.read_pixels(&info, &mut bytes, row_bytes, (0, 0), skia_safe::image::CachingHint::Disallow) {
+            return None;
+        }
+        // Any non-zero red channel byte means at least one pixel differed in that tile.
+        let all_matched = bytes.chunks_exact(4).all(|px| px[0] == 0);
+        Some(all_matched)
+    }
+}
+
+#[cfg(feature = "frame-capture")]
+fn reference_skia_image(reference: &ferroui_base::platform::SharedBitmapImpl) -> Option<Image> {
+    if let Some(immutable) = reference.as_any().downcast_ref::<ImmutableBitmap>() {
+        return Some(immutable.image());
+    }
+    let readable = reference.as_readable_bitmap()?;
+    let lock = readable.lock();
+    let size = lock.size();
+    let color_type = pixel_format_helper::resolve_color_type(Some(lock.format()));
+    let alpha_type = match lock.alpha_format() {
+        ferroui_base::platform::AlphaFormat::Opaque => AlphaType::Opaque,
+        ferroui_base::platform::AlphaFormat::Premul => AlphaType::Premul,
+        ferroui_base::platform::AlphaFormat::Unpremul => AlphaType::Unpremul,
+    };
+    let info = ImageInfo::new((size.width, size.height), color_type, alpha_type, None);
+    let row_bytes = lock.row_bytes() as usize;
+    let len = row_bytes.checked_mul(size.height.max(0) as usize)?;
+    // SAFETY: locked framebuffer holds `row_bytes * height` readable bytes until `lock` drops.
+    let pixels = unsafe { std::slice::from_raw_parts(lock.address().cast_const(), len) };
+    images::raster_from_data(&info, Data::new_copy(pixels), row_bytes)
 }
 
 impl IDrawableBitmapImpl for SurfaceRenderTarget {

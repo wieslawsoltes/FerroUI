@@ -1,5 +1,9 @@
-use crate::gpu::{log_render_failure, premultiplied_rgba, VelloGpuTexture, VelloWgpuDevice};
-use crate::scene::image_textures::{release_unused_textures, rgba_bytes, IMAGE_TEXTURE_LIFETIME};
+use crate::gpu::{log_render_failure, VelloGpuTexture, VelloWgpuDevice};
+use crate::image_memory::{
+    AtlasAlloc, ShelfAtlas, VtS3FifoPolicy, INACTIVE_MAIN_MAX_BYTES, INACTIVE_SMALL_MAX_BYTES,
+};
+use crate::scene::image_textures::{collect_retired_blob_ids, rgba_bytes, RetiredBlobs, IMAGE_TEXTURE_LIFETIME};
+use ferroui_base::platform::MemoryTrimLevel;
 use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, stroke_outline, with_prepared, ALIASING_THRESHOLD};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilter, VelloSceneFilterCapabilities,
@@ -25,25 +29,349 @@ struct FormatRenderer {
     resources: Resources,
 }
 
-/// The texture of an image, the render it was last drawn in and its bytes.
-struct ImageTexture {
-    view: wgpu::TextureView,
-    last_used: u64,
+/// GPU storage backing a cached Hybrid image texture.
+enum HybridImageStorage {
+    Atlas(AtlasAlloc),
+    Dedicated { texture: wgpu::Texture, view: wgpu::TextureView },
+}
+
+/// A cached Hybrid image entry with byte accounting and live scene pin count.
+struct HybridImageEntry {
+    storage: HybridImageStorage,
     bytes: u64,
+    pin_count: usize,
+    retired: bool,
+}
+
+/// A GPU atlas page owned by `HybridRendererState`.
+struct HybridAtlasPage {
+    texture: wgpu::Texture,
+    view: wgpu::TextureView,
+}
+
+/// Placement returned when an image is bound into a `VelloHybridSceneSink`.
+#[derive(Clone, Copy)]
+struct HybridPlacement {
+    texture_id: u64,
+    x0: u16,
+    y0: u16,
 }
 
 /// What the hybrid mode keeps on a device: a renderer for each format of a
-/// target (its pipelines are compiled for the format), and the textures of
-/// the images of the last frames.
+/// target (its pipelines are compiled for the format), shelf-atlas pages and
+/// dedicated image textures bounded by VT-S3-FIFO.
 struct HybridRendererState {
     renderers: HashMap<wgpu::TextureFormat, FormatRenderer>,
-    images: HashMap<u64, ImageTexture>,
+    images: HashMap<u64, HybridImageEntry>,
+    atlas: ShelfAtlas,
+    atlas_pages: HashMap<u64, HybridAtlasPage>,
+    policy: VtS3FifoPolicy,
+    evict_scratch: Vec<u64>,
+    retired_seen: u64,
     /// The depth buffers of the targets by their size, with the render
     /// they were last used in.
     depth_views: HashMap<(u16, u16), (wgpu::TextureView, u64)>,
     /// Cached check for whether a `(font_blob_id, font_index)` contains bitmap strikes.
     bitmap_strikes: HashMap<(u64, u32), bool>,
     render_count: u64,
+}
+
+impl HybridRendererState {
+    fn new() -> Self {
+        Self {
+            renderers: HashMap::new(),
+            images: HashMap::new(),
+            atlas: ShelfAtlas::new(),
+            atlas_pages: HashMap::new(),
+            policy: VtS3FifoPolicy::new(INACTIVE_SMALL_MAX_BYTES, INACTIVE_MAIN_MAX_BYTES),
+            evict_scratch: Vec::new(),
+            retired_seen: 0,
+            depth_views: HashMap::new(),
+            bitmap_strikes: HashMap::new(),
+            render_count: 0,
+        }
+    }
+
+    fn destroy_entry(&mut self, id: u64, entry: HybridImageEntry) -> usize {
+        self.policy.remove(id);
+        match entry.storage {
+            HybridImageStorage::Dedicated { texture, .. } => {
+                texture.destroy();
+                1
+            }
+            HybridImageStorage::Atlas(alloc) => {
+                if let Some(empty_page_id) = self.atlas.free(alloc) {
+                    if let Some(page) = self.atlas_pages.remove(&empty_page_id) {
+                        page.texture.destroy();
+                        return 1;
+                    }
+                }
+                0
+            }
+        }
+    }
+
+    fn release_retired_unpinned(&mut self) -> usize {
+        let mut destroyed = 0usize;
+        match collect_retired_blob_ids(&mut self.retired_seen) {
+            RetiredBlobs::None => {}
+            RetiredBlobs::Ids(ids) => {
+                for id in ids {
+                    let action = self.images.get_mut(&id).map(|e| {
+                        if e.pin_count == 0 {
+                            true
+                        } else {
+                            e.retired = true;
+                            false
+                        }
+                    });
+                    if action == Some(true) {
+                        if let Some(entry) = self.images.remove(&id) {
+                            destroyed += self.destroy_entry(id, entry);
+                        }
+                    }
+                }
+            }
+            RetiredBlobs::Overflow => {
+                let mut removable = Vec::new();
+                for (&id, entry) in self.images.iter_mut() {
+                    if entry.pin_count == 0 {
+                        removable.push(id);
+                    } else {
+                        entry.retired = true;
+                    }
+                }
+                for id in removable {
+                    if let Some(entry) = self.images.remove(&id) {
+                        destroyed += self.destroy_entry(id, entry);
+                    }
+                }
+            }
+        }
+        destroyed
+    }
+
+    fn evict_all_unpinned(&mut self) -> usize {
+        let removable: Vec<u64> = self
+            .images
+            .iter()
+            .filter_map(|(&id, e)| (e.pin_count == 0).then_some(id))
+            .collect();
+        let mut destroyed = 0usize;
+        for id in removable {
+            if let Some(entry) = self.images.remove(&id) {
+                destroyed += self.destroy_entry(id, entry);
+            }
+        }
+        destroyed
+    }
+
+    fn evict_policy(&mut self, render_count: u64) -> usize {
+        self.evict_scratch.clear();
+        let images_ref = &self.images;
+        self.policy.end_render_and_collect_evictions(
+            render_count,
+            |id| images_ref.get(&id).is_some_and(|e| e.pin_count > 0),
+            &mut self.evict_scratch,
+        );
+        let mut destroyed = 0usize;
+        let victims = std::mem::take(&mut self.evict_scratch);
+        for id in victims {
+            let can_remove = self.images.get(&id).is_some_and(|e| e.pin_count == 0);
+            if can_remove {
+                if let Some(entry) = self.images.remove(&id) {
+                    destroyed += self.destroy_entry(id, entry);
+                }
+            }
+        }
+        self.evict_scratch = Vec::new();
+        destroyed
+    }
+
+    fn placement_of(&self, id: u64, entry: &HybridImageEntry) -> HybridPlacement {
+        match &entry.storage {
+            HybridImageStorage::Atlas(alloc) => HybridPlacement {
+                texture_id: alloc.page_texture_id(),
+                x0: alloc.x as u16,
+                y0: alloc.y as u16,
+            },
+            HybridImageStorage::Dedicated { .. } => HybridPlacement { texture_id: id, x0: 0, y0: 0 },
+        }
+    }
+
+    fn view_of(&self, entry: &HybridImageEntry) -> Option<wgpu::TextureView> {
+        match &entry.storage {
+            HybridImageStorage::Atlas(alloc) => self.atlas_pages.get(&alloc.page_id).map(|p| p.view.clone()),
+            HybridImageStorage::Dedicated { view, .. } => Some(view.clone()),
+        }
+    }
+
+    fn ensure_uploaded_and_pin(
+        &mut self,
+        device: &VelloWgpuDevice,
+        image: &ImageData,
+        max_dim: u32,
+    ) -> HybridPlacement {
+        let id = image.data.id();
+        if let Some(entry) = self.images.get_mut(&id) {
+            entry.pin_count += 1;
+            let placement = match &entry.storage {
+                HybridImageStorage::Atlas(alloc) => HybridPlacement {
+                    texture_id: alloc.page_texture_id(),
+                    x0: alloc.x as u16,
+                    y0: alloc.y as u16,
+                },
+                HybridImageStorage::Dedicated { .. } => HybridPlacement { texture_id: id, x0: 0, y0: 0 },
+            };
+            return placement;
+        }
+
+        let src = crate::gpu::premultiplied_rgba(image);
+        let (w, h) = (image.width, image.height);
+        let entry = if ShelfAtlas::can_pack(w, h, max_dim) {
+            if let Some((alloc, new_page_dim)) = self.atlas.allocate(w, h, max_dim) {
+                if let Some(dim) = new_page_dim {
+                    let texture = device.create_atlas_page_texture(dim);
+                    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+                    self.atlas_pages.insert(alloc.page_id, HybridAtlasPage { texture, view });
+                }
+                if let Some(page) = self.atlas_pages.get(&alloc.page_id) {
+                    device.write_atlas_tile_with_halo(&page.texture, alloc.x, alloc.y, w, h, &src);
+                }
+                HybridImageEntry {
+                    storage: HybridImageStorage::Atlas(alloc),
+                    bytes: rgba_bytes(w + 2, h + 2),
+                    pin_count: 1,
+                    retired: false,
+                }
+            } else {
+                Self::upload_dedicated(device, w, h, max_dim, &src)
+            }
+        } else {
+            Self::upload_dedicated(device, w, h, max_dim, &src)
+        };
+
+        let placement = self.placement_of(id, &entry);
+        let bytes = entry.bytes;
+        self.images.insert(id, entry);
+        let next_render = self.render_count.saturating_add(1);
+        self.policy.touch_active(id, bytes, next_render);
+        placement
+    }
+
+    fn upload_dedicated(
+        device: &VelloWgpuDevice,
+        w: u32,
+        h: u32,
+        max_dim: u32,
+        rgba: &[u8],
+    ) -> HybridImageEntry {
+        let pad_w = if w > 0 && w < u32::from(u16::MAX) && w < max_dim { w + 1 } else { w };
+        let pad_h = if h > 0 && h < u32::from(u16::MAX) && h < max_dim { h + 1 } else { h };
+        let texture = device.create_padded_image_texture(w, h, pad_w, pad_h, rgba);
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        HybridImageEntry {
+            storage: HybridImageStorage::Dedicated { texture, view },
+            bytes: rgba_bytes(pad_w, pad_h),
+            pin_count: 1,
+            retired: false,
+        }
+    }
+}
+
+/// RAII pin guard keeping a GPU-resident Hybrid image entry pinned across a cold-bitmap draw
+/// so concurrent trims cannot evict it between lookup and scene recording.
+pub(crate) struct HybridImagePinGuard {
+    device: Arc<VelloWgpuDevice>,
+    blob_id: u64,
+}
+
+impl Drop for HybridImagePinGuard {
+    fn drop(&mut self) {
+        let released = self
+            .device
+            .try_with_renderer_state::<HybridRendererState, _>(|_device, state| {
+                let destroy = state.images.get_mut(&self.blob_id).is_some_and(|entry| {
+                    entry.pin_count = entry.pin_count.saturating_sub(1);
+                    entry.pin_count == 0 && entry.retired
+                });
+                if destroy {
+                    if let Some(entry) = state.images.remove(&self.blob_id) {
+                        return state.destroy_entry(self.blob_id, entry);
+                    }
+                }
+                0
+            })
+            .unwrap_or(0);
+        if released > 0 {
+            self.device.schedule_idle_reclaim();
+        }
+    }
+}
+
+/// Attempts to pin an already GPU-resident Hybrid image so a cold `ImmutableBitmap` can draw
+/// without decompressing CPU pixels.
+pub(crate) fn hybrid_try_pin_cached(device: &Arc<VelloWgpuDevice>, blob_id: u64) -> Option<HybridImagePinGuard> {
+    let hit = device
+        .try_with_renderer_state::<HybridRendererState, _>(|_device, state| {
+            if let Some(entry) = state.images.get_mut(&blob_id) {
+                entry.pin_count += 1;
+                true
+            } else {
+                false
+            }
+        })
+        .unwrap_or(false);
+    hit.then(|| HybridImagePinGuard { device: device.clone(), blob_id })
+}
+
+#[cfg(test)]
+pub(crate) fn hybrid_image_cache_stats(device: &VelloWgpuDevice) -> (usize, usize, u64) {
+    device
+        .try_with_renderer_state::<HybridRendererState, _>(|_device, state| {
+            let mut total_bytes: u64 = state.atlas.total_bytes();
+            for entry in state.images.values() {
+                if matches!(entry.storage, HybridImageStorage::Dedicated { .. }) {
+                    total_bytes = total_bytes.saturating_add(entry.bytes);
+                }
+            }
+            (state.images.len(), state.atlas_pages.len(), total_bytes)
+        })
+        .unwrap_or((0, 0, 0))
+}
+
+pub(crate) fn trim_hybrid_renderer_state(device: &Arc<VelloWgpuDevice>, level: MemoryTrimLevel) {
+    let released = device
+        .try_with_renderer_state::<HybridRendererState, _>(|device, state| {
+            let mut released = state.release_retired_unpinned();
+            match level {
+                MemoryTrimLevel::Idle => {
+                    released += state.evict_policy(state.render_count);
+                }
+                MemoryTrimLevel::Background => {
+                    released += state.evict_all_unpinned();
+                    if !state.depth_views.is_empty() {
+                        state.depth_views.clear();
+                        released += 1;
+                    }
+                }
+                MemoryTrimLevel::Critical => {
+                    released += state.evict_all_unpinned();
+                    state.depth_views.clear();
+                    state.bitmap_strikes.clear();
+                    state.renderers.clear();
+                    released += 1;
+                }
+            }
+            if released > 0 && !device.is_lost() {
+                let _ = device.device().poll(wgpu::PollType::Poll);
+            }
+            released
+        })
+        .unwrap_or(0);
+    if released > 0 {
+        device.schedule_idle_reclaim();
+    }
 }
 
 const _: fn() = || {
@@ -78,8 +406,8 @@ pub struct VelloHybridSceneSink {
     /// that renderer keeps (its glyph caches): the scene belongs to one.
     format: wgpu::TextureFormat,
     scene: Scene,
-    /// The images of the scene by the identity of their pixels.
-    images: HashMap<u64, ImageData>,
+    /// GPU-resident images pinned by this scene (no CPU pixel clones held per frame).
+    pinned_images: HashMap<u64, HybridPlacement>,
     /// The textures of the device the scene paints with, by their
     /// identity. They are held until the scene is reset or dropped, after
     /// its render was submitted: a texture of a pool (the result of a pass
@@ -90,6 +418,21 @@ pub struct VelloHybridSceneSink {
     /// scene is composed over what the target holds, when it is
     /// ([`IVelloSceneSink::retain_target`]).
     retained: Option<Vec<RectU16>>,
+    /// Cached offscreen target texture reused across `render_to_pixels` calls
+    /// while the scene dimensions stay unchanged.
+    pixel_target: Option<(wgpu::Texture, wgpu::TextureView, u32, u32)>,
+    /// Whether `pixel_target` holds the completed pixels of the previous frame
+    /// and can be composed over via `retain_target` without CPU backdrop upload.
+    pixel_target_valid: bool,
+    /// Spare GPU texture holding a device-side copy of `pixel_target` when a
+    /// retained Hybrid scene falls back to `draw_retained_backdrop`.
+    pixel_backdrop: Option<Arc<crate::gpu::VelloDeviceTexture>>,
+}
+
+impl Drop for VelloHybridSceneSink {
+    fn drop(&mut self) {
+        self.unpin_images();
+    }
 }
 
 impl VelloHybridSceneSink {
@@ -106,19 +449,44 @@ impl VelloHybridSceneSink {
             device,
             format,
             scene: Scene::new(width, height),
-            images: HashMap::new(),
+            pinned_images: HashMap::new(),
             textures: HashMap::new(),
             retained: None,
+            pixel_target: None,
+            pixel_target_valid: false,
+            pixel_backdrop: None,
         }
     }
 
     fn new_state(_device: &VelloWgpuDevice) -> HybridRendererState {
-        HybridRendererState {
-            renderers: HashMap::new(),
-            images: HashMap::new(),
-            depth_views: HashMap::new(),
-            bitmap_strikes: HashMap::new(),
-            render_count: 0,
+        HybridRendererState::new()
+    }
+
+    fn unpin_images(&mut self) {
+        if self.pinned_images.is_empty() {
+            return;
+        }
+        let ids: Vec<u64> = self.pinned_images.drain().map(|(id, _)| id).collect();
+        let released = self
+            .device
+            .try_with_renderer_state::<HybridRendererState, _>(|_device, state| {
+                let mut destroyed = 0usize;
+                for id in ids {
+                    let destroy = state.images.get_mut(&id).is_some_and(|entry| {
+                        entry.pin_count = entry.pin_count.saturating_sub(1);
+                        entry.pin_count == 0 && entry.retired
+                    });
+                    if destroy {
+                        if let Some(entry) = state.images.remove(&id) {
+                            destroyed += state.destroy_entry(id, entry);
+                        }
+                    }
+                }
+                destroyed + state.release_retired_unpinned()
+            })
+            .unwrap_or(0);
+        if released > 0 {
+            self.device.schedule_idle_reclaim();
         }
     }
 
@@ -152,16 +520,38 @@ impl VelloHybridSceneSink {
             VelloSceneBrush::Gradient(gradient) => PaintType::Gradient(gradient.clone()),
             VelloSceneBrush::Image(image) => {
                 let id = image.image.data.id();
-                self.images.entry(id).or_insert_with(|| image.image.clone());
+                let max_dim = self.device.device().limits().max_texture_dimension_2d;
+                let placement = if let Some(&cached) = self.pinned_images.get(&id) {
+                    cached
+                } else {
+                    let placement = self.device.with_renderer_state(Self::new_state, |device, state| {
+                        state.release_retired_unpinned();
+                        state.ensure_uploaded_and_pin(device, &image.image, max_dim)
+                    });
+                    self.pinned_images.insert(id, placement);
+                    placement
+                };
+                let pad_w = crate::gpu::hybrid_pad_extent(
+                    image.image.width,
+                    max_dim,
+                    image.x_extend,
+                    image.quality,
+                );
+                let pad_h = crate::gpu::hybrid_pad_extent(
+                    image.image.height,
+                    max_dim,
+                    image.y_extend,
+                    image.quality,
+                );
 
                 PaintType::Image(ImageBrush {
                     image: ImageSource::ExternalTexture {
-                        id: TextureId(id),
+                        id: TextureId(placement.texture_id),
                         source_region: RectU16 {
-                            x0: 0,
-                            y0: 0,
-                            x1: image.image.width.min(u32::from(u16::MAX)) as u16,
-                            y1: image.image.height.min(u32::from(u16::MAX)) as u16,
+                            x0: placement.x0,
+                            y0: placement.y0,
+                            x1: placement.x0.saturating_add(pad_w),
+                            y1: placement.y0.saturating_add(pad_h),
                         },
                         may_have_transparency: true,
                     },
@@ -206,11 +596,6 @@ impl VelloHybridSceneSink {
         (paint_type, transform * paint.transform)
     }
 
-    /// The rectangle of the whole target.
-    fn target_path(&self) -> BezPath {
-        Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height())).to_path(0.1)
-    }
-
     /// Renders the scene into a view of a texture of the device, replacing
     /// what the texture held.
     fn render(&mut self, view: &wgpu::TextureView, format: wgpu::TextureFormat) -> Result<(), String> {
@@ -218,27 +603,28 @@ impl VelloHybridSceneSink {
             return Err(format!("The scene was made for a target of the format {:?}, not {format:?}", self.format));
         }
         let (width, height) = (self.scene.width(), self.scene.height());
-        let (scene, images, textures) = (&self.scene, &self.images, &self.textures);
+        let (scene, pinned_images, textures) = (&self.scene, &self.pinned_images, &self.textures);
         let retained = self.retained.as_deref();
 
-        self.device.with_renderer_state(
+        let (result, reclaimed_any) = self.device.with_renderer_state(
             Self::new_state,
             |device, state| {
+                // Deterministically destroy GPU textures whose owning bitmaps were disposed or
+                // dropped, even on empty frames.
+                let retired = state.release_retired_unpinned();
+
                 state.render_count += 1;
                 let render_count = state.render_count;
 
                 let mut bindings = TextureBindings::new();
-                for (id, image) in images {
-                    let texture = state.images.entry(*id).or_insert_with(|| {
-                        let texture = device.create_image_texture(image.width, image.height, &premultiplied_rgba(image));
-                        ImageTexture {
-                            view: texture.create_view(&wgpu::TextureViewDescriptor::default()),
-                            last_used: 0,
-                            bytes: rgba_bytes(image.width, image.height),
+                for (&id, &placement) in pinned_images {
+                    if let Some(entry) = state.images.get(&id) {
+                        let bytes = entry.bytes;
+                        if let Some(view) = state.view_of(entry) {
+                            bindings.insert(TextureId(placement.texture_id), view);
                         }
-                    });
-                    texture.last_used = render_count;
-                    bindings.insert(TextureId(*id), texture.view.clone());
+                        state.policy.touch_active(id, bytes, render_count);
+                    }
                 }
                 for (id, texture) in textures {
                     bindings.insert(TextureId(*id), texture.view().clone());
@@ -287,11 +673,19 @@ impl VelloHybridSceneSink {
                 );
                 device.queue().submit([encoder.finish()]);
 
-                release_unused_textures(&mut state.images, render_count, |texture| (texture.last_used, texture.bytes), drop);
+                let evicted = state.evict_policy(render_count);
+                let reclaimed = retired > 0 || evicted > 0;
+                if reclaimed && !device.is_lost() {
+                    let _ = device.device().poll(wgpu::PollType::Poll);
+                }
 
-                result.map_err(|error| error.to_string())
+                (result.map_err(|error| error.to_string()), reclaimed)
             },
-        )
+        );
+        if reclaimed_any {
+            self.device.schedule_idle_reclaim();
+        }
+        result
     }
 }
 
@@ -341,7 +735,7 @@ impl IVelloSceneSink for VelloHybridSceneSink {
 
     fn reset(&mut self) {
         self.scene.reset();
-        self.images.clear();
+        self.unpin_images();
         self.textures.clear();
         self.retained = None;
     }
@@ -378,14 +772,14 @@ impl IVelloSceneSink for VelloHybridSceneSink {
                 self.scene.set_transform(path_transform);
                 self.scene.push_layer(Some(path), Some(blend_mode), None, None, None);
 
-                let target = self.target_path();
+                let target = Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height()));
                 self.scene.set_transform(Affine::IDENTITY);
                 self.scene.set_fill_rule(Fill::NonZero);
                 self.scene.set_paint(paint_type);
                 if !is_solid {
                     self.scene.set_paint_transform(paint_transform);
                 }
-                self.scene.fill_path(&target);
+                self.scene.fill_rect(&target);
                 self.scene.pop_layer();
                 return;
             }
@@ -545,21 +939,87 @@ impl IVelloSceneSink for VelloHybridSceneSink {
         self.scene.pop_layer();
     }
 
+    fn retained_pixel_target_size(&self) -> Option<(u32, u32)> {
+        if !self.pixel_target_valid || self.device.is_lost() {
+            return None;
+        }
+        let (_, _, w, h) = self.pixel_target.as_ref()?;
+        (*w == u32::from(self.scene.width()) && *h == u32::from(self.scene.height())).then_some((*w, *h))
+    }
+
+    fn draw_retained_backdrop(&mut self) -> bool {
+        if self.retained_pixel_target_size().is_none() {
+            return false;
+        }
+        let (width, height) = (u32::from(self.scene.width()), u32::from(self.scene.height()));
+        let Some((target_tex, _, _, _)) = self.pixel_target.as_ref() else {
+            return false;
+        };
+        let spare = match self.pixel_backdrop.as_ref() {
+            Some(tex) if tex.width() == width && tex.height() == height => tex.clone(),
+            _ => {
+                let tex = crate::gpu::VelloDeviceTexture::new(
+                    &self.device,
+                    width,
+                    height,
+                    crate::gpu::VelloTextureAlpha::Premultiplied,
+                );
+                self.pixel_backdrop = Some(tex.clone());
+                tex
+            }
+        };
+        self.device.copy_texture_region(target_tex, (0, 0), spare.texture(), (0, 0), (width, height));
+        let paint = VelloScenePaint {
+            brush: VelloSceneBrush::Texture(crate::scene::VelloSceneTexture {
+                texture: spare,
+                x_extend: peniko::Extend::Pad,
+                y_extend: peniko::Extend::Pad,
+                quality: peniko::ImageQuality::Low,
+                alpha: 1.0,
+            }),
+            transform: Affine::IDENTITY,
+        };
+        self.fill_rect(
+            kurbo::Rect::new(0.0, 0.0, f64::from(width), f64::from(height)),
+            Affine::IDENTITY,
+            &paint,
+            BlendMode::default(),
+            false,
+        );
+        true
+    }
+
     fn render_to_pixels(&mut self, pixels: &mut [u8]) {
         let (width, height) = (u32::from(self.scene.width()), u32::from(self.scene.height()));
-        let texture = self.device.create_rgba_texture(width, height, wgpu::TextureUsages::RENDER_ATTACHMENT);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let (texture, view, reused_valid) = match self.pixel_target.take() {
+            Some((tex, view, w, h)) if w == width && h == height => (tex, view, self.pixel_target_valid),
+            _ => {
+                let texture = self.device.create_rgba_texture(width, height, wgpu::TextureUsages::RENDER_ATTACHMENT);
+                let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+                (texture, view, false)
+            }
+        };
 
-        // The texture is new and holds nothing: there is nothing to keep.
-        self.retained = None;
+        if !reused_valid {
+            // The target texture is new or invalidated: render whole.
+            self.retained = None;
+        }
 
         match self.render(&view, texture.format()) {
             Ok(()) => {
-                self.device.read_texture(&texture, pixels);
+                self.pixel_target_valid = self.device.read_texture(&texture, pixels);
             }
             // The scene could not be drawn (an intermediate texture could
             // not be had): the target is left as it was.
-            Err(error) => log_render_failure("hybrid", &error),
+            Err(error) => {
+                self.pixel_target_valid = false;
+                log_render_failure("hybrid", &error);
+            }
+        }
+        if !self.device.is_lost() {
+            self.pixel_target = Some((texture, view, width, height));
+        } else {
+            self.pixel_target_valid = false;
         }
     }
 

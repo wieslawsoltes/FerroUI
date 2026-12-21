@@ -234,7 +234,7 @@ fn stale_option_notification_does_not_publish_for_a_replaced_owner() {
                 KeyModifiers::NONE,
             );
         }
-    });
+    }).detach();
     tree.focus(Some(&tree.editor));
     tree.take_log();
 

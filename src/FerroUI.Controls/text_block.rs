@@ -72,6 +72,10 @@ pub struct TextBlock {
     /// Whether the last layout trimmed the text (`IsTextTrimmed`), updated after each measure
     /// and arrange.
     is_text_trimmed: Cell<bool>,
+    /// Set when `Foreground` changed on a plain `TextBlock`: the cached `TextLayout` remains
+    /// valid for layout and is repainted via `draw_with_foreground` without re-measuring or
+    /// re-shaping.
+    text_layout_foreground_dirty: Cell<bool>,
 }
 
 ferro_class! {
@@ -170,8 +174,13 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
             | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
             }
+            // Color-only foreground change on plain text: repaint existing layout without
+            // re-shaping or invalidating measure.
+            "Foreground" => {
+                this.invalidate_text_foreground();
+            }
             // What the text is drawn with: the shaped runs stay, with the new style.
-            "TextDecorations" | "Foreground" => {
+            "TextDecorations" => {
                 this.invalidate_text_layout_for_style();
             }
             // The text: the shaped runs go, the run and paragraph properties are not made of it.
@@ -243,6 +252,22 @@ impl VisualImpl for TextBlock {
 
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
+    }
+
+    fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        Self::parent_on_attached_to_visual_tree(this, e);
+
+        // A block out of the tree is not laid out again when the text settings of the system
+        // change (#1829): the run properties it kept are made again when they no longer match.
+        if crate::text_scaling::was_ever_active() {
+            if let Some(properties) = this.run_properties.get() {
+                let environment = DesignTextEnvironment::get(this);
+                let (font_size, font_weight) = this.drawn_font_size_and_weight(environment.as_ref());
+                if properties.font_rendering_em_size() != font_size || properties.typeface().weight() != font_weight {
+                    this.invalidate_text_layout();
+                }
+            }
+        }
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -474,7 +499,7 @@ impl TextBlockImpl for TextBlock {
         }
 
         let mut top = padding.top;
-        let text_layout = this.text_layout();
+        let text_layout = this.text_layout_for_render();
         let text_height = text_layout.height();
         let bounds_height = this.bounds().height;
 
@@ -496,7 +521,12 @@ impl TextBlockImpl for TextBlock {
     }
 
     fn render_text_layout(this: &Self, context: &mut DrawingContext, origin: Point) {
-        this.text_layout().draw(context, origin);
+        if this.text_layout_foreground_dirty.get() && !this.has_complex_content() {
+            let foreground = this.foreground();
+            this.text_layout_for_render().draw_with_foreground(context, origin, foreground.as_ref());
+        } else {
+            this.text_layout().draw(context, origin);
+        }
     }
 
     fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<TextLayout> {
@@ -774,7 +804,7 @@ impl IInlineHost for TextBlockInlineHost {
     }
 }
 
-ferroui_base::ferro_properties! { impl TextBlock {
+ferroui_base::ferro_properties! { impl TextBlock, also [TextBlock::register_text_scale_factor_enabled, TextBlock::__register_properties_after_text_scale_factor_enabled] {
     ferro_property!(
         /// Defines the `Background` property.
         pub fn background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
@@ -892,7 +922,34 @@ ferroui_base::ferro_properties! { impl TextBlock {
             TextElement::letter_spacing_property().add_owner::<TextBlock>()
         }
     );
+} }
 
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl TextBlock {
+    ferroui_base::ferro_property!(for TextBlock;
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<TextBlock>()
+        }
+    );
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! { impl TextBlock, fn __register_properties_after_text_scale_factor_enabled {
     ferro_property!(
         /// Defines the `MaxLines` property.
         pub fn max_lines_property() -> AttachedProperty<i32> {
@@ -1018,6 +1075,7 @@ impl TextBlock {
             alpha_mask: OnceCell::new(),
             font_features_subscription: OptionCell::new(),
             is_text_trimmed: Cell::new(false),
+            text_layout_foreground_dirty: Cell::new(false),
         }
     }
 
@@ -1106,6 +1164,9 @@ impl TextBlock {
     /// The layout is cached until a property it depends on, the measure of
     /// the control or its constraint changes.
     pub fn text_layout(&self) -> Rc<TextLayout> {
+        if self.text_layout_foreground_dirty.replace(false) {
+            self.text_layout.set(None);
+        }
         if let Some(text_layout) = self.text_layout.get() {
             return text_layout;
         }
@@ -1118,6 +1179,16 @@ impl TextBlock {
         let text_layout = self.create_text_layout_core();
         self.text_layout.set(Some(text_layout.clone()));
         text_layout
+    }
+
+    /// Returns the cached `TextLayout` for rendering even when only `Foreground` changed, so
+    /// color-only theme switches draw with the new foreground brush without rebuilding or
+    /// re-shaping the layout.
+    fn text_layout_for_render(&self) -> Rc<TextLayout> {
+        if let Some(text_layout) = self.text_layout.get() {
+            return text_layout;
+        }
+        self.text_layout()
     }
 
     /// The physical alignment of a logical one for the flow direction of the
@@ -1264,6 +1335,17 @@ impl TextBlock {
 
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value)
+    }
+
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
     }
 
     /// The maximum number of text lines.
@@ -1566,13 +1648,12 @@ impl TextBlock {
         if let Some(properties) = self.run_properties.get() {
             return properties;
         }
-        let typeface =
-            Typeface::with_style(self.font_family(), self.font_style(), self.font_weight(), self.font_stretch());
         let environment = DesignTextEnvironment::get(self);
-        let size = self.font_size();
+        let (font_size, font_weight) = self.drawn_font_size_and_weight(environment.as_ref());
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
         let properties = shared_run_properties(
             typeface,
-            environment.as_ref().map_or(size, |settings| settings.scale_font(size)),
+            font_size,
             self.text_decorations(),
             self.foreground(),
             Typography::effective_font_features(self),
@@ -1580,6 +1661,14 @@ impl TextBlock {
         );
         self.run_properties.set(Some(properties.clone()));
         properties
+    }
+
+    /// The font size and weight the text is drawn with: the scale of a design preview first, then
+    /// the text size and bold text settings of the system (#1829).
+    fn drawn_font_size_and_weight(&self, environment: Option<&DesignTextEnvironment>) -> (f64, FontWeight) {
+        let size = self.font_size();
+        let size = environment.map_or(size, |settings| settings.scale_font(size));
+        crate::text_scaling::apply(self, size, self.font_weight())
     }
 
     /// The paragraph properties of a layout with `text_alignment`: the ones kept since a property
@@ -1623,6 +1712,23 @@ impl TextBlock {
         self.dispose_text_layout();
         self.invalidate_visual();
         self.invalidate_measure();
+    }
+
+    /// Repaints a plain `TextBlock` for a new `Foreground` brush without dropping its shaped
+    /// `TextLayout` or invalidating layout measurement.
+    fn invalidate_text_foreground(&self) {
+        if self.has_complex_content() {
+            self.invalidate_text_layout();
+            return;
+        }
+        self.run_properties.set(None);
+        self.paragraph_properties.set(None);
+        if let Some(text_run_cache) = self.text_run_cache.get().as_ref() {
+            text_run_cache.restyle_later();
+        }
+        if self.has_text_layout() {
+            self.text_layout_foreground_dirty.set(true);
+        }
     }
 
     /// Invalidates the text layout for a new foreground or new decorations, which do not change
@@ -1768,6 +1874,7 @@ impl TextBlock {
     }
 
     fn dispose_text_layout(&self) {
+        self.text_layout_foreground_dirty.set(false);
         let text_layout = self.text_layout.take();
         if let Some(text_layout) = text_layout {
             text_layout.dispose();

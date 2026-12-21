@@ -1,5 +1,5 @@
 //! Separate consumer exercising the exported root class with a test-only template.
-use ferrodock_ferro::{controls::RootDockControl, model_projection};
+use ferrodock::{controls::RootDockControl, model_projection};
 use ferrodock_model::{collections::ListHandle, controls::*, core::*};
 use ferrodock_model_reactiveui::{
     controls::{RootDock, Tool, ToolDock},
@@ -46,7 +46,7 @@ fn external_compiled_root_template_uses_original_model_engine_and_native_peer() 
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
