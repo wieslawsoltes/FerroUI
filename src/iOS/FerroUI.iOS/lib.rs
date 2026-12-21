@@ -76,6 +76,9 @@ pub mod ferro_view;
 mod ios_autofill;
 #[cfg(target_os = "ios")]
 pub mod ios_launcher;
+// Printing through the print sheet of the system (#1889), with the feature `printing`.
+#[cfg(feature = "printing")]
+pub(crate) mod ios_print_provider;
 // The edit menu calls UIKit only.
 #[cfg(target_os = "ios")]
 mod ios_text_menu;
