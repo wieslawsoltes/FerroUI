@@ -186,7 +186,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound" "coreFramework" "src/FerroUI.Base/media/imaging/image_workers.rs" "L12-L56" "Image worker thread count is strictly bounded within [1, 4] for every host core count.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp" "coreFramework" "src/FerroUI.Base/media/imaging/image_cache.rs" "L26-L155" "ImageCacheKey clamps decode dimensions non-negative, oversized entries never exceed budget_bytes, and clear drains to zero.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch" "coreFramework" "src/FerroUI.Base/platform/i_bitmap_decoder.rs" "L35-L106" "DecodedImage row stride covers all w*bpp bits with minimal byte rounding and BitmapDecoder variants are distinct.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint" "coreFramework" "src/FerroUI.Base/platform/i_text_menu_impl.rs" "L30-L71" "i_text_menu_impl.rs: TextMenuCommands 7 bitflags are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint" "coreFramework" "src/FerroUI.Base/platform/i_text_menu_impl.rs" "L30-L71" "i_text_menu_impl.rs: TextMenuCommands 7 bitflags are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.menu_kind_and_toggle_codes_roundtrip" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L12-L34" "PlatformMenuKind and PlatformMenuToggleType discriminants 0..2 roundtrip cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.default_menu_show_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L140-L147" "Default IPlatformMenuImpl::show fails closed (false) so controls fall back to drawn flyouts."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
