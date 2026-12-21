@@ -48,8 +48,8 @@ class InspectorViewChecks(unittest.TestCase):
         original = '<UserControl xmlns:core="clr-namespace:Dock.Model.Core;assembly=Dock.Model" xmlns:diagnostics="clr-namespace:Dock.Avalonia.Diagnostics.Controls"><DataTemplate DataType="core:IDockWindow"/><DataTemplate DataType="core:IDock"/></UserControl>'
         (self.source / 'RootDockDebug.axaml').write_text(original)
         migrated = migrate_main_view(original)
-        self.assertIn('core:IDockWindow', migrated)
-        self.assertIn('DataType="core:IDock"', migrated)
+        self.assertIn('DataType="IDockWindow"', migrated)
+        self.assertIn('DataType="IDock"', migrated)
         self.assertIn('assembly=FerroDock', migrated)
         main = self.target / 'RootDockDebug.xaml'
         main.write_text(migrated)
@@ -60,7 +60,10 @@ class InspectorViewChecks(unittest.TestCase):
     def test_window_property_view_requires_original_core_owner(self):
         original = '<UserControl xmlns:core="clr-namespace:Dock.Model.Core;assembly=Dock.Model" x:DataType="core:IDockWindow"><TextBox Text="{Binding Title, Mode=TwoWay}"/></UserControl>'
         (self.source / 'DockWindowDebugView.axaml').write_text(original)
-        migrated = original.replace('clr-namespace:Dock.Model.Core;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Core;assembly=FerroDock')
+        migrated = (
+            original.replace('clr-namespace:Dock.Model.Core;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Core;assembly=FerroDock')
+            .replace('x:DataType="core:IDockWindow"', 'x:DataType="IDockWindow"')
+        )
         view = self.target / 'DockWindowDebugView.xaml'
         view.write_text(migrated)
         self.assertEqual(check_views(self.source, self.target), [])

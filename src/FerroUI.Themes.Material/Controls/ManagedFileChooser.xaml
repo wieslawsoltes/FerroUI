@@ -42,14 +42,12 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:dialogs="using:FerroUI.Dialogs"
                     xmlns:internal="using:FerroUI.Dialogs.Internal"
-                    xmlns:converters="clr-namespace:FerroUI.Controls.Converters;assembly=FerroUI.Controls"
                     x:ClassModifier="internal">
   <internal:ManagedStorageFallback x:Key="ManagedStorageFallback" />
   <Design.PreviewWith>
     <Border Padding="20" Width="800" Height="500">
-      <dialogs:ManagedFileChooser />
+      <ManagedFileChooser />
     </Border>
   </Design.PreviewWith>
 
@@ -219,7 +217,7 @@
     </Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type dialogs:ManagedFileChooser}" TargetType="dialogs:ManagedFileChooser">
+  <ControlTheme x:Key="{x:Type ManagedFileChooser}" TargetType="ManagedFileChooser">
     <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     <Setter Property="Template"
@@ -433,7 +431,7 @@
 
   <!-- DefaultContentDialogStyle (ContentDialog_themeresources.xaml), as the overwrite prompt of the
        file chooser. -->
-  <ControlTheme x:Key="ManagedFileChooserPromptStyle" TargetType="dialogs:ManagedFileChooserOverwritePrompt">
+  <ControlTheme x:Key="ManagedFileChooserPromptStyle" TargetType="ManagedFileChooserOverwritePrompt">
     <Setter Property="Foreground" Value="{DynamicResource ContentDialogForeground}" />
     <Setter Property="Background" Value="{DynamicResource ContentDialogBackground}" />
     <Setter Property="BorderThickness" Value="{DynamicResource ContentDialogBorderWidth}" />
@@ -473,7 +471,7 @@
                   <TextBlock.Text>
                     <MultiBinding>
                       <MultiBinding.Converter>
-                        <converters:StringFormatConverter />
+                        <StringFormatConverter />
                       </MultiBinding.Converter>
                       <DynamicResource ResourceKey="StringManagedFileChooserOverwritePromptFileAlreadyExistsText" />
                       <Binding Path="FileName" RelativeSource="{RelativeSource TemplatedParent}" />
@@ -540,5 +538,5 @@
     </Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type dialogs:ManagedFileChooserOverwritePrompt}" TargetType="dialogs:ManagedFileChooserOverwritePrompt" BasedOn="{StaticResource ManagedFileChooserPromptStyle}" />
+  <ControlTheme x:Key="{x:Type ManagedFileChooserOverwritePrompt}" TargetType="ManagedFileChooserOverwritePrompt" BasedOn="{StaticResource ManagedFileChooserPromptStyle}" />
 </ResourceDictionary>
