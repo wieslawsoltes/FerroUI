@@ -704,13 +704,16 @@ it is full at its largest size it starts again with the glyphs of the current fr
 evicted one by one yet. The transfer from coverage to alpha is applied when a glyph is drawn, not
 when it is rasterized, so one tile serves every colour.
 
-**Placement.** Upright text at one scale is drawn texel for texel: every glyph lies on a whole
+**Placement.** Upright text at a standard UI scale (quarter-integer steps in `[0.5, 4.0]`) or at
+the active render target's own DPR/zoom scaling in `[0.5, 6.0]` (including fractional browser zoom
+levels such as 90 %, 110 %, 180 % and mobile DPRs such as 2.625 or 2.75, propagated from render
+targets into retained compositor layers) is drawn texel for texel: every glyph lies on a whole
 device pixel, the quarter pixel its origin falls on is the phase its raster is made for, and the
 baseline is on a whole pixel (the Skia backend snaps the baseline the same way). The atlas is
 sampled at texel centres there, where the linear filter of the engine returns the texel unchanged,
-so nothing is blurred. Text under a rotation, a skew or an uneven scale is rasterized at
-the scale of its transform, in steps of an eighth of a doubling so an animated scale does not fill
-the atlas, and drawn through the transform with linear filtering.
+so nothing is blurred. Text under a rotation, a skew, an uneven scale, or a continuous canvas zoom
+that differs from the target scaling is rasterized at quantized steps of a doubling so an animated
+scale does not fill the atlas, and drawn through the transform with linear filtering.
 
 **The weight of text.** The text the Skia backend draws on macOS (unhinted, subpixel positioned,
 greyscale antialiasing) is heavier than the outlines of the font. Measured on stems, bars,
@@ -725,10 +728,16 @@ glyph and a weight and caches it; aliased text and outline geometry keep the pla
 algorithm of another renderer is used: the growth is what the measurement shows, and the measured
 numbers are the constants.
 
-**The coverage transfer.** Greyscale text is drawn with alpha = 1 - (1 - coverage)^e. The exponent
-depends on the lightness of the text colour, in four steps (0.94, 1.16, 1.47, 1.81 from dark to
-light, by a quarter of red and three quarters of green): the reference gets heavier the lighter
-its colour is. The steps were measured on 25 colours.
+**The coverage transfer.** Greyscale text is drawn with alpha = 1 - (1 - coverage)^e. On macOS,
+the exponent depends on the lightness of the text colour in four steps (0.94, 1.16, 1.47, 1.81 from
+dark to light, by a quarter of red and three quarters of green) on top of the `0.0054 em` CoreText
+outline dilation measured against macOS Skia CPU. On non-macOS targets (browser `emscripten`,
+Linux, Windows, Android), neither FreeType nor DirectWrite nor native browser DOM dilates glyph
+outlines, so the backend preserves true font outlines (`TEXT_WEIGHT_EM = 0`) and uses an eight-step
+sRGB-luminance transfer (`[28, 30, 31, 32, 32, 33, 34, 36]`, exponents `0.94` to `1.19`) calibrated
+to Chromium/Skia FreeType (`contrast = 0.2`, `gamma = 1.2`) across both light and dark themes. With
+`TextHintingMode::None`, both ProGPU backends preserve the font outlines and the original linear
+antialias coverage.
 
 **The quality check.** The example `progpu_text_quality` draws one text scene with the Skia
 backend (CPU raster surface) and with this backend into offscreen targets, twice with this

@@ -182,7 +182,7 @@ fn subscribe_flyout(peer: &Ref<AutomationPeer>, owner: &Button) {
                 observe_flyout(&peer, &owner);
             }
         }
-    });
+    }).detach();
 }
 
 #[repr(C)]

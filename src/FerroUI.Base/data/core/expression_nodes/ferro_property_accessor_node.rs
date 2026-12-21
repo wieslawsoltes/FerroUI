@@ -55,15 +55,13 @@ impl ExpressionNode for FerroPropertyAccessorNode {
         if let Some(object) = ValueTypes::as_object(&**source) {
             let weak = self.this.clone();
             let id = self.property.id();
-            let subscription = object.property_changed(move |e| {
-                if e.property().id() == id {
-                    if let Some(this) = weak.upgrade() {
-                        if let Some(o) = this.state.source_object() {
-                            this.state.set_value(get_property_value(&o, this.property), None);
-                        }
+            let subscription = object.property_changed_for(id, move |_| {
+                if let Some(this) = weak.upgrade() {
+                    if let Some(o) = this.state.source_object() {
+                        this.state.set_value(get_property_value(&o, this.property), None);
                     }
                 }
-            });
+            }).detach();
             self.subscription.replace(Some(Subscription::new(subscription)));
             self.state.set_value(get_property_value(&object, self.property), None);
         }

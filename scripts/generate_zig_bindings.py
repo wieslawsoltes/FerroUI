@@ -33,8 +33,13 @@ import json
 import os
 import sys
 
+from pathlib import Path
+
 from generate_cpp_bindings import kinds_of, ordered
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -61,7 +66,11 @@ const std = @import("std");
 
 pub const Handle = u64;
 pub const Status = i32;
-pub const Error = error{FerroFailed};
+pub const ferro_ok: Status = 0;
+pub const ferro_not_supported: Status = -12;
+pub const ferro_canceled: Status = -17;
+pub const ferro_pending: Status = 1;
+pub const Error = error{ FerroFailed, NotSupported };
 pub const EventFn = *const fn (data: ?*anyopaque, sender: Handle, arg: i64) callconv(.c) i64;
 pub const ReleaseFn = *const fn (data: ?*anyopaque) callconv(.c) void;
 pub const StartFn = *const fn (token: i64) callconv(.c) i64;
@@ -382,6 +391,543 @@ def strings(names):
     return "&.{" + ", ".join(f'"{name}"' for name in names) + "}"
 
 
+# The data of the event being handled (docs/c-abi.md, section 34): read from inside a handler.
+INPUT = r"""
+/// The fields of the event being handled (docs/c-abi.md, section 34).
+pub const event_modifiers: i32 = 1;
+pub const event_key: i32 = 2;
+pub const event_physical_key: i32 = 3;
+pub const event_key_device: i32 = 4;
+pub const event_repeat: i32 = 5;
+pub const event_pointer_id: i32 = 6;
+pub const event_pointer_type: i32 = 7;
+pub const event_primary: i32 = 8;
+pub const event_pressure: i32 = 9;
+pub const event_twist: i32 = 10;
+pub const event_tilt_x: i32 = 11;
+pub const event_tilt_y: i32 = 12;
+pub const event_contact_width: i32 = 13;
+pub const event_contact_height: i32 = 14;
+pub const event_buttons: i32 = 15;
+pub const event_click_count: i32 = 16;
+pub const event_timestamp: i32 = 17;
+pub const event_wheel_x: i32 = 18;
+pub const event_wheel_y: i32 = 19;
+pub const event_wheel_pixels_x: i32 = 20;
+pub const event_wheel_pixels_y: i32 = 21;
+pub const event_scale: i32 = 22;
+pub const event_angle: i32 = 23;
+pub const event_angle_delta: i32 = 24;
+pub const event_delta_x: i32 = 25;
+pub const event_delta_y: i32 = 26;
+pub const event_handled: i32 = 27;
+pub const event_route: i32 = 28;
+pub const event_navigation_method: i32 = 29;
+pub const event_caret: i32 = 30;
+pub const event_from_input_method: i32 = 31;
+
+const input = struct {
+    extern "ferroui_capi" fn ferro_event_value(field: i32) f64;
+    extern "ferroui_capi" fn ferro_event_text() ?[*:0]const u8;
+    extern "ferroui_capi" fn ferro_event_set_handled(handled: bool) Status;
+    extern "ferroui_capi" fn ferro_event_source() Handle;
+    extern "ferroui_capi" fn ferro_event_capture(target: Handle) Status;
+    extern "ferroui_capi" fn ferro_focus_move(element: Handle, direction: i32) Status;
+};
+
+/// One field of the event being handled; NaN when it has none. From a handler.
+pub fn eventValue(field: i32) f64 {
+    return input.ferro_event_value(field);
+}
+
+/// The text of the event being handled (text input, a composition, a key), empty when none.
+pub fn eventText() []const u8 {
+    const text = input.ferro_event_text() orelse return "";
+    return std.mem.span(text);
+}
+
+pub fn eventSetHandled(handled: bool) Error!void {
+    return check(input.ferro_event_set_handled(handled));
+}
+
+/// The element the event being handled was raised on first, with one reference.
+pub fn eventSource() Object {
+    return .{ .handle = input.ferro_event_source() };
+}
+
+/// Captures the pointer of the event being handled to `target` (an object with `handle`, 0 releases).
+pub fn eventCapture(target: Handle) Error!void {
+    return check(input.ferro_event_capture(target));
+}
+
+/// Moves the focus of the window of `element`: 0 next, 1 previous, 2 first, 3 last, 4 left, 5 right,
+/// 6 up, 7 down (XY navigation).
+pub fn focusMove(element: anytype, direction: i32) Error!void {
+    return check(input.ferro_focus_move(element.handle, direction));
+}
+"""
+
+# Animations (docs/c-abi.md, section 36): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+const animations = struct {
+    extern "ferroui_capi" fn ferro_animation_create(duration: f64) Handle;
+    extern "ferroui_capi" fn ferro_animation_key_frame(animation: Handle, cue: f64, property: i64, value: f64) Status;
+    extern "ferroui_capi" fn ferro_animation_set_easing(animation: Handle, easing: [*]const u8, length: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_start(animation: Handle, target: Handle, on_complete: ?*const anyopaque, token: i64) i64;
+    extern "ferroui_capi" fn ferro_animation_pause(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_resume(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_seek(run: i64, seconds: f64) Status;
+    extern "ferroui_capi" fn ferro_animation_stop(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_clock_manual(enabled: bool) Status;
+    extern "ferroui_capi" fn ferro_animation_clock_advance(seconds: f64) Status;
+};
+
+/// A run of an animation on an element.
+pub const AnimationRun = struct {
+    id: i64,
+
+    pub fn pause(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_pause(self.id));
+    }
+
+    pub fn @"resume"(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_resume(self.id));
+    }
+
+    pub fn seek(self: AnimationRun, seconds: f64) Error!void {
+        return check(animations.ferro_animation_seek(self.id, seconds));
+    }
+
+    pub fn stop(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_stop(self.id));
+    }
+};
+
+/// A key-frame animation (docs/c-abi.md, section 36).
+pub const KeyFrameAnimation = struct {
+    handle: Handle,
+
+    pub fn create(duration: f64) Error!KeyFrameAnimation {
+        const handle = animations.ferro_animation_create(duration);
+        if (handle == 0) return error.FerroFailed;
+        return .{ .handle = handle };
+    }
+
+    /// At `cue` (0 to 1) the property (an ID of `propertyId`) is `value`.
+    pub fn keyFrame(self: KeyFrameAnimation, cue: f64, property: i64, value: f64) Error!void {
+        return check(animations.ferro_animation_key_frame(self.handle, cue, property, value));
+    }
+
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    pub fn easing(self: KeyFrameAnimation, name: []const u8) Error!void {
+        return check(animations.ferro_animation_set_easing(self.handle, name.ptr, @intCast(name.len)));
+    }
+
+    pub fn start(self: KeyFrameAnimation, target: anytype) Error!AnimationRun {
+        const run = animations.ferro_animation_start(self.handle, target.handle, null, 0);
+        if (run <= 0) return error.FerroFailed;
+        return .{ .id = run };
+    }
+
+    pub fn release(self: KeyFrameAnimation) Error!void {
+        return check(c.ferro_release(self.handle));
+    }
+};
+
+/// Runs started from now on follow `animationClockAdvance` instead of the frames (tests).
+pub fn animationClockManual(enabled: bool) Error!void {
+    return check(animations.ferro_animation_clock_manual(enabled));
+}
+
+pub fn animationClockAdvance(seconds: f64) Error!void {
+    return check(animations.ferro_animation_clock_advance(seconds));
+}
+"""
+
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 32): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r"""
+/// The memory of a lock (docs/c-abi.md, section 32), as the C ABI describes it.
+pub const Buffer = extern struct {
+    layout: u32,
+    format: i32,
+    alpha: i32,
+    width: i32,
+    height: i32,
+    stride: i32,
+    data: [*]u8,
+    length: i64,
+    generation: u64,
+};
+
+pub const pixel_bgra8888: i32 = 1;
+pub const pixel_rgba8888: i32 = 2;
+pub const pixel_rgb565: i32 = 3;
+pub const pixel_gray8: i32 = 4;
+pub const alpha_premul: i32 = 0;
+pub const alpha_unpremul: i32 = 1;
+pub const alpha_opaque: i32 = 2;
+pub const buffer_read: i32 = 1;
+pub const buffer_write: i32 = 2;
+pub const buffer_read_write: i32 = 3;
+
+const images = struct {
+    extern "ferroui_capi" fn ferro_bitmap_create(width: i32, height: i32, format: i32, alpha: i32) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_from_pixels(width: i32, height: i32, format: i32, alpha: i32, stride: i32, pixels: [*]const u8, length: i64) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_decode(data: [*]const u8, length: i64, flags: i32) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_pixel_width(bitmap: Handle) i64;
+    extern "ferroui_capi" fn ferro_bitmap_pixel_height(bitmap: Handle) i64;
+    extern "ferroui_capi" fn ferro_bitmap_native_format() i64;
+    extern "ferroui_capi" fn ferro_buffer_lock(object: Handle, access: i32, buffer: ?*Buffer) i64;
+    extern "ferroui_capi" fn ferro_buffer_release(lock: i64) Status;
+    extern "ferroui_capi" fn ferro_buffer_generation(object: Handle) i64;
+    extern "ferroui_capi" fn ferro_buffer_read(object: Handle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: [*]u8, capacity: i64) Status;
+    extern "ferroui_capi" fn ferro_buffer_write(object: Handle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: [*]const u8, length: i64) Status;
+};
+
+fn imageIssued(handle: Handle) Error!Handle {
+    if (handle == 0) return error.FerroFailed;
+    return handle;
+}
+
+fn imageValue(result: i64) Error!i64 {
+    if (result < 0) return error.FerroFailed;
+    return result;
+}
+
+/// A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// one is written in place through `lock`.
+pub const Bitmap = struct {
+    handle: Handle,
+
+    /// A writeable bitmap, transparent.
+    pub fn create(width: i32, height: i32, format: i32, alpha: i32) Error!Bitmap {
+        return .{ .handle = try imageIssued(images.ferro_bitmap_create(width, height, format, alpha)) };
+    }
+
+    /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
+    pub fn fromPixels(width: i32, height: i32, pixels: []const u8, stride: i32, format: i32, alpha: i32) Error!Bitmap {
+        return .{ .handle = try imageIssued(images.ferro_bitmap_from_pixels(width, height, format, alpha, stride, pixels.ptr, @intCast(pixels.len))) };
+    }
+
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    pub fn decode(bytes: []const u8, writeable: bool) Error!Bitmap {
+        return .{ .handle = try imageIssued(images.ferro_bitmap_decode(bytes.ptr, @intCast(bytes.len), if (writeable) 1 else 0)) };
+    }
+
+    /// The pixel format the renderer keeps without a conversion.
+    pub fn nativeFormat() Error!i32 {
+        return @intCast(try imageValue(images.ferro_bitmap_native_format()));
+    }
+
+    pub fn pixelWidth(self: Bitmap) Error!i32 {
+        return @intCast(try imageValue(images.ferro_bitmap_pixel_width(self.handle)));
+    }
+
+    pub fn pixelHeight(self: Bitmap) Error!i32 {
+        return @intCast(try imageValue(images.ferro_bitmap_pixel_height(self.handle)));
+    }
+
+    /// Raised by every release of a lock that wrote.
+    pub fn generation(self: Bitmap) Error!u64 {
+        return @intCast(try imageValue(images.ferro_buffer_generation(self.handle)));
+    }
+
+    pub fn lock(self: Bitmap, access: i32) Error!BufferLock {
+        return BufferLock.init(self, access);
+    }
+
+    /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+    pub fn writePixels(self: Bitmap, x: i32, y: i32, width: i32, height: i32, pixels: []const u8, stride: i32) Error!void {
+        return check(images.ferro_buffer_write(self.handle, x, y, width, height, stride, pixels.ptr, @intCast(pixels.len)));
+    }
+
+    /// Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.
+    pub fn readPixels(self: Bitmap, x: i32, y: i32, width: i32, height: i32, pixels: []u8, stride: i32) Error!void {
+        return check(images.ferro_buffer_read(self.handle, x, y, width, height, stride, pixels.ptr, @intCast(pixels.len)));
+    }
+
+    pub fn release(self: Bitmap) Error!void {
+        return check(c.ferro_release(self.handle));
+    }
+};
+
+/// The memory of an object locked (docs/c-abi.md, section 32): `memory()` is its bytes, the memory
+/// itself, rows `buffer.stride` bytes apart, valid until `release`, which raises the generation of
+/// the content after a write and shows the new pixels.
+pub const BufferLock = struct {
+    id: i64,
+    buffer: Buffer,
+
+    /// Locks the memory of an object (any struct with a `handle`).
+    pub fn init(object: anytype, access: i32) Error!BufferLock {
+        var buffer: Buffer = undefined;
+        const id = try imageValue(images.ferro_buffer_lock(object.handle, access, &buffer));
+        return .{ .id = id, .buffer = buffer };
+    }
+
+    pub fn memory(self: BufferLock) []u8 {
+        return self.buffer.data[0..@intCast(self.buffer.length)];
+    }
+
+    /// Gives the memory back; `memory()` is no longer valid.
+    pub fn release(self: *BufferLock) Error!void {
+        const id = self.id;
+        self.id = 0;
+        return check(images.ferro_buffer_release(id));
+    }
+};
+"""
+
+MODEL_V2_RUNTIME = r"""
+const builtin = @import("builtin");
+
+const dl = struct {
+    extern "c" fn dlsym(handle: ?*anyopaque, symbol: [*:0]const u8) callconv(.c) ?*anyopaque;
+    extern "c" fn dlopen(path: ?[*:0]const u8, mode: c_int) callconv(.c) ?*anyopaque;
+    extern "c" fn getenv(name: [*:0]const u8) callconv(.c) ?[*:0]const u8;
+};
+
+var lazy_handle: ?*anyopaque = null;
+var lazy_initialized: bool = false;
+var not_supported_buf: [256]u8 = [_]u8{0} ** 256;
+var not_supported_len: usize = 0;
+
+fn defaultDlHandle() ?*anyopaque {
+    return switch (builtin.os.tag) {
+        .macos, .ios, .tvos, .watchos => @ptrFromInt(@as(usize, @bitCast(@as(isize, -2)))),
+        else => null,
+    };
+}
+
+fn resolveRawSymbol(name: [*:0]const u8) ?*anyopaque {
+    if (!lazy_initialized) {
+        lazy_initialized = true;
+        if (dl.getenv("FERROUI_LIBRARY")) |path| {
+            lazy_handle = dl.dlopen(path, 1);
+        } else {
+            lazy_handle = defaultDlHandle();
+        }
+    }
+    if (dl.dlsym(lazy_handle, name)) |sym| {
+        return sym;
+    }
+    if (lazy_handle != defaultDlHandle()) {
+        return dl.dlsym(defaultDlHandle(), name);
+    }
+    return null;
+}
+
+/// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
+pub fn hasSymbol(name: [*:0]const u8) bool {
+    return resolveRawSymbol(name) != null;
+}
+
+/// Returns the last missing-symbol error message (naming `ferroui.json`) recorded by `requireSymbol`.
+pub fn lastNotSupportedMessage() []const u8 {
+    return not_supported_buf[0..not_supported_len];
+}
+
+pub fn requireSymbol(comptime FnType: type, name: [:0]const u8) Error!FnType {
+    if (resolveRawSymbol(name.ptr)) |sym| {
+        return @ptrCast(@alignCast(sym));
+    }
+    const msg = std.fmt.bufPrint(
+        &not_supported_buf,
+        "symbol '{s}' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library",
+        .{name},
+    ) catch "symbol is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library";
+    not_supported_len = msg.len;
+    return Error.NotSupported;
+}
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+pub const Operation = struct {
+    id: i64,
+
+    pub fn create() Error!Operation {
+        const fn_ptr = try requireSymbol(*const fn () callconv(.c) i64, "ferro_operation_new");
+        const id = fn_ptr();
+        if (id <= 0) return Error.FerroFailed;
+        return .{ .id = id };
+    }
+
+    pub fn status(self: Operation) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_status");
+        return fn_ptr(self.id);
+    }
+
+    pub fn progress(self: Operation) Error!f64 {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) f64, "ferro_operation_progress");
+        return fn_ptr(self.id);
+    }
+
+    pub fn setProgress(self: Operation, v: f64) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64, f64) callconv(.c) Status, "ferro_operation_set_progress");
+        return check(fn_ptr(self.id, v));
+    }
+
+    pub fn value(self: Operation) Error!i64 {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) i64, "ferro_operation_value");
+        return fn_ptr(self.id);
+    }
+
+    pub fn setValue(self: Operation, v: i64) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64, i64) callconv(.c) Status, "ferro_operation_set_value");
+        return check(fn_ptr(self.id, v));
+    }
+
+    pub fn complete(self: Operation, st: Status, message: []const u8) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status, "ferro_operation_complete");
+        return check(fn_ptr(self.id, st, if (message.len == 0) null else message.ptr, @intCast(message.len)));
+    }
+
+    pub fn cancel(self: Operation) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_cancel");
+        return check(fn_ptr(self.id));
+    }
+
+    pub fn release(self: *Operation) Error!void {
+        const id = self.id;
+        self.id = 0;
+        if (id != 0) {
+            const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_release");
+            return check(fn_ptr(id));
+        }
+    }
+};
+
+/// Zero-copy Zig slice view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Releases its token via lazy `ferro_slice_release`.
+pub fn SliceView(comptime T: type) type {
+    return struct {
+        const Self = @This();
+        data: ?*const anyopaque,
+        count: i64,
+        item_size: i64,
+        token: i64,
+
+        pub fn slice(self: Self) []const T {
+            if (self.data == null or self.count <= 0) return &[_]T{};
+            const ptr: [*]const T = @ptrCast(@alignCast(self.data.?));
+            return ptr[0..@intCast(self.count)];
+        }
+
+        pub fn release(self: *Self) Error!void {
+            const tok = self.token;
+            self.token = 0;
+            self.data = null;
+            self.count = 0;
+            if (tok != 0) {
+                const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_slice_release");
+                return check(fn_ptr(tok));
+            }
+        }
+    };
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+pub const OpaqueHandle = struct {
+    handle: Handle,
+
+    pub fn retain(self: OpaqueHandle) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_retain");
+        return check(fn_ptr(self.handle));
+    }
+
+    pub fn release(self: *OpaqueHandle) Error!void {
+        const h = self.handle;
+        self.handle = 0;
+        if (h != 0) {
+            const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_release");
+            return check(fn_ptr(h));
+        }
+    }
+};
+"""
+
+_ZIG_TYPES = {
+    "void": "void",
+    "bool": "bool",
+    "char": "u8",
+    "int8_t": "i8",
+    "uint8_t": "u8",
+    "int16_t": "i16",
+    "uint16_t": "u16",
+    "int32_t": "i32",
+    "uint32_t": "u32",
+    "int64_t": "i64",
+    "uint64_t": "u64",
+    "float": "f32",
+    "double": "f64",
+    "size_t": "usize",
+    "FerroStatus": "Status",
+    "FerroHandle": "Handle",
+    "FerroEventDataFn": "?EventFn",
+    "FerroReleaseFn": "?ReleaseFn",
+}
+
+
+def _zig_type(base_type, is_ptr=False, is_const=False, struct_names=()):
+    if is_ptr:
+        if base_type == "void":
+            return "?*const anyopaque" if is_const else "?*anyopaque"
+        inner = _ZIG_TYPES.get(base_type) or (base_type if base_type in struct_names else None)
+        if inner is None:
+            return "?*const anyopaque" if is_const else "?*anyopaque"
+        if base_type in struct_names:
+            return f"?*const {inner}" if is_const else f"?*{inner}"
+        return f"?[*]const {inner}" if is_const else f"?[*]{inner}"
+    return _ZIG_TYPES.get(base_type) or (base_type if base_type in struct_names else "?*const anyopaque")
+
+
+def _emit_model_v2_zig(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    struct_names = {st.name for st in structs}
+    lines = ["// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----",
+             "pub const generated = struct {"]
+    for df in defines:
+        lines.append(f"    pub const {df.name}: i32 = {df.value};")
+    if defines:
+        lines.append("")
+    for st in structs:
+        lines.append(f"    pub const {st.name} = extern struct {{")
+        for fld in st.fields:
+            ft = _zig_type(fld.base_type, fld.is_ptr, fld.is_const, struct_names)
+            for dim in reversed(fld.array_dims):
+                ft = f"[{dim}]{ft}"
+            lines.append(f"        {ident(fld.name)}: {ft},")
+        lines.append("    };")
+        lines.append("")
+    for fn in fns:
+        ret_t = _zig_type(fn.ret_type, False, False, struct_names)
+        c_params = []
+        sig_params = []
+        call_args = []
+        for idx, p in enumerate(fn.params):
+            pname = ident(p.name or f"arg{idx}")
+            pt = "?*const anyopaque" if p.is_fn_ptr else _zig_type(p.base_type, p.is_ptr, p.is_const, struct_names)
+            c_params.append(pt)
+            sig_params.append(f"{pname}: {pt}")
+            call_args.append(pname)
+        lines.append(f"    pub fn {fn.name}({', '.join(sig_params)}) Error!{ret_t} {{")
+        lines.append(
+            f'        const fn_ptr = try requireSymbol(*const fn ({", ".join(c_params)}) callconv(.c) {ret_t}, "{fn.name}");'
+        )
+        lines.append(f"        return fn_ptr({', '.join(call_args)});")
+        lines.append("    }")
+        lines.append("")
+    lines.append("};")
+    lines.append("")
+    return lines
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     by_name = {cls["name"]: cls for cls in model["classes"]}
@@ -392,6 +938,14 @@ def generate(model, manifest=None):
     lines += ["", f"const abi_version: i32 = {model['abi_version']};",
               f"const api_fingerprint: i64 = {model['fingerprint']};",
               f"const selection_fingerprint: i64 = {selection.fingerprint};", ""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_model_v2_zig(model, manifest)
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("fn registerTypes() void {")
     for entry in entries:

@@ -164,7 +164,9 @@ impl RsxProjection<'_> {
     pub fn invocation_start_after(&self, patches: &[TextPatch]) -> Result<usize, String> {
         let before = self.invocation.start;
         let mut after = before;
-        for patch in patches.iter().filter(|patch| patch.span.start < before) {
+        // FerroLean: rsx_invocation_start_after_handles_boundary — include start == before
+        // so zero-length inserts at `before` shift the anchor and replacements starting at `before` error.
+        for patch in patches.iter().filter(|patch| patch.span.start <= before) {
             if patch.span.end > before {
                 return Err("The edit crosses the selected RSX invocation".into());
             }

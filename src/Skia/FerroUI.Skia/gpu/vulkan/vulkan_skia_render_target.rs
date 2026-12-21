@@ -1,7 +1,7 @@
 use super::{sk_image_info, sk_image_layout};
 use crate::gpu::ganesh::GaneshGrContext;
 use crate::gpu::{ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaSurfaceOrigin};
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
 use ferroui_vulkan::{IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget, VulkanImageInfo};
 use skia_safe::gpu::vk::mutable_texture_states;
 use skia_safe::gpu::{backend_render_targets, surfaces, BackendRenderTarget, FlushInfo, SurfaceOrigin};
@@ -120,17 +120,27 @@ impl ISkiaGpuRenderTarget for VulkanSkiaRenderTarget {
 
     fn begin_rendering_session(
         &self,
-        _scene_info: &RenderTargetSceneInfo,
+        scene_info: &RenderTargetSceneInfo,
         surface_props: &skia_safe::SurfaceProps,
     ) -> Rc<dyn ISkiaGpuRenderSession> {
-        // TODO: use expectedPixelSize
+        match self.try_begin_rendering_session(scene_info, surface_props) {
+            Ok(session) => session,
+            Err(error) => panic!("{error}"),
+        }
+    }
+
+    fn try_begin_rendering_session(
+        &self,
+        _scene_info: &RenderTargetSceneInfo,
+        surface_props: &skia_safe::SurfaceProps,
+    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, RenderTargetError> {
         let session = self.target.begin_draw();
         let guard = SessionGuard { session: session.clone(), success: Cell::new(false) };
 
         let size = session.size();
         let scaling = session.scaling();
-        if size.width <= 0 || size.height <= 0 || scaling < 0.0 {
-            panic!("Can't create drawing context for surface with {size} size and {scaling} scaling");
+        if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
 
         // No reset of the context: Ganesh on Vulkan keeps no state of the API that FerroUI's commands change, and the
@@ -140,7 +150,7 @@ impl ISkiaGpuRenderTarget for VulkanSkiaRenderTarget {
 
         guard.success.set(true);
 
-        Rc::new(VulkanSkiaRenderSession::new(self.gr_context.clone(), surface, session, queue_family))
+        Ok(Rc::new(VulkanSkiaRenderSession::new(self.gr_context.clone(), surface, session, queue_family)))
     }
 
     fn state(&self) -> PlatformRenderTargetState {
