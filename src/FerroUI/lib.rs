@@ -51,6 +51,7 @@
 //! | `vello` | `ferroui-vello`; its GPU modes with `vello-hybrid` and `vello-gpu` | `vello` | no |
 //! | `headless` | `ferroui-headless` | `headless` | no |
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
+//! | `printing` | `ferroui-printing` (print documents and visuals, the print dialogs, the preview and PDF output) | `printing` | no |
 //! | `dock`, `dock_model` | `ferrodock` (the dock controls, with the dock theme of `fluent` and `simple`), `ferrodock-model` (layouts, factories and their state) | `dock` | no |
 //! | `dock_model_reactiveui` | `ferrodock-model-reactiveui` (the ReactiveUI docking models), and the module `reactiveui` of `dock` | `dock-reactiveui` | no |
 //! | `dock_serializer_json` | `ferrodock-serializer-json` (the JSON serializer of layouts) | `dock-serializer` | no |
@@ -243,6 +244,8 @@ pub use ferroui_browser as browser;
 pub use ferroui_headless as headless;
 #[cfg(feature = "media3d")]
 pub use ferroui_media3d as media3d;
+#[cfg(feature = "printing")]
+pub use ferroui_printing as printing;
 #[cfg(feature = "dock")]
 pub use ferrodock as dock;
 #[cfg(feature = "dock")]
