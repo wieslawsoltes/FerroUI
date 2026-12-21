@@ -830,6 +830,150 @@ Beyond text, context menus and menu flyouts are drawn by FerroUI on every platfo
 1. #1860 Android: PopupMenu for context menus and the keyboard shortcuts helper
 1. #1861 iPadOS pointer: UIPointerInteraction effects for FerroUI controls
 
+#### Menus core (#1857)
+
+The contract the platforms implement, in ferroui-base (`ferroui_base::platform`), and the menus
+that use it, in ferroui-controls.
+
+- **Choice.** `PlatformMenu.UseSystemMenu` (attached, inherited, default `true`) on a control, a
+  page or a window, or on a `MenuFlyout` or `ContextMenu` itself (where it wins over the inherited
+  value). `false` keeps the drawn menus.
+- **Contract.** `IPlatformMenuImpl` is an optional feature of the platform implementation of a top
+  level (`try_get_feature`): `show(PlatformMenuRequest) -> bool`, `hide`, `is_open`; one menu is
+  open at a time. A request has the anchor in device-independent pixels of the top level (a point
+  for a pointer, a long press or a placement point, the target's bounds otherwise), the kind
+  (`PlatformMenuKind::Pointer` or `Touch`, a long press or a touch pointer), the entries, and the
+  `invoked(id)` and `closed` callbacks, both on the UI thread.
+- **Model.** `PlatformMenuEntry` is an item or a separator. A `PlatformMenuItem` has an id unique
+  in the request, the text without its access key marker, the access key, the icon, the toggle type
+  (`None`, `CheckBox`, `Radio`) and checked state, whether it is enabled (its `IsEnabled` and its
+  command's `CanExecute`; an item with a sub-menu needs no command), the keyboard accelerator
+  (`MenuItem.InputGesture`) and its text in the format of the platform, and the entries of its
+  sub-menu. Hidden items are left out.
+- **Icons.** `IPlatformMenuIcon` has the size (16 by 16), whether it is a template (a `PathIcon`,
+  `SymbolIcon` or `FontIcon`: only the alpha counts and the platform tints it) and
+  `request_image(scale, done)`. The icon is drawn only when the platform asks: it is hosted for one
+  frame in the overlay layer of the target's top level, outside the window, and the compositor
+  takes a snapshot of it (`Compositor::create_composition_visual_snapshot`), on the GPU of the
+  backend; the pixels (RGBA, premultiplied) are read back once per scale and kept for the request.
+  An icon shown elsewhere at that moment, or a top level without a compositor, gives no image.
+- **Hooks.** `MenuFlyout` overrides `show_at_core`, `show_at_rect_core` and `hide_core`, so a
+  context flyout, `ShowAt`, `ShowAt` with a rectangle and `IsOpen` all ask the platform first.
+  The flyout prepares its target and its presenter in the logical tree of the target (the items get
+  their data context, styles and commands), raises `Opening`, builds the model from its items (items
+  added in `Opening` are in it) and shows the menu; `IsOpen`, `Opened`, `Closing` and `Closed`
+  follow the menu, the popup stays closed. `ContextMenu` asks in `open_core` (a context request and
+  `Open`), and its `Close` closes the platform's menu. A context request at the pointer, a long
+  press or a placement rectangle gives the anchor and the kind (`ContextRequestScope`).
+- **Drawn menus.** A menu is drawn when the choice is `false`, the top level has no menu service,
+  the platform refuses, `Opening` is cancelled, or the menu has an `ItemTemplate`, its own
+  `ItemContainerTheme` or `FlyoutPresenterTheme`, an item that is not a plain `MenuItem` (a
+  subclass, a data item, another control) or a `Separator`, a header that is not text, a
+  `HeaderTemplate`, a local `Template` or an icon that is not a control. A flyout drawn after the
+  platform declined does not raise `Opening` again.
+- **Running items.** `invoked(id)` runs the item as the drawn menu does: a check box item toggles, a
+  radio item is checked and the others of its group (the same `GroupName`, or the same sub-menu
+  without one) are unchecked, then `Click` is raised and the command runs.
+- **Shared with the text menu.** `menu_request.rs` holds the service lookup of the top level, the
+  conversion of anchors to the top level and the anchor of a context request for `TextMenu` and
+  `PlatformMenu`.
+- **Cost.** No statics or registrations run at start-up beyond the type table; without the feature
+  a showing costs one property read and one feature query; the model and icons are built only for
+  a menu the platform shows.
+- **Platform parts.** macOS `NSMenu` (#1858), iOS and iPadOS context menus (#1859) and Android
+  `PopupMenu` (#1860) implement the contract; a backend snapshot without GPU readback returns no
+  image rather than drawing on the CPU.
+
+macOS (#1858). The top level of the macOS backend answers `IPlatformMenuImpl` with
+`MacPlatformMenu` (`src/FerroUI.Native/mac_os_platform_menu.rs`), made at the first request. It
+builds the model in the native menu of the top level (`IFrnPlatformMenu`, `FrnPlatformMenu.mm`,
+patch `0014`): one `NSMenuItem` per item, depth first, with its sub-menu, its key equivalent
+(`MenuItem.InputGesture`: Meta is Command, Alt is Option), its state (a check mark for a check
+box item, a bullet for a radio item, as the application menu), whether it is enabled, and its
+icon; separators at the start or the end of a menu, or doubled, are left out. The access key is
+not shown, as in every menu of macOS. A point anchor (a pointer, a long press, the menu key or
+Shift+F10 at the focused element) opens the menu as a context menu there
+(`popUpContextMenu:withEvent:forView:`), a rectangle below its bottom-left corner
+(`popUpMenuPositioningItem:atLocation:inView:`), both on the next turn of the run loop. An icon is
+drawn by the framework on the GPU at the scale of the window and given to the menu as an
+`NSImage` (a template for the glyph icons, which the menu tints for light, dark and the selected
+row); a menu with icons opens once they are drawn, which is one frame for an icon drawn the first
+time. A chosen item is reported after the menu closed; a new menu, `hide` and the disposal of the
+top level drop the events of the old one. The opening and the key equivalents are shared with the
+text menu (#1797) and the application menu (`FrnMenuPresenter.mm`). As the text menu of the desktop
+(`text-menu`, `FRN_TEXT_MENU`), all of it, the Rust part (`MacPlatformMenu` and the feature arm of
+the top level) and the Objective-C part (`FRN_PLATFORM_MENU`: `FrnPlatformMenu.mm`, the
+`IFrnPlatformMenu` of the top level and the opening of `FrnMenuPresenter.mm`), is the
+`platform-menu` feature of `ferroui-native`, off by default: an application turns it on through
+`ferroui-desktop/platform-menu` (or `ferroui`, `ferroui-view`, `ferroui-capi`). Without it the
+menus are drawn by the framework, as before. Android and iOS always link their platform menus.
+#### iOS and iPadOS (#1859)
+
+- **Context menus.** The view has a `UIContextMenuInteraction` (`IosPlatformMenu`,
+  `ios_platform_menu.rs`). When UIKit asks for a menu at a location, the view raises a context
+  request on the element under it, and the menu the element's `ContextFlyout` or `ContextMenu`
+  shows through `IPlatformMenuImpl::show` becomes the interaction's menu: `UIAction`s for the items
+  (checked state, disabled attribute), `UIMenu`s for sub-menus, inline menus for the groups between
+  separators. A long press is first seen by the framework's hold (300 ms): its menu waits 350 ms
+  for the interaction, which adopts it, and otherwise opens as the edit menu. The close the
+  framework sends when the interaction cancels the press is ignored for 750 ms.
+- **Preview.** The lifted preview is a `UITargetedPreview` of the view whose visible path is the
+  rounded bounds of the control with the context menu, so UIKit lifts the pixels the GPU drew.
+  Nothing is drawn or read back by FerroUI.
+- **Other menus.** A menu shown by the keyboard, `ShowAt` or a `MenuFlyout` opens as the edit menu
+  (`UIEditMenuInteraction`, iOS 16 and later) at its anchor; before iOS 16 the framework draws it.
+- **Menu bar.** The `NativeMenu` of a top level (`NativeMenu.Menu`) is exported on the iPad
+  (`ITopLevelNativeMenuExporter`, `IsNativeMenuExported` is `true` on the iPad and the Mac):
+  `FerroAppDelegate` builds its menus before the Window menu in `buildMenuWithBuilder:`, with a
+  `UIKeyCommand` for an item with a gesture (listed by the shortcuts overlay of the Command key)
+  and a `UICommand` otherwise; both run the item (`Click` and its command) through the
+  `ferroMenuCommand:` action. Setting the menu rebuilds the main menu. A gesture that a system menu
+  uses, or that an earlier item has, is left out, since UIKit ends the application for a second key
+  command with the same keys.
+- **Icons.** The icon of an item is asked of the framework (`IPlatformMenuIcon::request_image`,
+  drawn on the GPU and read back once) at the scale of the view when the menu is shown, and
+  becomes a `UIImage` (made with Core Graphics from the premultiplied RGBA pixels; a template image
+  for a glyph, a path or a symbol, which UIKit tints). Icons known when the menu is built are in it;
+  one that arrives later is set on the open menu (`updateVisibleMenuWithBlock:` of the context
+  menu, finding the action by its identifier, `reloadVisibleMenu` of the edit menu). Sub-menus
+  built with their icon show it; the icon of a sub-menu that arrives after it opened is not added.
+- **Key commands.** The view answers `keyCommands` with a `UIKeyCommand` for each labelled
+  shortcut of the focused element's scope: the key bindings of the focused element and its
+  ancestors whose command can run (labelled with the automation name, header or content of the
+  element that has them) and the hot keys of the top level (`HotKey`, labelled by their element).
+  Only gestures with Command, Control or Option are taken, each once, and not those of the system
+  menus or of the menu bar. The shortcuts overlay of the Command key lists them. A key command
+  gives its keys back to the framework as a key press (`ferroKeyCommand:`, down then up), so the
+  focused element and the key bindings handle them as the press UIKit took.
+- **Tests.** The state of the open menu (capture, adoption, the delay, the grace, replacement),
+  the key inputs and modifier flags, the reserved shortcuts, titles and groups, the icons of
+  sub-menus, the identifiers of actions, and the choice of the key commands of the scope.
+#### Android (#1860)
+
+`AndroidPlatformMenu`, created by the top level on first use, shows a menu of the framework as a
+`PopupMenu` anchored to a transparent view placed over the anchor of the request inside the FerroUI
+view (a point for a pointer or a long press, the target's bounds otherwise), in the light or dark
+theme of the frame (`org.ferroui.android.FerroMenu`):
+
+- Sub-menus are sub-menus of the popup; a separator between items starts a new group, and the
+  groups are separated by dividers (`setGroupDividerEnabled`, API 28; separators at the ends or
+  next to each other are dropped).
+- Check box items are checkable; a group whose items are all radio items is an exclusive group;
+  disabled items are disabled.
+- An accelerator whose key has a character (letters, digits, `=`, `-`, `,`, `.`, `/`, space) is
+  the alphabetic shortcut of the item with its modifiers (API 26), which the menu shows with a
+  hardware keyboard; function keys and arrows are not shown.
+- Icons are asked of the framework at the density of the display after the menu is shown and set
+  when their pixels arrive (`setForceShowIcon`, API 29); template icons are tinted with the text
+  colour of the theme.
+- A chosen item runs `invoked`; the dismissal runs `closed` once. A new menu closes the open one.
+
+The keyboard shortcuts helper of the system (Meta+/, `requestShowKeyboardShortcuts`, which
+`FerroActivity::request_show_keyboard_shortcuts` also calls) lists a group named after the
+activity with the hot keys of the top level: the `HotKey` of each enabled, visible element and the
+`HotKey` or `InputGesture` of each enabled menu item, each gesture once, labelled with the
+automation name or the text of the header or content. Tests: `android_platform_menu.rs`.
+
 #### iPadOS pointer (#1861)
 
 On an iPad the view has a `UIPointerInteraction` (`ios_pointer_interaction.rs`, created with the
