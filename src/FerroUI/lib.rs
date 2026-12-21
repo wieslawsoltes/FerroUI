@@ -12,6 +12,9 @@
 //! ferroui = "=0.1.0-preview.2"
 //! ```
 //!
+//! The crates of Dock are re-exported the same way without `ferro`
+//! (`ferrodock` is `dock`, `ferrodock-model` is `dock_model`).
+//!
 //! The crates of one release depend on one another at exactly that version,
 //! so the facade selects one consistent set of them.
 //!
@@ -49,7 +52,16 @@
 //! | `headless` | `ferroui-headless` | `headless` | no |
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
 //! | `printing` | `ferroui-printing` (print documents and visuals, the print dialogs, the preview and PDF output) | `printing` | no |
+//! | `dock`, `dock_model` | `ferrodock` (the dock controls, with the dock theme of `fluent` and `simple`), `ferrodock-model` (layouts, factories and their state) | `dock` | no |
+//! | `dock_model_reactiveui` | `ferrodock-model-reactiveui` (the ReactiveUI docking models), and the module `reactiveui` of `dock` | `dock-reactiveui` | no |
+//! | `dock_serializer_json` | `ferrodock-serializer-json` (the JSON serializer of layouts) | `dock-serializer` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
+//!
+//! The feature `text-menu` adds no module: with `desktop` it links the text
+//! menus of the platform on macOS and Windows (the context menu of a text view
+//! and of an edit control), which the text controls then show instead of the
+//! menus of the framework, as chosen at run time by `TextMenu.UseSystemMenu`
+//! (default `true`). It is off by default; Android and iOS always link theirs.
 //!
 //! The facade is MIT. The crates of `board` are Apache-2.0 and `ferroribbon`
 //! has Apache-2.0 portions: an application that turns those features on ships
@@ -234,6 +246,14 @@ pub use ferroui_headless as headless;
 pub use ferroui_media3d as media3d;
 #[cfg(feature = "printing")]
 pub use ferroui_printing as printing;
+#[cfg(feature = "dock")]
+pub use ferrodock as dock;
+#[cfg(feature = "dock")]
+pub use ferrodock_model as dock_model;
+#[cfg(feature = "dock-reactiveui")]
+pub use ferrodock_model_reactiveui as dock_model_reactiveui;
+#[cfg(feature = "dock-serializer")]
+pub use ferrodock_serializer_json as dock_serializer_json;
 #[cfg(feature = "vello")]
 pub use ferroui_vello as vello;
 

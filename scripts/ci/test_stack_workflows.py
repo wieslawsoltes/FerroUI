@@ -45,6 +45,12 @@ class Triggers(unittest.TestCase):
         self.assertIsNone(branches)
         self.assertEqual(paths[:3], ["**", "!docs/**", "!**/*.md"])
 
+    def test_lean_formal_verification(self):
+        callable_, branches, paths = sw.triggers(WORKFLOWS["lean-formal-verification.yml"])
+        self.assertTrue(callable_)
+        self.assertIsNone(branches)
+        self.assertEqual(paths, ["**"])
+
     def test_every_pull_request_workflow_follows_the_policy(self):
         """Every workflow started by pull requests: drafts skip (`ready_for_review` starts it), a
         concurrency group cancels superseded runs, and an area workflow (paths) is based on main
@@ -57,7 +63,7 @@ class Triggers(unittest.TestCase):
                 self.assertTrue(
                     re.search(r"(?m)^concurrency:\n(  #.*\n)*  group: .*\n(  #.*\n)*  cancel-in-progress: true", text),
                     "a newer run cancels the one before it")
-                if name in ("ci.yml", "stack-top.yml"):
+                if name in ("ci.yml", "lean-formal-verification.yml", "stack-top.yml"):
                     continue
                 callable_, branches, paths = sw.triggers(text)
                 self.assertTrue(paths, "an area workflow has paths")
@@ -85,8 +91,9 @@ class Plan(unittest.TestCase):
     def test_a_lower_part_change_reaches_the_top(self):
         chosen = plan(WORKFLOWS, ["src/Dock/x.rs", "docs/ci.md"], ["src/Dock/x.rs"])
         self.assertIn("dock.yml", chosen)
-        # ci.yml started by itself on the own diff of the pull request.
+        # ci.yml and lean-formal-verification.yml start by themselves on the own diff of the pull request.
         self.assertNotIn("ci.yml", chosen)
+        self.assertNotIn("lean-formal-verification.yml", chosen)
         self.assertNotIn("ios.yml", chosen)
 
     def test_a_top_part_with_documentation_alone_calls_ci(self):

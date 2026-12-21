@@ -178,7 +178,7 @@ impl OpenGlPageControl {
             if let Some(this) = weak.upgrade() {
                 this.knobs_property_changed(change);
             }
-        });
+        }).detach();
     }
 
     fn knobs_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {

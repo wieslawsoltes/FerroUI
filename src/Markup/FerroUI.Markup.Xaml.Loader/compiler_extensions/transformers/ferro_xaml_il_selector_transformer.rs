@@ -1145,6 +1145,7 @@ impl XamlIlSelectorNode for XamlIlOrSelectorNode {
                         }
                         result = current.base_type();
                     }
+                    result.as_ref()?;
                 }
             }
         }
