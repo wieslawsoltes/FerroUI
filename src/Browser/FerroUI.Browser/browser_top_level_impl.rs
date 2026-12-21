@@ -79,11 +79,11 @@ pub struct BrowserTopLevelImpl {
     /// The autofill of the view, created when a text box that takes part first gets the focus;
     /// the `autofill` feature.
     #[cfg(feature = "autofill")]
-    autofill: OnceCell<Rc<BrowserAutofill>>,
+    autofill: std::cell::OnceCell<Rc<BrowserAutofill>>,
     /// The passkeys of the view (#1821), created when `CredentialManager` first asks; the
     /// `passkeys` feature.
     #[cfg(feature = "passkeys")]
-    credentials: OnceCell<Rc<BrowserCredentialImpl>>,
+    credentials: std::cell::OnceCell<Rc<BrowserCredentialImpl>>,
     /// The pickers of the view, created when a control first asks for one; the `system-pickers`
     /// feature.
     #[cfg(feature = "system-pickers")]
@@ -164,6 +164,10 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
+                #[cfg(feature = "autofill")]
+                autofill: std::cell::OnceCell::new(),
+                #[cfg(feature = "passkeys")]
+                credentials: std::cell::OnceCell::new(),
                 #[cfg(feature = "system-pickers")]
                 platform_picker: std::cell::OnceCell::new(),
                 input: RefCell::new(None),
@@ -213,9 +217,9 @@ impl BrowserTopLevelImpl {
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
                 #[cfg(feature = "autofill")]
-                autofill: OnceCell::new(),
+                autofill: std::cell::OnceCell::new(),
                 #[cfg(feature = "passkeys")]
-                credentials: OnceCell::new(),
+                credentials: std::cell::OnceCell::new(),
                 #[cfg(feature = "system-pickers")]
                 platform_picker: std::cell::OnceCell::new(),
                 input: RefCell::new(None),
@@ -571,10 +575,11 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         #[cfg(feature = "autofill")]
         if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
             self.surface()?;
+            let container = self.container()?;
             let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self
                 .autofill
                 .get_or_init(|| {
-                    let autofill = BrowserAutofill::new(self.container.clone(), self.top_level_id);
+                    let autofill = BrowserAutofill::new(container, self.top_level_id);
                     // A conditional passkey request may wait already (#1821, the `passkeys`
                     // feature).
                     #[cfg(feature = "passkeys")]
