@@ -29,6 +29,8 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+#[cfg(feature = "autofill")]
+use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
 use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
 #[cfg(feature = "share")]
 use crate::platform::android_share::{ActivityShareHost, AndroidShare};
@@ -162,6 +164,10 @@ pub struct TopLevelImpl {
     feedback: Rc<AndroidPlatformFeedback>,
     /// The floating text toolbar of the system (#1793).
     text_menu: Rc<AndroidTextMenu>,
+    /// The autofill framework of the system (#1818), created when a text box first takes part;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
+    autofill: std::cell::OnceCell<Rc<AndroidAutofill>>,
     /// The magnifier of the system over dragged text handles, from API 28 (#1794).
     text_magnifier: Option<Rc<AndroidTextMagnifier>>,
     clipboard: Rc<Clipboard>,
@@ -209,6 +215,25 @@ impl TopLevelImpl {
     /// The floating text toolbar of this top level (#1793).
     pub(crate) fn text_menu(&self) -> &Rc<AndroidTextMenu> {
         &self.text_menu
+    }
+
+    /// The autofill of this top level (#1818), when a text box has taken part.
+    #[cfg(feature = "autofill")]
+    pub(crate) fn autofill_if_created(&self) -> Option<&Rc<AndroidAutofill>> {
+        self.autofill.get()
+    }
+
+    /// The autofill of this top level, created on first use; `None` below Android 8.0 (API 26),
+    /// which has no autofill framework.
+    #[cfg(feature = "autofill")]
+    fn autofill_service(&self) -> Option<&Rc<AndroidAutofill>> {
+        if sdk_int() < 26 {
+            return None;
+        }
+        Some(self.autofill.get_or_init(|| {
+            let web_domain = AndroidPlatform::options().and_then(|options| options.autofill_web_domain.clone());
+            Rc::new(AndroidAutofill::new(Box::new(ViewAutofill::new(self.ferro_view.clone())), web_domain))
+        }))
     }
 
     /// A text action of another application starts from the toolbar (#1808): the request code to
@@ -289,6 +314,8 @@ impl TopLevelImpl {
                 native_control_host,
                 feedback,
                 text_menu,
+                #[cfg(feature = "autofill")]
+                autofill: std::cell::OnceCell::new(),
                 text_magnifier,
                 clipboard,
                 storage_provider,
@@ -667,6 +694,14 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
             let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
+        }
+
+        // The autofill framework with the `autofill` feature only: this arm names the autofill,
+        // so an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.autofill_service()?.clone();
+            return Some(Rc::new(autofill));
         }
 
         if feature_type == TypeId::of::<dyn ITextMagnifierImpl>() {
