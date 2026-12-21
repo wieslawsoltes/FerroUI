@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -604,7 +603,7 @@
       <SolidColorBrush x:Key="CloseButtonBackgroundPressed" Color="#f1707a" />
       <SolidColorBrush x:Key="CloseButtonStrokePressed" Color="Black" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <FontFamily x:Key="ContentControlThemeFontFamily">SF Pro Text, .AppleSystemUIFont, SF Pro, Helvetica Neue, Arial, $Default</FontFamily>
       <FontFamily x:Key="SymbolThemeFontFamily">SF Pro, .AppleSystemUIFont, Arial, $Default</FontFamily>
       <x:Double x:Key="AppBarExpandButtonThemeHeight">24</x:Double>

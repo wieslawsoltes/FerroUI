@@ -1,7 +1,6 @@
 <ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ControlCatalog.ViewModels"
-             xmlns:media="using:FerroUI.Media"
              Header="TransitioningContentControl"
              x:DataType="vm:TransitioningContentControlPageViewModel"
              x:Class="ControlCatalog.Pages.TransitioningContentControlPage">
@@ -22,7 +21,7 @@
                                                  PageTransition="{Binding SelectedTransition.Transition}"
                                                  IsTransitionReversed="{Binding Reversed}">
                         <TransitioningContentControl.ContentTemplate>
-                            <DataTemplate x:DataType="media:IImage">
+                            <DataTemplate x:DataType="IImage">
                                 <Image Source="{Binding}" Stretch="UniformToFill" />
                             </DataTemplate>
                         </TransitioningContentControl.ContentTemplate>
