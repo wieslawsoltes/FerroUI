@@ -212,6 +212,24 @@ Measured with exact instruction counts (`callgrind`, section 3 of
 | 10% | the activators of an element read again for each change |
 | 17% | making values and telling them |
 
+Across operations, by the module of the code (callgrind, the new engine; the generic Rust operations are
+the reference counts, cell borrows, hash lookups and copies that all modules make):
+
+| Share | Focus | Pointer over | Select next | Attach a page | First window |
+|---|---:|---:|---:|---:|---:|
+| Style engine | 9% | 12% | 10% | 1% | 3% |
+| Selectors, activators, classes | 9% | 1% | 1% | 1% | 2% |
+| Property store | 6% | 8% | 8% | 8% | 4% |
+| Property change notification | 3% | 3% | 4% | 7% | 5% |
+| Bindings, templates, values looked up by key | 0% | 1% | 0% | 5% | 8% |
+| Allocation | 9% | 9% | 10% | 17% | 22% |
+| Generic Rust operations | 29% | 34% | 33% | 25% | 27% |
+| Lines inlined into the above | 33% | 31% | 30% | 30% | 27% |
+
+The engine itself is a small part of every operation now. The largest cost of the system is how
+objects and values are held: an allocation for each value, entry and frame, reference counts, cell
+borrows and hash lookups, spread over all modules.
+
 What comes next, each keeping the same values and notifications:
 
 1. **One state machine per template**: the parts of one template in one theme react alike to a change
@@ -220,4 +238,7 @@ What comes next, each keeping the same values and notifications:
 2. **Activators that report their own bit**, instead of all of them read again for each change.
 3. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,
    inheritance, transitions) as one precomputed route instead of a walk through each class.
-4. **Themes and templates built ahead of time** for the first window.
+4. **Themes and templates built ahead of time** for the first window: the parts of a template, their
+   states and bindings prepared once per template and theme, and each instance made from that image.
+5. **Values in tables of the element**: the values of an element in one compact table allocated once,
+   small values inline, instead of an object with a reference count for each value.
