@@ -74,6 +74,7 @@ Package `org.ferroui.android`, sources in `src/Android/FerroUI.Android/java/org/
 | `ClipboardChangeListener` | `ClipboardManager.OnPrimaryClipChangedListener` | (none: WinUI's `Clipboard.ContentChanged`, #1264) | `onPrimaryClipChanged`, through `NativeCallback`, for `IClipboard::content_changed` while the application listens |
 | `StorageHelper` | (static) | the calls of `AndroidStorageItem` and `AndroidStorageProvider` that upstream wraps in `try`/`catch`, and the queries `DocumentFile` makes | the columns of a document, the children of a tree, create, delete and move of a document, the persistable permissions, the descriptors of the streams; an exception is caught in Java and its text kept for the native side |
 | `SpellCheckerHelper` | `SpellCheckerSession.SpellCheckerSessionListener` | (none: upstream's Android platform has no spell checker) | the results of `getSentenceSuggestions` of the session of the spell checker of the system: the words that look like typos with their suggestions (`spell_checker.rs`, #1261); looked up and registered only when the application asks for the spell checker (`use_platform_spell_checker`), not when the library is loaded |
+| `ImageFetch` | (none) | (FerroUI addition, #1906) | one download of an `http:` or `https:` image on `HttpURLConnection` for `AndroidImageFetcher`: open, read in chunks, cancel from another thread, close; an exception is caught in Java and its text kept for the native side |
 | `PlatformHelper` | (static) | calls upstream makes inline on framework objects that return more than one value, or that set fields | the insets of a window, the displays, the system features, the insets listener and the insets animation callback of the decor view, the colour and input values of the platform settings, the fields of an `EditorInfo`, an `ExtractedText`, the layout parameters of a native control |
 
 ### 3.1 Objects on both sides
@@ -91,7 +92,7 @@ A `MotionEvent` is a Java object with some forty getters, valid only during the 
 | Upstream uses | The port uses | Difference |
 |---|---|---|
 | `AppCompatActivity` | `android.app.Activity` | no AppCompat theme and no local night mode: `SetFrameThemeVariant` sets the system bar theme only. An activity of the platform has no night mode of its own (the platform has an application-wide one from API 31, `UiModeManager.setApplicationNightMode`, which upstream's comment rules out for the reason it gives against `DefaultNightMode`: the application would stop following the system). Open. |
-| `OnBackPressedDispatcher`, `OnBackPressedCallback` | `OnBackInvokedDispatcher` with an `OnBackInvokedCallback` of default priority (API 33), `onBackPressed` below | upstream's callback disables itself and asks the dispatcher again to reach the default action; the port calls the default action of the activity (`super.onBackPressed()`), which on API 36 finishes a main activity **[E]** |
+| `OnBackPressedDispatcher`, `OnBackPressedCallback` | `OnBackInvokedDispatcher` with an `OnBackInvokedCallback` of default priority (API 33), or an `OnBackAnimationCallback` that follows the predictive back gesture (API 34), registered only while the application takes a back (#1825); `onBackPressed` below | upstream's callback disables itself and asks the dispatcher again to reach the default action; the port calls the default action of the activity (`super.onBackPressed()`), which on API 36 finishes a main activity **[E]** |
 | `ViewCompat`, `WindowCompat`, `WindowInsetsCompat`, `WindowInsetsControllerCompat`, `WindowInsetsAnimationCompat` | `WindowInsets`, `WindowInsetsController`, `WindowInsetsAnimation` of the platform (API 30); below API 30 the deprecated calls the compatibility classes make themselves | below API 30 the input method counts as visible when the system window inset at the bottom exceeds the stable one, and its state follows the global layout of the decor view (written, never run: the emulator is API 36) |
 | `WindowMetricsCalculator` (AndroidX Window) | `WindowManager.getMaximumWindowMetrics` (API 30), which is what the calculator calls there | none on API 30 and later |
 | `ExploreByTouchHelper` (AndroidX custom view) | `View.AccessibilityDelegate` with an `AccessibilityNodeProvider` of the platform; the state and the rules of the library class in `explore_by_touch_helper.rs` | moving the keyboard focus between virtual views with the direction keys and the tab key is not built (section 7.3) |
@@ -219,6 +220,7 @@ Positions are UTF-16 code units on both sides (the text of the framework is a `S
 - **Clipboard** (`ClipboardImpl`, the two clip data wrappers, `AndroidDataFormatHelper`): the primary clip of the clipboard manager as a data transfer. Formats are the MIME types of the clip description (text, a URI list as files, images as the bitmap format, `text/*` as formats of text, anything else as formats of bytes, with the prefix `application/frn-fmt.` for the formats of an application); an item answers text with `coerceToText`, a file with the storage item of its URI, a bitmap and bytes by reading that file. Setting data makes a `ClipData` from the first value each item has (text, the URI of a file, a string). A format does not carry the type of its values at run time in the port, so where upstream asks "is this a format of text" the port looks at the MIME type when reading and at the value when writing.
 - **Storage** (`AndroidStorageProvider`, `AndroidStorageItem` with its file and folder, `PlatformSupport`): the pickers of the storage access framework (`ACTION_OPEN_DOCUMENT`, `ACTION_CREATE_DOCUMENT`, `ACTION_OPEN_DOCUMENT_TREE`, started for a result with a request code; the result arrives in `onActivityResult` of the activity and completes the future), bookmarks (persistable URI permissions), the well-known folders, items from paths, and the files and folders behind document URIs: properties from the columns of the provider, children of a tree, create, delete, move, streams over the file descriptor the content resolver opens (detached and owned by a `std::fs::File`). What `DocumentFile` of AndroidX does is done with `DocumentsContract` and queries of the content resolver in `StorageHelper`. A permission is asked for with `requestPermissions` and answered in `onRequestPermissionsResult`.
 - **Launcher** (`AndroidLauncher`): a view intent for a URI or for the URI of a storage item; "no activity found" and "file URI exposed" are caught in Java (`PlatformHelper.tryStartActivity`) and answer false.
+- **Images over the network** (`AndroidImageFetcher`, `platform/android_image_fetcher.rs`, #1906): the `IImageFetcher` of `BitmapImage` for `http:` and `https:`, handed over by the platform when it is set up (`set_platform_image_fetcher`, a hook only the loading of a bitmap image reads, so that an application that loads no image keeps none of the fetcher) and created on the first fetch (a fetcher the application binds in the locator comes before it). Each download runs on one of at most four worker threads (started on the first fetch) through `ImageFetch` of the Java layer on `HttpURLConnection` (redirects followed, 15 s to connect, 30 s per read), and reports its progress from the declared length. A watcher thread disconnects a download whose image no longer wants it (the sink is cancelled), so a blocked connect or read ends at once. Status 404 and 410 are `NotFound`, 401, 403, 407 and 451 and refused cleartext or a missing `android.permission.INTERNET` are `Forbidden`, a body over 128 MiB is `Forbidden`, anything else is `Network`. The application needs `android.permission.INTERNET`; plain `http:` needs cleartext allowed by its network security configuration.
 - **Platform feedback** (`AndroidPlatformFeedback`): the click sound of the audio manager, the haptic feedback of the view.
 - **Native control host** (`AndroidNativeControlHostImpl`): a native control is a view of the system added to the Java view of the framework (a frame layout) over the surface, placed with frame layout parameters in pixels (the bounds times the scaling), hidden with visibility "gone". The default child is a frame layout. The catalog's embed page (`samples/ControlCatalog.Android/embed_sample_android.rs`) shows a button of the system that counts its clicks (its click listener is `interop::listeners::set_on_click_listener`, the stand-in for the event of the managed binding) and a web view.
 - **File activation**: an intent whose data is a file or content URI raises the activation with the storage item of the URI.
@@ -497,3 +499,33 @@ No emulator runs in CI: a hosted Linux runner can run the x86-64 emulator with K
 ## 13. Deviations
 
 Recorded in `DEVIATIONS.md`, section "Android platform": the thread-local variables in one table per thread (section 5.1); the Java layer and what stays in Java; the platform classes in place of AndroidX; events copied in Java; the counted native window; the platform graphics per thread; the names (package, classes, the meta-data key, the log tag); the API level; the Vulkan mode behind a feature, and the reference to the native window held while its Vulkan surface is created; what is not built yet and how each such place behaves.
+
+## 14. Startup code layout: LLD symbol ordering and BOLT (#2237)
+
+Android native libraries (`libferroui_*.so`) load via `dlopen` on devices using 4 KB or 16 KB page
+sizes (`-Wl,-z,max-page-size=16384`). Because ~86 % of framework functions are cold during launch
+(`docs/binary-size.md`, section 4.37), packing startup-executed symbols contiguously at the front of
+`.text` reduces cold-start page faults and `.text` working-set RSS:
+
+1. **Generate an unprefixed ELF two-tier order file** with `scripts/perf/gen_order_file.py`:
+   ```sh
+   python3 scripts/perf/gen_order_file.py \
+     --binary target/aarch64-linux-android/release/libcontrol_catalog_android.so \
+     --startup-profdata pgo/startup.profdata \
+     --full-profdata pgo/full.profdata \
+     --format elf \
+     --out pgo/android-startup.order
+   ```
+2. **Pass the order file to `ld.lld`** via `RUSTFLAGS`:
+   ```sh
+   RUSTFLAGS="-C link-arg=-Wl,--symbol-ordering-file=$(pwd)/pgo/android-startup.order"
+   ```
+3. **Optional post-link `llvm-bolt` evaluation** (requires `-C link-arg=-Wl,--emit-relocs` at link
+   time and `simpleperf` / `perf2bolt` `.fdata` profile capture on device):
+   ```sh
+   python3 scripts/perf/gen_order_file.py \
+     --bolt-cmd target/aarch64-linux-android/release/libcontrol_catalog_android.so \
+     --bolt-prof pgo/android.fdata \
+     --bolt-out target/aarch64-linux-android/release/libcontrol_catalog_android.bolt.so
+   ```
+   Verify hot `.text` page consolidation with `--measure-span ... --page-size 16384`.

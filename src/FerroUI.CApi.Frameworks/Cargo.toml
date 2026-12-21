@@ -1,0 +1,176 @@
+[package]
+name = "ferroui-capi-frameworks"
+description = "Generated C ABI for the FerroUI framework crates (Wave 3, #2101): pay-for-use opt-in areas for Reactive, DynamicData, ReactiveUI, Behaviors, Markup, View, Themes, Motion, Diagnostics, DevTools, Dialogs, SVG, Fonts, HotReload, TextMate, Pretext, ProTranslate, Inspect, and MCP."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+all-frameworks = [
+    "system-core",
+    "splat",
+    "dependency-injection",
+    "reactive",
+    "dynamic-data",
+    "reactiveui",
+    "static-view-locator",
+    "markup-syntax",
+    "markup",
+    "markup-xaml",
+    "reload-protocol",
+    "markup-xaml-loader",
+    "markup-xaml-winui",
+    "xaml-interactivity",
+    "xaml-behaviors-animations",
+    "xaml-interactions",
+    "xaml-interactions-custom",
+    "xaml-interactions-draganddrop",
+    "xaml-interactions-draggable",
+    "xaml-interactions-events",
+    "xaml-interactions-reactiveui",
+    "xaml-interactions-responsive",
+    "xaml-behaviors",
+    "view-syntax",
+    "view",
+    "dialogs",
+    "themes-simple",
+    "themes-fluent",
+    "themes-winui",
+    "themes-material",
+    "themes-macos",
+    "motion",
+    "inspect",
+    "diagnostics",
+    "devtools",
+    "svg",
+    "fonts-inter",
+    "fonts-web-core",
+    "fonts-web",
+    "hot-patch",
+    "hot-reload",
+    "textmate-grammars",
+    "textmate",
+    "pretext",
+    "protranslate-core",
+    "protranslate-formats",
+    "protranslate",
+    "protranslate-studio",
+    "mcp",
+]
+system-core = ["dep:ferroui-system"]
+splat = ["dep:ferroui-splat", "system-core"]
+dependency-injection = ["dep:ferroui-dependency-injection", "system-core", "splat"]
+reactive = ["dep:ferroui-reactive", "system-core"]
+dynamic-data = ["dep:ferroui-dynamic-data", "system-core", "reactive"]
+reactiveui = ["dep:ferroui-reactiveui", "system-core", "splat", "reactive"]
+static-view-locator = ["dep:ferroui-static-view-locator", "dep:ferroui-capi-controls", "dep:ferroui-controls", "splat", "reactiveui", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/reactiveui-controls"]
+markup-syntax = ["dep:ferroui-markup-syntax", "system-core"]
+markup = ["dep:ferroui-markup", "markup-syntax"]
+markup-xaml = ["dep:ferroui-markup-xaml", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup"]
+reload-protocol = ["dep:ferroui-reload-protocol"]
+markup-xaml-loader = ["dep:ferroui-markup-xaml-loader", "markup", "markup-xaml", "reload-protocol"]
+markup-xaml-winui = ["dep:ferroui-markup-xaml-winui", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup-xaml", "markup-xaml-loader"]
+xaml-interactivity = ["dep:ferroui-xaml-interactivity", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup-xaml"]
+xaml-behaviors-animations = ["dep:ferroui-xaml-behaviors-animations", "dep:ferroui-capi-controls", "dep:ferroui-controls"]
+xaml-interactions = ["dep:ferroui-xaml-interactions", "dep:ferroui-capi-controls", "dep:ferroui-controls", "xaml-interactivity"]
+xaml-interactions-custom = ["dep:ferroui-xaml-interactions-custom", "dep:ferroui-capi-controls", "dep:ferroui-controls", "system-core", "xaml-behaviors-animations", "xaml-interactivity"]
+xaml-interactions-draganddrop = ["dep:ferroui-xaml-interactions-draganddrop", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup-xaml", "system-core", "xaml-interactivity"]
+xaml-interactions-draggable = ["dep:ferroui-xaml-interactions-draggable", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup-xaml", "system-core", "xaml-interactivity"]
+xaml-interactions-events = ["dep:ferroui-xaml-interactions-events", "xaml-interactivity"]
+xaml-interactions-reactiveui = ["dep:ferroui-xaml-interactions-reactiveui", "reactive", "reactiveui", "splat", "xaml-interactivity"]
+xaml-interactions-responsive = ["dep:ferroui-xaml-interactions-responsive", "dep:ferroui-capi-controls", "dep:ferroui-controls", "xaml-interactivity"]
+xaml-behaviors = ["dep:ferroui-xaml-behaviors", "dep:ferroui-capi-controls", "dep:ferroui-controls", "xaml-interactivity", "xaml-behaviors-animations", "xaml-interactions", "xaml-interactions-custom", "xaml-interactions-draganddrop", "xaml-interactions-draggable", "xaml-interactions-events", "xaml-interactions-reactiveui", "xaml-interactions-responsive"]
+view-syntax = ["dep:ferroui-view-syntax"]
+view = ["dep:ferroui-view", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup"]
+dialogs = ["dep:ferroui-dialogs", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup-xaml", "system-core"]
+themes-simple = ["dep:ferroui-themes-simple", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml"]
+themes-fluent = ["dep:ferroui-themes-fluent", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml"]
+themes-winui = ["dep:ferroui-themes-winui", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-camera-controls", "ferroui-capi-controls-extra/media-video-controls"]
+themes-material = ["dep:ferroui-themes-material", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-camera-controls", "ferroui-capi-controls-extra/media-video-controls"]
+themes-macos = ["dep:ferroui-themes-macos", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dialogs", "markup-xaml", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-camera-controls", "ferroui-capi-controls-extra/media-video-controls"]
+motion = ["dep:ferroui-motion"]
+inspect = ["dep:ferroui-inspect", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup", "markup-xaml"]
+diagnostics = ["dep:ferroui-diagnostics", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup", "markup-xaml", "themes-winui", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/color-picker", "ferroui-capi-controls-extra/treedatagrid-core", "ferroui-capi-controls-extra/treedatagrid", "dep:ferroui-treedatagrid-core", "dep:ferroui-controls-treedatagrid"]
+devtools = ["dep:ferroui-devtools", "dep:ferroui-capi-controls", "dep:ferroui-controls", "inspect"]
+svg = ["dep:ferroui-svg", "markup-xaml"]
+fonts-inter = ["dep:ferroui-fonts-inter", "dep:ferroui-capi-controls", "dep:ferroui-controls"]
+fonts-web-core = ["dep:ferroui-fonts-web-core"]
+fonts-web = ["dep:ferroui-fonts-web", "dep:ferroui-capi-controls", "dep:ferroui-controls", "fonts-web-core"]
+hot-patch = ["dep:ferroui-hot-patch", "system-core"]
+hot-reload = ["dep:ferroui-hot-reload", "dep:ferroui-capi-controls", "dep:ferroui-controls", "markup-xaml", "markup-xaml-loader", "reload-protocol"]
+textmate-grammars = ["dep:ferroui-textmate-grammars"]
+textmate = ["dep:ferroui-textmate", "system-core", "textmate-grammars"]
+pretext = ["dep:ferroui-pretext"]
+protranslate-core = ["dep:ferroui-protranslate-core"]
+protranslate-formats = ["dep:ferroui-protranslate-formats"]
+protranslate = ["dep:ferroui-protranslate", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dependency-injection", "markup-xaml", "protranslate-core"]
+protranslate-studio = ["dep:ferroui-protranslate-studio", "system-core", "protranslate-core", "protranslate-formats"]
+mcp = ["dep:ferroui-mcp", "inspect", "reload-protocol"]
+
+[dependencies]
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false }
+ferroui-capi-base = { path = "../FerroUI.CApi.Base" }
+ferroui-capi-controls = { path = "../FerroUI.CApi.Controls", optional = true }
+ferroui-capi-controls-extra = { path = "../FerroUI.CApi.Controls.Extra", default-features = false, optional = true }
+ferroui-treedatagrid-core = { workspace = true, optional = true }
+ferroui-controls-treedatagrid = { workspace = true, optional = true }
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-system = { workspace = true, optional = true }
+ferroui-splat = { workspace = true, optional = true }
+ferroui-dependency-injection = { workspace = true, optional = true }
+ferroui-reactive = { workspace = true, optional = true }
+ferroui-dynamic-data = { workspace = true, optional = true }
+ferroui-reactiveui = { workspace = true, optional = true }
+ferroui-static-view-locator = { workspace = true, optional = true }
+ferroui-markup-syntax = { workspace = true, optional = true }
+ferroui-markup = { workspace = true, optional = true }
+ferroui-markup-xaml = { workspace = true, optional = true }
+ferroui-reload-protocol = { workspace = true, optional = true }
+ferroui-markup-xaml-loader = { workspace = true, optional = true }
+ferroui-markup-xaml-winui = { workspace = true, optional = true }
+ferroui-xaml-interactivity = { workspace = true, optional = true }
+ferroui-xaml-behaviors-animations = { workspace = true, optional = true }
+ferroui-xaml-interactions = { workspace = true, optional = true }
+ferroui-xaml-interactions-custom = { workspace = true, optional = true }
+ferroui-xaml-interactions-draganddrop = { workspace = true, optional = true }
+ferroui-xaml-interactions-draggable = { workspace = true, optional = true }
+ferroui-xaml-interactions-events = { workspace = true, optional = true }
+ferroui-xaml-interactions-reactiveui = { workspace = true, optional = true }
+ferroui-xaml-interactions-responsive = { workspace = true, optional = true }
+ferroui-xaml-behaviors = { path = "../Behaviors/FerroUI.Xaml.Behaviors", optional = true }
+ferroui-view-syntax = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+ferroui-dialogs = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-themes-fluent = { workspace = true, optional = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+ferroui-themes-material = { workspace = true, optional = true }
+ferroui-themes-macos = { workspace = true, optional = true }
+ferroui-motion = { workspace = true, optional = true }
+ferroui-inspect = { workspace = true, optional = true }
+ferroui-diagnostics = { workspace = true, optional = true }
+ferroui-devtools = { workspace = true, optional = true }
+ferroui-svg = { workspace = true, optional = true }
+ferroui-fonts-inter = { workspace = true, optional = true }
+ferroui-fonts-web-core = { workspace = true, optional = true }
+ferroui-fonts-web = { workspace = true, optional = true }
+ferroui-hot-patch = { workspace = true, optional = true }
+ferroui-hot-reload = { workspace = true, optional = true }
+ferroui-textmate-grammars = { workspace = true, optional = true }
+ferroui-textmate = { workspace = true, optional = true }
+ferroui-pretext = { workspace = true, optional = true }
+ferroui-protranslate-core = { workspace = true, optional = true }
+ferroui-protranslate-formats = { workspace = true, optional = true }
+ferroui-protranslate = { workspace = true, optional = true }
+ferroui-protranslate-studio = { path = "../ProTranslate/FerroUI.ProTranslate.Studio", optional = true }
+ferroui-mcp = { workspace = true, optional = true }

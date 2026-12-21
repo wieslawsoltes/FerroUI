@@ -227,13 +227,22 @@ impl JustificationProperties for InterWordJustification {
 
                 let glyph_run = shaped_text.glyph_run();
 
+                if writable_buffer.length() == 0 {
+                    continue;
+                }
+
                 let offset = 0.max(current_position - glyph_run.metrics().first_cluster);
                 let glyph_index = glyph_run.find_glyph_index(character_index - offset);
                 let glyph_info = writable_buffer.get(glyph_index);
 
                 writable_buffer.set(
                     glyph_index,
-                    GlyphInfo::new(glyph_info.glyph_index, glyph_info.glyph_cluster, glyph_info.glyph_advance + spacing),
+                    GlyphInfo::with_offset(
+                        glyph_info.glyph_index,
+                        glyph_info.glyph_cluster,
+                        glyph_info.glyph_advance + spacing,
+                        glyph_info.glyph_offset,
+                    ),
                 );
             }
 
