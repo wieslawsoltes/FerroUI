@@ -161,6 +161,7 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
+          python3 scripts/generate_lean4_bindings.py --check
       - name: C ABI reference documentation check and site corpus (#2106)
         run: |
           mkdir -p "$RUNNER_TEMP/capi-reference-docs"

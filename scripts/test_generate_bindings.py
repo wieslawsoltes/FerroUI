@@ -43,6 +43,7 @@ CSHARP = load("generate_csharp_bindings")
 PYTHON = load("generate_python_bindings")
 SWIFT = load("generate_swift_bindings")
 ZIG = load("generate_zig_bindings")
+LEAN4 = load("generate_lean4_bindings")
 sys.path.insert(0, os.path.join(SCRIPTS, "capi"))
 _collect = importlib.util.spec_from_file_location("collect_manifest", os.path.join(SCRIPTS, "capi", "collect_manifest.py"))
 COLLECT = importlib.util.module_from_spec(_collect)
@@ -1117,6 +1118,100 @@ class ModelV2BindingsTests(unittest.TestCase):
         osprey_model, osprey_names = OSPREY.load_model()
         osprey_abi = dict(OSPREY.outputs(None, osprey_model, osprey_names)[0])["abi.osp"]
         self.assertIn("fn hasSelectedSymbol(", osprey_abi)
+
+        lean4_files = LEAN4.generate_files(self.model)
+        self.assertIn("ferroui.json", lean4_files["c/ferro_lean_shim.c"])
+        self.assertIn("hasSymbol", lean4_files["FerroUI/Abi.lean"])
+        self.assertIn("ferro_border_set_border_thickness", lean4_files["c/ferro_lean_shim.c"])
+
+
+class Lean4Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(LEAN4.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.files = LEAN4.generate_files(cls.model)
+
+    def test_names_and_keywords_follow_lean4(self):
+        self.assertEqual(LEAN4.safe_ident("fontSize"), "fontSize")
+        self.assertEqual(LEAN4.safe_ident("match"), "match_")
+        self.assertEqual(LEAN4.safe_ident("2d"), "v2d")
+        self.assertEqual(LEAN4.safe_ctor("def"), "defVal")
+
+    def test_full_package_contains_all_layers(self):
+        for rel in (
+            "lean-toolchain",
+            "lakefile.lean",
+            "c/ferro_lean_shim.c",
+            "FerroUI.lean",
+            "FerroUI/Abi.lean",
+            "FerroUI/Enums.lean",
+            "FerroUI/Ids.lean",
+            "FerroUI/Frame.lean",
+            "FerroUI/Signals.lean",
+            "FerroUI/Handles.lean",
+            "FerroUI/Builders.lean",
+            "FerroUI/View.lean",
+            "FerroUI/Syntax.lean",
+            "FerroUI/Verified.lean",
+        ):
+            self.assertIn(rel, self.files)
+        self.assertIn("abbrev Handle := UInt64", self.files["FerroUI/Abi.lean"])
+        self.assertIn("def abiVersion : Int32 := 1", self.files["FerroUI/Abi.lean"])
+        self.assertIn("abbrev Button.build", self.files["FerroUI/Builders.lean"])
+        self.assertIn("abbrev StackPanel := HandleOf ClassIds.StackPanel", self.files["FerroUI/Handles.lean"])
+        self.assertIn("theorem netBalance_eq_zero", self.files["FerroUI/Frame.lean"])
+        self.assertIn("syntax \"rsx!\"", self.files["FerroUI/Syntax.lean"])
+        self.assertIn("syntax \"ui!\"", self.files["FerroUI/Syntax.lean"])
+
+    def test_selection_trims_classes_and_registers_entries(self):
+        manifest = {
+            "classes": ["Window", "Button"],
+            "properties": ["Title", "Content"],
+            "events": ["Click"],
+        }
+        sel = LEAN4.generate_files(self.model, manifest, pkg_name="ferroui_sel")
+        self.assertIn("abbrev Button : ClassId", sel["FerroUI/Ids.lean"])
+        self.assertNotIn("abbrev DataGrid : ClassId", sel["FerroUI/Ids.lean"])
+        self.assertIn('registerTypeEntry "ferro_type_button"', sel["FerroUI/Abi.lean"])
+
+    def test_collect_manifest_reads_lean4_sources(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = os.path.join(td, "Main.lean")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write("""
+import FerroUI
+open FerroUI
+def view : VNode := rsx! {
+  StackPanel { spacing: 8.0,
+    TextBlock { text: "Hi", fontSize: 16.0 },
+    Button { content: "Go", onClick: (fun _ => pure ()) }
+  }
+}
+""")
+            collected = COLLECT.collect([td])
+            self.assertIn("StackPanel", collected["classes"])
+            self.assertIn("TextBlock", collected["classes"])
+            self.assertIn("Button", collected["classes"])
+            self.assertIn("Spacing", collected["properties"])
+            self.assertIn("FontSize", collected["properties"])
+            self.assertIn("Click", collected["events"])
+            self.assertIn("frames", collected["abi"])
+
+    def test_generated_lean4_bindings_are_up_to_date(self):
+        for directory, manifest_path in LEAN4.targets():
+            manifest = None
+            pkg_name = "ferroui"
+            if manifest_path:
+                with open(manifest_path, encoding="utf-8") as f:
+                    manifest = json.load(f)
+                pkg_name = "ferroui_sel"
+            expected = LEAN4.generate_files(self.model, manifest, pkg_name=pkg_name)
+            for rel, text in expected.items():
+                path = os.path.join(directory, rel)
+                self.assertTrue(os.path.exists(path), f"missing {path}")
+                with open(path, encoding="utf-8") as f:
+                    self.assertEqual(f.read(), text, f"{path} is stale: python3 scripts/generate_lean4_bindings.py")
 
     def test_manifest_functions_and_generated_areas_filter_generated_surface(self):
         manifest = {
