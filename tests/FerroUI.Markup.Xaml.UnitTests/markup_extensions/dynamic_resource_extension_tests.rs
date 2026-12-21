@@ -1040,3 +1040,62 @@ fn handles_clearing_resources_with_dynamic_theme_in_dynamic_template() {
 
     window.resources().clear();
 }
+
+#[test]
+fn theme_invariant_dynamic_resource_tracks_later_theme_dictionary_override() {
+    let _app = styled_window_application();
+
+    let xaml = r#"<Window xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        RequestedThemeVariant="Light">
+    <Window.Resources>
+        <ResourceDictionary>
+            <SolidColorBrush x:Key="StaticBrush">#ff112233</SolidColorBrush>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ThemeBrush">#ffdddddd</SolidColorBrush>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ThemeBrush">#ff222222</SolidColorBrush>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel>
+        <Border Name="staticBorder" Background="{DynamicResource StaticBrush}"/>
+        <Border Name="themeBorder" Background="{DynamicResource ThemeBrush}"/>
+    </StackPanel>
+</Window>"#;
+
+    let window: Ref<Window> = load_as(xaml);
+    window.show();
+
+    let static_border = window.get_control::<Border>("staticBorder");
+    let theme_border = window.get_control::<Border>("themeBorder");
+    assert_eq!(0xff112233, solid_color(&static_border.background()).to_uint32());
+    assert_eq!(0xffdddddd, solid_color(&theme_border.background()).to_uint32());
+
+    // Switch Light -> Dark: themeBorder updates, staticBorder stays intact.
+    window.set_requested_theme_variant(Some(ThemeVariant::dark()));
+    assert_eq!(0xff112233, solid_color(&static_border.background()).to_uint32());
+    assert_eq!(0xff222222, solid_color(&theme_border.background()).to_uint32());
+
+    // Now remove the flat StaticBrush and add a Dark/Light theme-varying StaticBrush while in Dark mode.
+    // The previously unsubscribed expression must wake on ResourcesChanged, pick up the Dark brush,
+    // and then track subsequent Dark -> Light switches!
+    window.resources().remove(&"StaticBrush".into());
+    for (variant, provider) in window.resources().theme_dictionaries_snapshot() {
+        if let Some(dict) = provider.as_resource_dictionary() {
+            if variant == ThemeVariant::light() {
+                dict.add("StaticBrush".into(), obj(SolidColorBrush::from_uint32(0xffaaaaaa)));
+            } else if variant == ThemeVariant::dark() {
+                dict.add("StaticBrush".into(), obj(SolidColorBrush::from_uint32(0xff444444)));
+            }
+        }
+    }
+    assert_eq!(0xff444444, solid_color(&static_border.background()).to_uint32());
+
+    window.set_requested_theme_variant(Some(ThemeVariant::light()));
+    assert_eq!(0xffaaaaaa, solid_color(&static_border.background()).to_uint32());
+    assert_eq!(0xffdddddd, solid_color(&theme_border.background()).to_uint32());
+}

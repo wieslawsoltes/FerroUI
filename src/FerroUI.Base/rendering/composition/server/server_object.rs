@@ -46,6 +46,12 @@ pub trait IServerObject: 'static {
     /// Releases the object: it has been disposed on the UI thread.
     fn dispose(&self) {}
 
+    /// Releases reconstructible cached GPU resources (such as bitmap caches and drawing
+    /// fragments) while the graphics context is current. When `context_reset` is true, the
+    /// graphics context itself is being torn down or reset, so context-bound offscreen
+    /// surfaces must also be released.
+    fn release_gpu_resources(&self, _context_reset: bool) {}
+
     /// The object as a render resource, if it is one.
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
         None

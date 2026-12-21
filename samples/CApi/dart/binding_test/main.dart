@@ -2,7 +2,8 @@
 //
 //   make -C samples/CApi test-dart CARGO_FLAGS="--no-default-features --features type-tables"
 
-import 'dart:io' show exit, stderr;
+import 'dart:ffi' as ffi;
+import 'dart:io' show Platform, exit, stderr;
 
 import '../../../../bindings/dart/full/ferroui.dart';
 
@@ -122,7 +123,125 @@ void testErrors() {
   border.release();
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
+void testImages() {
+  const notSupported = -12;
+  try {
+    final bitmap = Bitmap.create(8, 8);
+    final lock = bitmap.lock();
+    check(lock.width == 8 && lock.stride >= 32, 'the memory of a lock');
+    lock.memory[0] = 7;
+    lock.release();
+    check(bitmap.generation == 2, 'a release after a write raises the generation');
+    check(bitmap.readPixels(0, 0, 1, 1, 4)[0] == 7, 'read back');
+    bitmap.release();
+  } on FerroError catch (error) {
+    check(error.status == notSupported, 'a bitmap needs a renderer');
+  }
+  final button = Button();
+  var thrown = false;
+  try {
+    BufferLock(button);
+  } on FerroError catch (error) {
+    thrown = error.status == notSupported;
+  }
+  check(thrown, 'a button has no memory to lock');
+  button.release();
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 34).
+void testEventData() {
+  final button = Button();
+  var handled = -1.0;
+  var fromSource = false;
+  button.onClick((sender) {
+    handled = Event.value(Event.handled);
+    final source = Event.source();
+    fromSource = source.handle == sender.handle;
+    source.release();
+    Event.setHandled();
+  });
+  raiseEvent(button, eventId('Click'));
+  check(handled == 0 && fromSource, 'the data of the event from a handler');
+  check(Event.value(Event.key).isNaN, 'no event outside a handler');
+  button.release();
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 36).
+void testAnimations() {
+  animationClockManual(true);
+  final text = TextBlock();
+  final opacity = propertyId('Opacity');
+  final fade = KeyFrameAnimation(1.0)
+    ..keyFrame(0, opacity, 0)
+    ..keyFrame(1, opacity, 1)
+    ..setEasing('LinearEasing');
+  final run = fade.start(text);
+  animationClockAdvance(0);
+  animationClockAdvance(0.5);
+  check((text.opacity - 0.5).abs() < 1e-6, 'an animation on the manual clock');
+  run.stop();
+  check(text.opacity == 1.0, 'a stopped run gives the value back');
+  animationClockManual(false);
+  fade.release();
+  text.release();
+}
+
+void testModelV2AndTrimmed({required bool trimmed}) {
+  check(FERRO_CONTROLS_CLICK_MODE_RELEASE == 0 && FERRO_CONTROLS_CLICK_MODE_PRESS == 1, 'model v2 constants');
+  check(hasSymbol('ferro_init'), 'core symbol present');
+  check(!hasSymbol('ferro_nonexistent_symbol_for_trimmed_test'), 'unknown symbol absent');
+
+  if (trimmed) {
+    check(!hasSymbol('ferro_operation_new'), 'trimmed library omits operations');
+    check(!hasSymbol('ferro_bitmap_create'), 'trimmed library omits images');
+    var bitmapFailed = false;
+    try {
+      Bitmap.create(8, 8);
+    } on FerroError catch (error) {
+      bitmapFailed = error.status == ferroNotSupported && error.message.contains('ferroui.json');
+    }
+    check(bitmapFailed, 'trimmed library Bitmap.create reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+
+  if (hasSymbol('ferro_operation_new')) {
+    final op = FerroOperation.create();
+    check(op.status == ferroPending, 'operation starts pending');
+    op.progress = 0.5;
+    check((op.progress - 0.5).abs() < 1e-6, 'operation progress round-trip');
+    op.value = 42;
+    op.complete(ferroOk);
+    check(op.status == ferroOk, 'operation completed');
+    check(op.value == 42, 'operation value round-trip');
+    op.release();
+  } else {
+    var thrown = false;
+    try {
+      FerroOperation.create();
+    } on FerroError catch (error) {
+      thrown = error.status == ferroNotSupported && error.message.contains('ferroui.json');
+    }
+    check(thrown, 'trimmed library FerroOperation.create reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+
+  final emptySlice = SliceView(ffi.nullptr, 0, 4, 0);
+  check(emptySlice.asFloat32List().isEmpty, 'SliceView Float32List');
+  emptySlice.release();
+
+  if (!hasSymbol('ferro_button_click_mode')) {
+    var thrown = false;
+    try {
+      ferro_button_click_mode(0, ffi.nullptr);
+    } on FerroError catch (error) {
+      thrown = error.status == ferroNotSupported && error.message.contains('ferroui.json');
+    }
+    check(thrown, 'absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+}
+
 void main() {
+  final trimmed = Platform.environment['FERROUI_TRIMMED'] == '1';
   init();
   checkLibrary();
   testValues();
@@ -131,5 +250,11 @@ void main() {
   testWrappers();
   testEvents();
   testErrors();
+  if (!trimmed) {
+    testImages();
+    testEventData();
+    testAnimations();
+  }
+  testModelV2AndTrimmed(trimmed: trimmed);
   print('ok: $checks checks');
 }

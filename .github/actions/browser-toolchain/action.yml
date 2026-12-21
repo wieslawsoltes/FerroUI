@@ -68,6 +68,9 @@ runs:
       shell: bash
       run: |
         if ! command -v ninja >/dev/null 2>&1 || ! command -v cmake >/dev/null 2>&1 || ! dpkg -s mesa-vulkan-drivers >/dev/null 2>&1; then
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build libvulkan1 mesa-vulkan-drivers
         fi

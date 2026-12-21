@@ -298,7 +298,7 @@ impl<S: WeakEventSender, A: WeakEventArgs + ?Sized> Subscription<S, A> {
         if list.is_empty() {
             drop(list);
             self.destroy();
-        } else if list.need_compact() && self.compact_scheduled.get() {
+        } else if list.need_compact() && !self.compact_scheduled.get() {
             drop(list);
             self.schedule_compact();
         }
