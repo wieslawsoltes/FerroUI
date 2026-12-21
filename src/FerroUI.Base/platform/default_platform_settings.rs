@@ -323,6 +323,47 @@ mod tests {
     }
 
     #[test]
+    fn accessibility_values_default_to_normal_text_and_contrast_follows_the_high_contrast_preference() {
+        use super::super::{ColorContrastPreference, PlatformAccessibilityValues, PlatformContrast};
+        // The default settings register no accessibility settings: the values of a platform that
+        // reports none, and the contrast of the colour values.
+        let settings = DefaultPlatformSettings::new();
+        let as_contract: &dyn IPlatformSettings = &settings;
+        assert_eq!(PlatformAccessibilityValues::default(), PlatformAccessibilityValues::DEFAULT);
+        let values = PlatformAccessibilityValues::DEFAULT;
+        assert_eq!(values.text_scale_factor, 1.0);
+        assert!(!values.bold_text_enabled);
+        assert!(values.auto_hide_scroll_bars);
+        assert_eq!(values.contrast, PlatformContrast::Normal);
+        assert_eq!(as_contract.contrast(), PlatformContrast::Normal);
+        settings.set_color_values(PlatformColorValues::new().with_contrast_preference(ColorContrastPreference::High));
+        assert_eq!(as_contract.contrast(), PlatformContrast::ForcedColors);
+    }
+
+    #[test]
+    fn the_winui_text_scale_curve_grows_small_text_more_than_large_text() {
+        use super::super::scaled_font_size;
+        // A factor of 1 and sizes of 0 or less are left alone.
+        assert_eq!(scaled_font_size(14.0, 1.0), 14.0);
+        assert_eq!(scaled_font_size(0.0, 2.0), 0.0);
+        assert_eq!(scaled_font_size(-3.0, 2.0), -3.0);
+        // s + max(18 - e ln s, 0) (f - 1), as TextFormatting::GetScaledFontSize.
+        let expected = |size: f64, factor: f64| size + (18.0 - std::f64::consts::E * size.ln()).max(0.0) * (factor - 1.0);
+        for (size, factor) in [(12.0, 1.5), (14.0, 2.0), (28.0, 2.25), (68.0, 1.25)] {
+            assert!((scaled_font_size(size, factor) - expected(size, factor)).abs() < 1e-9);
+        }
+        // Body text at the largest Windows factor grows by more than half, and less than the factor.
+        let body = scaled_font_size(14.0, 2.25);
+        assert!(body > 14.0 * 1.5 && body < 14.0 * 2.25, "{body}");
+        let ratio = |size: f64| scaled_font_size(size, 2.0) / size;
+        assert!(ratio(12.0) > ratio(24.0) && ratio(24.0) > ratio(48.0));
+        // Text of about 750 pixels and more keeps its size.
+        assert_eq!(scaled_font_size(800.0, 2.0), 800.0);
+        // Below 1 the size is scaled as a size of 1.
+        assert_eq!(scaled_font_size(0.5, 2.0), scaled_font_size(1.0, 2.0));
+    }
+
+    #[test]
     fn language_tag_is_derived_from_the_locale_name() {
         assert_eq!(DefaultPlatformSettings::language_tag_from_locale("en_US.UTF-8"), "en-US");
         assert_eq!(DefaultPlatformSettings::language_tag_from_locale("sr_RS@latin"), "sr-RS");

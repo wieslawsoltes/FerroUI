@@ -21,7 +21,7 @@
 use super::DrawingContextImpl;
 use crate::helpers::pixel_format_helper::to_image;
 use crate::scene::{VelloSceneBrush, VelloSceneImage, VelloScenePaint};
-use crate::vello_extensions::rect_path;
+use crate::vello_extensions::to_kurbo_rect;
 use crate::vello_options::VelloRenderingMode;
 use ferroui_base::media::EdgeMode;
 use ferroui_base::platform::IDrawingContextImplWithScene3D;
@@ -29,7 +29,7 @@ use ferroui_base::rendering::scene3d::Scene3DFrame;
 use ferroui_base::PixelSize;
 use ferroui_render3d::{report_scene_drawn_on_cpu, scene_pixel_size, CpuRenderOptions, Scene3DOutputCache};
 use kurbo::Affine;
-use peniko::{BlendMode, Extend, Fill, ImageData, ImageQuality};
+use peniko::{BlendMode, Extend, ImageData, ImageQuality};
 use std::cell::RefCell;
 
 ferroui_base::ferro_thread_local! {
@@ -83,7 +83,7 @@ impl IDrawingContextImplWithScene3D for DrawingContextImpl {
             transform: image_transform,
         };
         let anti_alias = self.anti_alias();
-        self.sink().fill(&rect_path(bounds), Fill::NonZero, transform, &paint, BlendMode::default(), anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(bounds), transform, &paint, BlendMode::default(), anti_alias);
         true
     }
 }
@@ -116,10 +116,10 @@ impl DrawingContextImpl {
         let texture_transform = Affine::translate((bounds.x, bounds.y))
             * Affine::scale_non_uniform(bounds.width / f64::from(width), bounds.height / f64::from(height));
         let alpha = ((255.0 * self.current_opacity.clamp(0.0, 1.0)) as u8) as f32 / 255.0;
-        let (path, blend, size) = (rect_path(bounds), BlendMode::default(), (width, height));
+        let (krect, blend, size) = (crate::vello_extensions::to_kurbo_rect(bounds), BlendMode::default(), (width, height));
         // Sampled bilinearly, as the output of the other routes is.
         let (place, quality) = (texture_transform, ImageQuality::Medium);
-        self.sink().fill_with_web_gl_texture(&path, transform, &texture, size, place, alpha, blend, quality);
+        self.sink().fill_rect_with_web_gl_texture(krect, transform, &texture, size, place, alpha, blend, quality);
         true
     }
 }
@@ -178,7 +178,7 @@ impl DrawingContextImpl {
             transform: image_transform,
         };
         let anti_alias = self.anti_alias();
-        self.sink().fill(&rect_path(bounds), Fill::NonZero, transform, &paint, BlendMode::default(), anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(bounds), transform, &paint, BlendMode::default(), anti_alias);
         true
     }
 }

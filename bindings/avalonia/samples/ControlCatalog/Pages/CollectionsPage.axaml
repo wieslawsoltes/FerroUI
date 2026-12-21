@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.CollectionsPage">
+  <StackPanel Spacing="12" Margin="16">
+    <TextBlock Text="Collections, Lists, ComboBox, TreeView &amp; Menus" FontSize="18" />
+    <Menu x:Name="CatalogMenu">
+      <MenuItem Header="_File">
+        <MenuItem Header="New" />
+        <MenuItem Header="Open" />
+        <Separator />
+        <MenuItem Header="Exit" />
+      </MenuItem>
+      <MenuItem Header="_Theme">
+        <MenuItem Header="Fluent" />
+        <MenuItem Header="Simple" />
+        <MenuItem Header="WinUI" />
+        <MenuItem Header="Material" />
+        <MenuItem Header="MacOS" />
+      </MenuItem>
+    </Menu>
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <ListBox x:Name="CatalogListBox" Width="260" Height="160">
+        <ListBoxItem Content="Avalonia.Base (951 types)" />
+        <ListBoxItem Content="Avalonia.Controls (540 types)" />
+        <ListBoxItem Content="Avalonia.Markup.Xaml (53 types)" />
+        <ListBoxItem Content="FerroUI.Avalonia.Crates (184 crates)" />
+      </ListBox>
+      <ComboBox x:Name="ThemeCombo" Width="200">
+        <ComboBoxItem Content="Fluent" />
+        <ComboBoxItem Content="Simple" />
+        <ComboBoxItem Content="WinUI" />
+        <ComboBoxItem Content="Material" />
+        <ComboBoxItem Content="MacOS" />
+      </ComboBox>
+      <TreeView x:Name="CatalogTree" Width="260" Height="160">
+        <TreeViewItem Header="FerroUI Backends">
+          <TreeViewItem Header="Vello CPU / Hybrid / GPU" />
+          <TreeViewItem Header="Skia / ProGPU / Quartz / D2D" />
+        </TreeViewItem>
+      </TreeView>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
