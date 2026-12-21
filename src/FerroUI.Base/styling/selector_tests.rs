@@ -925,10 +925,10 @@ fn property_equals_selector_should_have_correct_string_representation() {
 fn property_equals_compares_untyped_property_values_by_content() {
     let value: BoxedValue = Rc::new("foo".to_string());
     let property_value: BoxedValue = Rc::new(Some(value.clone()));
-    assert!(PropertyEqualsSelector::compare(&property_value, &value));
-    assert!(PropertyEqualsSelector::compare(&value, &value));
-    assert!(!PropertyEqualsSelector::compare(&boxed(1), &value));
-    assert!(!PropertyEqualsSelector::compare(&boxed(None::<BoxedValue>), &value));
+    assert!(PropertyEqualsSelector::compare_value(&*property_value, &value));
+    assert!(PropertyEqualsSelector::compare_value(&*value, &value));
+    assert!(!PropertyEqualsSelector::compare_value(&*boxed(1), &value));
+    assert!(!PropertyEqualsSelector::compare_value(&*boxed(None::<BoxedValue>), &value));
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

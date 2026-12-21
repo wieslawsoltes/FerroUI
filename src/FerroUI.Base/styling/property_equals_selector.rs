@@ -56,11 +56,6 @@ impl PropertyEqualsSelector {
     /// property. A selector value of another type than the property is
     /// converted to it by the type converter of the property type, which
     /// converts from text (with the invariant culture).
-    pub(crate) fn compare(property_value: &BoxedValue, value: &BoxedValue) -> bool {
-        Self::compare_value(&**property_value, value)
-    }
-
-    /// `compare`, with the property value lent.
     pub(crate) fn compare_value(property_value: &dyn AnyValue, value: &BoxedValue) -> bool {
         let selector_value: &dyn AnyValue = &**value;
 
