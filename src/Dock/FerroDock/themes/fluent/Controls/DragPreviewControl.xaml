@@ -1,13 +1,9 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:core="using:FerroDock.Model.Core"
-                    xmlns:controls="using:FerroDock.Ferro.Controls"
-                    xmlns:converters="using:FerroDock.Ferro.Converters"
-                    xmlns:recycling="using:FerroUI.Controls.Recycling"
                     x:CompileBindings="True">
-  <ControlTheme x:Key="{x:Type controls:DragPreviewControl}" TargetType="controls:DragPreviewControl" x:DataType="controls:DragPreviewControl">
+  <ControlTheme x:Key="{x:Type DragPreviewControl}" TargetType="DragPreviewControl" x:DataType="DragPreviewControl">
     <Setter Property="Template">
-      <ControlTemplate x:DataType="controls:DragPreviewControl">
+      <ControlTemplate x:DataType="DragPreviewControl">
         <Border Background="{DynamicResource DockTabActiveBackgroundBrush}"
                 CornerRadius="{DynamicResource DockDragPreviewCornerRadius}">
           <DockPanel>
@@ -35,19 +31,19 @@
                                 Width="{TemplateBinding PreviewContentWidth}"
                                 Height="{TemplateBinding PreviewContentHeight}"
                                 Content="{TemplateBinding PreviewContent}"
-                                IsVisible="{Binding $parent[controls:DragPreviewControl].PreviewContent, Converter={x:Static converters:NotNullConverter.Instance}}"
+                                IsVisible="{Binding $parent[DragPreviewControl].PreviewContent, Converter={x:Static NotNullConverter.Instance}}"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch" />
                 <ContentControl x:Name="PART_ContentPresenter"
                                 Width="{TemplateBinding PreviewContentWidth}"
                                 Height="{TemplateBinding PreviewContentHeight}"
                                 Content="{TemplateBinding DataContext}"
-                                IsVisible="{Binding $parent[controls:DragPreviewControl].PreviewContent, Converter={x:Static converters:NotNullConverter.Instance}, ConverterParameter=Not}"
-                                recycling:ControlRecyclingDataTemplate.ControlRecycling="{Binding $parent[controls:DragPreviewControl].ControlRecycling}"
+                                IsVisible="{Binding $parent[DragPreviewControl].PreviewContent, Converter={x:Static NotNullConverter.Instance}, ConverterParameter=Not}"
+                                ControlRecyclingDataTemplate.ControlRecycling="{Binding $parent[DragPreviewControl].ControlRecycling}"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch">
                   <ContentControl.ContentTemplate>
-                    <recycling:ControlRecyclingDataTemplate Parent="{Binding #PART_ContentPresenter}" />
+                    <ControlRecyclingDataTemplate Parent="{Binding #PART_ContentPresenter}" />
                   </ContentControl.ContentTemplate>
                 </ContentControl>
               </Grid>
@@ -58,7 +54,7 @@
     </Setter>
 
     <Setter Property="ContentTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <TextBlock Text="{Binding Title}"
                    Padding="{DynamicResource DockHeaderContentPadding}"  />
       </DataTemplate>
