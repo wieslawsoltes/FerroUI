@@ -573,6 +573,16 @@ class SwiftTests(unittest.TestCase):
     def test_the_generated_files_are_up_to_date(self):
         up_to_date(self, SWIFT)
 
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', self.text, f"missing C ABI function {fn['name']} in FerroUI.swift")
+        self.assertIn("public enum FerroAbi {", self.text)
+        self.assertIn("public enum FerroConstants {", self.text)
+        self.assertIn("FERRO_ABI_VERSION: Int64 = 1", self.text)
+        self.assertIn("public struct FerroSignalTable {", self.text)
+        self.assertIn("public final class FerroFrameEncoder {", self.text)
+        self.assertIn("enum _Sym { static let fn = Library.optional(", self.text)
+
 
 class ZigTests(unittest.TestCase):
     """What can be checked without a Zig toolchain."""
