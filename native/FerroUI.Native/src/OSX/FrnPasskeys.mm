@@ -253,7 +253,6 @@ public:
 
     virtual void Cancel() override
     {
-        START_COM_CALL;
         [_delegate cancel];
     }
 };

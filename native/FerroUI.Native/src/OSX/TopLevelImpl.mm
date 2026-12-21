@@ -403,7 +403,6 @@ void TopLevelImpl::DismissAlert() {
 // The haptic feedback of the trackpad of the `haptics` feature (FRN_HAPTICS).
 #if FRN_HAPTICS
 HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
-    START_COM_CALL;
 
     @autoreleasepool {
         NSHapticFeedbackPattern nsPattern;
@@ -432,7 +431,6 @@ HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
 // The sharing service picker of the `share` feature (FRN_SHARE).
 #if FRN_SHARE
 HRESULT TopLevelImpl::BeginShare(const char* subject) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (View == nullptr)
@@ -445,7 +443,6 @@ HRESULT TopLevelImpl::BeginShare(const char* subject) {
 }
 
 HRESULT TopLevelImpl::AddShareText(const char* text) {
-    START_COM_CALL;
 
     @autoreleasepool {
         NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
@@ -457,7 +454,6 @@ HRESULT TopLevelImpl::AddShareText(const char* text) {
 }
 
 HRESULT TopLevelImpl::AddShareUrl(const char* url) {
-    START_COM_CALL;
 
     @autoreleasepool {
         NSString* string = url != nullptr ? [NSString stringWithUTF8String:url] : nil;
@@ -470,7 +466,6 @@ HRESULT TopLevelImpl::AddShareUrl(const char* url) {
 }
 
 HRESULT TopLevelImpl::AddShareFile(const char* path) {
-    START_COM_CALL;
 
     @autoreleasepool {
         NSString* string = path != nullptr ? [NSString stringWithUTF8String:path] : nil;
@@ -482,7 +477,6 @@ HRESULT TopLevelImpl::AddShareFile(const char* path) {
 }
 
 HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (SharePicker == nil || data == nullptr || length <= 0)
@@ -496,7 +490,6 @@ HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
 }
 
 HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (events == nullptr)
@@ -511,7 +504,6 @@ HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareE
 // The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
 #if FRN_SYSTEM_PICKERS
 HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (events == nullptr)
@@ -526,7 +518,6 @@ HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPic
 }
 
 HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (events == nullptr)
@@ -538,7 +529,6 @@ HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPic
 }
 
 void TopLevelImpl::ClosePickerPanel() {
-    START_COM_CALL;
 
     @autoreleasepool {
         [[FrnPickerPanels shared] close];
@@ -549,7 +539,6 @@ void TopLevelImpl::ClosePickerPanel() {
 #if FRN_TEXT_MENU
 HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
                                    IFrnTextMenuEvents* events) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (events == nullptr)
@@ -565,12 +554,10 @@ HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* sel
 }
 
 void TopLevelImpl::MoveTextMenu(FrnRect anchor) {
-    START_COM_CALL;
     [TextMenu moveTo:anchor];
 }
 
 void TopLevelImpl::HideTextMenu() {
-    START_COM_CALL;
     [TextMenu hide];
 }
 #endif // FRN_TEXT_MENU
@@ -578,7 +565,6 @@ void TopLevelImpl::HideTextMenu() {
 // The menus of MenuFlyout and ContextMenu of the `platform-menu` feature (FRN_PLATFORM_MENU).
 #if FRN_PLATFORM_MENU
 HRESULT TopLevelImpl::BeginPlatformMenu() {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (View == nullptr)
@@ -591,7 +577,6 @@ HRESULT TopLevelImpl::BeginPlatformMenu() {
 
 HRESULT TopLevelImpl::AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
                                           FrnInputModifiers modifiers) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (PlatformMenu == nil)
@@ -605,7 +590,6 @@ HRESULT TopLevelImpl::AddPlatformMenuItem(int parent, int id, const char* title,
 }
 
 HRESULT TopLevelImpl::AddPlatformMenuSeparator(int parent) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (PlatformMenu == nil)
@@ -616,7 +600,6 @@ HRESULT TopLevelImpl::AddPlatformMenuSeparator(int parent) {
 
 HRESULT TopLevelImpl::SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
                                                bool isTemplate, void* pixels, int length) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (PlatformMenu == nil)
@@ -649,7 +632,6 @@ HRESULT TopLevelImpl::SetPlatformMenuItemImage(int id, int pixelWidth, int pixel
 }
 
 HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, const ComPtr<IFrnPlatformMenuEvents>& events) {
-    START_COM_CALL;
 
     @autoreleasepool {
         if (!events)
@@ -661,7 +643,6 @@ HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, const ComPtr<IFrnPlatform
 }
 
 void TopLevelImpl::HidePlatformMenu() {
-    START_COM_CALL;
     [PlatformMenu hide];
 }
 #endif // FRN_PLATFORM_MENU
