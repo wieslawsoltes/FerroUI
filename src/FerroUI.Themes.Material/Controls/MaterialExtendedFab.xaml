@@ -2,9 +2,8 @@
      AndroidX e4d933c98df7baa7ea2b83eea6e086915961e0ff (Apache-2.0). -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
-  <ControlTheme x:Key="{x:Type material:MaterialExtendedFab}" TargetType="material:MaterialExtendedFab">
+  <ControlTheme x:Key="{x:Type MaterialExtendedFab}" TargetType="MaterialExtendedFab">
     <Setter Property="Background" Value="{DynamicResource MaterialPrimaryContainerBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource MaterialOnPrimaryContainerBrush}"/>
     <Setter Property="CornerRadius" Value="16"/>
@@ -36,14 +35,14 @@
                     Opacity="0" IsHitTestVisible="False">
               <Border.Transitions>
                 <Transitions>
-                  <material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}"
+                  <MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}"
                                                      Easing="{DynamicResource MaterialMotionFastEffectsEasing}"/>
                 </Transitions>
               </Border.Transitions>
             </Border>
-            <material:MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}"
+            <MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}"
                                      ReducedMotion="{TemplateBinding ReducedMotion}"/>
-            <material:MaterialExtendedFabLayout x:Name="PART_FabLayout" IsExpanded="{TemplateBinding IsExpanded}"
+            <MaterialExtendedFabLayout x:Name="PART_FabLayout" IsExpanded="{TemplateBinding IsExpanded}"
                                                 SizeVariant="{TemplateBinding SizeVariant}" MotionScheme="{TemplateBinding MotionScheme}"
                                                 ReducedMotion="{TemplateBinding ReducedMotion}" ClipToBounds="True">
               <Viewbox x:Name="PART_Icon" Stretch="Uniform" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
@@ -54,7 +53,7 @@
                                 Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"
                                 IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw"/>
-            </material:MaterialExtendedFabLayout>
+            </MaterialExtendedFabLayout>
           </Panel>
         </Border>
         </Panel>
@@ -104,13 +103,13 @@
       <Setter Property="BoxShadow" Value="none"/>
     </Style>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialSmallExtendedFab" TargetType="material:MaterialExtendedFab" BasedOn="{StaticResource {x:Type material:MaterialExtendedFab}}">
+  <ControlTheme x:Key="MaterialSmallExtendedFab" TargetType="MaterialExtendedFab" BasedOn="{StaticResource {x:Type MaterialExtendedFab}}">
     <Setter Property="SizeVariant" Value="Small"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialMediumExtendedFab" TargetType="material:MaterialExtendedFab" BasedOn="{StaticResource {x:Type material:MaterialExtendedFab}}">
+  <ControlTheme x:Key="MaterialMediumExtendedFab" TargetType="MaterialExtendedFab" BasedOn="{StaticResource {x:Type MaterialExtendedFab}}">
     <Setter Property="SizeVariant" Value="Medium"/>
   </ControlTheme>
-  <ControlTheme x:Key="MaterialLargeExtendedFab" TargetType="material:MaterialExtendedFab" BasedOn="{StaticResource {x:Type material:MaterialExtendedFab}}">
+  <ControlTheme x:Key="MaterialLargeExtendedFab" TargetType="MaterialExtendedFab" BasedOn="{StaticResource {x:Type MaterialExtendedFab}}">
     <Setter Property="SizeVariant" Value="Large"/>
   </ControlTheme>
 </ResourceDictionary>

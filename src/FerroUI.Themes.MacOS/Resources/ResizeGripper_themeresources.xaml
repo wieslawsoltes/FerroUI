@@ -9,7 +9,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -18,7 +17,7 @@
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="ResizeGripperSeparatorBrush" Color="{DynamicResource SystemAccentColor}" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <SolidColorBrush x:Key="ResizeGripperSeparatorBrush" Color="{DynamicResource SystemAccentColor}" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
