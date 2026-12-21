@@ -55,11 +55,14 @@ impl ClipboardMonitor {
             last_error: RefCell::new(None),
         });
         let weak = Rc::downgrade(&state);
-        state.timer.tick(move |_| {
-            if let Some(state) = weak.upgrade() {
-                State::refresh(&state);
-            }
-        });
+        state
+            .timer
+            .tick(move |_| {
+                if let Some(state) = weak.upgrade() {
+                    State::refresh(&state);
+                }
+            })
+            .detach();
         Self { state }
     }
     pub fn set_enabled(&self, enabled: bool) {

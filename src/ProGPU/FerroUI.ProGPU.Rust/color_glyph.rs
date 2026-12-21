@@ -230,29 +230,34 @@ struct SbixGlyphSlice<'a> {
     origin_y: i16,
 }
 
-fn resolve_sbix_in_strike<'a>(
-    sbix: &'a [u8],
-    strike_off: usize,
-    strike_end: usize,
+#[derive(Clone, Copy)]
+struct SbixStrike {
+    off: usize,
+    end: usize,
     ppem: u16,
     glyph_count: u16,
+}
+
+fn resolve_sbix_in_strike<'a>(
+    sbix: &'a [u8],
+    strike: SbixStrike,
     glyph_id: u16,
     original_glyph_id: u16,
     depth: u32,
 ) -> Option<SbixGlyphSlice<'a>> {
-    if depth > 16 || glyph_id >= glyph_count {
+    if depth > 16 || glyph_id >= strike.glyph_count {
         return None;
     }
-    let offsets = strike_off.checked_add(4)?;
+    let offsets = strike.off.checked_add(4)?;
     let entry_off = offsets.checked_add(usize::from(glyph_id) * 4)?;
     let start_rel = read_u32(sbix, entry_off)? as usize;
     let end_rel = read_u32(sbix, entry_off + 4)? as usize;
     if start_rel >= end_rel {
         return None;
     }
-    let start = strike_off.checked_add(start_rel)?;
-    let end = strike_off.checked_add(end_rel)?;
-    if start < offsets || end > strike_end || end - start < 8 {
+    let start = strike.off.checked_add(start_rel)?;
+    let end = strike.off.checked_add(end_rel)?;
+    if start < offsets || end > strike.end || end - start < 8 {
         return None;
     }
     let origin_x = read_i16(sbix, start)?;
@@ -266,13 +271,13 @@ fn resolve_sbix_in_strike<'a>(
         if dup == original_glyph_id {
             return None;
         }
-        let inner = resolve_sbix_in_strike(sbix, strike_off, strike_end, ppem, glyph_count, dup, original_glyph_id, depth + 1)?;
-        return Some(SbixGlyphSlice { bytes: inner.bytes, ppem, origin_x, origin_y });
+        let inner = resolve_sbix_in_strike(sbix, strike, dup, original_glyph_id, depth + 1)?;
+        return Some(SbixGlyphSlice { bytes: inner.bytes, ppem: strike.ppem, origin_x, origin_y });
     }
     if graphic_type != PNG_TYPE && graphic_type != JPG_TYPE {
         return None;
     }
-    Some(SbixGlyphSlice { bytes: sbix.get(start + 8..end)?, ppem, origin_x, origin_y })
+    Some(SbixGlyphSlice { bytes: sbix.get(start + 8..end)?, ppem: strike.ppem, origin_x, origin_y })
 }
 
 fn read_glyf_ymin(face: &FontFace, glyph_id: u16) -> Option<i16> {
@@ -345,7 +350,8 @@ fn decode_sbix_glyph(face: &FontFace, glyph_id: u16, target: f32) -> Option<Bitm
         if ppem == 0 {
             continue;
         }
-        let Some(slice) = resolve_sbix_in_strike(sbix, strike_off, strike_end, ppem, glyph_count, glyph_id, glyph_id, 0) else {
+        let strike = SbixStrike { off: strike_off, end: strike_end, ppem, glyph_count };
+        let Some(slice) = resolve_sbix_in_strike(sbix, strike, glyph_id, glyph_id, 0) else {
             continue;
         };
         if f32::from(ppem) >= target {

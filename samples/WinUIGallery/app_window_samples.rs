@@ -251,38 +251,44 @@ fn wire_presenter_buttons(content: &Ref<Control>, window: &Ref<Window>) {
 /// the presenter's state).
 fn on_window_state(window: &Ref<Window>, handler: impl Fn(&Ref<Window>) + 'static) {
     let weak = window.downgrade();
-    window.property_changed(move |change| {
-        if change.property() != Window::window_state_property().as_property() {
-            return;
-        }
-        if let Some(window) = weak.upgrade() {
-            handler(&window);
-        }
-    });
+    window
+        .property_changed(move |change| {
+            if change.property() != Window::window_state_property().as_property() {
+                return;
+            }
+            if let Some(window) = weak.upgrade() {
+                handler(&window);
+            }
+        })
+        .detach();
 }
 
 fn on_checked(toggle: &Ref<ToggleButton>, handler: impl Fn(bool) + 'static) {
     let weak = toggle.downgrade();
-    toggle.property_changed(move |change| {
-        if change.property() != ToggleButton::is_checked_property().as_property() {
-            return;
-        }
-        if let Some(toggle) = weak.upgrade() {
-            handler(toggle.is_checked() == Some(true));
-        }
-    });
+    toggle
+        .property_changed(move |change| {
+            if change.property() != ToggleButton::is_checked_property().as_property() {
+                return;
+            }
+            if let Some(toggle) = weak.upgrade() {
+                handler(toggle.is_checked() == Some(true));
+            }
+        })
+        .detach();
 }
 
 fn on_selection(control: &Ref<SelectingItemsControl>, handler: impl Fn(i32) + 'static) {
     let weak = control.downgrade();
-    control.property_changed(move |change| {
-        if change.property() != SelectingItemsControl::selected_index_property().as_property() {
-            return;
-        }
-        if let Some(control) = weak.upgrade() {
-            handler(control.selected_index());
-        }
-    });
+    control
+        .property_changed(move |change| {
+            if change.property() != SelectingItemsControl::selected_index_property().as_property() {
+                return;
+            }
+            if let Some(control) = weak.upgrade() {
+                handler(control.selected_index());
+            }
+        })
+        .detach();
 }
 
 // --- AppWindow -------------------------------------------------------------------------------

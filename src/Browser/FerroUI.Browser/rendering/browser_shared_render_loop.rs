@@ -62,8 +62,13 @@ impl BrowserSharedRenderLoop {
         BROWSER_UI_RENDER_TIMER.get().is_some_and(|timer| timer.runs_in_background())
     }
 
-    /// The render loop driven by [`render_timer`](Self::render_timer).
+    /// The render loop driven by [`render_timer`](Self::render_timer), or a host render loop
+    /// registered in the service locator (#2260).
     pub fn render_loop() -> Arc<dyn IRenderLoop> {
+        use ferroui_base::{FerroLocator, LocatorExtensions};
+        if let Some(bound) = FerroLocator::current().get_service::<Arc<dyn IRenderLoop>>() {
+            return (*bound).clone();
+        }
         RENDER_LOOP
             .get_or_init(|| {
                 let timer: Arc<dyn IRenderTimer> = Self::render_timer();
