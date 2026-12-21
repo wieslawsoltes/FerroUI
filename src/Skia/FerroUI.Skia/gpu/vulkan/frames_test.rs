@@ -239,3 +239,131 @@ fn skia_draws_a_frame_into_the_image_of_a_vulkan_session_and_presents_it() {
     target.dispose();
     gpu.dispose();
 }
+
+#[test]
+fn ganesh_vulkan_virtualized_scroll_clip_culling_and_writeable_bitmap_mutation() {
+    use ferroui_base::platform::{
+        AlphaFormat, IBitmapImpl, IDrawingContextImpl, IReadableBitmapImpl, MemoryTrimLevel, PixelFormat,
+    };
+    use ferroui_base::{Rect, Vector};
+    use ferroui_skia::{CreateInfo, DrawingContextImpl, ImmutableBitmap, WriteableBitmapImpl};
+
+    let loader = match loader() {
+        Ok(loader) => loader,
+        Err(reason) => return skip(&reason),
+    };
+    let global = ferroui_vulkan::unmanaged_interop::VulkanGlobalApi::new(loader.clone());
+    let headless = global.vk_enumerate_instance_extension_properties().is_ok_and(|extensions| {
+        extensions.iter().any(|properties| {
+            // SAFETY: the name of an extension is a zero-terminated string within its array.
+            unsafe { CStr::from_ptr(properties.extension_name.as_ptr()) }.to_bytes() == b"VK_EXT_headless_surface"
+        })
+    });
+    if !headless {
+        return skip("the Vulkan implementation has no VK_EXT_headless_surface");
+    }
+    let mut platform_options = VulkanPlatformSpecificOptions {
+        required_instance_extensions: vec!["VK_EXT_headless_surface".to_string()],
+        get_proc_address_delegate: Some(loader),
+        device_check_surface_factory: Some(Arc::new(|instance: &Arc<dyn IVulkanInstance>| {
+            Ok(create_headless_surface(instance))
+        })),
+        ..Default::default()
+    };
+    let size = Arc::new(Mutex::new(PixelSize::new(160, 96)));
+    platform_options.set_khr_surface_factory(Arc::new(HeadlessSurfaceFactory { size }));
+    let Some(graphics) = VulkanPlatformGraphics::try_create(&VulkanOptions::default(), platform_options) else {
+        return skip("the Vulkan implementation has no device that presents to a headless surface");
+    };
+    let context = graphics.create_context();
+    let features: &dyn IOptionalFeatureProvider = &*context;
+    let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("the context is a Vulkan context");
+    // 16 MiB GPU budget -> 4 MiB inactive cap (1 MiB Small, 3 MiB Main).
+    let gpu = VulkanSkiaGpu::new(vulkan, Some(16 * 1024 * 1024), None);
+    let scoped = gpu.try_get_gr_context().expect("the Ganesh context");
+    let gr = scoped.value();
+    let info = skia_safe::ImageInfo::new_n32_premul((160, 96), None);
+    let props = skia_safe::SurfaceProps::default();
+
+    // Forward virtualized scroll over 16 x 256x256 bitmaps + offscreen clip-culled draw.
+    let mut bitmaps = Vec::new();
+    for idx in 0..16u8 {
+        let mut pixels = vec![0u8; 256 * 256 * 4];
+        for px in pixels.chunks_exact_mut(4) {
+            px[0] = idx.wrapping_mul(15);
+            px[1] = 200u8.saturating_sub(idx.wrapping_mul(10));
+            px[2] = 64;
+            px[3] = 255;
+        }
+        let bmp = ImmutableBitmap::from_pixels(
+            PixelSize::new(256, 256),
+            Vector::new(96.0, 96.0),
+            256 * 4,
+            PixelFormat::RGBA8888,
+            AlphaFormat::Premul,
+            &pixels,
+        )
+        .unwrap();
+        let mut surface = gr.create_surface(&info, &props).expect("offscreen Ganesh surface");
+        surface.canvas().clear(Color::BLACK);
+        let mut dc = DrawingContextImpl::new(
+            CreateInfo {
+                surface: Some(surface),
+                dpi: Vector::new(96.0, 96.0),
+                gr_context: Some(gr.clone()),
+                ..Default::default()
+            },
+            Vec::new(),
+        );
+        // Clip-culled draw far outside [0, 160] x [0, 96] should skip cleanly.
+        dc.draw_bitmap(&bmp, 1.0, Rect::new(0.0, 0.0, 256.0, 256.0), Rect::new(500.0, 500.0, 64.0, 64.0));
+        // Visible draw inside viewport.
+        dc.draw_bitmap(&bmp, 1.0, Rect::new(0.0, 0.0, 256.0, 256.0), Rect::new(0.0, 0.0, 160.0, 96.0));
+        dc.dispose();
+        gr.flush();
+        bitmaps.push(bmp);
+    }
+
+    // WriteableBitmapImpl draw + mutation updates GPU output immediately.
+    let wb = WriteableBitmapImpl::new(
+        PixelSize::new(64, 64),
+        Vector::new(96.0, 96.0),
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+    );
+    for (r, g, b) in [(255u8, 0u8, 0u8), (0u8, 255u8, 0u8)] {
+        {
+            let fb = wb.lock();
+            let slice = unsafe { std::slice::from_raw_parts_mut(fb.address(), (fb.row_bytes() * 64) as usize) };
+            for px in slice.chunks_exact_mut(4) {
+                px[0] = r;
+                px[1] = g;
+                px[2] = b;
+                px[3] = 255;
+            }
+            fb.dispose();
+        }
+        let mut surface = gr.create_surface(&info, &props).expect("offscreen Ganesh surface");
+        surface.canvas().clear(Color::BLACK);
+        let mut dc = DrawingContextImpl::new(
+            CreateInfo {
+                surface: Some(surface),
+                dpi: Vector::new(96.0, 96.0),
+                gr_context: Some(gr.clone()),
+                ..Default::default()
+            },
+            Vec::new(),
+        );
+        dc.draw_bitmap(&*wb, 1.0, Rect::new(0.0, 0.0, 64.0, 64.0), Rect::new(0.0, 0.0, 64.0, 64.0));
+        dc.dispose();
+        gr.flush();
+    }
+    wb.dispose();
+    for bmp in bitmaps {
+        bmp.dispose();
+    }
+    gr.trim_memory(MemoryTrimLevel::Background);
+    gr.flush();
+    scoped.dispose();
+    gpu.dispose();
+}

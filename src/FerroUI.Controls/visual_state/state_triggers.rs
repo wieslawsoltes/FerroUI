@@ -164,7 +164,7 @@ impl TriggerHost {
                             host.evaluate();
                         }
                     }
-                });
+                }).detach();
                 *self.root_subscription.borrow_mut() = Some(Subscription::new(subscription));
             }
         }

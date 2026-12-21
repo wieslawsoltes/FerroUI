@@ -677,7 +677,8 @@ fn wire_badge_notification_manager(root: &Ref<Control>) {
                 show_badge(&root);
             }
         }
-    });
+    })
+    .detach();
     show_badge(root);
 }
 

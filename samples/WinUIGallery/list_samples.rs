@@ -516,7 +516,7 @@ fn wire_selection_modes(root: &Ref<Control>) {
                 SelectingItemsControl::selection(&list).clear();
             }
         }
-    });
+    }).detach();
 }
 
 /// `ListView_DragItemsStarting`, `Source_DragOver`, `Target_DragOver` and `ListView_Drop`.
@@ -649,7 +649,7 @@ fn wire_grouped(root: &Ref<Control>) {
         if let Some(panel) = list.items_panel_root().and_then(|panel| panel.cast::<ItemsStackPanel>()) {
             panel.set_are_sticky_group_headers_enabled(sticky.is_checked() == Some(true));
         }
-    });
+    }).detach();
 }
 
 /// `OnFilterChanged` of the three filter boxes, and its announcement of the count (a polite live
@@ -683,7 +683,7 @@ fn wire_filter(root: &Ref<Control>, page: &Rc<ListViewPage>) {
             if change.property() == TextBox::text_property().as_property() {
                 update();
             }
-        });
+        }).detach();
     }
 }
 

@@ -557,6 +557,8 @@ python3 scripts/perf/gate.py --quick --only frames,framework --frames-filter 'st
 python3 scripts/perf/gate.py --batch --base origin/main        # tier 2: a batch of stacks
 python3 scripts/perf/gate.py --only tdg --tdg-filter VirtualizationBenchmarks
 python3 scripts/perf/gate.py --only counters                   # the counter checks alone
+python3 scripts/perf/gate.py --only capi                       # the C ABI (docs/c-abi.md, section 13.5)
+python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/   # tier 1 of a C ABI change
 python3 scripts/perf/gate.py --only browser --browser-site target/browser/control-catalog-browser
 python3 scripts/perf/gate.py --dry-run                         # the plan and the commands
 ```
@@ -8816,3 +8818,124 @@ To validate interactive scaling on realistic applications (33,228 real retained 
 *\*`quartz-metal` final fat-LTO sweep ran under concurrent 4–8 core background `clang++` load (quiet `quartz-metal` `hover-nav` was `1.42 ms` and `live` `0.98 ms` prior to the CoreText fix).*
 
 **Tests.** Unit tests passed across every modified crate (`ferroui-base`: 271/271 targeted + 11/11 `text_layout_cache_tests`, `ferroui-controls`: 906/906 targeted including `element_size_tests`, `loaded_queue_tests`, `border_render_helper`, and `text_block_tests`, `ferroui-progpu`: 103/103, `ferroui-progpu-rust`: 94/94, `ferroui-quartz --features metal`: 70/70, `ferroui-vello --features gpu`: 620/620); all CI source convention and codegen checks (`private-references.py`, `size-rules.py --check --duplicates`, `convert-thread-locals.py --check`, `generate_composition.py --check`, `generate_view_builders.py --check`, `generate_api_model.py --check`, `idioms/inventory.py --check`) pass.
+
+### 9.110 LLVM IRPGO and hybrid thin-LTO + PGO release pipeline (#2235)
+
+Memory-map profiling (`vmmap`) of `ferroui-gui-bench` (`app:3000`, macOS arm64) showed that only
+**14.3 / 36.7 MB (39.0 %)** of `__TEXT` becomes resident during a full interactive session, while a
+cold launch faults **1,098** pages (`+260 ms`). Combined with the `llvm-profdata` function census
+(`86.1 %` cold at startup `app:30`; `69.1 %` cold across `app:30+300+3000+list:1M`), profile-guided
+compilation is the primary native lever for shrinking hot code footprint without paying fat-LTO
+build times (`1,204 s`):
+
+- `scripts/perf/pgo_build.py` automates Stage 1 (`-C profile-generate`), Stage 2 two-tier training
+  (`startup.profdata` + `full.profdata` with automatic cold-function census), and Stage 3
+  (`-C profile-use` with optional `--hybrid-cold-crates` `opt-level="z"` on cold theme crates and
+  `--cargo` wrapper support), cleaning temporary `.profraw` and Stage 1 target directories as soon
+  as Stage 2 completes.
+- Measured on `ferroui-gui-bench` (`quartz` raster): `pgo_thin_lto` shrinks `__text` from
+  `15.18 MB -> 13.56 MB` (`-10.7 %`), and `hybrid_pgo_order` reaches `13.15 MB` (`-13.4 %`),
+  matching `fat_lto_dist` (`13.15 MB`) in `3.0×–7.8×` less build time (`docs/binary-size.md`,
+  section 4.37).
+- `.github/workflows/perf.yml` exposes an opt-in `pgo` `workflow_dispatch` job on `macos-15`.
+
+### 9.111 Startup code layout: hash-mapped linker symbol ordering and BOLT (#2237)
+
+Passing raw `llvm-profdata` function names directly to Apple `ld64 -Wl,-order_file` or LLD
+`-Wl,--symbol-ordering-file` across PGO stages fails in Rust because `rustc` hashes `RUSTFLAGS`
+(`-C profile-generate` vs `-C profile-use`) into the trailing `17h<16hex>E` symbol disambiguator:
+raw matching resolved only **66 / 78,548 (0.08 %)** symbols on `ferroui-gui-bench`, yet even those
+66 matched symbols collapsed from a **14.10 MB / 51-page** span into **1 single 16 KB page**.
+
+Two complementary mechanisms eliminate this hash drift:
+
+1. **In-pass exact emission (`tools/ferroui-llvm-pass`, #2236):** `ferroui-emit-order` writes
+   post-pass `F.getName()` directly from `opt` during `scripts/ferroui-llvm-trim.py --order-file auto`.
+2. **Post-build hash-mapped ordering (`scripts/perf/gen_order_file.py`, #2237):** strips Rust
+   `17h<16hex>E` / v0 `Cs<id>_` / `.llvm.<hex>` suffixes to map two-tier `startup.profdata`
+   (Tier 1) and `full.profdata` (Tier 2) onto the exact `nm -n` text symbols of the unstripped PGO
+   binary, then passes `-Wl,-order_file,<path>` (macOS `ld64`),
+   `-Wl,--symbol-ordering-file=<path>` (Linux/Android `lld`), or `/ORDER:@<path>` (Windows
+   MSVC/LLD via `--format coff` / `--print-link-flag`) and measures hot `__text` span &
+   page count with `--measure-span`:
+
+```sh
+python3 scripts/perf/gen_order_file.py \
+  --binary target/release/ferroui-gui-bench \
+  --startup-profdata pgo/startup.profdata \
+  --full-profdata pgo/full.profdata \
+  --out pgo/startup.order
+python3 scripts/perf/gen_order_file.py \
+  --measure-span target/release/ferroui-gui-bench pgo/startup.order --page-size 16384
+```
+
+On Linux x86-64/arm64 and Android arm64, ELF binaries linked with `-C link-arg=-Wl,--emit-relocs`
+can additionally run post-link `llvm-bolt` (`--bolt-cmd` in `scripts/perf/gen_order_file.py`) for
+`ext-tsp` basic-block reordering, `hfsort+` function layout, and cold-block splitting.
+
+### 9.112 Theme switching: zero-layout color repaint, sparse handler lists, and O(1) cached DynamicResource dispatch (#2396)
+
+Profiling Light ↔ Dark theme switches on `ControlCatalog` (`WinUITheme`, 1,058–4,274 visuals per
+page), `frames/theme_switch`, and `styling_subsystem::ThemeSwitch` uncovered seven compounding
+bottlenecks (the same class of issue documented in Avalonia #23004):
+
+1. **O(K²) `HandlerList::remove` FIFO memmove churn** on shared theme `SolidColorBrush::invalidated`
+   and global event lists: replaced `HandlerList`'s internal storage with an 8-byte
+   `HandlerState::Compact` / `HandlerState::Sparse` (> 32 entries) representation with O(log K)
+   tombstoned removal and automatic compaction at `live == 0` or `live * 2 <= entries.len()`
+   (0 bytes struct growth).
+2. **Full layout pass + HarfBuzz text re-shaping on color-only brush changes**:
+   - Added `draw_with_foreground` across `TextLayout` / `TextLine` / `DrawableTextRun` /
+     `ShapedTextRun` and a `text_layout_foreground_dirty: Cell<bool>` flag (0 bytes growth in
+     `TextBlock` tail padding): plain `TextBlock::Foreground` swaps skip `invalidate_measure()`,
+     keep the shaped `TextLayout`, and paint with the updated foreground brush (lazily rebuilding
+     only if `text_layout()` is inspected externally).
+   - `TextPresenter::Foreground` / `SelectionForegroundBrush` calls `invalidate_text_layout_for_color`
+     (skips `invalidate_measure()`, preserves `text_run_cache`).
+   - `Shape::Stroke` only invalidates measure when brush presence changes
+     (`old_stroke.is_some() != new_stroke.is_some()`).
+3. **Uncached O(N·R·(D+M)) `DynamicResource` resolution & theme-invariant re-evaluation**:
+   - Added per-key non-materializing `may_vary_by_theme` and `contains_resource_key` across
+     `IResourceNode`, `ResourceProviderImpl`, `ResourceDictionary`, `Styles`, `StyleBase`,
+     `StyledElement`, `ApplicationHost`, `ResourceInclude`, `StyleInclude`, and all four theme
+     crates (`WinUI`, `Fluent`, `MacOS`, `Material`) — avoiding eager materialization of
+     `IndexedDeferred` entries in inactive variants.
+   - Added `ApplicationHost` pre-cast `(key, theme, target_type)` string resource caching and
+     thread-local ARGB `ImmutableSolidColorBrush` interning in `ColorToBrushConverter` (cap 512).
+   - `DynamicResourceExpression` caches `fast_host` for O(1) theme-switch lookup (0 ancestor hops),
+     keeps theme-invariant keys unsubscribed from `actual_theme_variant_changed` (re-subscribing on
+     newer `ResourcesChanged`), and preserves the cache on stale startup `ResourcesChanged`
+     notifications (`!e.is_newer_than(looked_up_at)`).
+   - `SetterBindingEntry::on_changed` early-returns when neither value nor error changed;
+     `ValueStore::on_entry_changed` updates the winning entry in place in O(1) when already active
+     at the exact priority (`styling == 0`).
+4. **Unbounded `ImmediateValueFrame` leak on `TopLevel`**: `TopLevel::application_theme_value` now
+   retains the `Subscription` returned by `set_value_with_priority(..., Template)` and sets the new
+   value before disposing the old one.
+5. **Redundant OS dark-mode `ResourcesChanged` broadcasts**: `SystemAccentColors` (Fluent, WinUI,
+   MacOS, Material) and `WinUITheme::SystemColors` skip `notify_hosted_resources_changed` when the
+   observed accent/high-contrast colors did not change.
+6. **Wildcard `property_changed` fan-out breaking `hears_inherited` pruning**: replaced
+   `FerroObject::property_changed` with an 8-byte `PropertyChangedListeners` (0 bytes growth on
+   `FerroObject`) supporting `property_changed_for(property_id, ...)` and wired
+   `TemplateBindingExpression`, `DataContextNode`, `ParentDataContextNode`, `TemplatedParentNode`,
+   and `FerroPropertyAccessorNode` to per-property subscriptions.
+
+**Measured impact (M3 Pro, `--release`, zero growth in `sizes_of_an_element`):**
+
+| Benchmark | Baseline (`origin/main`) | Optimized | Improvement |
+|---|---:|---:|---:|
+| `ThemeSwitch.switch_and_layout[Controls=200]` | 2.308 ms (`35.24M` instr) | **0.494 ms** (`6.28M` instr) | **4.68× faster (-82.2% instr)** |
+| `ThemeSwitch.switch_and_layout[Controls=800]` | 11.747 ms (`146.18M` instr) | **2.213 ms** (`24.93M` instr) | **5.31× faster (-82.9% instr, linear)** |
+| `ThemeSwitch.shared_brush_switch[Visuals=1000]` | 559.0 us (`9.99M` instr) | **412.0 us** (`7.61M` instr) | **1.36× faster (-23.8% instr)** |
+| `ControlThemeApply.switch_theme_variant[Button, 200]` | 682.1 us (`9.81M` instr) | **349.2 us** (`4.85M` instr) | **1.95× faster (-50.6% instr)** |
+| `ResourceLookup.switch_theme_variant[Controls=1000]` | 633.2 us (`9.83M` instr) | **447.1 us** (`6.91M` instr) | **1.42× faster (-29.6% instr)** |
+| `frames/theme_switch` (Raster) | `66.48M` instr/f, 114.0 MB | **`37.18M` instr/f**, 98.6 MB | **-44.1% instr/f, -15.4 MB** |
+| `frames/theme_switch` (Metal) | 3.041 ms UI, 4.456 ms wall (`46.91M` instr/f), 105.1 MB | **0.914 ms UI, 1.713 ms wall (`18.63M` instr/f)**, 86.8 MB | **3.33× UI, 2.60× wall (584 fps), -60.3% instr/f, -18.3 MB** |
+| `ControlCatalog` `Calendar` (4,274 visuals, warm sync/lay/tot) | 9.23 / 1.97 / 14.73 ms | **2.30 / 0.05 / 5.36 ms** (`tb_drop_para=0`, `hosts_probed=0`) | **4.0× sync, 39× lay, 2.75× tot** |
+| `ControlCatalog` `Settings` (1,821 visuals, warm sync/lay/tot) | 4.36 / 0.53 / 6.99 ms | **0.98 / 0.02 / 2.97 ms** (`tb_drop_para=0`, `hosts_probed=0`) | **4.45× sync, 26× lay, 2.35× tot** |
+
+`frames/theme_switch` is permanently registered in `tests/FerroUI.FrameBenchmarks` (gated by
+`scripts/perf/gate.py`), alongside `styling_subsystem::ThemeSwitch` in `tests/FerroUI.Benchmarks`
+and `theme_switch_benchmark` + `theme_switch_updates_rendered_pixels_on_catalog_pages` in
+`samples/ControlCatalog`.

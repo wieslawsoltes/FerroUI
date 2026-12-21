@@ -247,7 +247,7 @@ fn source_document_command_creates_activates_and_focuses_custom_document_models(
 #[test]
 fn source_host_locator_reads_the_managed_setting_when_it_is_invoked() {
     run(|| {
-        use ferrodock_settings::DockSettings;
+        use ferrodock::settings::DockSettings;
         let previous = DockSettings::use_managed_windows();
         let factory = DockFactory::new(DemoData::new());
         factory.init_layout(factory.create_layout().unwrap());
@@ -397,9 +397,9 @@ fn source_create_document_preserves_nullable_count_and_missing_factory_behavior(
 
 #[repr(C)]
 struct DerivedHostWindow {
-    base: ferrodock_ferro::controls::HostWindow,
+    base: ferrodock::controls::HostWindow,
 }
-use ferrodock_ferro::controls::HostWindow;
+use ferrodock::controls::HostWindow;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, input::InputElementImpl,
     interactivity::InteractiveImpl, layout::LayoutableImpl, FerroObjectImpl, StyledElementImpl,
@@ -415,7 +415,7 @@ ferro_impl_classes!(DerivedHostWindow:FerroObjectImpl,StyledElementImpl,VisualIm
 #[test]
 fn native_host_status_uses_the_actual_derived_runtime_class() {
     run(|| {
-        use ferrodock_ferro::controls::HostWindow;
+        use ferrodock::controls::HostWindow;
         let host = ferroui_base::instantiate(DerivedHostWindow {
             base: HostWindow::construct(),
         });

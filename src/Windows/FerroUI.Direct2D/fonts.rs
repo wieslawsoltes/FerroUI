@@ -10,11 +10,11 @@ use ferroui_base::Vector;
 use std::{
     any::Any,
     cell::RefCell,
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     ffi::CString,
     io::Read,
     rc::{Rc, Weak},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 pub struct NativeFont {
@@ -332,9 +332,18 @@ fn style_cost(desired: FontStyle, actual: FontStyle) -> i32 {
         _ => 1, // Italic and oblique stand in for each other.
     }
 }
+const SYSTEM_FONT_CACHE_MAX: usize = 256;
+const CHAR_MATCH_CACHE_MAX: usize = 512;
+
+type SystemFontKey = (String, i32, i32, i32);
+type CharMatchKey = (i32, i32, i32, i32, Option<String>, Option<String>);
+
 #[derive(Default)]
 pub struct FontManager {
     embedded: RefCell<Vec<EmbeddedFont>>,
+    default_family: OnceLock<String>,
+    system_cache: RefCell<HashMap<SystemFontKey, Option<Arc<NativeFont>>>>,
+    char_match_cache: RefCell<HashMap<CharMatchKey, Option<Arc<NativeFont>>>>,
 }
 impl FontManager {
     /// Loads a variable font using public DirectWrite axis identifiers (OpenType tags).
@@ -406,17 +415,41 @@ impl FontManager {
             (!p.is_null()).then(|| NativeFont::from_raw(p))
         }
     }
+
+    fn system_cached(
+        &self,
+        name: &str,
+        weight: FontWeight,
+        style: FontStyle,
+        stretch: FontStretch,
+    ) -> Option<Arc<NativeFont>> {
+        let key = (name.to_owned(), weight.0, style as i32, stretch as i32);
+        if let Some(hit) = self.system_cache.borrow().get(&key) {
+            return hit.clone();
+        }
+        let resolved = Self::system(name, weight, style, stretch);
+        let mut cache = self.system_cache.borrow_mut();
+        if cache.len() >= SYSTEM_FONT_CACHE_MAX {
+            cache.clear();
+        }
+        cache.insert(key, resolved.clone());
+        resolved
+    }
 }
 impl IFontManagerImpl for FontManager {
     fn get_default_font_family_name(&self) -> String {
-        // The name of the interface font of the system stands in when the font cannot be created.
-        Self::system(
-            "",
-            FontWeight::Normal,
-            FontStyle::Normal,
-            FontStretch::Normal,
-        )
-        .map_or_else(|| "Segoe UI".to_owned(), |font| font.name.clone())
+        self.default_family
+            .get_or_init(|| {
+                // The name of the interface font of the system stands in when the font cannot be created.
+                self.system_cached(
+                    "",
+                    FontWeight::Normal,
+                    FontStyle::Normal,
+                    FontStretch::Normal,
+                )
+                .map_or_else(|| "Segoe UI".to_owned(), |font| font.name.clone())
+            })
+            .clone()
     }
     fn get_installed_font_family_names(&self, _: bool) -> Vec<String> {
         unsafe {
@@ -451,7 +484,7 @@ impl IFontManagerImpl for FontManager {
         if let Some(f) = embedded {
             return Some(Rc::new(Typeface::new(f.font, f.weight, f.style, f.stretch)));
         }
-        let font = Self::system(name, weight, style, stretch)?;
+        let font = self.system_cached(name, weight, style, stretch)?;
         // The native lookup rejects absent families. Do not compare the returned
         // English display name with a valid localized name accepted by DirectWrite.
         Some(Rc::new(Typeface::new(font, weight, style, stretch)))
@@ -466,26 +499,39 @@ impl IFontManagerImpl for FontManager {
         culture: Option<&Locale>,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
         let ch = char::from_u32(codepoint as u32)?;
+        let culture_str = culture.map(ToString::to_string);
+        let key: CharMatchKey = (
+            codepoint,
+            style as i32,
+            weight.0,
+            stretch as i32,
+            name.map(str::to_owned),
+            culture_str.clone(),
+        );
+        if let Some(hit) = self.char_match_cache.borrow().get(&key) {
+            return hit
+                .as_ref()
+                .map(|font| Rc::new(Typeface::new(font.clone(), weight, style, stretch)) as Rc<dyn IPlatformTypeface>);
+        }
         let mut buf = [0; 2];
         let text = ch.encode_utf16(&mut buf);
         // The fallback lookup takes only the family name and the face attributes from its
         // base font. A family the system does not have, such as an embedded one, starts
         // from the default system font.
-        let font = Self::system(name.unwrap_or(""), weight, style, stretch)
-            .or_else(|| Self::system("", weight, style, stretch))?;
-        let language = CString::new(culture.map(ToString::to_string).unwrap_or_default()).ok()?;
-        unsafe {
+        let font = self
+            .system_cached(name.unwrap_or(""), weight, style, stretch)
+            .or_else(|| self.system_cached("", weight, style, stretch))?;
+        let language = CString::new(culture_str.unwrap_or_default()).ok()?;
+        let matched = unsafe {
             let p = ffi::d2_font_match(font.raw(), text.as_ptr(), text.len(), language.as_ptr());
-            if p.is_null() {
-                return None;
-            }
-            Some(Rc::new(Typeface::new(
-                NativeFont::from_raw(p),
-                weight,
-                style,
-                stretch,
-            )))
+            (!p.is_null()).then(|| NativeFont::from_raw(p))
+        };
+        let mut cache = self.char_match_cache.borrow_mut();
+        if cache.len() >= CHAR_MATCH_CACHE_MAX {
+            cache.clear();
         }
+        cache.insert(key, matched.clone());
+        matched.map(|matched| Rc::new(Typeface::new(matched, weight, style, stretch)) as Rc<dyn IPlatformTypeface>)
     }
     fn try_create_glyph_typeface_from_stream(
         &self,
@@ -536,6 +582,10 @@ struct ShapeAnalysisEntry {
 
 ferroui_base::ferro_thread_local! {
     static SHAPE_ANALYSES: RefCell<VecDeque<ShapeAnalysisEntry>> = const { RefCell::new(VecDeque::new()) };
+}
+
+pub(crate) fn trim_font_caches() {
+    SHAPE_ANALYSES.with(|entries| entries.borrow_mut().clear());
 }
 
 pub(super) fn shape_analysis(

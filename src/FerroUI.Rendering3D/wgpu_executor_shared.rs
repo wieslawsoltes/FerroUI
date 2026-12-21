@@ -615,6 +615,18 @@ impl Scene3DWgpuExecutor {
         self.textures.len()
     }
 
+    /// Drops cached brush textures, mesh buffers, and MSAA/depth render targets.
+    pub fn trim_caches(&mut self) {
+        for (_, tex) in self.textures.drain() {
+            if tex.owner.is_none() {
+                tex.texture.destroy();
+            }
+        }
+        self.refused_textures.clear();
+        self.meshes.clear();
+        self.targets.clear();
+    }
+
     /// Draws `scene` into `target` with the uniform buffers of `viewport`, and submits it to
     /// `queue`. A failure with four samples is reported once and the render is drawn with one;
     /// a failure with one is the error, and nothing is drawn.
@@ -952,9 +964,44 @@ impl Scene3DWgpuExecutor {
                         && texture.owner.is_none()
                 })
                 .map(|(other, _)| *other),
+            BrushTextureKey::Content { id, .. } => self
+                .textures
+                .iter()
+                .find(|(other, texture)| {
+                    matches!(other, BrushTextureKey::Content { id: other, .. } if *other == id)
+                        && texture.last_used != renders
+                        && texture.size == size
+                        && texture.owner.is_none()
+                })
+                .map(|(other, _)| *other),
             _ => None,
         };
         let replaced = replaced_key.and_then(|other| self.textures.remove(&other));
+        // Evict any remaining stale generations of the same image/content brush (e.g. resized).
+        if matches!(key, BrushTextureKey::Image { .. } | BrushTextureKey::Content { .. }) {
+            let stale: Vec<BrushTextureKey> = self
+                .textures
+                .iter()
+                .filter(|(other, texture)| {
+                    texture.last_used != renders
+                        && match (other, key) {
+                            (BrushTextureKey::Image { identity: a, .. }, BrushTextureKey::Image { identity: b, .. }) => {
+                                *a == b
+                            }
+                            (BrushTextureKey::Content { id: a, .. }, BrushTextureKey::Content { id: b, .. }) => *a == b,
+                            _ => false,
+                        }
+                })
+                .map(|(other, _)| *other)
+                .collect();
+            for other in stale {
+                if let Some(tex) = self.textures.remove(&other) {
+                    if tex.owner.is_none() {
+                        tex.texture.destroy();
+                    }
+                }
+            }
+        }
         let texture = match replaced {
             Some(texture) => BrushTexture { identity: source.identity(), last_used: renders, ..texture },
             None => {

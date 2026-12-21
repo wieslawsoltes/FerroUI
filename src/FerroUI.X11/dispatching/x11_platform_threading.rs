@@ -115,13 +115,21 @@ impl Waiter {
     }
 
     /// Waits until one of the descriptors can be read or the timeout (in
-    /// milliseconds, negative for none) passes.
-    fn wait(&self, timeout: i32) {
+    /// milliseconds, negative for none) passes. Returns `true` when the signal
+    /// pipe is readable so callers can skip draining on pure-X11 wakeups.
+    fn wait(&self, timeout: i32) -> bool {
         #[cfg(target_os = "linux")]
-        // SAFETY: `ev` is a valid place for one event.
+        // SAFETY: `events` holds two valid entries for the two registered fds.
         unsafe {
-            let mut ev = libc::epoll_event { events: 0, u64: 0 };
-            libc::epoll_wait(self.epoll, &mut ev, 1, timeout);
+            let mut events = [
+                libc::epoll_event { events: 0, u64: 0 },
+                libc::epoll_event { events: 0, u64: 0 },
+            ];
+            let n = libc::epoll_wait(self.epoll, events.as_mut_ptr(), 2, timeout);
+            if n <= 0 {
+                return false;
+            }
+            events[..n as usize].iter().any(|ev| ev.u64 == event_codes::SIGNAL)
         }
         #[cfg(not(target_os = "linux"))]
         // SAFETY: `fds` holds two valid entries for the call.
@@ -130,7 +138,8 @@ impl Waiter {
                 libc::pollfd { fd: self.x11_fd, events: libc::POLLIN, revents: 0 },
                 libc::pollfd { fd: self.sigread, events: libc::POLLIN, revents: 0 },
             ];
-            libc::poll(fds.as_mut_ptr(), 2, timeout);
+            let n = libc::poll(fds.as_mut_ptr(), 2, timeout);
+            n > 0 && (fds[1].revents & libc::POLLIN) != 0
         }
     }
 
@@ -328,7 +337,6 @@ impl IControlledDispatcherImpl for X11PlatformThreading {
 
             // Flush whatever requests were made to the server.
             self.x11_events.flush();
-
             self.check_signaled();
 
             if cancellation_token.is_cancelled() {
@@ -391,19 +399,22 @@ impl IHostPumpedDispatcherImpl for X11PlatformThreading {
             let state = self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner);
             state.signaled || state.background_processing_requested
         };
+        let mut signal_ready = ready;
         if !ready && !self.x11_events.is_pending() && timeout_ms > 0 {
             let now = self.elapsed_milliseconds();
             let mut wait = timeout_ms.min(i64::from(i32::MAX));
             if let Some(next_timer) = self.next_timer.get() {
                 wait = wait.min((next_timer - now).max(0) + 1);
             }
-            self.waiter.wait(wait as i32);
+            signal_ready = self.waiter.wait(wait as i32);
             if self.next_timer.get().is_some_and(|next_timer| self.elapsed_milliseconds() > next_timer) {
                 self.timer.raise();
             }
         }
-        self.waiter.drain();
-        self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).wakeup_requested = false;
+        if signal_ready {
+            self.waiter.drain();
+            self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).wakeup_requested = false;
+        }
 
         self.check_signaled();
         self.x11_events.dispatch_x11_events(&none);

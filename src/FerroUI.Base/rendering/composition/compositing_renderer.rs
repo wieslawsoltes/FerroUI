@@ -812,12 +812,36 @@ impl CompositingRenderer {
             }
             true
         });
+        let target_cap = deferred.len().max(256);
+        if deferred.capacity() > deferred.len().saturating_mul(2).max(1024) {
+            deferred.shrink_to(target_cap);
+        }
         drop(placements);
         drop(deferred);
         if !woken.is_empty() {
             let mut sets = self.sets.borrow_mut();
             for visual in &woken {
                 sets.add_dirty(visual, false);
+            }
+        }
+    }
+
+    /// Releases stale `CompositionRenderData` on a hidden or offscreen-deferred dirty visual when
+    /// it retains bitmaps, brushes, effects, 3D scenes, or custom draw operations. Without this,
+    /// clearing `Image.Source` on a hidden or offscreen-recycled container (such as `ItemsRepeater`
+    /// elements parked at `(-10000, -10000)`) would pin `ServerCompositionRenderData` and its
+    /// `RefCounted<SharedBitmapImpl>` until the container returned to the viewport.
+    fn release_stale_retained_draw_data(&self, visual: &Visual) {
+        if let Some(comp) = visual.own_composition_visual() {
+            if comp.draw_list().is_some_and(|data| data.has_retained_resources()) {
+                comp.set_draw_list(None);
+            }
+        } else if let Some(item) = visual.composition_item() {
+            if item.data().is_some_and(|data| data.has_retained_resources()) {
+                visual.release_composition_item();
+                if let Some(holder) = visual.nearest_composition_ancestor() {
+                    self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+                }
             }
         }
     }
@@ -853,6 +877,7 @@ impl CompositingRenderer {
                 } else {
                     visual.mark_skipped_hidden_render();
                 }
+                self.release_stale_retained_draw_data(visual);
                 if visual.own_composition_visual().is_some() {
                     visual.synchronize_composition_properties();
                     visual.settle_composition_offsets();
@@ -868,6 +893,7 @@ impl CompositingRenderer {
             if comp.is_none() && !visual.needs_own_composition_visual() {
                 if visual.has_deferred_offscreen_parent() {
                     visual.set_deferred_offscreen(true);
+                    self.release_stale_retained_draw_data(visual);
                     continue;
                 }
                 if let Some(holder) =
@@ -883,6 +909,7 @@ impl CompositingRenderer {
                             self.deferred_geometry_version.set(crate::visual::deferred_geometry_version());
                         }
                     }
+                    self.release_stale_retained_draw_data(visual);
                     continue;
                 }
             }
