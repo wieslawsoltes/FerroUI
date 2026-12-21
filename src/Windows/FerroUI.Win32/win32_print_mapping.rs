@@ -26,6 +26,7 @@ pub(crate) mod print_dialog_flags {
     pub(crate) const PD_NOCURRENTPAGE: u32 = 0x80_0000;
     /// `dwResultAction`: the user pressed Print, Apply or Cancel.
     pub(crate) const PD_RESULT_CANCEL: u32 = 0;
+    #[cfg(test)]
     pub(crate) const PD_RESULT_PRINT: u32 = 1;
     /// `nStartPage`: the General page.
     pub(crate) const START_PAGE_GENERAL: u32 = 0xFFFF_FFFF;
@@ -291,6 +292,7 @@ pub(crate) fn preview_dpi(page_width: f64, width: f32) -> f64 {
 }
 
 /// The size of a custom paper in tenths of a millimetre, from DIPs (the `DEVMODE` unit).
+#[cfg(test)]
 pub(crate) fn dips_to_tenth_millimeters(value: f64) -> i32 {
     (value / DIPS_PER_MILLIMETER * 10.0).round() as i32
 }
