@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -131,7 +130,7 @@
       <SolidColorBrush x:Key="ToggleSwitchTrackPointerOverBackgroundThemeBrush" Color="#4A000000" />
       <SolidColorBrush x:Key="ToggleSwitchTrackPressedBackgroundThemeBrush" Color="#42000000" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MaterialTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MaterialTheme.HighContrast}">
       <x:Double x:Key="ToggleSwitchOnStrokeThickness">1</x:Double>
       <x:Double x:Key="ToggleSwitchOuterBorderStrokeThickness">1</x:Double>
       <StaticResource x:Key="ToggleSwitchContentForeground" ResourceKey="SystemColorWindowTextColorBrush" />
