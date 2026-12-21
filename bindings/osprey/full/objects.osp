@@ -11343,6 +11343,34 @@ fn topLevelAutoInputPanePadding(object, value) = {
 // (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
 // no Result.
 fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1172, fallback: false)
+// platformMenuUseSystemMenu(object: int, value: bool) -> int: sets PlatformMenu.UseSystemMenu
+// (PlatformMenu). Defines the `UseSystemMenu` attached property.
+fn platformMenuUseSystemMenu(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1173, value: value)
+    object
+}
+// getPlatformMenuUseSystemMenu(object: int) -> bool: reads PlatformMenu.UseSystemMenu
+// (PlatformMenu); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getPlatformMenuUseSystemMenu(object) = ferro_get_bool_or(object: object, property: 1173, fallback: false)
+// autofillGroup(object: int, value: string) -> int: sets Autofill.Group (Autofill). Defines
+// the `Group` attached property.
+fn autofillGroup(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1174, text: value, length: -1)
+    object
+}
+// getAutofillGroup(object: int) -> string: reads Autofill.Group (Autofill); the fallback of
+// its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getAutofillGroup(object) = "${ferro_get_cstr_or(object: object, property: 1174, fallback: "")}"
+// autofillIsEnabled(object: int, value: bool) -> int: sets Autofill.IsEnabled (Autofill).
+// Defines the `IsEnabled` attached property.
+fn autofillIsEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1175, value: value)
+    object
+}
+// getAutofillIsEnabled(object: int) -> bool: reads Autofill.IsEnabled (Autofill); the fallback
+// of its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getAutofillIsEnabled(object) = ferro_get_bool_or(object: object, property: 1175, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 
