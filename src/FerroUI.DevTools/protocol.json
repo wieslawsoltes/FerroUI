@@ -1400,6 +1400,35 @@
       "types": []
     },
     {
+      "domain": "Performance",
+      "version": "1.3",
+      "commands": [
+        {
+          "name": "enable",
+          "parameters": [],
+          "returns": []
+        },
+        {
+          "name": "disable",
+          "parameters": [],
+          "returns": []
+        },
+        {
+          "name": "getMetrics",
+          "parameters": [],
+          "returns": [
+            {
+              "name": "metrics",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "domain": "Schema",
       "version": "1.3",
       "commands": [

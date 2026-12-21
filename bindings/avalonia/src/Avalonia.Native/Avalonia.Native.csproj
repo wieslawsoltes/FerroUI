@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.Native</AssemblyName>
+    <RootNamespace>Avalonia.Native</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../Avalonia.Dialogs/Avalonia.Dialogs.csproj" />
+    <ProjectReference Include="../Avalonia.OpenGL/Avalonia.OpenGL.csproj" />
+    <ProjectReference Include="../Avalonia.Metal/Avalonia.Metal.csproj" />
+    <ProjectReference Include="../Avalonia.MicroCom/Avalonia.MicroCom.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MicroCom.Runtime" Version="0.11.7" />
+  </ItemGroup>
+</Project>

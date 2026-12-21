@@ -6,7 +6,7 @@ use ferrodock_model_reactiveui::{
     controls::{Document, DocumentDock, RootDock},
     Factory,
 };
-use ferrodock_serializer_system_text_json::JsonListType;
+use ferrodock_serializer_json::JsonListType;
 use std::rc::Rc;
 include!(concat!(env!("OUT_DIR"), "/native_json_models.rs"));
 include!(concat!(env!("OUT_DIR"), "/native_json_model_bindings.rs"));
@@ -203,7 +203,7 @@ fn sdk_metadata_constructors_return_distinct_actual_engine_classes_and_live_prop
             assert_eq!(first.title(), "native constructor");
         }};
     }
-    use ferrodock_model_reactiveui_ferro::reactive_metadata::*;
+    use ferrodock::reactiveui::reactive_metadata::*;
     check!(RootDock, RootDockReference);
     check!(DocumentDock, DocumentDockReference);
     check!(Document, DocumentReference);
