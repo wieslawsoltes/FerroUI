@@ -7,7 +7,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ControlTheme x:Key="DefaultCheckBoxStyle" TargetType="CheckBox">
     <Setter Property="MinHeight" Value="48" />
@@ -33,9 +32,9 @@
             <Border x:Name="MaterialStateLayer" Width="40" Height="40" CornerRadius="20"
                     Background="{DynamicResource MaterialOnSurfaceBrush}" Opacity="0"
                     IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+              <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
             </Border>
-            <material:MaterialRipple x:Name="MaterialRipple" Fill="{DynamicResource MaterialOnSurfaceBrush}"
+            <MaterialRipple x:Name="MaterialRipple" Fill="{DynamicResource MaterialOnSurfaceBrush}"
                                      Width="40" Height="40" CornerRadius="20"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"
                                      ReducedMotion="{DynamicResource MaterialReducedMotion}" />
@@ -44,15 +43,15 @@
                     CornerRadius="2" HorizontalAlignment="Center" VerticalAlignment="Center">
               <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
             </Border>
-            <material:MaterialSelectionMark x:Name="SelectionMark"
+            <MaterialSelectionMark x:Name="SelectionMark"
                   IsChecked="{TemplateBinding IsChecked}" Fill="Transparent"
                   Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"
                   ReducedMotion="{DynamicResource MaterialReducedMotion}"
                   MotionScheme="{DynamicResource MaterialMotionScheme}">
-              <material:MaterialSelectionMark.Transitions><Transitions>
+              <MaterialSelectionMark.Transitions><Transitions>
                 <BrushTransition Property="Fill" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
-              </Transitions></material:MaterialSelectionMark.Transitions>
-            </material:MaterialSelectionMark>
+              </Transitions></MaterialSelectionMark.Transitions>
+            </MaterialSelectionMark>
           </Grid>
           <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1"
                             Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -76,7 +75,7 @@
     <Setter Property="Background" Value="{DynamicResource MaterialPrimaryBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="^:checked /template/ material|MaterialSelectionMark#SelectionMark, ^:indeterminate /template/ material|MaterialSelectionMark#SelectionMark">
+    <Style Selector="^:checked /template/ MaterialSelectionMark#SelectionMark, ^:indeterminate /template/ MaterialSelectionMark#SelectionMark">
       <Setter Property="Fill" Value="{DynamicResource MaterialOnPrimaryBrush}" />
     </Style>
     <Style Selector="^:error /template/ Border#SelectionOutline">
@@ -85,7 +84,7 @@
     <Style Selector="^:checked:error /template/ Border#SelectionOutline, ^:indeterminate:error /template/ Border#SelectionOutline">
     <Setter Property="Background" Value="{DynamicResource MaterialErrorBrush}" />
     </Style>
-    <Style Selector="^:error /template/ material|MaterialSelectionMark#SelectionMark">
+    <Style Selector="^:error /template/ MaterialSelectionMark#SelectionMark">
     <Setter Property="Fill" Value="{DynamicResource MaterialOnErrorBrush}" />
     </Style>
     <Style Selector="^:disabled /template/ Border#SelectionOutline">
@@ -95,7 +94,7 @@
     <Style Selector="^:checked:disabled /template/ Border#SelectionOutline, ^:indeterminate:disabled /template/ Border#SelectionOutline">
     <Setter Property="Background" Value="{DynamicResource MaterialOnSurfaceBrush}" />
     </Style>
-    <Style Selector="^:disabled /template/ material|MaterialSelectionMark#SelectionMark">
+    <Style Selector="^:disabled /template/ MaterialSelectionMark#SelectionMark">
     <Setter Property="Fill" Value="{DynamicResource MaterialSurfaceBrush}" />
     </Style>
     <Style Selector="^:checked /template/ Border#MaterialStateLayer, ^:indeterminate /template/ Border#MaterialStateLayer">
@@ -104,7 +103,7 @@
     <Style Selector="^:disabled">
     <Setter Property="Foreground" Value="{DynamicResource MaterialDisabledContentBrush}" />
     </Style>
-    <Style Selector="^:checked /template/ material|MaterialRipple#MaterialRipple, ^:indeterminate /template/ material|MaterialRipple#MaterialRipple">
+    <Style Selector="^:checked /template/ MaterialRipple#MaterialRipple, ^:indeterminate /template/ MaterialRipple#MaterialRipple">
       <Setter Property="Fill" Value="{DynamicResource MaterialPrimaryBrush}" />
     </Style>
   </ControlTheme>
