@@ -252,6 +252,70 @@ func testModelV2AndTrimmed() throws {
     }
 }
 
+func testSignalsFramesAndFullAbi() throws {
+    check(try FerroAbi.Core.abiVersion() == Int32(FerroConstants.FERRO_ABI_VERSION), "FerroAbi.Core.abiVersion")
+
+    let signals = try FerroSignalTable(capacity: 128)
+    var fontSig = try signals.createF64(14.0)
+    var countSig = try signals.createI64(7)
+    var visSig = try signals.createBool(true)
+    check(fontSig.getF64() == 14.0 && countSig.getI64() == 7 && visSig.getBool(), "signal initial values")
+    check(!fontSig.setF64IfChanged(14.0), "setF64IfChanged short-circuits identical value")
+    check(fontSig.setF64IfChanged(18.5) && fontSig.getF64() == 18.5, "setF64IfChanged writes new value")
+
+    let tb = TextBlock()
+    let binding = try fontSig.bind(tb, property: FerroProps.fontSize)
+    try withFerroBatch {
+        fontSig.setF64(22.0)
+        check(try signals.apply() == 0, "apply deferred inside withFerroBatch")
+    }
+    check(tb.fontSize == 22.0, "withFerroBatch flushes on outermost exit")
+    try FerroSignal.unbind(binding)
+
+    let root = Border()
+    let frame = FerroFrameEncoder()
+    frame.open(typeId: FerroTypes.StackPanel, key: 10)
+        .f64(property: FerroProps.spacing, 6.0)
+        .open(typeId: FerroTypes.TextBlock, key: 1)
+            .str(property: FerroProps.text, "FrameText")
+            .bind(property: FerroProps.fontSize, slot: fontSig.slot)
+        .close()
+        .close()
+    check(frame.count > 0 && frame.count % 8 == 0, "FerroFrameEncoder 8-byte alignment")
+    try frame.commit(root: root)
+    let found = FerroFrameEncoder.find(root: root, key: 1)
+    check(found != nil, "FerroFrameEncoder.find locates child")
+    if let childObj = found {
+        let childTb = TextBlock(childObj)
+        check(childTb.text == "FrameText", "FerroFrameEncoder text committed")
+        fontSig.setF64(30.0)
+        check(try signals.apply() >= 1 && childTb.fontSize == 30.0, "bound frame signal applied")
+        try childObj.release()
+    }
+    try FerroFrameEncoder.clear(root: root)
+    try root.release()
+    try tb.release()
+    fontSig.free()
+    countSig.free()
+    visSig.free()
+
+    if hasSymbol("ferro_operation_new") {
+        let opId = try FerroAbi.Operations.operationNew()
+        let opStatus = try FerroAbi.Operations.operationStatus(opId)
+        check(opId > 0 && opStatus == Int32(ferroPending), "FerroAbi.Operations works")
+        let relStatus = try FerroAbi.Operations.operationRelease(opId)
+        check(relStatus == 0, "FerroAbi.Operations release")
+    } else {
+        do {
+            _ = try FerroAbi.Operations.operationNew()
+            check(false, "trimmed FerroAbi.Operations must throw FerroError")
+        } catch let error as FerroError {
+            check(error.status == ferroNotSupported && error.message.contains("ferroui.json"),
+                  "trimmed FerroAbi.Operations reports FERRO_NOT_SUPPORTED naming ferroui.json")
+        }
+    }
+}
+
 do {
     let trimmed = getenv("FERROUI_TRIMMED").map { String(cString: $0) == "1" } ?? false
     try initialize()
@@ -262,6 +326,7 @@ do {
     try testWrappers()
     try testEvents()
     try testErrors()
+    try testSignalsFramesAndFullAbi()
     if !trimmed {
         try testImages()
         try testEventData()
