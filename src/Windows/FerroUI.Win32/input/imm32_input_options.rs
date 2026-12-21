@@ -31,7 +31,7 @@ fn native_scopes(options: &TextInputOptions, names: Option<&[InputScopeNameValue
         None => vec![InputScopeNameValue::from(options.content_type) as i32],
     };
     let private = options.is_sensitive
-        || matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+        || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
         || names.is_some_and(|names| {
             names.iter().any(|scope| {
                 matches!(
