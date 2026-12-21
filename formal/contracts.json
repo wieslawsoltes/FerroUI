@@ -6446,7 +6446,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -62419,6 +62419,12 @@
       "file": "src/FerroUI.View/Cargo.toml",
       "pattern": "text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
       "law": "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
+    },
+    {
+      "id": "src.ferro_ui_printing.lib_exports",
+      "file": "src/FerroUI.Printing/lib.rs",
+      "pattern": "pub use i_print_provider::",
+      "law": "FerroLean.Src.FerroUIPrinting.RootFilesPart01.lib_module_exports_contract"
     }
   ]
 }
