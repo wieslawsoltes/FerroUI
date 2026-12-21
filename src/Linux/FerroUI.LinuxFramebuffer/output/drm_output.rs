@@ -823,13 +823,19 @@ mod imp {
             // driver that gives back buffers with contents.
             let supports_partial_presentation = self.partial_presentation.is_some();
             RenderTargetProperties {
-                supports_partial_presentation,
                 is_suitable_for_direct_rendering: supports_partial_presentation
                     && self.egl.deferred_context.stencil_size() >= 8
                     && !self.partial_presentation.as_ref().is_some_and(|partial| partial.prefer_retained_layer()),
-                required_rotation_for_orientation: self.parent.orientation(),
                 ..RenderTargetProperties::default()
             }
+        }
+
+        fn supports_partial_presentation(&self) -> bool {
+            self.partial_presentation.is_some()
+        }
+
+        fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+            self.parent.orientation()
         }
 
         fn dispose(&self) {

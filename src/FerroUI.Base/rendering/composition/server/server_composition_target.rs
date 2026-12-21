@@ -558,7 +558,7 @@ impl ServerCompositionTarget {
         // A target in another orientation than the scene (upstream 9b3e9c881b): the scene is
         // drawn into the layer, and the layer and the overlays are drawn rotated. Exact quarter
         // turns keep the pixel edges aligned. A change of the rotation redraws everything.
-        let output_transform = output_transform(properties.required_rotation_for_orientation, pixel_size);
+        let output_transform = output_transform(render_target.required_rotation_for_orientation(), pixel_size);
         if self.output_transform.replace(output_transform) != output_transform {
             *self.partial_presentation_history.borrow_mut() = None;
             self.full_redraw_requested.set(true);
@@ -566,7 +566,7 @@ impl ServerCompositionTarget {
         // A target that presents partially repaints, in the buffer a frame draws into, what
         // changed since that buffer was drawn (upstream 070c3be990); not with debug overlays.
         let use_partial_presentation =
-            properties.supports_partial_presentation && self.debug_overlays() == RendererDebugOverlays::NONE;
+            render_target.supports_partial_presentation() && self.debug_overlays() == RendererDebugOverlays::NONE;
         let need_layer = !output_transform.is_identity()
             || self.overlays.require_layer() // Check if we don't need overlays
             // Check if render target can be rendered to directly and preserves the previous frame,
@@ -764,7 +764,12 @@ impl ServerCompositionTarget {
                             }
                         }
                         if !refused {
-                            self.overlays.draw(self, &mut *render_target_context, true, output_transform);
+                            self.overlays.draw_with_transform(
+                                self,
+                                &mut *render_target_context,
+                                true,
+                                output_transform,
+                            );
                         }
                     }
                     // Without a layer no frame is held back: the tick draws.
@@ -775,7 +780,7 @@ impl ServerCompositionTarget {
                         }
                         if !refused {
                             self.render_root_to_context_with_clip(&compositor, &mut *render_target_context, &root);
-                            self.overlays.draw(self, &mut *render_target_context, false, Matrix::IDENTITY);
+                            self.overlays.draw(self, &mut *render_target_context, false);
                         }
                     }
                 }

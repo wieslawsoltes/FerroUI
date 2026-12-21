@@ -1292,6 +1292,14 @@ FerroStatus ferro_i_gl_platform_surface_render_target_try_begin_draw(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_platform_surface_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
 
+// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_platform_surface_render_target_supports_partial_presentation(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::required_rotation_for_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_platform_surface_render_target_required_rotation_for_orientation(FerroHandle this, int32_t* out);
+
 // Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_gl_platform_surface_render_target_dispose(FerroHandle this);

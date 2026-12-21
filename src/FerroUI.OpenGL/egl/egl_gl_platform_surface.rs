@@ -241,6 +241,10 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
         self.base.properties()
     }
 
+    fn supports_partial_presentation(&self) -> bool {
+        self.base.supports_partial_presentation()
+    }
+
     fn dispose(&self) {
         EglPlatformSurfaceRenderTarget::dispose(self)
     }

@@ -295,6 +295,36 @@ pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_properties(this: FerroHa
     })
 }
 
+/// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_supports_partial_presentation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_required_rotation_for_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation(receiver);
+            out.set(::ferroui_capi_base::enums::surface_orientation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::state` (generated; see `include/ferroui_skia.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_state(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePlatformRenderTargetState) -> FerroStatus {

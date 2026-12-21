@@ -225,16 +225,16 @@ fn zIndex(value) = AttrInteger { attrIntegerProperty: 1151, attrIntegerValue: va
 // (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock).
 fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
 // backdropEffect(value: string) -> Attr<M>: sets BackdropEffect (Visual).
-fn backdropEffect(value) = AttrText { attrTextProperty: 1173, attrTextValue: value }
+fn backdropEffect(value) = AttrText { attrTextProperty: 1176, attrTextValue: value }
 // backdropEffectBoundsSource(value: BackdropEffectBoundsSource) -> Attr<M>: sets
 // BackdropEffectBoundsSource (Visual).
-fn backdropEffectBoundsSource(value) = AttrText { attrTextProperty: 1174, attrTextValue: backdropEffectBoundsSourceName(value: value) }
+fn backdropEffectBoundsSource(value) = AttrText { attrTextProperty: 1177, attrTextValue: backdropEffectBoundsSourceName(value: value) }
 // backdropEffectCache(value: BackdropEffectCache) -> Attr<M>: sets BackdropEffectCache
 // (Visual).
-fn backdropEffectCache(value) = AttrText { attrTextProperty: 1175, attrTextValue: backdropEffectCacheName(value: value) }
+fn backdropEffectCache(value) = AttrText { attrTextProperty: 1178, attrTextValue: backdropEffectCacheName(value: value) }
 // fontVariations(value: string) -> Attr<M>: sets FontVariations (RichTextBlock,
 // TemplatedControl, TextBlock).
-fn fontVariations(value) = AttrText { attrTextProperty: 1176, attrTextValue: value }
+fn fontVariations(value) = AttrText { attrTextProperty: 1179, attrTextValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

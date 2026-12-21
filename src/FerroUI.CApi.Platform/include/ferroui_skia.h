@@ -97,6 +97,14 @@ FerroStatus ferro_i_skia_gpu_render_session_dispose(FerroHandle this);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_gpu_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
 
+// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_gpu_render_target_supports_partial_presentation(FerroHandle this, bool* out);
+
+// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_gpu_render_target_required_rotation_for_orientation(FerroHandle this, int32_t* out);
+
 // Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_gpu_render_target_state(FerroHandle this, FerroBasePlatformRenderTargetState* out);

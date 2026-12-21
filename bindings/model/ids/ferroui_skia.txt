@@ -150,3 +150,5 @@
 149	trait_method ferroui_skia::gpu::ISkiaGrContext::trim_memory
 150	trait_method ferroui_skia::gpu::ISkiaGpuRenderSession::partial_presentation
 151	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::properties
+152	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation
+153	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation

@@ -14,7 +14,7 @@ pub trait IPartialPresentationBuffer {
 
 /// Partial presentation of one drawing context of an output, which owns the feature: a
 /// drawing context of a target whose properties say
-/// [`supports_partial_presentation`](super::RenderTargetProperties::supports_partial_presentation)
+/// [`supports_partial_presentation`](super::IRenderTarget::supports_partial_presentation)
 /// answers `get_feature(TypeId::of::<dyn IPartialPresentationFeature>())` with an
 /// `Rc<dyn IPartialPresentationFeature>`.
 pub trait IPartialPresentationFeature {

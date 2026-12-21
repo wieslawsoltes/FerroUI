@@ -3166,10 +3166,8 @@ typedef struct FerroBaseRenderTargetDrawingContextProperties {
 
 /* `ferroui_base::platform::RenderTargetProperties` as a C struct. */
 typedef struct FerroBaseRenderTargetProperties {
-    bool supports_partial_presentation;
     bool retains_previous_frame_contents;
     bool is_suitable_for_direct_rendering;
-    int32_t required_rotation_for_orientation;
 } FerroBaseRenderTargetProperties;
 
 /* `ferroui_base::platform::RuntimePlatformInfo` as a C struct. */
@@ -6268,6 +6266,14 @@ FerroStatus ferro_i_partial_presentation_feature_succeeded(FerroHandle this);
 // Calls `ferroui_base::platform::IRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_supports_partial_presentation(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::required_rotation_for_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_required_rotation_for_orientation(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_base::platform::IRenderTarget::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -36103,7 +36109,11 @@ FerroStatus ferro_composition_target_overlays_require_layer(FerroHandle this, bo
 
 // Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_composition_target_overlays_draw(FerroHandle this, FerroHandle target_, FerroHandle target_context, bool has_layer, FerroBaseMatrix output_transform);
+FerroStatus ferro_composition_target_overlays_draw(FerroHandle this, FerroHandle target_, FerroHandle target_context, bool has_layer);
+
+// Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw_with_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_target_overlays_draw_with_transform(FerroHandle this, FerroHandle target_, FerroHandle target_context, bool has_layer, FerroBaseMatrix output_transform);
 
 // Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::mark_update_call_start`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -36128,6 +36138,30 @@ FerroStatus ferro_compositor_lock_new(FerroHandle* out);
 // Calls `ferroui_base::rendering::composition::server::CompositorLock::is_held_by_current_thread`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_lock_is_held_by_current_thread(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::into_inner`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_drawing_context_proxy_into_inner(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::post_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_drawing_context_proxy_post_transform(FerroHandle this, FerroBaseMatrix* out, bool* present);
+
+// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_post_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_drawing_context_proxy_set_post_transform(FerroHandle this, bool has_value, FerroBaseMatrix value);
+
+// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::auto_flush`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_drawing_context_proxy_auto_flush(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_auto_flush`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_drawing_context_proxy_set_auto_flush(FerroHandle this, bool value);
+
+// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::flush`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_drawing_context_proxy_flush(FerroHandle this);
 
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionBitmapCache::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

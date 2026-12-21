@@ -2671,6 +2671,36 @@ pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_properties(th
     })
 }
 
+/// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::supports_partial_presentation` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_supports_partial_presentation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::supports_partial_presentation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::required_rotation_for_orientation` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_platform_surface_render_target_required_rotation_for_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::required_rotation_for_orientation(receiver);
+            out.set(::ferroui_capi_base::enums::surface_orientation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::surfaces::IGlPlatformSurfaceRenderTarget::dispose` (generated; see `include/ferroui_opengl.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_gl_platform_surface_render_target_dispose(this: FerroHandle) -> FerroStatus {

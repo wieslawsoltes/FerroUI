@@ -82,7 +82,6 @@ impl EglPlatformSurfaceRenderTargetBase {
     pub fn properties(&self) -> RenderTargetProperties {
         let supports = self.supports_partial_presentation();
         RenderTargetProperties {
-            supports_partial_presentation: supports,
             is_suitable_for_direct_rendering: supports
                 && self.context.stencil_size() >= 8
                 && !self.partial_presentation.borrow().as_ref().is_some_and(|partial| partial.prefer_retained_layer()),

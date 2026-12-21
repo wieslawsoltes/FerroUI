@@ -9061,21 +9061,19 @@ impl FerroBaseRenderTargetDrawingContextProperties {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FerroBaseRenderTargetProperties {
-    pub supports_partial_presentation: bool,
     pub retains_previous_frame_contents: bool,
     pub is_suitable_for_direct_rendering: bool,
-    pub required_rotation_for_orientation: i32,
 }
 
 impl FerroBaseRenderTargetProperties {
     /// The struct of the framework.
     pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::RenderTargetProperties> {
-        Ok(::ferroui_base::platform::RenderTargetProperties { supports_partial_presentation: self.supports_partial_presentation, retains_previous_frame_contents: self.retains_previous_frame_contents, is_suitable_for_direct_rendering: self.is_suitable_for_direct_rendering, required_rotation_for_orientation: crate::enums::surface_orientation_from(self.required_rotation_for_orientation)? })
+        Ok(::ferroui_base::platform::RenderTargetProperties { retains_previous_frame_contents: self.retains_previous_frame_contents, is_suitable_for_direct_rendering: self.is_suitable_for_direct_rendering })
     }
 
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::RenderTargetProperties) -> Self {
-        Self { supports_partial_presentation: value.supports_partial_presentation, retains_previous_frame_contents: value.retains_previous_frame_contents, is_suitable_for_direct_rendering: value.is_suitable_for_direct_rendering, required_rotation_for_orientation: crate::enums::surface_orientation_to(value.required_rotation_for_orientation) }
+        Self { retains_previous_frame_contents: value.retains_previous_frame_contents, is_suitable_for_direct_rendering: value.is_suitable_for_direct_rendering }
     }
 }
 
@@ -19942,6 +19940,36 @@ pub unsafe extern "C" fn ferro_i_render_target_properties(this: FerroHandle, out
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IRenderTarget::properties(receiver);
             out.set(crate::FerroBaseRenderTargetProperties::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IRenderTarget::supports_partial_presentation` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_render_target_supports_partial_presentation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IRenderTarget::supports_partial_presentation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IRenderTarget::required_rotation_for_orientation` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_render_target_required_rotation_for_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IRenderTarget::required_rotation_for_orientation(receiver);
+            out.set(crate::enums::surface_orientation_to(result));
             Ok(())
         })?;
         Ok(())
@@ -111849,12 +111877,30 @@ pub unsafe extern "C" fn ferro_composition_target_overlays_require_layer(this: F
 
 /// Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_composition_target_overlays_draw(this: FerroHandle, target_: FerroHandle, target_context: FerroHandle, has_layer: bool, output_transform: crate::FerroBaseMatrix) -> FerroStatus {
+pub extern "C" fn ferro_composition_target_overlays_draw(this: FerroHandle, target_: FerroHandle, target_context: FerroHandle, has_layer: bool) -> FerroStatus {
     shim::run(|| {
         crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositionTargetOverlays, _>(this, |receiver| {
             crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionTarget, _>(target_, |target_| {
                 crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(target_context, |target_context| {
-                    ::ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw(receiver, target_, target_context, has_layer, output_transform.into_rust()?);
+                    ::ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw(receiver, target_, target_context, has_layer);
+                    Ok(())
+                })?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw_with_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_composition_target_overlays_draw_with_transform(this: FerroHandle, target_: FerroHandle, target_context: FerroHandle, has_layer: bool, output_transform: crate::FerroBaseMatrix) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositionTargetOverlays, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionTarget, _>(target_, |target_| {
+                crate::opaque::with_mut_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl, _>(target_context, |target_context| {
+                    ::ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw_with_transform(receiver, target_, target_context, has_layer, output_transform.into_rust()?);
                     Ok(())
                 })?;
                 Ok(())
@@ -111945,6 +111991,84 @@ pub unsafe extern "C" fn ferro_compositor_lock_is_held_by_current_thread(this: F
         crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositorLock, _>(this, |receiver| {
             let result = ::ferroui_base::rendering::composition::server::CompositorLock::is_held_by_current_thread(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::into_inner` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_drawing_context_proxy_into_inner(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::take::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy>(this)?;
+        let result = ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::into_inner(receiver);
+        out.set(crate::opaque::insert_box_dyn::<dyn ::ferroui_base::platform::IDrawingContextImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::post_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_drawing_context_proxy_post_transform(this: FerroHandle, out: *mut crate::FerroBaseMatrix, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::post_transform(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseMatrix::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_post_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_drawing_context_proxy_set_post_transform(this: FerroHandle, has_value: bool, value: crate::FerroBaseMatrix) -> FerroStatus {
+    shim::run(|| {
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_post_transform(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::auto_flush` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_drawing_context_proxy_auto_flush(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::auto_flush(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_auto_flush` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_drawing_context_proxy_set_auto_flush(this: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::set_auto_flush(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::flush` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_drawing_context_proxy_flush(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::CompositorDrawingContextProxy::flush(receiver);
             Ok(())
         })?;
         Ok(())

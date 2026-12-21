@@ -973,35 +973,35 @@ fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, p
 // backdropEffect(object: int, value: string) -> int: sets BackdropEffect (Visual). Defines the
 // `BackdropEffect` property: the effect applied to what is drawn behind the visual.
 fn backdropEffect(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1173, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1176, text: value, length: -1)
     object
 }
 // getBackdropEffect(object: int) -> string: reads BackdropEffect (Visual); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getBackdropEffect(object) = "${ferro_get_cstr_or(object: object, property: 1173, fallback: "")}"
+fn getBackdropEffect(object) = "${ferro_get_cstr_or(object: object, property: 1176, fallback: "")}"
 // backdropEffectBoundsSource(object: int, value: BackdropEffectBoundsSource) -> int: sets
 // BackdropEffectBoundsSource (Visual). Defines the `BackdropEffectBoundsSource` property.
 fn backdropEffectBoundsSource(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1174, text: backdropEffectBoundsSourceName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1177, text: backdropEffectBoundsSourceName(value: value), length: -1)
     object
 }
 // backdropEffectCache(object: int, value: BackdropEffectCache) -> int: sets
 // BackdropEffectCache (Visual). Defines the `BackdropEffectCache` property.
 fn backdropEffectCache(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1175, text: backdropEffectCacheName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1178, text: backdropEffectCacheName(value: value), length: -1)
     object
 }
 // fontVariations(object: int, value: string) -> int: sets FontVariations (RichTextBlock,
 // TemplatedControl, TextBlock). Defines the `FontVariations` property: the values of the
 // variation axes of a variable font ([`TextElement::font_variations_property`]).
 fn fontVariations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1176, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1179, text: value, length: -1)
     object
 }
 // getFontVariations(object: int) -> string: reads FontVariations (RichTextBlock,
 // TemplatedControl, TextBlock); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getFontVariations(object) = "${ferro_get_cstr_or(object: object, property: 1176, fallback: "")}"
+fn getFontVariations(object) = "${ferro_get_cstr_or(object: object, property: 1179, fallback: "")}"
 
 // ---- events --------------------------------------------------------------------------------
 

@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -7582793884368408517
+const apiFingerprint int64 = -2557767658648850763
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -70,6 +70,28 @@ const (
 	AutoCompleteFilterModeEqualsOrdinal AutoCompleteFilterMode = 11
 	AutoCompleteFilterModeEqualsOrdinalCaseSensitive AutoCompleteFilterMode = 12
 	AutoCompleteFilterModeCustom AutoCompleteFilterMode = 13
+)
+
+// BackdropEffectBoundsSource: Specifies which bounds of a visual its backdrop effect is
+// limited to (`Visual::backdrop_effect`).
+type BackdropEffectBoundsSource int64
+
+const (
+	BackdropEffectBoundsSourceLayout BackdropEffectBoundsSource = 0
+	BackdropEffectBoundsSourceSubtree BackdropEffectBoundsSource = 1
+)
+
+// BackdropEffectCache: Selects whether a backdrop effect keeps a snapshot of what is behind
+// the visual, or reads it again on every draw. With `Default` the compositor chooses. FerroUI
+// draws every backdrop effect from the tree behind the visual, on the GPU of each backend,
+// with no read-back of the target: the mode is a hint that the compositor may follow
+// (`docs/porting/DEVIATIONS.md`).
+type BackdropEffectCache int64
+
+const (
+	BackdropEffectCacheDefault BackdropEffectCache = 0
+	BackdropEffectCacheRetained BackdropEffectCache = 1
+	BackdropEffectCacheVolatile BackdropEffectCache = 2
 )
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
@@ -1963,6 +1985,23 @@ func NewVisual() (Visual, error) {
 	return As[Visual](object), err
 }
 
+// BackdropEffect reads BackdropEffect. Defines the `BackdropEffect` property: the effect
+// applied to what is drawn behind the visual.
+func (o Visual) BackdropEffect() string { return getString(o.h, 1176) }
+// SetBackdropEffect writes BackdropEffect.
+func (o Visual) SetBackdropEffect(value string) error { return setString(o.h, 1176, value) }
+
+// BackdropEffectBoundsSource reads BackdropEffectBoundsSource. Defines the
+// `BackdropEffectBoundsSource` property.
+func (o Visual) BackdropEffectBoundsSource() BackdropEffectBoundsSource { return BackdropEffectBoundsSource(getI64(o.h, 1177)) }
+// SetBackdropEffectBoundsSource writes BackdropEffectBoundsSource.
+func (o Visual) SetBackdropEffectBoundsSource(value BackdropEffectBoundsSource) error { return setI64(o.h, 1177, int64(value)) }
+
+// BackdropEffectCache reads BackdropEffectCache. Defines the `BackdropEffectCache` property.
+func (o Visual) BackdropEffectCache() BackdropEffectCache { return BackdropEffectCache(getI64(o.h, 1178)) }
+// SetBackdropEffectCache writes BackdropEffectCache.
+func (o Visual) SetBackdropEffectCache(value BackdropEffectCache) error { return setI64(o.h, 1178, int64(value)) }
+
 // Bounds reads Bounds. Defines the `Bounds` property.
 func (o Visual) Bounds() string { return getString(o.h, 96) }
 
@@ -2462,6 +2501,12 @@ func (o TextBlock) FontStyle() FontStyle { return FontStyle(getI64(o.h, 326)) }
 // SetFontStyle writes FontStyle.
 func (o TextBlock) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
 
+// FontVariations reads FontVariations. Defines the `FontVariations` property: the values of
+// the variation axes of a variable font ([`TextElement::font_variations_property`]).
+func (o TextBlock) FontVariations() string { return getString(o.h, 1179) }
+// SetFontVariations writes FontVariations.
+func (o TextBlock) SetFontVariations(value string) error { return setString(o.h, 1179, value) }
+
 // FontWeight reads FontWeight. Defines the `FontWeight` property.
 func (o TextBlock) FontWeight() string { return getString(o.h, 327) }
 // SetFontWeight writes FontWeight.
@@ -2847,6 +2892,12 @@ func (o TemplatedControl) SetFontStretch(value FontStretch) error { return setI6
 func (o TemplatedControl) FontStyle() FontStyle { return FontStyle(getI64(o.h, 326)) }
 // SetFontStyle writes FontStyle.
 func (o TemplatedControl) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
+
+// FontVariations reads FontVariations. Defines the `FontVariations` property: the values of
+// the variation axes of a variable font ([`TextElement::font_variations_property`]).
+func (o TemplatedControl) FontVariations() string { return getString(o.h, 1179) }
+// SetFontVariations writes FontVariations.
+func (o TemplatedControl) SetFontVariations(value string) error { return setString(o.h, 1179, value) }
 
 // FontWeight reads FontWeight. Defines the `FontWeight` property.
 func (o TemplatedControl) FontWeight() string { return getString(o.h, 327) }
@@ -3342,9 +3393,9 @@ func (o AutoCompleteBox) SetText(value string) error { return setString(o.h, 944
 
 // UseFloatingPlaceholder reads UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder`
 // property.
-func (o AutoCompleteBox) UseFloatingPlaceholder() bool { return getBool(o.h, 1089) }
+func (o AutoCompleteBox) UseFloatingPlaceholder() bool { return getBool(o.h, 1092) }
 // SetUseFloatingPlaceholder writes UseFloatingPlaceholder.
-func (o AutoCompleteBox) SetUseFloatingPlaceholder(value bool) error { return setBool(o.h, 1089, value) }
+func (o AutoCompleteBox) SetUseFloatingPlaceholder(value bool) error { return setBool(o.h, 1092, value) }
 
 // ValueMemberBinding reads ValueMemberBinding.
 func (o AutoCompleteBox) ValueMemberBinding() string { return getString(o.h, 1101) }
@@ -3618,6 +3669,17 @@ func TextElementSetFontStretch(target Wrapper, value FontStretch) error { return
 func TextElementFontStyle(target Wrapper) FontStyle { return FontStyle(getI64(target.Handle(), 964)) }
 // TextElementSetFontStyle writes the attached property TextElement.FontStyle.
 func TextElementSetFontStyle(target Wrapper, value FontStyle) error { return setI64(target.Handle(), 964, int64(value)) }
+
+// TextElementFontVariations reads the attached property TextElement.FontVariations. Defines
+// the `FontVariations` property (upstream dfee7f224b): the values of the variation axes of a
+// variable font (`wght=650, wdth=85` in markup), inherited like the other font properties and
+// folded into the [`Typeface`] of the text, so that shaping and drawing use the instance of
+// the font at those values. Each value is clamped to its axis and an axis the font does not
+// have is ignored; `None` gives the design defaults. Animations interpolate it per axis
+// ([`FontVariationSettings::interpolate`]).
+func TextElementFontVariations(target Wrapper) string { return getString(target.Handle(), 1180) }
+// TextElementSetFontVariations writes the attached property TextElement.FontVariations.
+func TextElementSetFontVariations(target Wrapper, value string) error { return setString(target.Handle(), 1180, value) }
 
 // TextElementFontWeight reads the attached property TextElement.FontWeight. Defines the
 // `FontWeight` property.
@@ -12329,6 +12391,11 @@ func (o RichTextBlock) FontStyle() FontStyle { return FontStyle(getI64(o.h, 326)
 // SetFontStyle writes FontStyle.
 func (o RichTextBlock) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
 
+// FontVariations reads FontVariations.
+func (o RichTextBlock) FontVariations() string { return getString(o.h, 1179) }
+// SetFontVariations writes FontVariations.
+func (o RichTextBlock) SetFontVariations(value string) error { return setString(o.h, 1179, value) }
+
 // FontWeight reads FontWeight.
 func (o RichTextBlock) FontWeight() string { return getString(o.h, 327) }
 // SetFontWeight writes FontWeight.
@@ -14599,14 +14666,14 @@ func (o TableViewColumn) IsVisible() bool { return getBool(o.h, 510) }
 func (o TableViewColumn) SetIsVisible(value bool) error { return setBool(o.h, 510, value) }
 
 // MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
-func (o TableViewColumn) MaxWidth() float64 { return getF64(o.h, 600) }
+func (o TableViewColumn) MaxWidth() float64 { return getF64(o.h, 601) }
 // SetMaxWidth writes MaxWidth.
-func (o TableViewColumn) SetMaxWidth(value float64) error { return setF64(o.h, 600, value) }
+func (o TableViewColumn) SetMaxWidth(value float64) error { return setF64(o.h, 601, value) }
 
 // MinWidth reads MinWidth. Defines the `MinWidth` property.
-func (o TableViewColumn) MinWidth() float64 { return getF64(o.h, 614) }
+func (o TableViewColumn) MinWidth() float64 { return getF64(o.h, 615) }
 // SetMinWidth writes MinWidth.
-func (o TableViewColumn) SetMinWidth(value float64) error { return setF64(o.h, 614, value) }
+func (o TableViewColumn) SetMinWidth(value float64) error { return setF64(o.h, 615, value) }
 
 // SortCycle reads SortCycle. Defines the `SortCycle` property (WinUI).
 func (o TableViewColumn) SortCycle() TableViewSortCycle { return TableViewSortCycle(getI64(o.h, 883)) }
@@ -16293,3 +16360,8 @@ func (o BitmapImage) SetDecodePixelWidth(value int64) error { return setI64(o.h,
 func (o BitmapImage) UriSource() string { return getString(o.h, 1170) }
 // SetUriSource writes UriSource.
 func (o BitmapImage) SetUriSource(value string) error { return setString(o.h, 1170, value) }
+
+// TableViewRowAutomationPeer: An automation peer of a row of a `TableView`: a data item named
+// after the content of its visible cells, joined by spaces, where it has no name of its own
+// (upstream c4d24e9dab).
+type TableViewRowAutomationPeer struct{ ListItemAutomationPeer }
