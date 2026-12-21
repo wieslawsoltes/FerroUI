@@ -216,7 +216,43 @@ impl BitmapState {
     }
 
     fn materialize_raw_in_place(&mut self) {
-        if matches!(self.backing, ColdBacking::Raw { .. } | ColdBacking::Disposed) {
+        if let ColdBacking::Raw { image, bitmap } = &mut self.backing {
+            if bitmap.is_none() {
+                let info = image.image_info();
+                let mut raw = Bitmap::new();
+                if raw.try_alloc_pixels_info(&info, None) {
+                    let row_bytes = raw.row_bytes();
+                    let ok = raw
+                        .peek_pixels()
+                        .and_then(|mut pm| {
+                            pm.bytes_mut().map(|dst| {
+                                image.read_pixels(
+                                    &info,
+                                    dst,
+                                    row_bytes,
+                                    (0, 0),
+                                    skia_safe::image::CachingHint::Disallow,
+                                )
+                            })
+                        })
+                        .unwrap_or(false);
+                    if ok {
+                        raw.set_immutable();
+                        if self.meta.is_none() {
+                            self.meta = Some(PixelMeta {
+                                width: info.width(),
+                                height: info.height(),
+                                color_type: info.color_type(),
+                                alpha_type: info.alpha_type(),
+                            });
+                        }
+                        *bitmap = Some(SendBitmap(raw));
+                    }
+                }
+            }
+            return;
+        }
+        if matches!(self.backing, ColdBacking::Disposed) {
             return;
         }
         if let ColdBacking::Encoded(enc) = &self.backing {
