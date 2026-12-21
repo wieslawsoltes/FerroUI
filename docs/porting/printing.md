@@ -79,3 +79,50 @@ Printing is only done when it is shown, documented and checked on every platform
 | Android | `PrintManager` with a `PrintDocumentAdapter` | - | PDF |
 | Linux | Print portal | CUPS and IPP Everywhere over IPP | PDF, PWG raster |
 | Browser | `window.print()` with a print-only page document | - | SVG or PNG pages, PDF download |
+
+## 5. Implementation
+
+The core lives in `ferroui-printing` (`src/FerroUI.Printing`). Nothing of the framework depends on
+it: hello world links none of printing, and the print provider of a top level is created on first
+use.
+
+### 5.1 Print provider, tickets and jobs (#1881)
+
+- `IPrintProvider` has the members of the design: `can_print`, `can_show_print_dialog`,
+  `can_show_page_setup`, `get_printers_async`, `get_capabilities_async`,
+  `show_print_dialog_async` (resolves to `PrintSettings`, a printer and a ticket, or `None` when
+  canceled), `show_page_setup_async` and `print_async`, with the futures of the storage provider
+  (`LocalBoxFuture`).
+- `TopLevel.PrintProvider` is the extension `TopLevelPrintExtensions::print_provider`, because
+  `ferroui-controls` must not depend on the crate. The provider is, in order: the one of the
+  `IPrintProviderFactory` in the locator; the `ManagedPrintProvider` when the application chose the
+  managed system dialogs; the platform's (the optional feature `dyn IPrintProvider` of the top
+  level's platform implementation, what the native dialogs of #1887 to #1892 register); the
+  `ManagedPrintProvider`. It is kept per top level (a thread-local table held weakly by the top
+  level's side, since the top level has no field for it).
+- `UseManagedSystemDialogs` reaches printing through a marker:
+  `use_managed_system_dialogs` of `ferroui-dialogs` binds
+  `ferroui_controls::platform::ManagedSystemDialogsPreference` in the locator, and the print
+  provider follows it. `PrintingAppBuilderExtensions::use_managed_print_provider` chooses the
+  managed provider without the managed file dialogs, `use_print_provider_factory` any factory.
+- `PrintTicket` has WPF's settings as public fields, in DIPs (96 per inch): `page_media_size`
+  (`PageMediaSize`, a `PageMediaSizeName` of the ISO A, B and C series, JIS B and the North
+  American sizes, with its PWG self-describing name for IPP and CUPS, or a custom size),
+  `page_orientation`, `page_margins`, `copy_count`, `collation`, `duplexing`, `output_color`,
+  `page_resolution`, `page_ranges` (1-based, parsed from and formatted to `1-3, 5, 8-`),
+  `page_scaling` and `pages_per_sheet`. It computes the page size in the orientation of the
+  content, the printable area, the pixel size at its resolution, the selected pages and the
+  output order of collated and uncollated copies.
+- `PrintCapabilities::validate` is WPF's `MergeAndValidatePrintTicket`: each setting the printer
+  cannot do becomes the nearest it can, the margins are at least the unprintable border (turned
+  with the orientation), and the result lists what changed. `PrintCapabilities::pdf()` describes
+  print to PDF.
+- `PrintJob` is a handle with the name, the `IPrintDocumentSource`, the settings, progress and
+  completion events and cancellation. `spool_pages` is the page loop of every provider: it
+  paginates, gives the pages of the page ranges with their numbers, reports progress after each
+  and stops at a cancellation. A job completes once (`Submitted`, `Canceled`, `Abandoned` or
+  `Failed`, WinUI's `PrintTaskCompletion`).
+- `ManagedPrintProvider` has one printer, `PrinterInfo::save_as_pdf()`: it validates the ticket
+  against the PDF capabilities, asks for the file with the save picker of the top level's storage
+  provider (or takes `PrintSettings::output_file`) and writes the PDF (#1884). Its dialogs come
+  with #1894; until then `show_print_dialog_async` and `show_page_setup_async` fail as unsupported.
