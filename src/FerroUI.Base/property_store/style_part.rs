@@ -33,6 +33,32 @@ pub(super) struct StyleExtra {
     parent: Option<Rc<ParentClasses>>,
     /// The activators of the open rules of the set, in their order, and what they tell.
     activators: Vec<(Activated, Rc<RuleTurned>)>,
+    /// The animations of the rules that have some, applied to the element.
+    animations: Vec<RuleAnimations>,
+}
+
+/// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
+/// active. Ending them stops them.
+struct RuleAnimations {
+    rule: Rc<engine::Rule>,
+    trigger: crate::reactive::LightweightSubject<bool>,
+    /// Ended with the rule: dropping them stops the animations.
+    _applied: Vec<crate::reactive::Subscription>,
+    /// What the trigger told last.
+    told: Cell<Option<bool>>,
+}
+
+impl RuleAnimations {
+    fn new(rule: &Rc<engine::Rule>, element: &StyledElement) -> Self {
+        let trigger = crate::reactive::LightweightSubject::new();
+        let observed: Rc<dyn crate::reactive::IObservable<bool>> = Rc::new(trigger.clone());
+        let animations = rule.animations.as_deref().unwrap_or_default();
+        let applied = animations
+            .iter()
+            .map(|animation| crate::reactive::Subscription::new(animation.apply(element, None, observed.clone(), None, false)))
+            .collect();
+        Self { rule: rule.clone(), trigger, _applied: applied, told: Cell::new(None) }
+    }
 }
 
 /// Is told by an activator of an element that its rule turned.
@@ -424,6 +450,8 @@ impl ValueStore {
         self.rename_extra(set.as_ref());
         let parent = self.parent_classes();
         let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules()));
+        // The animations of a style are told whether it is on at the first look, before its values.
+        self.tell_animations(state.as_deref());
         if (is_pending || is_renewed) && !self.flag(FLAG_STYLE_GOING) {
             return self.go_by_looks(owner, self.rare.state(), state, false);
         }
@@ -465,7 +493,7 @@ impl ValueStore {
         }
         let known = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let asks_parent = set.is_some_and(|set| set.asks_parent());
-        let needs = set.filter(|set| asks_parent || !set.own_entries.is_empty() || !set.open.is_empty());
+        let needs = set.filter(|set| asks_parent || !set.own_entries.is_empty() || !set.open.is_empty() || set.animated);
         if !known && needs.is_none() {
             return false;
         }
@@ -477,9 +505,11 @@ impl ValueStore {
         }
         let mut is_renewed = false;
         let mut ended = Vec::new();
+        let mut ended_animations: Vec<RuleAnimations> = Vec::new();
         let next = needs.map(|set| {
             let mut entries = vec![None; set.own_entries.len()];
             let mut activators = Vec::new();
+            let mut animations = Vec::new();
             let mut parent = None;
             if let Some(extra) = &mut extra {
                 for (at, (rule, entry)) in extra.set.own_entries.iter().enumerate() {
@@ -496,6 +526,23 @@ impl ValueStore {
                     }
                 }
                 parent = extra.parent.take();
+                for running in std::mem::take(&mut extra.animations) {
+                    let stays = set.rules.iter().any(|rule| Rc::ptr_eq(rule, &running.rule)) && removed >> running.rule.type_ as u8 & 1 == 0;
+                    if stays {
+                        animations.push(running);
+                    } else {
+                        ended_animations.push(running);
+                    }
+                }
+            }
+            if set.animated {
+                if let Some(element) = element {
+                    for rule in set.rules.iter().filter(|rule| rule.animations.is_some()) {
+                        if !animations.iter().any(|running: &RuleAnimations| Rc::ptr_eq(&running.rule, rule)) {
+                            animations.push(RuleAnimations::new(rule, element));
+                        }
+                    }
+                }
             }
             if asks_parent && parent.is_none() {
                 parent = element.and_then(|element| element.templated_parent()).and_then(|parent| parent.cast::<StyledElement>()).map(|parent| {
@@ -525,7 +572,7 @@ impl ValueStore {
                 debug_assert_eq!(activators.len(), set.open.len(), "an activator for each open rule");
                 known.iter().for_each(|((_, activator), _)| activator.dispose());
             }
-            StyleExtra { set: set.clone(), entries, parent, activators }
+            StyleExtra { set: set.clone(), entries, parent, activators, animations }
         });
         let next = match next {
             Some(mut next) if !asks_parent => {
@@ -537,8 +584,11 @@ impl ValueStore {
         *self.rare().style_extra.borrow_mut() = next;
         if let Some(mut extra) = extra {
             ended.extend(extra.entries.iter_mut().filter_map(Option::take));
+            ended_animations.append(&mut extra.animations);
         }
         ended.iter().for_each(|own: &OwnEntry| own.entry.unsubscribe());
+        // Out of the element before they end: what an animation stops may ask for it.
+        drop(ended_animations);
         is_renewed
     }
 
@@ -626,6 +676,29 @@ impl ValueStore {
         } else if next != state {
             self.go(owner, Some(next), true);
         }
+        // After the values, as an instance tells its animations after the look its activator asked for.
+        self.tell_animations(self.rare.state().as_deref());
+    }
+
+    /// Tells the animations of the rules whether their rules are on in `state`, where that is not what they were told.
+    fn tell_animations(&self, state: Option<&StyleState>) {
+        let Some(rare) = self.rare.get() else { return };
+        let told: SmallVec<[(crate::reactive::LightweightSubject<bool>, bool); 2]> = {
+            let extra = rare.style_extra.borrow();
+            let Some(extra) = extra.as_ref().filter(|extra| !extra.animations.is_empty()) else { return };
+            extra
+                .animations
+                .iter()
+                .filter_map(|running| {
+                    let on = state.is_some_and(|state| {
+                        let place = state.set().rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule));
+                        place.is_some_and(|place| is_on(&state.on, place))
+                    });
+                    (running.told.replace(Some(on)) != Some(on)).then(|| (running.trigger.clone(), on))
+                })
+                .collect()
+        };
+        told.into_iter().for_each(|(trigger, on)| crate::reactive::IObserver::on_next(&trigger, on));
     }
 
     /// Gives the element another state and tells what changes by it. `turned`: the classes changed, the set is the same.

@@ -625,7 +625,8 @@ fn only_a_style_instance_with_animations_keeps_extras() {
     assert!(frame <= 5 * words + weak, "{frame}");
     let instance = std::mem::size_of::<crate::styling::StyleInstance>();
     assert!(instance <= frame + 5 * words + weak, "{instance}");
-
+    // The instances of the styles are those of the frames, without the shared states of the style engine.
+    crate::styling::testing::use_new_engine(false);
     let clock = start();
     let animation = create_opacity_animation(
         SetterValue::Value(Rc::new(1.0_f64)),
@@ -659,6 +660,45 @@ fn only_a_style_instance_with_animations_keeps_extras() {
 
     root.styles().clear();
     assert_eq!(instances_with_extras(&target), (0, 0));
+    clock.pulse(seconds(1.75));
+    assert!(!clock.has_observers());
+    crate::styling::testing::use_new_engine(true);
+}
+
+/// With the shared states of the style engine, a style with animations is a rule like the others: the element has no
+/// frame for it, and the animations run while the rule is on, as those of an instance do while it is active.
+#[test]
+fn a_style_with_animations_is_a_rule_of_the_shared_states() {
+    let clock = start();
+    let animation = create_opacity_animation(
+        SetterValue::Value(Rc::new(1.0_f64)),
+        SetterValue::Value(Rc::new(0.0_f64)),
+    );
+    animation.set_fill_mode(FillMode::None);
+    let animated = Style::with_selector(Selectors::of_type::<Border>().class("foo"));
+    animated.add_animation(&animation);
+    let setters = Style::with_selector(Selectors::of_type::<Border>().class("foo"));
+    setters.add(Setter::new(Layoutable::width_property(), 12.0_f64));
+    let root = TestRoot::new();
+    root.styles().add(animated);
+    root.styles().add(setters);
+    let target = Border::new();
+    root.set_child(&target);
+    assert_eq!(instances_with_extras(&target), (0, 0));
+
+    clock.pulse(SignedDuration::ZERO);
+    target.classes().add("foo");
+    assert_eq!(target.width(), 12.0);
+    clock.pulse(seconds(1.0));
+    clock.pulse(seconds(1.5));
+    assert_eq!(target.opacity(), 0.5);
+    assert_eq!(instances_with_extras(&target), (0, 0));
+
+    target.classes().remove("foo");
+    assert!(target.width().is_nan());
+    assert_eq!(target.opacity(), 1.0);
+
+    root.styles().clear();
     clock.pulse(seconds(1.75));
     assert!(!clock.has_observers());
 }

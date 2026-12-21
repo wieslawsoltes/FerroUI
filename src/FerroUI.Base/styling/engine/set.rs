@@ -51,6 +51,8 @@ pub(crate) struct Rule {
     pub generation: (u32, u32),
     /// The instance that the style gives every element it always matches.
     pub shared: Option<Rc<StyleInstance>>,
+    /// The animations of the style, which run at each element while the rule is on there.
+    pub animations: Option<Rc<[Rc<dyn crate::animation::IAnimation>]>>,
 }
 
 /// The value of a property that a state gives to every element that is in it.
@@ -102,6 +104,8 @@ pub(crate) struct StyleSet {
     high: Box<[u32]>,
     /// The rules that an activator of the element tells of.
     pub open: Box<[u32]>,
+    /// Some rule has animations.
+    pub animated: bool,
     /// The class of the elements, whose default values the edges have.
     pub class: &'static TypeInfo,
     /// Property numbers with the rule and the entry, by property and then from the weakest rule to the strongest.
@@ -235,6 +239,7 @@ impl StyleSet {
             order.sort_by_key(|rule| batch_of(batches, rules[*rule as usize].type_));
             order.into()
         });
+        let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             batches,
@@ -245,6 +250,7 @@ impl StyleSet {
             parent,
             high: high.into(),
             open: open.into(),
+            animated,
             class,
             by_property: by_property.into(),
             kept: kept.into(),

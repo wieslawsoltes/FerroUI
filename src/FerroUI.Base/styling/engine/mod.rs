@@ -956,9 +956,8 @@ fn rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_sh
 
 fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<Rule, Open> {
     style.watch_setters();
-    if style.has_animations() {
-        return Err(Open);
-    }
+    // The animations run at each element while the rule is on there (`property_store::style_part::RuleAnimations`).
+    let animations = style.has_animations().then(|| style.animations().snapshot().iter().cloned().collect());
     let mut entries: Vec<RuleEntry> = Vec::new();
     // What every element is given that the style always matches is what the first was given.
     let shared = if when.is_none() && can_share { style.shared_entries(type_) } else { None };
@@ -1010,6 +1009,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
         setters,
         generation: generation(),
         shared: instance,
+        animations,
     })
 }
 
