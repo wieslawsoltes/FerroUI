@@ -12,6 +12,7 @@ import FerroLean.Src.FerroUIControlsColorPicker.ColorSpectrum
 import FerroLean.Src.FerroUIControlsColorPicker.ColorSpectrumFiles
 import FerroLean.Src.FerroUIControlsColorPicker.ColorView
 import FerroLean.Src.FerroUIControlsColorPicker.ColorViewFiles
+import FerroLean.Src.FerroUIControlsColorPicker.ColorViewPicker
 import FerroLean.Src.FerroUIControlsColorPicker.Converters
 import FerroLean.Src.FerroUIControlsColorPicker.ConvertersFiles
 import FerroLean.Src.FerroUIControlsColorPicker.HelpersFiles
