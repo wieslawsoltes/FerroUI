@@ -1117,7 +1117,8 @@ impl ValueStore {
 
     /// What can give the property a value, or (`None`) any value, weakest first.
     fn givers(&self, property: Option<&FerroProperty>, with_off: bool) -> SmallVec<[(FramePriority, Giver); 8]> {
-        let frames = self.rare.get().map_or(Vec::new(), |rare| rare.frames.borrow().clone());
+        // Kept beside the store, without a heap block for the few frames an element has.
+        let frames: SmallVec<[Rc<dyn ValueFrame>; 4]> = self.rare.get().map_or_else(SmallVec::new, |rare| rare.frames.borrow().iter().cloned().collect());
         let mut frames = frames.into_iter().peekable();
         let mut all = SmallVec::new();
         if let Some(state) = self.rare.state() {
