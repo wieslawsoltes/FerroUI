@@ -213,6 +213,11 @@ fn register_all() {
                     activity_handle_on_back_pressed as unsafe extern "system" fn(_, _, _) -> _
                 ),
                 native!(
+                    c"nativeGetKeyboardShortcuts",
+                    c"(J)[Ljava/lang/String;",
+                    activity_get_keyboard_shortcuts as unsafe extern "system" fn(_, _, _) -> _
+                ),
+                native!(
                     c"nativeOnBackStarted",
                     c"(JFFFI)V",
                     activity_on_back_started as unsafe extern "system" fn(_, _, _, _, _, _, _)
@@ -588,6 +593,19 @@ unsafe extern "system" fn activity_on_back_pressed(_env: *mut JNIEnv, _class: jo
     guard(0, || match FerroActivity::from_handle(handle) {
         Some(activity) => activity.on_back_pressed() as JBoolean,
         None => 0,
+    })
+}
+
+/// The keyboard shortcuts of the activity of `handle` for the shortcuts helper of the system
+/// (#1860): a line of the key code, the meta state and the label for each.
+unsafe extern "system" fn activity_get_keyboard_shortcuts(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+) -> jobject {
+    guard(ptr::null_mut(), || match FerroActivity::from_handle(handle) {
+        Some(activity) => super::java::new_string_array(&activity.keyboard_shortcuts()).into_raw(),
+        None => ptr::null_mut(),
     })
 }
 

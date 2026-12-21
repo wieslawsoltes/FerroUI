@@ -33,6 +33,9 @@ autofill = ["ferroui-desktop?/autofill", "ferroui-browser?/autofill"]
 # Passkeys for `CredentialManager` on the desktop (#1821, `ferroui-desktop/passkeys`). Android and iOS
 # have theirs by default.
 passkeys = ["ferroui-desktop?/passkeys"]
+# The menus of the platform for `MenuFlyout` and `ContextMenu` on the desktop
+# (`ferroui-desktop/platform-menu`), chosen at run time by `PlatformMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
+platform-menu = ["ferroui-desktop?/platform-menu"]
 # The themes.
 # The theme of the dock follows them: `fluent` and `simple` turn on the dock theme of the same name
 # when `dock` is on.
