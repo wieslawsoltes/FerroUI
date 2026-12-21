@@ -197,10 +197,23 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | Listeners told which class changed: this engine before and after (the original's engine gains 12%, 82,815 to 72,937) | focus the next text box | 79,818 | 76,797 | 1.04x faster |
 | Property values lent to selectors, not boxed (both engines) | focus the next text box | 71,072 | 66,512 | 1.1x faster |
 | Property values lent to selectors, not boxed (both engines) | a property selector, changed | 5,690 | 4,138 | 1.4x faster |
+| One invalidation handler per visual, a token per brush (both engines) | pointer over a button | 55,794 | 36,874 | 1.5x faster |
+| One invalidation handler per visual, a token per brush (both engines) | select the next item | 76,063 | 30,071 | 2.5x faster |
+| One invalidation handler per visual, a token per brush (both engines) | focus the next text box | 64,228 | 60,103 | 1.1x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
 | Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
 | Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
 | Theme setters without the place of the declaration | the first window, Fluent: this engine before and after (the original's engine gains as much) | 28,010,208 | 24,828,588 | 1.13x faster |
+
+**Outside the engine.** A style change sets values, and what a value change costs counts as much:
+
+- A visual subscribes to the invalidation of the brushes, pens, transforms, geometries and effects of
+  its render-affecting properties. It puts one handler, made once, in the list of the media object and
+  keeps the token; a change of brush moves a token, with no closure, disposable or subscription made and
+  freed for each value (`Visual::update_affects_render_subscription`, `media::invalidation_list`). The
+  new engine on its own, before and after: pointer over 43,202 to 36,874, select 34,785 to 30,071,
+  focus 66,512 to 60,103 instructions; allocations of pointer over 28 to 16 blocks.
+- A property selector compares the value the store lends (section 6).
 
 Smaller steps, each measured: a value frame holds a single entry without a vector (both engines), the
 presence bits of an edge kept once, one presence build per state change, checks of animations and

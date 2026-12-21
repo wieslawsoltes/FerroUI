@@ -26,7 +26,7 @@ pub struct Geometry {
     is_dirty: Cell<bool>,
     can_invalidate: bool,
     platform_impl: RefCell<Option<Arc<dyn IGeometryImpl>>>,
-    changed: HandlerList<dyn Fn()>,
+    pub(crate) changed: HandlerList<dyn Fn()>,
     transform_subscription: RefCell<Option<Subscription>>,
     resource: CompositorResourceHolder,
 }

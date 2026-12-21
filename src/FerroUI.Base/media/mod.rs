@@ -273,6 +273,7 @@ pub use geometry_drawing::GeometryDrawing;
 pub use glyph_run_drawing::GlyphRunDrawing;
 pub use geometry_hit_test_result::GeometryHitTestResult;
 pub use i_affects_render::{affects_render_source, can_value_affect_render, subscribe_invalidated, IAffectsRender};
+pub(crate) use i_affects_render::{invalidation_list, invalidation_list_of_value};
 pub use i_experimental_acrylic_material::IExperimentalAcrylicMaterial;
 pub use i_image::{IImage, ImageLoadHandler, ImageLoadResult, ImageScaleVariant, ImageVariantContext};
 pub use i_image_brush::{IImageBrush, IImageBrushSource};

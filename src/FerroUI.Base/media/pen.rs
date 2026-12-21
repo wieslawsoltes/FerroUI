@@ -34,7 +34,7 @@ type DashStyleSubscription = (Ref<DashStyle>, Subscription);
 #[repr(C)]
 pub struct Pen {
     base: FerroObject,
-    invalidated: HandlerList<dyn Fn()>,
+    pub(crate) invalidated: HandlerList<dyn Fn()>,
     subscribed_to_dashes: RefCell<Option<DashStyleSubscription>>,
     resource: CompositorResourceHolder,
 }

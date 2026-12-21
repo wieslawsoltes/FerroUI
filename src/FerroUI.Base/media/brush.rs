@@ -22,7 +22,7 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct Brush {
     base: Animatable,
-    invalidated: HandlerList<dyn Fn()>,
+    pub(crate) invalidated: HandlerList<dyn Fn()>,
     resource: CompositorResourceHolder,
 }
 

@@ -158,7 +158,33 @@ struct VisualSubscriptions {
     /// To the `changed` notification of the render transform, while the visual is attached.
     render_transform: Option<Subscription>,
     /// To the invalidation of the values of render-affecting properties, by property.
-    affects_render: Vec<(&'static FerroProperty, Rc<dyn IDisposable>)>,
+    affects_render: Vec<(&'static FerroProperty, RenderSubscription)>,
+    /// The one handler the visual puts in the lists of the media objects of those properties: it invalidates the visual.
+    invalidate: Option<Rc<dyn Fn()>>,
+}
+
+/// A subscription of a visual to the invalidation of the value of a render-affecting property.
+enum RenderSubscription {
+    /// The token of the visual's handler in the list of a media object
+    /// ([`crate::media::invalidation_list_of_value`]).
+    Listed(WeakRef<crate::FerroObject>, u64),
+    /// A value that subscribes otherwise.
+    Disposable(Rc<dyn IDisposable>),
+}
+
+impl RenderSubscription {
+    fn end(self) {
+        match self {
+            Self::Listed(object, token) => {
+                if let Some(object) = object.upgrade() {
+                    if let Some(list) = crate::media::invalidation_list(&object) {
+                        list.remove(token);
+                    }
+                }
+            }
+            Self::Disposable(subscription) => subscription.dispose(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -1008,7 +1034,7 @@ impl Drop for Visual {
     fn drop(&mut self) {
         if let Some(mut subscriptions) = self.subscriptions.take() {
             for (_, subscription) in subscriptions.affects_render.drain(..) {
-                subscription.dispose();
+                subscription.end();
             }
         }
     }
@@ -2802,20 +2828,40 @@ impl Visual {
             position.map(|position| subscriptions.affects_render.swap_remove(position))
         });
         if let Some((_, subscription)) = old.flatten() {
-            subscription.dispose();
+            subscription.end();
         }
 
         // The handler is made for a value that can change only: an immutable
         // brush, the common value of a brush property, has nothing to
-        // subscribe to.
-        let Some(source) = affects_render_source(e.new_value()) else { return };
-        let weak = self.to_ref().downgrade();
-        let subscription = source.invalidated(Rc::new(move || {
-            if let Some(target) = weak.upgrade() {
-                target.invalidate_visual();
-            }
-        }));
+        // subscribe to. A media object with a list of its own takes the one
+        // handler of the visual, with no allocation for the value.
+        let new_value = e.new_value();
+        if let Some((object, list)) = crate::media::invalidation_list_of_value(new_value) {
+            let token = list.add(self.invalidate_handler());
+            let subscription = RenderSubscription::Listed(object.to_weak(), token);
+            self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
+            return;
+        }
+        let Some(source) = affects_render_source(new_value) else { return };
+        let subscription = RenderSubscription::Disposable(source.invalidated(self.invalidate_handler()));
         self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
+    }
+
+    /// The handler that invalidates the visual, made once.
+    fn invalidate_handler(&self) -> Rc<dyn Fn()> {
+        self.with_subscriptions(|subscriptions| {
+            subscriptions
+                .invalidate
+                .get_or_insert_with(|| {
+                    let weak = self.to_ref().downgrade();
+                    Rc::new(move || {
+                        if let Some(target) = weak.upgrade() {
+                            target.invalidate_visual();
+                        }
+                    })
+                })
+                .clone()
+        })
     }
 
     /// Called when a visual's render transform property changes: while the

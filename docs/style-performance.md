@@ -36,6 +36,9 @@ turn; on a property no style gives (a caret position, a scroll offset), it costs
   same rank.
 - Handlers of property changes that change classes or styles of the same element while it is told are
   supported, at the cost of the rest of that change being told by a look.
+- A brush, pen, transform, geometry or effect that can change makes each visual that shows it listen to
+  it (one token per property; the handler is made once per visual). An immutable brush has nothing to
+  listen to: use one for values that never change.
 
 ## 3. Measuring
 

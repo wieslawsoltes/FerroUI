@@ -19,7 +19,7 @@ type InputHandlerFn = for<'a> fn(&'a FerroObject) -> Option<&'a dyn IEffectInput
 #[repr(C)]
 pub struct Effect {
     base: Animatable,
-    invalidated: HandlerList<dyn Fn()>,
+    pub(crate) invalidated: HandlerList<dyn Fn()>,
     /// For a custom effect class, how its snapshot is made (#455).
     custom: Option<CustomSnapshotFn>,
     /// For an interactive custom effect class, how its input handler is
