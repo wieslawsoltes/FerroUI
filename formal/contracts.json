@@ -62223,6 +62223,20 @@
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
       "pattern": "pub fn on_cancelled\\(&self, handler: impl FnOnce\\(\\) \\+ Send \\+ 'static\\)[\\s\\S]*?if self\\.is_cancelled\\(\\)",
       "dotall": true
+    },
+    {
+      "id": "native.ferro_ui_native.frn_url_session_length_guard",
+      "file": "native/FerroUI.Native/src/OSX/FrnUrlSession.mm",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_url_session_download_lifecycle",
+      "pattern": "StateOfTask\\(task, true, state\\)[\\s\\S]*?state\\.Body\\.length > INT_MAX",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_native.mac_os_image_fetcher_response_and_errors",
+      "file": "src/FerroUI.Native/mac_os_image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_image_fetcher_response_and_url_error_codes",
+      "pattern": "pub\\(crate\\) fn outcome_of_response\\([\\s\\S]*?pub\\(crate\\) fn error_of_url_error\\(",
+      "dotall": true
     }
   ]
 }

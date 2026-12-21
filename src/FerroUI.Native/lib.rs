@@ -76,6 +76,8 @@ mod icon_loader;
 mod mac_os_accessibility_settings;
 #[cfg(target_os = "macos")]
 mod mac_os_activatable_lifetime;
+#[cfg(target_os = "macos")]
+mod mac_os_image_fetcher;
 
 #[cfg(target_os = "macos")]
 mod mac_os_mounted_volume_info_provider;
