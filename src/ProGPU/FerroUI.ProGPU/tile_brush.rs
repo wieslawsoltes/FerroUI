@@ -75,10 +75,10 @@ fn absolute_transform(brush: &dyn IBrush, target: Rect) -> Option<Matrix> {
 
 fn with_brush_transforms(mut matrix: Matrix, brush: &dyn IBrush, target: Rect) -> Matrix {
     if let Some(relative) = relative_transform(brush, target) {
-        matrix = matrix * relative;
+        matrix *= relative;
     }
     if let Some(absolute) = absolute_transform(brush, target) {
-        matrix = matrix * absolute;
+        matrix *= absolute;
     }
     matrix
 }
@@ -95,8 +95,8 @@ pub(super) fn address_modes(mode: TileMode) -> (u32, u32) {
         }
     };
     (
-        along(mode == TileMode::FlipX || mode == TileMode::FlipXY) as u32,
-        along(mode == TileMode::FlipY || mode == TileMode::FlipXY) as u32,
+        along(mode == TileMode::FlipX || mode == TileMode::FlipXY),
+        along(mode == TileMode::FlipY || mode == TileMode::FlipXY),
     )
 }
 
@@ -117,7 +117,7 @@ impl ProGpuDrawingContext {
             return false;
         }
         let Some(paint) = self.tile_paint(brush, target, bounds) else { return false };
-        let mask = self.vector_mask(data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
+        let mask = self.vector_mask(data, PROGPU_NATIVE_CLIP_INTERSECT);
         self.push_mask_clip(mask);
         let drawn = self.draw_tiles(&paint, bounds);
         self.pop_clip();
@@ -142,7 +142,7 @@ impl ProGpuDrawingContext {
         self.current.mask = NO_INDEX;
         self.current.clip_rect = None;
         self.changed();
-        self.push_scene_layer(Some(mask.bounds), 1.0, PROGPU_NATIVE_BLEND_DST_IN as u32);
+        self.push_scene_layer(Some(mask.bounds), 1.0, PROGPU_NATIVE_BLEND_DST_IN);
         if let Some(paint) = &mask.paint {
             self.draw_tiles(paint, mask.bounds);
         }
@@ -433,14 +433,14 @@ impl ProGpuDrawingContext {
         let Some(image) = self.sampled_texture(&texture, false) else { return false };
         let (tile_width, tile_height) = (f64::from(paint.width), f64::from(paint.height));
         let (address_u, address_v) = address_modes(paint.mode);
-        let mut flags = PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32;
+        let mut flags = PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED;
         let (source, destination) = if paint.mode == TileMode::None {
             let tile = Rect::new(0.0, 0.0, tile_width, tile_height);
             (tile, tile)
         } else {
             flags |= (address_u << PROGPU_NATIVE_SCENE_IMAGE_ADDRESS_U_SHIFT)
                 | (address_v << PROGPU_NATIVE_SCENE_IMAGE_ADDRESS_V_SHIFT)
-                | PROGPU_NATIVE_SCENE_IMAGE_EXTENDED_SOURCE_RECT as u32;
+                | PROGPU_NATIVE_SCENE_IMAGE_EXTENDED_SOURCE_RECT;
             let covered = transform_bounds(shape, &from_shape);
             let covered = Rect::new(covered.x - 1.0, covered.y - 1.0, covered.width + 2.0, covered.height + 2.0);
             let source = Rect::new(
@@ -458,7 +458,7 @@ impl ProGpuDrawingContext {
             image_height: image.height,
             row_bytes: image.row_bytes,
             // As the other backends: the nearest pixel of the tile, which is at target resolution.
-            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32,
+            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST,
             source_rect: image_rect(source),
             destination_rect: image_rect(destination),
             transform: affine(&paint.to_shape),
@@ -509,9 +509,9 @@ mod tests {
     #[test]
     fn a_tile_mode_is_the_address_mode_of_each_axis() {
         let (clamp, repeat, mirror) = (
-            PROGPU_NATIVE_IMAGE_ADDRESS_CLAMP as u32,
-            PROGPU_NATIVE_IMAGE_ADDRESS_REPEAT as u32,
-            PROGPU_NATIVE_IMAGE_ADDRESS_MIRROR_REPEAT as u32,
+            PROGPU_NATIVE_IMAGE_ADDRESS_CLAMP,
+            PROGPU_NATIVE_IMAGE_ADDRESS_REPEAT,
+            PROGPU_NATIVE_IMAGE_ADDRESS_MIRROR_REPEAT,
         );
         assert_eq!((clamp, clamp), address_modes(TileMode::None));
         assert_eq!((repeat, repeat), address_modes(TileMode::Tile));

@@ -2,6 +2,7 @@
 //! `PERF_FONTS` (or the embedded Material theme fallback on browser/mobile), and the window or
 //! single-view / activity host across desktop, browser, iOS, and Android.
 
+use crate::canvas::{CanvasBenchView, CanvasScenario};
 use crate::gauntlet::GauntletView;
 use crate::patchwork::PatchworkView;
 use crate::wall::WallView;
@@ -33,11 +34,13 @@ pub struct Launch {
     pub wall: bool,
     /// Whether the screen is the patchwork in place of the gauntlet and the still wall.
     pub patchwork: bool,
+    /// Optional direct 2D Canvas (`DrawingContext`) benchmark scenario.
+    pub canvas: Option<CanvasScenario>,
 }
 
 impl Default for Launch {
     fn default() -> Self {
-        Self { tier: 5, freeze: 0, wall: false, patchwork: false }
+        Self { tier: 5, freeze: 0, wall: false, patchwork: false, canvas: None }
     }
 }
 
@@ -50,15 +53,18 @@ static BACKEND_LABEL: RwLock<Option<String>> = RwLock::new(None);
 static REPORT_FPS: OnceLock<bool> = OnceLock::new();
 
 impl Launch {
-    /// Builds a [`Launch`] from a scenario name (`"gauntlet"`, `"wall"`, `"patchwork"`), tier,
-    /// and freeze frame.
+    /// Builds a [`Launch`] from a scenario name (`"gauntlet"`, `"wall"`, `"patchwork"`, or
+    /// `"canvas_rects"` / `"canvas_shapes"` / `"canvas_paths"` / `"canvas_gradients"` /
+    /// `"canvas_text"` / `"canvas_rich"`), tier, and freeze frame.
     pub fn from_scenario(scenario: &str, tier: i32, freeze: i32) -> Self {
         let scenario = scenario.trim().to_ascii_lowercase();
+        let canvas = CanvasScenario::parse(&scenario);
         Self {
             tier: tier.max(1),
             freeze: freeze.max(0),
-            wall: scenario == "wall",
-            patchwork: scenario == "patchwork",
+            wall: canvas.is_none() && scenario == "wall",
+            patchwork: canvas.is_none() && scenario == "patchwork",
+            canvas,
         }
     }
 
@@ -121,7 +127,9 @@ impl Launch {
 
     /// The name of the screen asked for, as the harness names its scenarios.
     pub fn scenario(&self) -> &'static str {
-        if self.patchwork {
+        if let Some(canvas) = self.canvas {
+            canvas.name()
+        } else if self.patchwork {
             "patchwork"
         } else if self.wall {
             "wall"
@@ -133,7 +141,9 @@ impl Launch {
     /// The screen asked for.
     pub fn screen() -> Ref<Control> {
         let launch = Self::get();
-        if launch.patchwork {
+        if let Some(canvas) = launch.canvas {
+            CanvasBenchView::new(canvas, launch.tier, launch.freeze).upcast()
+        } else if launch.patchwork {
             PatchworkView::new(launch.tier, launch.freeze).upcast()
         } else if launch.wall {
             WallView::new(launch.tier, launch.freeze).upcast()

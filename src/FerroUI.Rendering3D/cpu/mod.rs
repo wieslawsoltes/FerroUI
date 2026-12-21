@@ -236,7 +236,11 @@ impl TexelCache {
             entry.last_used = self.clock;
             return entry.texels.clone();
         }
-        self.entries.retain(|entry| entry.key != key);
+        self.entries.retain(|entry| match (&entry.key, &key) {
+            (BrushTextureKey::Content { id: a, .. }, BrushTextureKey::Content { id: b, .. }) => a != b,
+            (BrushTextureKey::Image { identity: a, .. }, BrushTextureKey::Image { identity: b, .. }) => a != b,
+            _ => entry.key != key,
+        });
         let texels = match (source.content(), size) {
             (Some(content), Some(size)) => self.renderer.as_mut().and_then(|render| (render.0)(content, size)),
             _ => source.texels(),
@@ -293,6 +297,27 @@ impl CpuRasterizer {
     pub fn set_content_renderer(&mut self, renderer: Option<ContentRenderer>) {
         self.textures.renderer = renderer.map(std::panic::AssertUnwindSafe);
         self.textures.entries.retain(|entry| !matches!(entry.key, BrushTextureKey::Content { .. }));
+    }
+
+    /// Drops cached brush texels and releases reusable rasterization scratch buffers.
+    pub fn clear_caches(&mut self) {
+        self.textures.entries.clear();
+        self.vertices.clear();
+        self.vertices.shrink_to_fit();
+        self.triangles.clear();
+        self.triangles.shrink_to_fit();
+        self.passes.clear();
+        self.passes.shrink_to_fit();
+        self.tile_offsets.clear();
+        self.tile_offsets.shrink_to_fit();
+        self.tile_cursor.clear();
+        self.tile_cursor.shrink_to_fit();
+        self.tile_triangles.clear();
+        self.tile_triangles.shrink_to_fit();
+        self.color.clear();
+        self.color.shrink_to_fit();
+        self.depth.clear();
+        self.depth.shrink_to_fit();
     }
 
     /// Renders `scene` into an image of `size` pixels (each side clamped to 0..[`MAX_SIDE`]).

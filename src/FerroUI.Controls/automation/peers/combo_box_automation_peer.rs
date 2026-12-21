@@ -1,7 +1,8 @@
 use super::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, ControlAutomationPeer, ControlAutomationPeerImpl,
-    ItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeer, SelectingItemsControlAutomationPeerImpl,
-    SelectingItemsControlAutomationPeerImplExt, UnrealizedElementAutomationPeer,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, ControlAutomationPeer,
+    ControlAutomationPeerImpl, ItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeer,
+    SelectingItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeerImplExt,
+    UnrealizedElementAutomationPeer,
 };
 use crate::automation::provider::{IExpandCollapseProvider, IValueProvider, ProviderError, ProviderAdapter};
 use crate::automation::{
@@ -10,7 +11,6 @@ use crate::automation::{
 };
 use crate::primitives::AccessText;
 use crate::{ComboBox, ComboBoxItem, ContentControl, Control, TextBlock};
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroPropertyChangedEventArgs, Ref, StaticType, WeakRef,
 };
@@ -280,15 +280,14 @@ impl AutomationPeerImpl for UnrealizedSelectionPeer {
             }
 
             if result.is_none() {
-                result = c
-                    .get_value(ContentControl::content_property())
-                    .map(|content| ValueTypes::to_display_string(Some(&content)));
+                result =
+                    c.get_value(ContentControl::content_property()).and_then(|content| content_display_name(&content));
             }
 
             return result;
         }
 
-        item.map(|item| ValueTypes::to_display_string(Some(&item)))
+        item.and_then(|item| content_display_name(&item))
     }
 }
 

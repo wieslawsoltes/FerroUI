@@ -36,9 +36,14 @@ import keyword
 import os
 import sys
 
+from pathlib import Path
+
 from generate_cpp_bindings import kinds_of, ordered
 from generate_dart_bindings import _word_count
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -91,12 +96,55 @@ _H = _c.c_uint64
 _I = _c.c_int64
 _S = _c.c_int32
 
+FERRO_OK = 0
+FERRO_NOT_SUPPORTED = -12
+FERRO_CANCELED = -17
+FERRO_PENDING = 1
+
+
+def _not_supported_message(name):
+    return (
+        f"symbol '{name}' is not exported by the loaded FerroUI library; "
+        "add its area or function to ferroui.json and rebuild the library"
+    )
+
+
+class _LazyFn:
+    """Resolves a C ABI symbol on first call so bindings load against trimmed per-application
+    libraries (#2105, #2118) and report FERRO_NOT_SUPPORTED naming ferroui.json when absent."""
+
+    __slots__ = ("_name", "_result", "_arguments", "_fn")
+
+    def __init__(self, name, result, arguments):
+        self._name = name
+        self._result = result
+        self._arguments = arguments
+        self._fn = None
+
+    def resolve(self):
+        fn = self._fn
+        if fn is not None:
+            return fn
+        try:
+            fn = getattr(_lib, self._name)
+        except AttributeError as error:
+            raise FerroError(FERRO_NOT_SUPPORTED, _not_supported_message(self._name)) from error
+        fn.restype = self._result
+        fn.argtypes = self._arguments
+        self._fn = fn
+        return fn
+
+    def __call__(self, *args):
+        return self.resolve()(*args)
+
 
 def _fn(name, result, *arguments):
-    function = getattr(_lib, name)
-    function.restype = result
-    function.argtypes = arguments
-    return function
+    return _LazyFn(name, result, arguments)
+
+
+def has_symbol(name):
+    """Returns True when `name` is exported by the loaded FerroUI library."""
+    return hasattr(_lib, name)
 
 
 _EVENT = _c.CFUNCTYPE(_I, _c.c_void_p, _H, _I)
@@ -367,6 +415,186 @@ def check_library():
         raise FerroError(-1, "the library was built for another selection")
 
 
+# ---- tagged values (docs/c-abi.md, section 27): many properties in one call ----------------------
+
+class _Text(_c.Structure):
+    _fields_ = [("data", _c.c_char_p), ("length", _I)]
+
+
+class _Data(_c.Union):
+    _fields_ = [("integer", _I), ("number", _c.c_double), ("handle", _H), ("text", _Text),
+                ("quad", _c.c_double * 4)]
+
+
+class _Value(_c.Structure):
+    _fields_ = [("kind", _S), ("reserved", _S), ("data", _Data)]
+
+
+class _Record(_c.Structure):
+    _fields_ = [("object", _H), ("property", _I), ("value", _Value), ("status", _S), ("reserved", _S)]
+
+
+_functions = {}
+
+
+def _optional(name, result, *arguments):
+    """A call of an optional group, resolved lazily on first use: a trimmed library for one
+    application has it only when its manifest (`ferroui.json`) names the group or function."""
+    function = _functions.get(name)
+    if function is None:
+        function = _fn(name, result, *arguments)
+        _functions[name] = function
+    return function.resolve()
+
+
+def _value_of(value, kept):
+    item = _Value()
+    if value is None:
+        item.kind = 0
+    elif isinstance(value, bool):
+        item.kind, item.data.integer = 1, int(value)
+    elif isinstance(value, _enum.Enum):
+        item.kind, item.data.integer = 11, int(value.value)
+    elif isinstance(value, int):
+        item.kind, item.data.integer = 2, value
+    elif isinstance(value, float):
+        item.kind, item.data.number = 3, value
+    elif isinstance(value, str):
+        data = value.encode("utf-8")
+        kept.append(data)
+        item.kind, item.data.text.data, item.data.text.length = 4, data, len(data)
+    elif isinstance(value, FerroObject):
+        item.kind, item.data.handle = 5, value.handle
+    elif isinstance(value, tuple) and len(value) == 4:
+        item.kind = 7
+        item.data.quad[:] = [float(part) for part in value]
+    else:
+        raise TypeError(f"no tagged value for {value!r}")
+    return item
+
+
+def _python_value(value):
+    kind = value.kind
+    if kind == 0:
+        return None
+    if kind == 1:
+        return bool(value.data.integer)
+    if kind in (2, 6, 11):
+        return value.data.integer
+    if kind == 3:
+        return value.data.number
+    if kind == 4:
+        return _c.string_at(value.data.text.data, value.data.text.length).decode("utf-8")
+    if kind == 5:
+        return FerroObject(value.data.handle) if value.data.handle else None
+    if kind in (8, 9):
+        return tuple(value.data.quad[:2])
+    if kind in (7, 10):
+        return tuple(value.data.quad[:])
+    return None
+
+
+def set_values(writes):
+    """Writes many properties of many objects in one call: `writes` is a list of (object, property
+    ID, value), a value being None, a bool, an int, an enumeration member, a float, a str, an object
+    or a tuple of four numbers (a thickness). One call through ctypes in place of one per value.
+    Raises FerroError with the status of the first record that failed; the others are written."""
+    kept = []
+    records = (_Record * len(writes))()
+    for record, (target, prop, value) in zip(records, writes):
+        record.object, record.property, record.value = target.handle, prop, _value_of(value, kept)
+    failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(records, len(writes))
+    if failed < 0:
+        raise FerroError(failed, _error_text())
+    if failed:
+        first = next(record.status for record in records if record.status != _OK)
+        raise FerroError(first, _error_text())
+
+
+class ValueBatch:
+    """Writes of the same properties of the same objects again and again (a frame of a game, a
+    poll of a model): the records are made once, `set` changes a value in place and `apply` writes
+    them all in one call. Twice as fast per value as one call each through ctypes, where
+    `set_values` builds the records again every time."""
+
+    def __init__(self, targets):
+        self._records = (_Record * len(targets))()
+        self._kept = [None] * len(targets)
+        for record, (target, prop) in zip(self._records, targets):
+            record.object, record.property = target.handle, prop
+
+    def set(self, index, value):
+        kept = []
+        self._records[index].value = _value_of(value, kept)
+        self._kept[index] = kept
+
+    def set_number(self, index, value):
+        """`set` for a number, with no object made per call."""
+        record = self._records[index].value
+        record.kind, record.data.number = 3, value
+
+    def apply(self):
+        failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(self._records, len(self._records))
+        if failed < 0:
+            raise FerroError(failed, _error_text())
+        if failed:
+            first = next(record.status for record in self._records if record.status != _OK)
+            raise FerroError(first, _error_text())
+
+
+def get_values(reads):
+    """Reads many properties of many objects in one call: `reads` is a list of (object, property
+    ID); returns their values in the kinds of the properties (None, bool, int, float, str, an
+    object with one reference, a tuple). Raises FerroError for the first record that failed."""
+    records = (_Record * len(reads))()
+    for record, (target, prop) in zip(records, reads):
+        record.object, record.property = target.handle, prop
+    failed = _optional("ferro_get_values", _I, _c.POINTER(_Record), _I)(records, len(reads))
+    if failed < 0:
+        raise FerroError(failed, _error_text())
+    if failed:
+        first = next(record.status for record in records if record.status != _OK)
+        raise FerroError(first, _error_text())
+    return [_python_value(record.value) for record in records]
+
+
+# ---- handle lifetimes (docs/c-abi.md, section 29) ------------------------------------------------
+
+def release_any(target):
+    """Gives a reference of `target` back from any thread (a finalizer, a thread of a pool): on the
+    UI thread at once, on another thread queued for the UI thread. For `__del__` of an object of the
+    program that owns one reference of its own (`retain` first)."""
+    _check(_optional("ferro_release_any", _S, _H)(target.handle))
+
+
+def release_drain():
+    """Gives back the releases other threads queued, now (the UI thread); their number."""
+    count = _optional("ferro_release_drain", _I)()
+    if count < 0:
+        raise FerroError(count, _error_text())
+    return count
+
+
+class WeakObject:
+    """A weak handle: it does not keep its object, and `get` gives a new reference while the object
+    lives (None once it is gone). `free` it, from any thread."""
+
+    __slots__ = ("weak",)
+
+    def __init__(self, target):
+        weak = _optional("ferro_weak_new", _I, _H)(target.handle)
+        if weak < 0:
+            raise FerroError(weak, _error_text())
+        self.weak = weak
+
+    def get(self):
+        handle = _optional("ferro_weak_get", _H, _I)(self.weak)
+        return FerroObject(handle) if handle else None
+
+    def free(self):
+        _check(_optional("ferro_weak_free", _S, _I)(self.weak))
+
+
 def run_app(start):
     """Runs the application: `start` is called on the UI thread once it is set up, then the main
     loop runs until the application ends."""
@@ -384,6 +612,713 @@ def run_app(start):
 
     _check(_app_run(None, on_start, 0))
 '''
+
+# The data of the event being handled (docs/c-abi.md, section 34): read from inside a handler.
+INPUT = r'''
+
+_event_value = _fn("ferro_event_value", _c.c_double, _S)
+_event_text = _fn("ferro_event_text", _c.c_char_p)
+_event_set_handled = _fn("ferro_event_set_handled", _S, _c.c_bool)
+_event_source = _fn("ferro_event_source", _H)
+_event_capture = _fn("ferro_event_capture", _S, _H)
+_focus_move = _fn("ferro_focus_move", _S, _H, _S)
+
+
+class Event:
+    """The event being handled (docs/c-abi.md, section 34): call these from inside a handler."""
+
+    MODIFIERS = 1
+    KEY = 2
+    PHYSICAL_KEY = 3
+    KEY_DEVICE = 4
+    REPEAT = 5
+    POINTER_ID = 6
+    POINTER_TYPE = 7
+    PRIMARY = 8
+    PRESSURE = 9
+    TWIST = 10
+    TILT_X = 11
+    TILT_Y = 12
+    CONTACT_WIDTH = 13
+    CONTACT_HEIGHT = 14
+    BUTTONS = 15
+    CLICK_COUNT = 16
+    TIMESTAMP = 17
+    WHEEL_X = 18
+    WHEEL_Y = 19
+    WHEEL_PIXELS_X = 20
+    WHEEL_PIXELS_Y = 21
+    SCALE = 22
+    ANGLE = 23
+    ANGLE_DELTA = 24
+    DELTA_X = 25
+    DELTA_Y = 26
+    HANDLED = 27
+    ROUTE = 28
+    NAVIGATION_METHOD = 29
+    CARET = 30
+    FROM_INPUT_METHOD = 31
+
+    @staticmethod
+    def value(field):
+        """One field of the event (`Event.MODIFIERS`, `Event.WHEEL_Y` ...): NaN when it has none."""
+        return _event_value(field)
+
+    @staticmethod
+    def text():
+        """The text of the event (text input, a composition, the character of a key), or None."""
+        text = _event_text()
+        return text.decode("utf-8", "replace") if text is not None else None
+
+    @staticmethod
+    def set_handled(handled=True):
+        _check(_event_set_handled(bool(handled)))
+
+    @staticmethod
+    def source():
+        """The element the event was raised on first (release it), or None."""
+        handle = _event_source()
+        return FerroObject(handle) if handle else None
+
+    @staticmethod
+    def capture(target):
+        """Captures the pointer of the event to `target` (None releases it)."""
+        _check(_event_capture(target.handle if target is not None else 0))
+
+
+def focus_move(element, direction):
+    """Moves the focus of the window of `element`: 0 next, 1 previous, 2 first, 3 last, 4 left, 5
+    right, 6 up, 7 down (XY navigation)."""
+    _check(_focus_move(element.handle, direction))
+'''
+
+
+# Animations (docs/c-abi.md, section 36): the wrappers of the group of calls `animations`.
+ANIMATIONS = r'''
+
+_animation_create = _fn("ferro_animation_create", _H, _c.c_double)
+_animation_key_frame = _fn("ferro_animation_key_frame", _S, _H, _c.c_double, _I, _c.c_double)
+_animation_set_easing = _fn("ferro_animation_set_easing", _S, _H, _c.c_char_p, _I)
+_animation_set_timing = _fn("ferro_animation_set_timing", _S, _H, _c.c_double, _I, _S, _S, _c.c_double)
+_animation_start = _fn("ferro_animation_start", _I, _H, _H, _c.c_void_p, _I)
+_animation_pause = _fn("ferro_animation_pause", _S, _I)
+_animation_resume = _fn("ferro_animation_resume", _S, _I)
+_animation_seek = _fn("ferro_animation_seek", _S, _I, _c.c_double)
+_animation_stop = _fn("ferro_animation_stop", _S, _I)
+_animation_clock_manual = _fn("ferro_animation_clock_manual", _S, _c.c_bool)
+_animation_clock_advance = _fn("ferro_animation_clock_advance", _S, _c.c_double)
+
+
+class AnimationRun:
+    """A run of an animation on an element: paused, resumed, sought and stopped."""
+
+    __slots__ = ("id",)
+
+    def __init__(self, id_):
+        self.id = id_
+
+    def pause(self):
+        _check(_animation_pause(self.id))
+
+    def resume(self):
+        _check(_animation_resume(self.id))
+
+    def seek(self, seconds):
+        _check(_animation_seek(self.id, float(seconds)))
+
+    def stop(self):
+        _check(_animation_stop(self.id))
+
+
+class KeyFrameAnimation(FerroObject):
+    """A key-frame animation (docs/c-abi.md, section 36)."""
+
+    __slots__ = ()
+
+    @classmethod
+    def create(cls, duration):
+        handle = _animation_create(float(duration))
+        if handle == 0:
+            raise FerroError(-1, _error_text())
+        return cls(handle)
+
+    def key_frame(self, cue, prop, value):
+        """At `cue` (0 to 1) the property (an ID of `property_id`) is `value`."""
+        _check(_animation_key_frame(self.handle, float(cue), prop, float(value)))
+        return self
+
+    def easing(self, name):
+        """An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`)."""
+        data = name.encode("utf-8")
+        _check(_animation_set_easing(self.handle, data, len(data)))
+        return self
+
+    def timing(self, delay=0.0, iterations=1, direction=0, fill=0, speed=1.0):
+        _check(_animation_set_timing(self.handle, float(delay), iterations, direction, fill, float(speed)))
+        return self
+
+    def start(self, target):
+        run = _animation_start(self.handle, target.handle, None, 0)
+        if run <= 0:
+            raise FerroError(run, _error_text())
+        return AnimationRun(run)
+
+
+def animation_clock_manual(enabled):
+    """Runs started from now on follow `animation_clock_advance` instead of the frames (tests)."""
+    _check(_animation_clock_manual(bool(enabled)))
+
+
+def animation_clock_advance(seconds):
+    _check(_animation_clock_advance(float(seconds)))
+
+'''
+
+# Transitions (docs/c-abi.md, section 36): the wrapper of the group of calls `transitions`, emitted
+# when the selection has it.
+TRANSITIONS = r'''
+_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
+
+
+def add_transition(target, prop, duration, delay=0.0, easing=""):
+    """Makes the changes of a property of `target` animate over `duration` seconds."""
+    data = easing.encode("utf-8")
+    _check(_transition_add(target.handle, prop, float(duration), float(delay), data, len(data)))
+'''
+
+# The headless API (docs/c-abi.md, section 37): the wrappers of the group of calls `headless`, emitted
+# when the selection has it (with the shared-buffer pattern of `images`, which its frames use).
+HEADLESS = r'''
+
+THEME_LIGHT = 0
+THEME_DARK = 1
+HEADLESS_PRESS = 1
+HEADLESS_MOVE = 2
+HEADLESS_RELEASE = 3
+HEADLESS_CANCEL = 4
+BUTTON_LEFT = 1
+BUTTON_RIGHT = 2
+BUTTON_MIDDLE = 4
+KEY_DEVICE_KEYBOARD = 0
+KEY_DEVICE_GAMEPAD = 1
+KEY_DEVICE_REMOTE = 2
+
+_D = _c.c_double
+
+
+def _lazy(name, result, *arguments):
+    """A call of the area `headless`, resolved on its first use (`_optional`): it exists only in
+    a library built with the feature `headless`, so a library without it fails the call, not the
+    import."""
+    return lambda *values: _optional(name, result, *arguments)(*values)
+
+
+_headless_init = _lazy("ferro_headless_init", _S, _S, _I)
+_headless_resize = _lazy("ferro_headless_resize", _S, _H, _D, _D, _D)
+_headless_render = _lazy("ferro_headless_render", _I, _H)
+_headless_advance = _lazy("ferro_headless_advance", _S, _D)
+_headless_time = _lazy("ferro_headless_time", _D)
+_headless_pointer = _lazy("ferro_headless_pointer", _S, _H, _S, _D, _D, _I, _I)
+_headless_wheel = _lazy("ferro_headless_wheel", _S, _H, _D, _D, _D, _D, _I)
+_headless_touch = _lazy("ferro_headless_touch", _S, _H, _S, _I, _D, _D, _I)
+_headless_key = _lazy("ferro_headless_key", _S, _H, _S, _I, _I, _I, _I)
+_headless_text = _lazy("ferro_headless_text", _S, _H, _c.c_char_p, _I)
+_headless_focused = _lazy("ferro_headless_focused", _S, _H, _c.POINTER(_H))
+_headless_accessibility = _lazy("ferro_headless_accessibility", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
+_headless_capture = _lazy("ferro_headless_capture", _H, _H, _D)
+_headless_png_write = _lazy("ferro_headless_png_write", _S, _H, _c.c_char_p, _I)
+_headless_png_encode = _lazy("ferro_headless_png_encode", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
+_headless_png_read = _lazy("ferro_headless_png_read", _H, _c.c_char_p, _I)
+_headless_compare = _lazy("ferro_headless_compare", _I, _H, _H, _S, _c.POINTER(_H))
+
+
+def headless_init(theme=THEME_LIGHT, accent=0):
+    """Sets the framework up on this thread on the headless platform (docs/c-abi.md, section 37):
+    deterministic rendering, no loop; the caller drives the thread."""
+    _check(_headless_init(theme, accent))
+
+
+def headless_resize(window, width, height, scale=1.0):
+    _check(_headless_resize(window.handle, float(width), float(height), float(scale)))
+
+
+def headless_render(window):
+    """Runs the queued work and renders; the number of the last frame of `window`."""
+    return _value(_headless_render(window.handle))
+
+
+def headless_advance(seconds):
+    _check(_headless_advance(float(seconds)))
+
+
+def headless_time():
+    return _headless_time()
+
+
+def headless_pointer(window, action, x, y, button=0, modifiers=0):
+    _check(_headless_pointer(window.handle, action, float(x), float(y), button, modifiers))
+
+
+def headless_click(window, x, y, button=BUTTON_LEFT, modifiers=0):
+    """A move, a press and a release of `button` at `x`, `y`."""
+    headless_pointer(window, HEADLESS_MOVE, x, y, 0, modifiers)
+    headless_pointer(window, HEADLESS_PRESS, x, y, button, modifiers)
+    headless_pointer(window, HEADLESS_RELEASE, x, y, button, modifiers)
+
+
+def headless_wheel(window, x, y, delta_x, delta_y, modifiers=0):
+    _check(_headless_wheel(window.handle, float(x), float(y), float(delta_x), float(delta_y), modifiers))
+
+
+def headless_touch(window, action, contact, x, y, modifiers=0):
+    _check(_headless_touch(window.handle, action, contact, float(x), float(y), modifiers))
+
+
+def headless_key(window, action, key, physical_key=0, modifiers=0, device=KEY_DEVICE_KEYBOARD):
+    _check(_headless_key(window.handle, action, key, physical_key, modifiers, device))
+
+
+def headless_text(window, text):
+    data = text.encode("utf-8")
+    _check(_headless_text(window.handle, data, len(data)))
+
+
+def headless_focused(window):
+    """The element that has the focus, or None."""
+    result = _H(0)
+    _check(_headless_focused(window.handle, _c.byref(result)))
+    return FerroObject(result.value) if result.value else None
+
+
+def headless_accessibility(window):
+    """The accessibility tree of `window` as JSON text, the same bytes for the same state."""
+    length = _I(0)
+    status = _headless_accessibility(window.handle, None, 0, _c.byref(length))
+    if status != _BUFFER_TOO_SMALL:
+        _check(status)
+    buffer = _c.create_string_buffer(length.value + 1)
+    _check(_headless_accessibility(window.handle, buffer, length.value + 1, _c.byref(length)))
+    return buffer.raw[:length.value].decode("utf-8")
+
+
+def headless_capture(element, scale=1.0):
+    """The element rendered alone into a new bitmap."""
+    return Bitmap(_issued(_headless_capture(element.handle, float(scale))))
+
+
+def headless_png_write(target, path):
+    data = _os.fsencode(path)
+    _check(_headless_png_write(target.handle, data, len(data)))
+
+
+def headless_png_encode(target):
+    """The pixels of a window's frame or a bitmap as PNG bytes."""
+    length = _I(0)
+    status = _headless_png_encode(target.handle, None, 0, _c.byref(length))
+    if status != _BUFFER_TOO_SMALL:
+        _check(status)
+    buffer = _c.create_string_buffer(length.value)
+    _check(_headless_png_encode(target.handle, buffer, length.value, _c.byref(length)))
+    return buffer.raw[:length.value]
+
+
+def headless_png_read(path):
+    """A bitmap of an image file: a golden to compare with."""
+    data = _os.fsencode(path)
+    return Bitmap(_issued(_headless_png_read(data, len(data))))
+
+
+def headless_compare(actual, expected, tolerance=0, diff=False):
+    """The number of pixels that differ by more than `tolerance` in a channel (0 is a match); with
+    `diff`, also a bitmap of the differences: `(count, bitmap)`."""
+    if not diff:
+        return _value(_headless_compare(actual.handle, expected.handle, tolerance, None))
+    image = _H(0)
+    count = _value(_headless_compare(actual.handle, expected.handle, tolerance, _c.byref(image)))
+    return count, Bitmap(image.value)
+'''
+
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 32): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r'''
+
+PIXEL_BGRA8888 = 1
+PIXEL_RGBA8888 = 2
+PIXEL_RGB565 = 3
+PIXEL_GRAY8 = 4
+ALPHA_PREMUL = 0
+ALPHA_UNPREMUL = 1
+ALPHA_OPAQUE = 2
+BUFFER_READ = 1
+BUFFER_WRITE = 2
+BUFFER_READ_WRITE = 3
+
+
+class _Buffer(_c.Structure):
+    _fields_ = [("layout", _c.c_uint32), ("format", _c.c_int32), ("alpha", _c.c_int32), ("width", _c.c_int32),
+                ("height", _c.c_int32), ("stride", _c.c_int32), ("data", _c.c_void_p), ("length", _c.c_int64),
+                ("generation", _c.c_uint64)]
+
+
+_bitmap_create = _fn("ferro_bitmap_create", _H, _S, _S, _S, _S)
+_bitmap_from_pixels = _fn("ferro_bitmap_from_pixels", _H, _S, _S, _S, _S, _S, _c.c_char_p, _c.c_int64)
+_bitmap_decode = _fn("ferro_bitmap_decode", _H, _c.c_char_p, _I, _S)
+_bitmap_pixel_width = _fn("ferro_bitmap_pixel_width", _I, _H)
+_bitmap_pixel_height = _fn("ferro_bitmap_pixel_height", _I, _H)
+_bitmap_native_format = _fn("ferro_bitmap_native_format", _I)
+_buffer_lock = _fn("ferro_buffer_lock", _I, _H, _S, _c.POINTER(_Buffer))
+_buffer_release = _fn("ferro_buffer_release", _S, _I)
+_buffer_generation = _fn("ferro_buffer_generation", _I, _H)
+_buffer_read = _fn("ferro_buffer_read", _S, _H, _S, _S, _S, _S, _S, _c.c_void_p, _c.c_int64)
+_buffer_write = _fn("ferro_buffer_write", _S, _H, _S, _S, _S, _S, _S, _c.c_char_p, _c.c_int64)
+
+
+_last_error_code = _fn("ferro_last_error_code", _S)
+
+
+def _issued(handle):
+    if handle == 0:
+        raise FerroError(_last_error_code(), _error_text())
+    return handle
+
+
+def _value(result):
+    if result < 0:
+        raise FerroError(result, _error_text())
+    return result
+
+
+class BufferLock:
+    """The memory of an object locked for `access` (docs/c-abi.md, section 32): `memory` is its
+    bytes (a ctypes array over the memory itself: no copy), `view` is a zero-copy `memoryview`
+    over the same memory (also exposed via the Python buffer protocol), `address` their address,
+    rows `stride` bytes apart. Valid until `release`, or the end of a `with` block, which raises
+    the generation of the content after a write and shows the new pixels."""
+
+    __slots__ = ("_lock", "format", "alpha", "width", "height", "stride", "address", "length", "generation",
+                 "memory", "view")
+
+    def __init__(self, target, access=BUFFER_WRITE):
+        buffer = _Buffer()
+        self._lock = _value(_buffer_lock(target.handle, access, _c.byref(buffer)))
+        self.format, self.alpha = buffer.format, buffer.alpha
+        self.width, self.height, self.stride = buffer.width, buffer.height, buffer.stride
+        self.address, self.length, self.generation = buffer.data, buffer.length, buffer.generation
+        self.memory = (_c.c_ubyte * buffer.length).from_address(buffer.data)
+        self.view = memoryview(self.memory)
+
+    def __buffer__(self, flags):
+        if self.view is None:
+            raise BufferError("BufferLock has already been released")
+        return memoryview(self.view)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+    def release(self):
+        if self._lock:
+            if self.view is not None:
+                self.view.release()
+                self.view = None
+            self.memory = None
+            lock, self._lock = self._lock, 0
+            _check(_buffer_release(lock))
+
+
+class Bitmap(FerroObject):
+    """A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A
+    writeable one is written in place through `lock()`."""
+
+    __slots__ = ()
+
+    @classmethod
+    def create(cls, width, height, format=PIXEL_BGRA8888, alpha=ALPHA_PREMUL):  # noqa: A002
+        """A writeable bitmap, transparent."""
+        return cls(_issued(_bitmap_create(width, height, format, alpha)))
+
+    @classmethod
+    def from_pixels(cls, width, height, pixels, stride, format=PIXEL_BGRA8888, alpha=ALPHA_PREMUL):  # noqa: A002
+        """A bitmap with a copy of `pixels` (bytes, rows `stride` apart)."""
+        data = bytes(pixels)
+        return cls(_issued(_bitmap_from_pixels(width, height, format, alpha, stride, data, len(data))))
+
+    @classmethod
+    def decode(cls, data, writeable=False):
+        """A bitmap decoded from the bytes of a PNG, a JPEG or a WebP."""
+        data = bytes(data)
+        return cls(_issued(_bitmap_decode(data, len(data), 1 if writeable else 0)))
+
+    @staticmethod
+    def native_format():
+        """The pixel format the renderer keeps without a conversion."""
+        return _value(_bitmap_native_format())
+
+    @property
+    def pixel_width(self):
+        return _value(_bitmap_pixel_width(self.handle))
+
+    @property
+    def pixel_height(self):
+        return _value(_bitmap_pixel_height(self.handle))
+
+    @property
+    def generation(self):
+        """Raised by every release of a lock that wrote."""
+        return _value(_buffer_generation(self.handle))
+
+    def lock(self, access=BUFFER_WRITE):
+        return BufferLock(self, access)
+
+    def write_pixels(self, x, y, width, height, pixels, stride):
+        """Copies `pixels` into a rectangle (one copy, a lock and a release)."""
+        data = bytes(pixels)
+        _check(_buffer_write(self.handle, x, y, width, height, stride, data, len(data)))
+
+    def read_pixels(self, x, y, width, height, stride):
+        """A copy of the pixels of a rectangle, rows `stride` bytes apart."""
+        out = (_c.c_ubyte * (stride * height))()
+        _check(_buffer_read(self.handle, x, y, width, height, stride, out, len(out)))
+        return bytes(out)
+'''
+
+# Asynchronous operations, zero-copy FerroSlice views, and opaque handles (model format 2, #2105).
+MODEL_V2_RUNTIME = r'''
+_COMPLETION_DATA = _c.CFUNCTYPE(_I, _c.c_void_p, _I, _S)
+
+_op_new = _fn("ferro_operation_new", _I)
+_op_status = _fn("ferro_operation_status", _S, _I)
+_op_progress = _fn("ferro_operation_progress", _c.c_double, _I)
+_op_set_progress = _fn("ferro_operation_set_progress", _S, _I, _c.c_double)
+_op_value = _fn("ferro_operation_value", _I, _I)
+_op_set_value = _fn("ferro_operation_set_value", _S, _I, _I)
+_op_error = _fn("ferro_operation_error", _c.c_char_p, _I)
+_op_cancel = _fn("ferro_operation_cancel", _S, _I)
+_op_complete = _fn("ferro_operation_complete", _S, _I, _S, _c.c_char_p, _I)
+_op_release = _fn("ferro_operation_release", _S, _I)
+_op_on_complete_data = _fn("ferro_operation_on_complete_data", _S, _I, _COMPLETION_DATA, _c.c_void_p, _RELEASE)
+
+_op_callbacks = {}
+_next_op_cb = [1]
+
+
+@_COMPLETION_DATA
+def _dispatch_op_complete(data, op_id, status):
+    cb = _op_callbacks.get(data or 0)
+    if cb is not None:
+        try:
+            cb(op_id, status)
+        except BaseException as error:  # noqa: BLE001 - nothing unwinds across the ABI
+            print(f"ferroui: an operation callback failed: {error!r}", file=_sys.stderr)
+    return 0
+
+
+@_RELEASE
+def _release_op_callback(data):
+    _op_callbacks.pop(data or 0, None)
+
+
+class Operation:
+    """An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21)."""
+
+    __slots__ = ("id",)
+
+    def __init__(self, op_id):
+        self.id = int(op_id)
+
+    @classmethod
+    def create(cls):
+        op_id = _op_new()
+        if op_id <= 0:
+            raise FerroError(op_id, _error_text())
+        return cls(op_id)
+
+    @property
+    def status(self):
+        return _op_status(self.id)
+
+    @property
+    def progress(self):
+        return _op_progress(self.id)
+
+    def set_progress(self, value):
+        _check(_op_set_progress(self.id, float(value)))
+
+    @property
+    def value(self):
+        return _op_value(self.id)
+
+    def set_value(self, value):
+        _check(_op_set_value(self.id, int(value)))
+
+    @property
+    def error(self):
+        text = _op_error(self.id)
+        return text.decode("utf-8", "replace") if text else None
+
+    def on_complete(self, callback):
+        key = _next_op_cb[0]
+        _next_op_cb[0] += 1
+        _op_callbacks[key] = callback
+        _check(_op_on_complete_data(self.id, _dispatch_op_complete, key, _release_op_callback))
+
+    def complete(self, status=FERRO_OK, message=""):
+        data = message.encode("utf-8") if message else b""
+        _check(_op_complete(self.id, int(status), data if data else None, len(data)))
+
+    def cancel(self):
+        _check(_op_cancel(self.id))
+
+    def release(self):
+        if self.id:
+            op_id, self.id = self.id, 0
+            _check(_op_release(op_id))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+
+class SliceView:
+    """Zero-copy view over a `FerroSlice` returned by a generated `*_view` function
+    (docs/c-abi-generator.md, section 8). Exposes `memory` (ctypes array) and `view` (Python
+    `memoryview` + buffer protocol), and releases its token via `ferro_slice_release`."""
+
+    __slots__ = ("_token", "count", "item_size", "address", "memory", "view")
+
+    def __init__(self, ferro_slice, element_type=_c.c_ubyte):
+        self._token = int(ferro_slice.token)
+        self.count = int(ferro_slice.count)
+        self.item_size = int(ferro_slice.item_size)
+        self.address = int(ferro_slice.data or 0)
+        if self.address and self.count > 0:
+            elem_count = self.count if _c.sizeof(element_type) == self.item_size else self.count * self.item_size
+            self.memory = (element_type * elem_count).from_address(self.address)
+            self.view = memoryview(self.memory)
+        else:
+            self.memory = (element_type * 0)()
+            self.view = memoryview(self.memory)
+
+    def __buffer__(self, flags):
+        if self.view is None:
+            raise BufferError("SliceView has already been released")
+        return memoryview(self.view)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+    def release(self):
+        if self._token:
+            if self.view is not None:
+                self.view.release()
+                self.view = None
+            self.memory = None
+            token, self._token = self._token, 0
+            _check(_fn("ferro_slice_release", _S, _I)(token))
+
+
+class OpaqueHandle:
+    """Reference-counted opaque handle returned by generated area functions (#2099)."""
+
+    __slots__ = ("handle",)
+
+    def __init__(self, handle):
+        self.handle = int(handle)
+
+    def retain(self):
+        _check(_fn("ferro_opaque_retain", _S, _H)(self.handle))
+
+    def release(self):
+        if self.handle:
+            handle, self.handle = self.handle, 0
+            _check(_fn("ferro_opaque_release", _S, _H)(handle))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+'''
+
+
+_PY_CTYPES = {
+    "void": "None",
+    "bool": "_c.c_bool",
+    "char": "_c.c_char",
+    "int8_t": "_c.c_int8",
+    "uint8_t": "_c.c_uint8",
+    "int16_t": "_c.c_int16",
+    "uint16_t": "_c.c_uint16",
+    "int32_t": "_c.c_int32",
+    "uint32_t": "_c.c_uint32",
+    "int64_t": "_c.c_int64",
+    "uint64_t": "_c.c_uint64",
+    "float": "_c.c_float",
+    "double": "_c.c_double",
+    "size_t": "_c.c_size_t",
+    "FerroStatus": "_S",
+    "FerroHandle": "_H",
+    "FerroEventDataFn": "_EVENT",
+    "FerroReleaseFn": "_RELEASE",
+}
+
+
+def _py_ctype(base_type, is_ptr=False, is_const=False, struct_names=()):
+    if is_ptr:
+        if base_type == "void":
+            return "_c.c_void_p"
+        if base_type == "char" and is_const:
+            return "_c.c_char_p"
+        inner = _PY_CTYPES.get(base_type) or (base_type if base_type in struct_names else "_c.c_void_p")
+        return "_c.c_void_p" if inner in ("None", "_c.c_void_p") else f"_c.POINTER({inner})"
+    return _PY_CTYPES.get(base_type) or (base_type if base_type in struct_names else "_c.c_void_p")
+
+
+def _emit_model_v2_python(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    struct_names = {st.name for st in structs}
+    lines = ["", "# ---- model format 2: generated structs, constants and lazy area functions (#2105) ----", ""]
+    for df in defines:
+        lines.append(f"{df.name} = {df.value}")
+    if defines:
+        lines.append("")
+    for st in structs:
+        lines.append(f"class {st.name}(_c.Structure):")
+        if st.doc:
+            lines += docstring(st.doc, "    ")
+        field_specs = []
+        for fld in st.fields:
+            ct = _py_ctype(fld.base_type, fld.is_ptr, fld.is_const, struct_names)
+            for dim in reversed(fld.array_dims):
+                ct = f"({ct} * {dim})"
+            field_specs.append(f'("{fld.name}", {ct})')
+        lines.append(f"    _fields_ = [{', '.join(field_specs)}]")
+        lines.append("")
+    for fn in fns:
+        ret_ct = _py_ctype(fn.ret_type, False, False, struct_names)
+        arg_cts = []
+        for p in fn.params:
+            if p.is_fn_ptr:
+                arg_cts.append("_c.c_void_p")
+            else:
+                arg_cts.append(_py_ctype(p.base_type, p.is_ptr, p.is_const, struct_names))
+        args_str = ", ".join([ret_ct] + arg_cts)
+        lines.append(f'{fn.name} = _fn("{fn.name}", {args_str})')
+    return lines
 
 
 def snake(words):
@@ -516,6 +1451,20 @@ def generate(model, manifest=None):
               f"_BUFFER_TOO_SMALL = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"_API_FINGERPRINT = {model['fingerprint']}",
               f"_SELECTION_FINGERPRINT = {selection.fingerprint}", "", ""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + ["", ""]
+    if "images" in selection.groups or "headless" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + ["", ""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + ["", ""]
+    if "transitions" in selection.groups:
+        lines += TRANSITIONS.strip("\n").split("\n") + ["", ""]
+    if "headless" in selection.groups:
+        lines += HEADLESS.strip("\n").split("\n") + ["", ""]
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + ["", ""]
+    lines += _emit_model_v2_python(model, manifest)
+    if lines and lines[-1] != "":
+        lines.append("")
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("def _register_types():")
     if entries:

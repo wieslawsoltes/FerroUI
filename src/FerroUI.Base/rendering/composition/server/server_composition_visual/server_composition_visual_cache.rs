@@ -76,6 +76,7 @@ impl ServerCompositionVisualCache {
             layer.dispose();
         }
         *self.layer_created_with_context.borrow_mut() = None;
+        self.mark_for_full_re_render();
     }
 
     pub fn invalidate_properties(&self) {
@@ -125,14 +126,14 @@ impl ServerCompositionVisualCache {
         let f_width = visual_bounds.width() * scale;
         let mut u_width = f_width as i32;
         // If our width was non-integer, round up.
-        if !Self::is_close_real(f_width, f_width) {
+        if !Self::is_close_real(f_width, u_width as f64) {
             u_width += 1;
         }
 
         let f_height = visual_bounds.height() * scale;
         let mut u_height = f_height as i32;
         // If our height was non-integer, round up.
-        if !Self::is_close_real(f_height, f_height) {
+        if !Self::is_close_real(f_height, u_height as f64) {
             u_height += 1;
         }
 
@@ -273,6 +274,15 @@ impl ServerCompositionVisualCache {
         // Set empty dirty rects for next frame
         self.reset_dirty_rects();
         rv
+    }
+}
+
+impl Drop for ServerCompositionVisualCache {
+    fn drop(&mut self) {
+        if let Some(layer) = self.layer.get_mut().take() {
+            layer.dispose();
+        }
+        *self.layer_created_with_context.get_mut() = None;
     }
 }
 
