@@ -543,29 +543,51 @@ fn convert_to(value: Option<BoxedValue>, target_type: ValueType) -> Option<Boxed
     }
 }
 
-/// What an expression of a dynamic resource without an anchor, a theme variant or an adapter of its own publishes when
-/// it starts at `element` for `property`: the resource looked up from the element for its theme variant, converted for
-/// the property (a color for a brush), the unset value where there is none. A style engine keeps this value itself
-/// (`BindingBase::resolve_resource`).
-pub(crate) fn resolve_for_element(key: &ResourceKey, element: &StyledElement, property: &'static FerroProperty) -> Option<BoxedValue> {
+/// What an expression of a dynamic resource publishes at `element` for `property` (`publish_value`, with the element as
+/// its host): the resource looked up for the theme variant of the element, first at the host where it was found last
+/// (`found`, kept as the expression keeps it), converted for the property (a color for a brush), the unset value where
+/// there is none. A style engine keeps this value itself (`BindingBase::resolve_resource`).
+pub(crate) fn resolve_for_element(
+    key: &ResourceKey,
+    element: &StyledElement,
+    property: &'static FerroProperty,
+    found: &mut ferroui_base::data::ResourceFound,
+) -> Option<BoxedValue> {
     ferroui_base::perf_count!(DynamicResourceLookups);
-    let host = ResourceHostRef::Element(element.to_ref());
     let theme = element.actual_theme_variant();
     let target_type = ValueType::new(property.property_type(), property.property_type_name());
     let is_brush = target_type.is::<Rc<dyn IBrush>>() || target_type.is::<Option<Rc<dyn IBrush>>>();
     let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
         if is_brush { DynamicResourceExpression::convert_color_if_brush } else { DynamicResourceExpression::identity_value };
-    let (found, _, _, _, already_converted) =
-        host.try_find_resource_for_target(&host, key, theme.as_ref(), Some((target_type, color_conv)));
-    let value = match found {
-        Some(value) if already_converted => return value,
-        Some(raw) => color_conv(raw),
-        None => Some(FerroProperty::unset_value()),
+    let finish = |value: Option<BoxedValue>| {
+        if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
+            return value;
+        }
+        convert_to(value, target_type)
     };
-    if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
-        return value;
+    if let Some(fast) = found.host.as_ref().and_then(WeakResourceHost::upgrade) {
+        if let Some((converted, invariant)) = fast.try_get_cached_resource_for_target(key, theme.as_ref(), target_type, color_conv) {
+            found.theme_invariant = invariant;
+            return converted;
+        }
+        if let Some((raw, invariant)) = fast.try_get_resource_with_variance(key, theme.as_ref()) {
+            found.theme_invariant = invariant;
+            return finish(color_conv(raw));
+        }
+        *found = ferroui_base::data::ResourceFound::default();
     }
-    convert_to(value, target_type)
+    let host = ResourceHostRef::Element(element.to_ref());
+    let (value, resolved, no_closer_theme_dictionaries, invariant, already_converted) =
+        host.try_find_resource_for_target(&host, key, theme.as_ref(), Some((target_type, color_conv)));
+    match resolved.filter(|_| value.is_some() && no_closer_theme_dictionaries) {
+        Some(resolved) => *found = ferroui_base::data::ResourceFound { host: Some(resolved.downgrade()), theme_invariant: invariant },
+        None => *found = ferroui_base::data::ResourceFound::default(),
+    }
+    match value {
+        Some(value) if already_converted => value,
+        Some(raw) => finish(color_conv(raw)),
+        None => Some(FerroProperty::unset_value()),
+    }
 }
 
 /// An expression released while it runs takes its handlers out of its host,

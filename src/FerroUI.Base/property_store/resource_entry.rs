@@ -8,7 +8,7 @@
 use super::IValueEntry;
 use crate::controls::ResourcesChangedEventArgs;
 use crate::data::core::ValueTypes;
-use crate::data::{BindingBase, BindingPriority};
+use crate::data::{BindingBase, BindingPriority, ResourceFound};
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement, WeakRef};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -23,6 +23,8 @@ pub(crate) struct ResourceEntry {
     value: RefCell<Option<BoxedValue>>,
     /// The number of the last change of resources when the value was looked up.
     looked_up_at: Cell<i32>,
+    /// Where the resource was found, asked first when the theme variant changes.
+    found: RefCell<ResourceFound>,
     owner: WeakRef<FerroObject>,
 }
 
@@ -35,13 +37,15 @@ impl ResourceEntry {
         priority: BindingPriority,
     ) -> Option<Rc<Self>> {
         let looked_up_at = ResourcesChangedEventArgs::last_sequence_number();
-        let value = (**binding).resolve_resource(element, property)?;
+        let mut found = ResourceFound::default();
+        let value = (**binding).resolve_resource(element, property, &mut found)?;
         Some(Rc::new(Self {
             property,
             binding: binding.clone(),
             priority,
             value: RefCell::new(value),
             looked_up_at: Cell::new(looked_up_at),
+            found: RefCell::new(found),
             owner: element.to_weak(),
         }))
     }
@@ -51,10 +55,21 @@ impl ResourceEntry {
         self.looked_up_at.get()
     }
 
-    /// Looks the resource up again; tells the element where the value is another one.
-    pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement) {
+    /// Looks the resource up again after a change of the resources (`resources`) or of the theme variant; tells the
+    /// element where the value is another one. As the expression of the original: a change of the resources forgets
+    /// where the resource was found, and a resource that is the same for every theme variant there is not looked up for
+    /// another one.
+    pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement, resources: bool) {
+        let mut found = self.found.borrow().clone();
+        if resources {
+            found = ResourceFound::default();
+        } else if found.host.is_some() && found.theme_invariant {
+            return;
+        }
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
-        let Some(value) = (*self.binding).resolve_resource(element, self.property) else { return };
+        let value = (*self.binding).resolve_resource(element, self.property, &mut found);
+        *self.found.borrow_mut() = found;
+        let Some(value) = value else { return };
         let is_same = ValueTypes::identity_equals(value.as_ref(), self.value.borrow().as_ref());
         if is_same {
             return;

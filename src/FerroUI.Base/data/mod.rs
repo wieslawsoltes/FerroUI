@@ -27,7 +27,7 @@ mod template_binding;
 mod template_binding_expression;
 mod update_source_trigger;
 
-pub use binding_base::BindingBase;
+pub use binding_base::{BindingBase, ResourceFound};
 pub use binding_chain_exception::BindingChainError;
 pub use binding_expression_base::BindingExpressionBase;
 pub use binding_mode::BindingMode;

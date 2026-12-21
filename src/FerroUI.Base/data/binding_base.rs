@@ -2,6 +2,15 @@ use crate::data::BindingExpressionBase;
 use crate::{FerroObject, FerroProperty, Ref};
 use std::rc::Rc;
 
+/// Where a binding of a resource found it last (`BindingBase::resolve_resource`), as the expression of the original keeps
+/// it: the host to ask first when the theme variant changes, where no nearer host has theme dictionaries, and whether
+/// the resource is the same for every theme variant there. A change of the resources forgets it.
+#[derive(Clone, Default)]
+pub struct ResourceFound {
+    pub host: Option<crate::controls::WeakResourceHost>,
+    pub theme_invariant: bool,
+}
+
 /// The base of bindings: a description from which binding expressions are
 /// instantiated on targets.
 pub trait BindingBase {
@@ -36,7 +45,12 @@ pub trait BindingBase {
     /// For a binding that only looks up a resource of the element it is applied to: what its expression would publish for `target` and `property` now, without one being made. A style
     /// engine then keeps the value itself and looks it up again when the resources or the theme variant of the element
     /// change. `None` for any other binding.
-    fn resolve_resource(&self, _target: &crate::StyledElement, _property: &'static crate::FerroProperty) -> Option<Option<crate::BoxedValue>> {
+    fn resolve_resource(
+        &self,
+        _target: &crate::StyledElement,
+        _property: &'static crate::FerroProperty,
+        _found: &mut ResourceFound,
+    ) -> Option<Option<crate::BoxedValue>> {
         None
     }
 
@@ -81,8 +95,13 @@ impl<T: BindingBase + ?Sized> BindingBase for Rc<T> {
         (**self).is_resource_reference()
     }
 
-    fn resolve_resource(&self, target: &crate::StyledElement, property: &'static FerroProperty) -> Option<Option<crate::BoxedValue>> {
-        (**self).resolve_resource(target, property)
+    fn resolve_resource(
+        &self,
+        target: &crate::StyledElement,
+        property: &'static FerroProperty,
+        found: &mut ResourceFound,
+    ) -> Option<Option<crate::BoxedValue>> {
+        (**self).resolve_resource(target, property, found)
     }
 }
 

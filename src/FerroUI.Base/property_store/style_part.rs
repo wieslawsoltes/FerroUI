@@ -683,7 +683,7 @@ impl ValueStore {
         };
         for entry in entries {
             if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
-                entry.look_up(element);
+                entry.look_up(element, resources.is_some());
             }
         }
     }

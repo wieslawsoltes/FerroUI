@@ -303,14 +303,19 @@ impl BindingBase for DynamicResourceExtension {
         true
     }
 
-    fn resolve_resource(&self, target: &StyledElement, property: &'static FerroProperty) -> Option<Option<BoxedValue>> {
+    fn resolve_resource(
+        &self,
+        target: &StyledElement,
+        property: &'static FerroProperty,
+        found: &mut ferroui_base::data::ResourceFound,
+    ) -> Option<Option<BoxedValue>> {
         // At an element the expression looks up from the element, for its theme variant: the anchor and the theme variant
         // of the place are for other targets.
         if self.adapter.is_some() {
             return None;
         }
         let key = self.lookup_key()?;
-        Some(crate::data::resolve_for_element(&key, target, property))
+        Some(crate::data::resolve_for_element(&key, target, property, found))
     }
 
     /// # Panics

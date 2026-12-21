@@ -95,7 +95,13 @@ impl AboveTest {
             return None;
         }
         let test = self.clone();
-        Some(Rc::new_cyclic(|this| AboveActivator { base: StyleActivatorBase::new(), this: this.clone(), test, providers }))
+        Some(Rc::new_cyclic(|this| AboveActivator {
+            base: StyleActivatorBase::new(),
+            this: this.clone(),
+            test,
+            providers,
+            slots: RefCell::new(SmallVec::new()),
+        }))
     }
 }
 
@@ -106,6 +112,17 @@ struct AboveActivator {
     this: Weak<AboveActivator>,
     test: Rc<AboveTest>,
     providers: SmallVec<[WeakRef<StyledElement>; 1]>,
+    /// Where the activator is in the list of each element above it listens to.
+    slots: RefCell<SmallVec<[(Rc<Listening>, usize); 1]>>,
+}
+
+impl AboveActivator {
+    /// The list of `listening` was made shorter: the activator is at `at` in it now.
+    fn moved(&self, listening: &Rc<Listening>, at: usize) {
+        if let Some(slot) = self.slots.borrow_mut().iter_mut().find(|(of, _)| Rc::ptr_eq(of, listening)) {
+            slot.1 = at;
+        }
+    }
 }
 
 impl StyleActivator for AboveActivator {
@@ -120,25 +137,80 @@ impl StyleActivator for AboveActivator {
     fn initialize(&self) {
         for provider in &self.providers {
             if let Some(provider) = provider.upgrade() {
-                listen(&provider, self.this.clone());
+                let slot = listen(&provider, self.this.clone());
+                self.slots.borrow_mut().push(slot);
             }
         }
     }
 
     fn deinitialize(&self) {
-        for provider in &self.providers {
-            if let Some(provider) = provider.upgrade() {
-                stop(&provider, &self.this);
-            }
+        let slots = std::mem::take(&mut *self.slots.borrow_mut());
+        for (listening, at) in slots {
+            listening.stop(at, &self.this);
         }
     }
 }
 
 /// The classes of an element above, listened to once for all the activators below it.
 struct Listening {
+    this: Weak<Listening>,
     element: WeakRef<StyledElement>,
     token: Cell<Option<NonZeroU64>>,
+    /// The activators in the order they began to listen; one that stopped leaves an empty place until the list is made
+    /// shorter, so that stopping does not look for it.
     below: RefCell<Vec<Weak<AboveActivator>>>,
+    empty: Cell<usize>,
+}
+
+impl Listening {
+    /// The activator at `at` stops listening.
+    fn stop(&self, at: usize, activator: &Weak<AboveActivator>) {
+        let (count, empty) = {
+            let mut below = self.below.borrow_mut();
+            match below.get_mut(at) {
+                Some(held) if held.ptr_eq(activator) => *held = Weak::new(),
+                _ => return,
+            }
+            self.empty.set(self.empty.get() + 1);
+            (below.len(), self.empty.get())
+        };
+        if empty == count {
+            self.end();
+        } else if empty >= 16 && empty * 2 > count {
+            self.shorten();
+        }
+    }
+
+    /// Takes the empty places out, keeping the order, and tells the activators where they are now.
+    fn shorten(&self) {
+        let Some(this) = self.this.upgrade() else { return };
+        let live: Vec<Weak<AboveActivator>> = self.below.borrow().iter().filter(|held| held.strong_count() > 0).cloned().collect();
+        for (at, held) in live.iter().enumerate() {
+            if let Some(activator) = held.upgrade() {
+                activator.moved(&this, at);
+            }
+        }
+        *self.below.borrow_mut() = live;
+        self.empty.set(0);
+    }
+
+    /// Nobody listens any more: the classes are not listened to.
+    fn end(&self) {
+        self.below.borrow_mut().clear();
+        self.empty.set(0);
+        if let Some(element) = self.element.upgrade() {
+            if let Some(token) = self.token.take() {
+                element.classes().remove_listener(token.get());
+            }
+            let at = address(&element);
+            LISTENING.with(|all| {
+                let mut all = all.borrow_mut();
+                if all.get(&at).is_some_and(|known| std::ptr::eq(&**known, self)) {
+                    all.remove(&at);
+                }
+            });
+        }
+    }
 }
 
 impl IClassesChangedListener for Listening {
@@ -161,13 +233,20 @@ fn address(element: &StyledElement) -> usize {
     element as *const StyledElement as usize
 }
 
-fn listen(element: &StyledElement, activator: Weak<AboveActivator>) {
+/// Has the activator listen to the classes of `element`: where it is in the list.
+fn listen(element: &StyledElement, activator: Weak<AboveActivator>) -> (Rc<Listening>, usize) {
     let at = address(element);
     let listening = LISTENING.with(|all| {
         let mut all = all.borrow_mut();
         let known = all.get(&at).filter(|known| known.element.upgrade().is_some_and(|held| address(&held) == at)).cloned();
         known.unwrap_or_else(|| {
-            let listening = Rc::new(Listening { element: element.to_ref().downgrade(), token: Cell::new(None), below: RefCell::new(Vec::new()) });
+            let listening = Rc::new_cyclic(|this| Listening {
+                this: this.clone(),
+                element: element.to_ref().downgrade(),
+                token: Cell::new(None),
+                below: RefCell::new(Vec::new()),
+                empty: Cell::new(0),
+            });
             all.insert(at, listening.clone());
             listening
         })
@@ -176,24 +255,10 @@ fn listen(element: &StyledElement, activator: Weak<AboveActivator>) {
         let token = element.classes().add_changed_listener(listening.clone());
         listening.token.set(NonZeroU64::new(token));
     }
-    listening.below.borrow_mut().push(activator);
-}
-
-fn stop(element: &StyledElement, activator: &Weak<AboveActivator>) {
-    let at = address(element);
-    let Some(listening) = LISTENING.with(|all| all.borrow().get(&at).cloned()) else { return };
-    let is_empty = {
+    let place = {
         let mut below = listening.below.borrow_mut();
-        if let Some(index) = below.iter().position(|held| held.ptr_eq(activator)) {
-            below.remove(index);
-        }
-        below.retain(|held| held.strong_count() > 0);
-        below.is_empty()
+        below.push(activator);
+        below.len() - 1
     };
-    if is_empty {
-        if let Some(token) = listening.token.take() {
-            element.classes().remove_listener(token.get());
-        }
-        LISTENING.with(|all| all.borrow_mut().remove(&at));
-    }
+    (listening, place)
 }
