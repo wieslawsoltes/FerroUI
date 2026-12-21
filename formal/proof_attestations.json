@@ -502,6 +502,16 @@
         "FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.band_queue_recv_preserves_wf"
       ],
       "reason": "Printing stack: add optional printing PDF document stream helper forwarding and geometry helper without changing Skia rendering or band queue invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia",
+      "files": [
+        "src/Skia/FerroUI.Skia/immutable_bitmap.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_cold_backing_pin_preserves_raw"
+      ],
+      "reason": "#1883/#1900: materialize raster Bitmap from ColdBacking::Raw raster Image in materialize_raw_in_place() before ImmutableBitmap::lock() so GPU non-affined snapshots can be locked and read back without panicking."
     }
   ]
 }
