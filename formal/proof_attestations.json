@@ -213,6 +213,16 @@
         "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd.assignment_plan_value_type_singleton_nonempty"
       ],
       "reason": "Generated built_in_types.txt updated by ferroui-build-scan xml_namespaces --write-built-in-types to register ferroui-controls-map; no runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "#1906: regenerated mechanical view builder accessors for BitmapImage properties; zero change to reactive runtime semantics."
     }
   ]
 }
