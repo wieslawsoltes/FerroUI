@@ -65,6 +65,7 @@ pub trait IPrintDocumentSource {
 
     /// Gives every page of the document for printing, in order, to `add_page`, which returns
     /// [`ControlFlow::Break`] to stop (a canceled job). Called after
-    /// [`paginate`](Self::paginate) with the same ticket.
+    /// [`paginate`](Self::paginate) with the same ticket. A page is valid during the call that
+    /// gives it: `add_page` renders or records it there.
     fn add_pages(&self, ticket: &PrintTicket, add_page: &mut dyn FnMut(PrintPage) -> ControlFlow<()>);
 }

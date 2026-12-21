@@ -10,6 +10,9 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
+# The build script exports the type model of the crate; Cargo hands its path to the build
+# scripts of the crates that depend on this one (docs/porting/xaml.md, 9.5.13 and 9.6.3).
+links = "ferroui_printing_xaml"
 
 # Unit tests live next to the code (`tests/` modules of the library), not as
 # integration test targets.
@@ -21,15 +24,23 @@ autoexamples = false
 path = "lib.rs"
 
 [dependencies]
-ferroui-base = { workspace = true }
+# The markup of an application names `PrintDocument`, whose typed functions exist with this
+# feature.
+ferroui-base = { workspace = true, features = ["markup-functions"] }
 # The top level whose print provider the crate gives, the application builder and the storage
 # provider print to PDF saves through. `ferroui-controls` does not depend on this crate: hello world
 # links none of it.
 ferroui-controls = { workspace = true }
 
+[build-dependencies]
+ferroui-build-scan = { workspace = true }
+
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
+# The run-time loader, for the test that the types resolve with no XML prefix.
+ferroui-markup-xaml = { workspace = true }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
