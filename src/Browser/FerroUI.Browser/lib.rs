@@ -26,6 +26,8 @@ mod browser_app_builder;
 mod browser_app_notification_manager;
 mod browser_app_state;
 mod browser_badge_notification_manager;
+#[cfg(feature = "autofill")]
+mod browser_autofill;
 mod browser_bitmap_decoder;
 mod browser_clipboard_data_transfer;
 mod browser_clipboard_data_transfer_item;

@@ -25,6 +25,7 @@ import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
 import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
+import { FormAutofill } from "./ferroui/autofill";
 import { ShareHelper } from "./ferroui/share";
 import { PickerHelper } from "./ferroui/pickers";
 import { ImageFetcher } from "./ferroui/imageFetcher";
@@ -82,6 +83,7 @@ export {
     ElementBridge,
     BrowserWindowManager,
     AppStateHelper,
+    FormAutofill,
     ShareHelper,
     PickerHelper,
     ImageFetcher,

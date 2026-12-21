@@ -1,4 +1,6 @@
 use crate::browser_app_builder::BrowserPlatformOptions;
+#[cfg(feature = "autofill")]
+use crate::browser_autofill::BrowserAutofill;
 use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
@@ -72,6 +74,10 @@ pub struct BrowserTopLevelImpl {
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
     /// The element bridge of the view, created when a feature first asks for it.
     element_bridge: RefCell<Option<Rc<BrowserElementBridge>>>,
+    /// The autofill of the view, created when a text box that takes part first gets the focus;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
+    autofill: OnceCell<Rc<BrowserAutofill>>,
     /// The pickers of the view, created when a control first asks for one; the `system-pickers`
     /// feature.
     #[cfg(feature = "system-pickers")]
@@ -200,6 +206,8 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
+                #[cfg(feature = "autofill")]
+                autofill: OnceCell::new(),
                 #[cfg(feature = "system-pickers")]
                 platform_picker: std::cell::OnceCell::new(),
                 input: RefCell::new(None),
@@ -402,6 +410,12 @@ impl BrowserTopLevelImpl {
         self.element_bridge.borrow().clone()
     }
 
+    /// The autofill of the view if a text box has asked for it (`browser_autofill.rs`).
+    #[cfg(feature = "autofill")]
+    pub(crate) fn created_autofill(&self) -> Option<Rc<BrowserAutofill>> {
+        self.autofill.get().cloned()
+    }
+
     /// The keyboard focus of the page left the element of the top-level.
     // Differs from the original, where the lost-focus notification is never raised.
     pub(crate) fn on_lost_focus(&self) {
@@ -446,6 +460,12 @@ impl IDisposable for BrowserTopLevelImpl {
         }
         // The surface is gone: the renderer is handed no surfaces from here on.
         self.publish_render_surfaces();
+
+        // The forms of the autofill go with the view, before the elements of the bridge they use.
+        #[cfg(feature = "autofill")]
+        if let Some(autofill) = self.autofill.get() {
+            autofill.dispose();
+        }
 
         // The open picker closes with the view, before the elements of the bridge.
         #[cfg(feature = "system-pickers")]
@@ -518,6 +538,19 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ILauncher>() {
             let launcher: Rc<dyn ILauncher> = Rc::new(BrowserLauncher::new());
             return Some(Rc::new(launcher));
+        }
+
+        // Not in the original: the autofill of the browser (#1820), asked for when a text box that
+        // takes part first gets the focus, and made then; with the `autofill` feature only: this
+        // arm names the autofill, so an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            self.surface()?;
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self
+                .autofill
+                .get_or_init(|| BrowserAutofill::new(self.container.clone(), self.top_level_id))
+                .clone();
+            return Some(Rc::new(autofill));
         }
 
         // Not in the original: the haptic feedback of the browser (#1838), made when a control
