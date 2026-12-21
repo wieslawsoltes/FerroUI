@@ -1,26 +1,21 @@
-<ResourceDictionary xmlns:fd="using:FerroDock.Ferro.Controls"
-                    xmlns:pc="using:FerroDock.Ferro.Converters"
-                    xmlns:sp="using:FerroDock.Settings" xmlns="https://github.com/ferroui"
+<ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:dmc="using:FerroDock.Model.Controls"
-                    xmlns:core="using:FerroDock.Model.Core"
-                    xmlns:converters="using:FerroDock.Ferro.Converters"
                     x:CompileBindings="True"
-                    x:DataType="dmc:IDocumentDock">
+                    x:DataType="IDocumentDock">
   <Design.PreviewWith>
-    <fd:DocumentControl Width="300" Height="400" />
+    <DocumentControl Width="300" Height="400" />
   </Design.PreviewWith>
 
-  <ControlTemplate x:Key="DockDocumentControlSingleContentTemplate" TargetType="fd:DocumentControl">
+  <ControlTemplate x:Key="DockDocumentControlSingleContentTemplate" TargetType="DocumentControl">
     <DockPanel x:Name="PART_DockPanel"
-               sp:DockProperties.IsDropArea="True"
-               sp:DockProperties.IsDockTarget="True"
-               sp:DockProperties.ShowDockIndicatorOnly="{DynamicResource DockDocumentControlShowDockIndicatorOnly}"
-               sp:DockProperties.IndicatorDockOperation="{DynamicResource DockDocumentControlIndicatorDockOperation}"
+               DockProperties.IsDropArea="True"
+               DockProperties.IsDockTarget="True"
+               DockProperties.ShowDockIndicatorOnly="{DynamicResource DockDocumentControlShowDockIndicatorOnly}"
+               DockProperties.IndicatorDockOperation="{DynamicResource DockDocumentControlIndicatorDockOperation}"
                VerticalSpacing="{DynamicResource DockDocumentControlVerticalSpacing}"
                Background="Transparent"
                ZIndex="1">
-      <fd:DocumentTabStrip x:Name="PART_TabStrip"
+      <DocumentTabStrip x:Name="PART_TabStrip"
                         ItemsSource="{Binding VisibleDockables}"
                         SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"
                         CanCreateItem="{Binding CanCreateDocument}"
@@ -30,25 +25,25 @@
                         CloseTemplate="{TemplateBinding CloseTemplate}"
                         CloseButtonTheme="{TemplateBinding CloseButtonTheme}"
                         IsActive="{TemplateBinding IsActive}"
-                        Orientation="{Binding TabsLayout, Converter={x:Static pc:DocumentTabOrientationConverter.Instance}}"
-                        DockPanel.Dock="{Binding TabsLayout, Converter={x:Static pc:DocumentTabDockConverter.Instance}}"
-                        sp:DockProperties.IsDropArea="True"
-                        sp:DockProperties.DockAdornerHost="{Binding #PART_DockPanel}">
-        <fd:DocumentTabStrip.Styles>
-          <Style Selector="fd|DocumentTabStripItem">
-            <Setter Property="IsActive" Value="{Binding $parent[fd:DocumentTabStrip].IsActive}" />
+                        Orientation="{Binding TabsLayout, Converter={x:Static DocumentTabOrientationConverter.Instance}}"
+                        DockPanel.Dock="{Binding TabsLayout, Converter={x:Static DocumentTabDockConverter.Instance}}"
+                        DockProperties.IsDropArea="True"
+                        DockProperties.DockAdornerHost="{Binding #PART_DockPanel}">
+        <DocumentTabStrip.Styles>
+          <Style Selector="DocumentTabStripItem">
+            <Setter Property="IsActive" Value="{Binding $parent[DocumentTabStrip].IsActive}" />
           </Style>
-        </fd:DocumentTabStrip.Styles>
-      </fd:DocumentTabStrip>
+        </DocumentTabStrip.Styles>
+      </DocumentTabStrip>
       <Panel x:Name="PART_DocumentSeperatorHost" IsVisible="{Binding #PART_TabStrip.IsVisible}">
         <Panel x:Name="PART_DocumentSeperator"
                IsVisible="{DynamicResource DockDocumentTabStripSeparatorVisible}" />
       </Panel>
       <Border x:Name="PART_Border">
         <Grid>
-          <fd:DockableControl DataContext="{Binding ActiveDockable}"
+          <DockableControl DataContext="{Binding ActiveDockable}"
                            TrackingMode="Visible"
-                           IsVisible="{Binding $parent[fd:DocumentControl].HasVisibleDockables}">
+                           IsVisible="{Binding $parent[DocumentControl].HasVisibleDockables}">
             <DeferredContentControl x:Name="PART_ContentPresenter"
                                     Content="{Binding}"
                                     HorizontalAlignment="Stretch"
@@ -57,29 +52,29 @@
                 <ControlRecyclingDataTemplate Parent="{Binding #PART_ContentPresenter}" />
               </DeferredContentControl.ContentTemplate>
             </DeferredContentControl>
-          </fd:DockableControl>
+          </DockableControl>
 
           <ContentControl x:Name="PART_EmptyContentHost"
                           Content="{Binding EmptyContent}"
-                          ContentTemplate="{Binding $parent[fd:DocumentControl].EmptyContentTemplate}"
+                          ContentTemplate="{Binding $parent[DocumentControl].EmptyContentTemplate}"
                           HorizontalContentAlignment="Center"
                           VerticalContentAlignment="Center"
-                          IsVisible="{Binding !$parent[fd:DocumentControl].HasVisibleDockables}" />
+                          IsVisible="{Binding !$parent[DocumentControl].HasVisibleDockables}" />
         </Grid>
       </Border>
     </DockPanel>
   </ControlTemplate>
 
-  <ControlTemplate x:Key="DockDocumentControlCachedContentTemplate" TargetType="fd:DocumentControl">
+  <ControlTemplate x:Key="DockDocumentControlCachedContentTemplate" TargetType="DocumentControl">
     <DockPanel x:Name="PART_DockPanel"
-               sp:DockProperties.IsDropArea="True"
-               sp:DockProperties.IsDockTarget="True"
-               sp:DockProperties.ShowDockIndicatorOnly="{DynamicResource DockDocumentControlShowDockIndicatorOnly}"
-               sp:DockProperties.IndicatorDockOperation="{DynamicResource DockDocumentControlIndicatorDockOperation}"
+               DockProperties.IsDropArea="True"
+               DockProperties.IsDockTarget="True"
+               DockProperties.ShowDockIndicatorOnly="{DynamicResource DockDocumentControlShowDockIndicatorOnly}"
+               DockProperties.IndicatorDockOperation="{DynamicResource DockDocumentControlIndicatorDockOperation}"
                VerticalSpacing="{DynamicResource DockDocumentControlVerticalSpacing}"
                Background="Transparent"
                ZIndex="1">
-      <fd:DocumentTabStrip x:Name="PART_TabStrip"
+      <DocumentTabStrip x:Name="PART_TabStrip"
                         ItemsSource="{Binding VisibleDockables}"
                         SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"
                         CanCreateItem="{Binding CanCreateDocument}"
@@ -89,16 +84,16 @@
                         CloseTemplate="{TemplateBinding CloseTemplate}"
                         CloseButtonTheme="{TemplateBinding CloseButtonTheme}"
                         IsActive="{TemplateBinding IsActive}"
-                        Orientation="{Binding TabsLayout, Converter={x:Static pc:DocumentTabOrientationConverter.Instance}}"
-                        DockPanel.Dock="{Binding TabsLayout, Converter={x:Static pc:DocumentTabDockConverter.Instance}}"
-                        sp:DockProperties.IsDropArea="True"
-                        sp:DockProperties.DockAdornerHost="{Binding #PART_DockPanel}">
-        <fd:DocumentTabStrip.Styles>
-          <Style Selector="fd|DocumentTabStripItem">
-            <Setter Property="IsActive" Value="{Binding $parent[fd:DocumentTabStrip].IsActive}" />
+                        Orientation="{Binding TabsLayout, Converter={x:Static DocumentTabOrientationConverter.Instance}}"
+                        DockPanel.Dock="{Binding TabsLayout, Converter={x:Static DocumentTabDockConverter.Instance}}"
+                        DockProperties.IsDropArea="True"
+                        DockProperties.DockAdornerHost="{Binding #PART_DockPanel}">
+        <DocumentTabStrip.Styles>
+          <Style Selector="DocumentTabStripItem">
+            <Setter Property="IsActive" Value="{Binding $parent[DocumentTabStrip].IsActive}" />
           </Style>
-        </fd:DocumentTabStrip.Styles>
-      </fd:DocumentTabStrip>
+        </DocumentTabStrip.Styles>
+      </DocumentTabStrip>
       <Panel x:Name="PART_DocumentSeperatorHost" IsVisible="{Binding #PART_TabStrip.IsVisible}">
         <Panel x:Name="PART_DocumentSeperator"
                IsVisible="{DynamicResource DockDocumentTabStripSeparatorVisible}" />
@@ -107,75 +102,75 @@
         <Grid>
           <ItemsControl x:Name="PART_CachedContentHost"
                         ItemsSource="{Binding VisibleDockables}"
-                        IsVisible="{Binding $parent[fd:DocumentControl].HasVisibleDockables}">
+                        IsVisible="{Binding $parent[DocumentControl].HasVisibleDockables}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <Grid />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
-                <fd:DockableControl TrackingMode="Visible">
-                  <fd:DockableControl.IsVisible>
-                    <MultiBinding Converter="{x:Static converters:ReferenceEqualsMultiConverter.Instance}">
+              <DataTemplate DataType="IDockable" x:DataType="IDockable">
+                <DockableControl TrackingMode="Visible">
+                  <DockableControl.IsVisible>
+                    <MultiBinding Converter="{x:Static ReferenceEqualsMultiConverter.Instance}">
                       <Binding />
-                      <Binding Path="((core:IDock)Owner).ActiveDockable" />
+                      <Binding Path="((IDock)Owner).ActiveDockable" />
                     </MultiBinding>
-                  </fd:DockableControl.IsVisible>
+                  </DockableControl.IsVisible>
                   <ContentControl x:Name="PART_CachedContentPresenter"
                                   HorizontalAlignment="Stretch"
                                   VerticalAlignment="Stretch"
                                   Content="{Binding}" />
-                </fd:DockableControl>
+                </DockableControl>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
           <ContentControl x:Name="PART_EmptyContentHost"
                           Content="{Binding EmptyContent}"
-                          ContentTemplate="{Binding $parent[fd:DocumentControl].EmptyContentTemplate}"
+                          ContentTemplate="{Binding $parent[DocumentControl].EmptyContentTemplate}"
                           HorizontalContentAlignment="Center"
                           VerticalContentAlignment="Center"
-                          IsVisible="{Binding !$parent[fd:DocumentControl].HasVisibleDockables}" />
+                          IsVisible="{Binding !$parent[DocumentControl].HasVisibleDockables}" />
         </Grid>
       </Border>
     </DockPanel>
   </ControlTemplate>
 
-  <ControlTheme x:Key="{x:Type fd:DocumentControl}" TargetType="fd:DocumentControl" x:DataType="dmc:IDocumentDock">
+  <ControlTheme x:Key="{x:Type DocumentControl}" TargetType="DocumentControl" x:DataType="IDocumentDock">
 
-    <Setter Property="(sp:DockProperties.IsDragEnabled)">
+    <Setter Property="(DockProperties.IsDragEnabled)">
       <Setter.Value>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDragMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDragMultiConverter}">
           <Binding />
           <Binding Path="CanDrag" />
           <Binding Path="DockCapabilityOverrides.CanDrag" />
-          <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrag" />
+          <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrag" />
         </MultiBinding>
       </Setter.Value>
     </Setter>
-    <Setter Property="(sp:DockProperties.IsDropEnabled)">
+    <Setter Property="(DockProperties.IsDropEnabled)">
       <Setter.Value>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDropMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDropMultiConverter}">
           <Binding />
           <Binding Path="CanDrop" />
           <Binding Path="DockCapabilityOverrides.CanDrop" />
-          <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrop" />
+          <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrop" />
         </MultiBinding>
       </Setter.Value>
     </Setter>
-    <Setter Property="(sp:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
     <Setter Property="TabsLayout" Value="{Binding TabsLayout, Mode=TwoWay}" />
     <Setter Property="CloseButtonTheme" Value="{DynamicResource DocumentCloseButtonTheme}" />
 
     <Setter Property="IconTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <Panel />
       </DataTemplate>
     </Setter>
 
     <Setter Property="HeaderTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <TextBlock Text="{Binding Title}"
                    VerticalAlignment="Center"
                    Padding="{DynamicResource DockHeaderContentPadding}"  />
@@ -183,7 +178,7 @@
     </Setter>
 
     <Setter Property="ModifiedTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <TextBlock VerticalAlignment="Center"
                    Text="*"
                    Margin="{DynamicResource DockModifiedIndicatorMargin}" />
@@ -212,7 +207,7 @@
       <Setter Property="Height" Value="NaN" />
     </Style>
 
-    <Style Selector="^/template/ fd|DocumentTabStrip#PART_TabStrip">
+    <Style Selector="^/template/ DocumentTabStrip#PART_TabStrip">
       <Setter Property="IsVisible" Value="{DynamicResource DockDocumentControlTabStripVisible}" />
     </Style>
 
