@@ -63117,6 +63117,24 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_class_the_rules_do_not_ask_leaves_the_key"
     },
     {
+      "id": "src.ferro_ui_base.style_turns_look_records_once",
+      "file": "src/FerroUI.Base/styling/activators/style_activator_base.rs",
+      "pattern": "let\\ value\\ =\\ match\\ self\\.look_at_sources\\(\\)\\ \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.recording_again_records_nothing"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_and_look",
+      "file": "src/FerroUI.Base/styling/activators/and_activator.rs",
+      "pattern": "if\\ !source\\.look\\(\\)\\ \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_of_and_is_its_evaluation"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_or_look",
+      "file": "src/FerroUI.Base/styling/activators/or_activator.rs",
+      "pattern": "let\\ mut\\ result\\ =\\ sources\\.is_empty\\(\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_of_or_is_its_evaluation"
+    },
+    {
       "id": "src.ferro_ui_base.style_turns_above_order",
       "file": "src/FerroUI.Base/styling/engine/above.rs",
       "pattern": "below\\.push\\(activator\\);\\s*below\\.len\\(\\) - 1",

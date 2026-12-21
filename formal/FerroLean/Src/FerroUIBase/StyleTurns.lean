@@ -17,6 +17,9 @@
   * Changes of one class (`controls/classes.rs`, `ClassChange`): an activator of classes, and one of classes above, whose
     names do not have the class keeps its answer; a part whose rules do not ask for the class of its templated parent
     and have none open keeps its state. Neither looks.
+  * Looks of combined activators (`styling/activators/style_activator_base.rs`, `look`; `look_at_sources` of the and,
+    or and not activators): the value is that of the inputs just looked at, which an evaluation would read again and
+    find the same, and an evaluation right after records nothing more.
 -/
 
 namespace FerroLean.Src.FerroUIBase.StyleTurns
@@ -203,5 +206,45 @@ theorem a_class_the_rules_do_not_ask_leaves_the_key (mask bit asked : BitVec 128
     simp at hb
     simp only [BitVec.getElem_and, BitVec.getElem_not]
     by_cases ha : asked[i] <;> by_cases hm : mask[i] <;> simp_all
+
+/-! ## Looks of combined activators -/
+
+/-- `evaluate_and_record`: the value is recorded where none was. -/
+def record (recorded : Option Bool) (value : Bool) : Option Bool :=
+  match recorded with
+  | some v => some v
+  | none => some value
+
+/-- Recording the same value again records nothing more: an evaluation right after a look at the inputs, which reads
+the same values again, leaves what the look recorded. -/
+theorem recording_again_records_nothing (recorded : Option Bool) (value : Bool) :
+    record (record recorded value) value = record recorded value := by
+  cases recorded <;> rfl
+
+/-- `AndActivator::look_at_sources`: every input is looked at, and one that is off turns the result off. -/
+def andLook (r : Bool) : List Bool → Bool
+  | [] => r
+  | v :: vs => andLook (if v then r else false) vs
+
+/-- The look of an and activator is its evaluation, all inputs on. -/
+theorem a_look_of_and_is_its_evaluation (looks : List Bool) : andLook true looks = looks.all id := by
+  suffices h : ∀ r, andLook r looks = (r && looks.all id) by simpa using h true
+  induction looks with
+  | nil => intro r; simp [andLook]
+  | cons v vs ih => intro r; cases v <;> simp [andLook, ih]
+
+/-- `OrActivator::look_at_sources`: every input is looked at, and one that is on turns the result on. -/
+def orLook (r : Bool) : List Bool → Bool
+  | [] => r
+  | v :: vs => orLook (if v then true else r) vs
+
+/-- The look of an or activator is its evaluation: on without inputs, else where one input is on. -/
+theorem a_look_of_or_is_its_evaluation (looks : List Bool) :
+    orLook looks.isEmpty looks = (if looks.isEmpty then true else looks.any id) := by
+  have h : ∀ r, orLook r looks = (r || looks.any id) := by
+    induction looks with
+    | nil => intro r; simp [orLook]
+    | cons v vs ih => intro r; cases v <;> simp [orLook, ih]
+  rw [h]; cases looks <;> simp
 
 end FerroLean.Src.FerroUIBase.StyleTurns

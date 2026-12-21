@@ -51,11 +51,16 @@ impl StyleActivator for OrQueryActivator {
         sources.iter().any(|source| source.get_is_active())
     }
 
-    fn look_at_sources(&self) {
+    fn look_at_sources(&self) -> Option<bool> {
+        // Every source is looked at; the value is that of `evaluate_is_active`, true for none.
         let sources = self.sources.borrow();
+        let mut result = sources.is_empty();
         for source in sources.iter() {
-            source.look();
+            if source.look() {
+                result = true;
+            }
         }
+        Some(result)
     }
 
     fn initialize(&self) {

@@ -33,8 +33,11 @@ pub(crate) trait StyleActivator: 'static {
     /// subscriptions to fire in order to be up-to-date.
     fn evaluate_is_active(&self) -> bool;
 
-    /// Has the activators this one is made of know what a look sees ([`IStyleActivator::look`]).
-    fn look_at_sources(&self) {}
+    /// Has the activators this one is made of know what a look sees ([`IStyleActivator::look`]), and gives what they
+    /// make this one: an evaluation would read them again and find the same. `None` for one made of no activators.
+    fn look_at_sources(&self) -> Option<bool> {
+        None
+    }
 
     /// Called in response to a subscription to allow the activator to
     /// subscribe to its inputs.
@@ -85,8 +88,17 @@ impl<T: StyleActivator> IStyleActivator for T {
     }
 
     fn look(&self) -> bool {
-        self.look_at_sources();
-        let value = self.evaluate_and_record();
+        let value = match self.look_at_sources() {
+            // `evaluate_and_record` with the value of the sources just looked at.
+            Some(value) => {
+                let base = self.base();
+                if base.value.get().is_none() {
+                    base.value.set(Some(value));
+                }
+                value
+            }
+            None => self.evaluate_and_record(),
+        };
         self.base().seen.set(Some(value));
         value
     }
