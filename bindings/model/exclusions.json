@@ -1255,9 +1255,9 @@
       "reason": "Android-only JNI keyboard shortcuts helper (#1860); gated on #[cfg(target_os = \"android\")]."
     },
     {
-      "path": "ferroui_android::interop::java::new_byte_array",
-      "status": "pending",
-      "reason": "JNI internal helper returning an opaque Android `JavaLocal` reference for platform menu icon byte arrays (#1860)."
+      "path": "ferroui_ios::ios_platform_menu::MenuState::closed",
+      "kind": "method",
+      "reason": "iOS menu state machine helper returning Option<()> (#1859); internal to the iOS platform menu backend."
     }
   ]
 }

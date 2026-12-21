@@ -179,35 +179,6 @@ public:
     FrnTextMenu *TextMenu;
 #endif
 #if FRN_PLATFORM_MENU
-    // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
-    virtual HRESULT BeginPlatformMenu() override;
-    virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
-                                        FrnInputModifiers modifiers) override;
-    virtual HRESULT AddPlatformMenuSeparator(int parent) override;
-    virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
-                                             bool isTemplate, void* pixels, int length) override;
-    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
-    virtual void HidePlatformMenu() override;
-#endif
-
-protected:
-    NSCursor *cursor;
-    virtual void UpdateAppearance();
-                           
-public:
-    NSObject<IRenderTarget> *currentRenderTarget;
-    ComPtr<FrnTextInputMethod> InputMethod;
-    ComPtr<IFrnTopLevelEvents> TopLevelEvents;
-    FrnView *View;
-#if FRN_ALERTS
-    // The alerts of the top level, made by the first BeginAlert.
-    FrnAlerts *Alerts;
-#endif
-#if FRN_TEXT_MENU
-    // The context menu of a text view, made by the first ShowTextMenu.
-    FrnTextMenu *TextMenu;
-#endif
-#if FRN_PLATFORM_MENU
     // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
     FrnPlatformMenu *PlatformMenu;
 #endif
