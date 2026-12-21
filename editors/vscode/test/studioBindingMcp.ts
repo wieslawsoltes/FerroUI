@@ -18,7 +18,7 @@ export async function verifyBindingMcp({ invoke, content }: McpFixture): Promise
     const arguments_ = { node: output.id, property: 'Text' };
     const binding = content<{ extension: string; fields: { path: string }; elementNames: string[] }>(
         await invoke('designer_studio_query', { session, tool: 'designer_binding', arguments: arguments_ }));
-    assert.equal(binding.extension, 'f:Binding');
+    assert.equal(binding.extension, 'Binding');
     assert.equal(binding.fields.path, 'Text');
     assert.ok(binding.elementNames.includes('Input'));
     const edit = { session, expected_revision: revision, tool: 'designer_binding_edit',

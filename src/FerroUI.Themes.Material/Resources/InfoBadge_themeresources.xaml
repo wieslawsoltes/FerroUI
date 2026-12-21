@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -39,7 +38,7 @@
       <Thickness x:Key="ValueInfoBadgeTextMargin">4,0,4,2</Thickness>
       <Thickness x:Key="IconInfoBadgeIconMargin">4,4,4,4</Thickness>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MaterialTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MaterialTheme.HighContrast}">
       <StaticResource x:Key="InfoBadgeForeground" ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
       <StaticResource x:Key="InfoBadgeBackground" ResourceKey="SystemControlHighlightAccentBrush" />
       <x:Double x:Key="InfoBadgeMinHeight">4</x:Double>
