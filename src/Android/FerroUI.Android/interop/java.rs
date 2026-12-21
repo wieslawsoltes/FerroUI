@@ -292,6 +292,40 @@ pub fn new_string_array(elements: &[String]) -> JavaLocal {
     array
 }
 
+/// A new `String[]` whose `None` elements are null.
+pub fn new_optional_string_array(elements: &[Option<String>]) -> JavaLocal {
+    let env = env();
+    let class = JavaClass::find("java/lang/String");
+    // SAFETY: the class is a valid class reference and the length is not negative; the elements
+    // start as null.
+    let array = unsafe {
+        JavaLocal::from_raw(jni!(env, NewObjectArray, elements.len() as jsize, class.class.raw, ptr::null_mut()))
+    };
+    check_exception(env, &|| "the creation of an array of strings".to_string());
+    let array = array.unwrap_or_else(|| panic!("The Java virtual machine is out of memory (NewObjectArray)."));
+    for (index, element) in elements.iter().enumerate() {
+        if let Some(element) = element {
+            let string = new_string_local(env, element);
+            // SAFETY: the array has an element at the index, and the value is a string.
+            unsafe { jni!(env, SetObjectArrayElement, array.raw, index as jsize, string.raw) };
+        }
+    }
+    array
+}
+
+/// A new `byte[]` with the given bytes.
+pub fn new_byte_array(bytes: &[u8]) -> JavaLocal {
+    let env = env();
+    // SAFETY: the length is not negative.
+    let array = unsafe { JavaLocal::from_raw(jni!(env, NewByteArray, bytes.len() as jsize)) };
+    check_exception(env, &|| "the creation of an array of bytes".to_string());
+    let array = array.unwrap_or_else(|| panic!("The Java virtual machine is out of memory (NewByteArray)."));
+    // SAFETY: the array has the length of the buffer, which is read whole.
+    unsafe { jni!(env, SetByteArrayRegion, array.raw, 0, bytes.len() as jsize, bytes.as_ptr().cast()) };
+    check_exception(env, &|| "the copy into an array of bytes".to_string());
+    array
+}
+
 /// A Java class.
 #[derive(Clone)]
 pub struct JavaClass {

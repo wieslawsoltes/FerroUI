@@ -845,6 +845,7 @@ impl RichEditBox {
             false,
         ).detach();
         // The text menu of the platform, through the context flyout's handler (#1800).
+        #[cfg(any(feature = "text-menu", test))]
         crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
         InputElement::text_input_method_client_requested_event().add_class_handler::<RichEditBox>(
             |this, event| {
