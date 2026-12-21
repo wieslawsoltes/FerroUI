@@ -23,6 +23,9 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroLocator, FerroObjectImpl, LocatorExtensions, Point, Ref,
     StyledElementImpl, Vector, VisualImpl,
 };
+use crate::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
+use ferroui_base::platform::ITextMagnifierImpl;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 /// The top-level of the tests.
@@ -69,8 +72,8 @@ fn start() -> TestApplication {
     TestApplication { _app: app, _text: text }
 }
 
-fn create_top_level() -> Ref<TestTopLevel> {
-    let top_level = TestTopLevel::new(MockWindowImpl::bare(MockImplKind::TopLevel));
+fn create_top_level(platform_impl: Rc<MockWindowImpl>) -> Ref<TestTopLevel> {
+    let top_level = TestTopLevel::new(platform_impl);
     top_level.set_template(Some(FuncControlTemplate::new(|_, scope| {
         let presenter = ContentPresenter::new();
         presenter.set_name(Some("PART_ContentPresenter".to_string()));
@@ -107,6 +110,10 @@ struct Tree {
 }
 
 fn create_tree(first_text: &str, themed: bool) -> Tree {
+    create_tree_on(first_text, themed, MockWindowImpl::bare(MockImplKind::TopLevel))
+}
+
+fn create_tree_on(first_text: &str, themed: bool, platform_impl: Rc<MockWindowImpl>) -> Tree {
     let root_border = Border::new();
     root_border.set_width(200.0);
     root_border.set_height(600.0);
@@ -115,7 +122,7 @@ fn create_tree(first_text: &str, themed: bool) -> Tree {
     visual_layer_manager.set_child(&root_border);
     visual_layer_manager.set_enable_text_selector_layer(true);
 
-    let top_level = create_top_level();
+    let top_level = create_top_level(platform_impl);
     top_level.set_content(Some(Control::boxed(visual_layer_manager)));
 
     let first = create_text_box(first_text, themed);
@@ -405,4 +412,59 @@ fn selection_handles_move_with_scrolling() {
 
     assert_eq!(start_position.with_y(start_position.y - 50.0), start.get_top_left());
     assert_eq!(end_position.with_y(end_position.y - 50.0), end.get_top_left());
+}
+
+/// Records the magnifier and the feedback of the platform (#1794).
+#[derive(Default)]
+struct RecordingAffordances {
+    log: RefCell<Vec<String>>,
+}
+
+impl ITextMagnifierImpl for RecordingAffordances {
+    fn show(&self, _position: Point) {
+        let mut log = self.log.borrow_mut();
+        if log.last().map(String::as_str) != Some("magnifier shown") {
+            log.push("magnifier shown".into());
+        }
+    }
+
+    fn hide(&self) {
+        self.log.borrow_mut().push("magnifier hidden".into());
+    }
+}
+
+impl IPlatformFeedback for RecordingAffordances {
+    fn perform(&self, feedback: FeedbackAction, type_: FeedbackType) -> bool {
+        self.log.borrow_mut().push(format!("{} {type_:?}", feedback.key()));
+        true
+    }
+}
+
+/// Additional (#1794): while a handle is dragged the magnifier of the platform is shown, a move to
+/// another character is felt, and the magnifier is hidden on release.
+#[test]
+fn a_dragged_handle_shows_the_magnifier_and_is_felt_when_it_moves_to_another_character() {
+    let _app = start();
+    let platform_impl = MockWindowImpl::bare(MockImplKind::TopLevel);
+    let affordances = Rc::new(RecordingAffordances::default());
+    platform_impl.setup_feature::<dyn ITextMagnifierImpl>(affordances.clone());
+    platform_impl.setup_feature::<dyn IPlatformFeedback>(affordances.clone());
+    let tree = create_tree_on("12 12345678", true, platform_impl);
+
+    let _touch = touch_double_tap(&tree, Point::new(50.0, 0.0));
+    let [_, _, end] = tree.canvas().handles();
+    affordances.log.borrow_mut().clear();
+
+    // To another character, then to the same one again: felt once.
+    let delta = Vector::new(character_x(&tree, 6) + 1.0 - end.indicator_position().x, 0.0);
+    raise_drag(&end, Thumb::drag_started_event(), Vector::default());
+    raise_drag(&end, Thumb::drag_delta_event(), delta);
+    raise_drag(&end, Thumb::drag_delta_event(), delta);
+    raise_drag(&end, Thumb::drag_completed_event(), delta);
+
+    assert_eq!((3, 6), (tree.first.selection_start(), tree.first.selection_end()));
+    assert_eq!(
+        *affordances.log.borrow(),
+        ["TextHandleMove Auto", "magnifier shown", "magnifier hidden"]
+    );
 }

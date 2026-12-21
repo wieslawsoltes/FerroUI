@@ -109,10 +109,11 @@ struct Recorder {
 
 fn number(provider: Option<&IRawElementProviderSimple>) -> String {
     match provider {
-        Some(provider) => match value(provider, UiaPropertyId::RuntimeId) {
-            Some(VariantValue::Array(VariantArray::I4(id))) => format!("#{}", id[1]),
-            other => panic!("the runtime identifier is {other:?}"),
-        },
+        Some(provider) => {
+            // SAFETY: every provider recorded by this test is a `ComObject<AutomationNode>`.
+            let node = unsafe { ComObject::<AutomationNode>::value((provider as *const IRawElementProviderSimple).cast_mut().cast()) };
+            format!("#{}", node.id())
+        }
         None => "none".to_owned(),
     }
 }
@@ -388,10 +389,21 @@ fn the_node_of_a_window_is_a_fragment_root_and_a_node_of_a_control_is_not() {
     let node = unsafe { ComObject::<AutomationNode>::value(ui.root.as_ptr().cast()) };
     assert_eq!(NodeKind::Root, node.kind());
     assert!(node.peer().is_some());
-    assert_eq!(ProviderOptions::ServerSideProvider, ui.root.get_provider_options().unwrap());
+    assert_eq!(
+        ProviderOptions::ServerSideProvider | ProviderOptions::UseComThreading,
+        ui.root.get_provider_options().unwrap()
+    );
 
     let fragment_root = ui.root.cast::<IRawElementProviderFragmentRoot>().unwrap();
     let fragment = ui.root.cast::<IRawElementProviderFragment>().unwrap();
+    // Per UIA specification, a fragment root hosted by an HWND returns NULL from
+    // `GetRuntimeId` so UIA assigns `[42, hwnd]`, and `GetPropertyValue(RuntimeId)`
+    // returns `VT_EMPTY`.
+    assert!(fragment.get_runtime_id().unwrap().is_null());
+    assert_eq!(
+        super::marshalling::VarEnum::VT_EMPTY,
+        ui.root.get_property_value(UiaPropertyId::RuntimeId.0).unwrap().var_type()
+    );
     // The root of a root is the root itself, and it has no parent.
     let own_root = fragment.get_fragment_root().unwrap().expect("the root of the root");
     assert_eq!(fragment_root.as_ptr(), own_root.as_ptr());
@@ -515,13 +527,22 @@ fn the_properties_of_the_controls() {
     assert!(matches!(value(&button, UiaPropertyId::Culture), Some(VariantValue::I4(_))));
     // What the peer does not have, and what the node does not answer (the
     // core asks the pattern for the properties of a pattern).
-    assert_eq!(None, value(&button, UiaPropertyId::AcceleratorKey));
-    assert_eq!(None, value(&button, UiaPropertyId::ItemStatus));
-    assert_eq!(None, value(&button, UiaPropertyId::LandmarkType));
-    assert_eq!(None, value(&button, UiaPropertyId::LocalizedLandmarkType));
-    assert_eq!(None, value(&button, UiaPropertyId::FullDescription));
-    assert_eq!(None, value(&button, UiaPropertyId::ToggleToggleState));
-    assert_eq!(None, value(&button, UiaPropertyId::NativeWindowHandle));
+    for unset in [
+        UiaPropertyId::AcceleratorKey,
+        UiaPropertyId::ItemStatus,
+        UiaPropertyId::LandmarkType,
+        UiaPropertyId::LocalizedLandmarkType,
+        UiaPropertyId::FullDescription,
+        UiaPropertyId::ToggleToggleState,
+        UiaPropertyId::NativeWindowHandle,
+        UiaPropertyId::RuntimeId,
+    ] {
+        let mut raw = button.get_property_value(unset.0).unwrap();
+        assert_eq!(super::marshalling::VarEnum::VT_EMPTY, raw.var_type(), "{unset:?}");
+        // SAFETY: empty variant owned by this test.
+        unsafe { raw.dispose() };
+    }
+    assert!(!flag(&button, UiaPropertyId::IsPassword));
 
     // The clickable point is the centre of the bounding rectangle.
     let rect = button.cast::<IRawElementProviderFragment>().unwrap().get_bounding_rectangle().unwrap();
@@ -536,6 +557,11 @@ fn the_properties_of_the_controls() {
     let edit = find(&ui.root, UiaControlTypeId::Edit);
     assert_eq!(Some("TextBox".to_owned()), text(&edit, UiaPropertyId::ClassName));
     assert!(flag(&edit, UiaPropertyId::IsKeyboardFocusable));
+    assert!(!flag(&edit, UiaPropertyId::IsPassword));
+    ui.text_box.set_password_char('*');
+    assert!(flag(&edit, UiaPropertyId::IsPassword));
+    ui.text_box.set_password_char('\0');
+    assert!(!flag(&edit, UiaPropertyId::IsPassword));
     let check_box = find(&ui.root, UiaControlTypeId::CheckBox);
     assert_eq!(Some("Agree".to_owned()), text(&check_box, UiaPropertyId::Name));
     assert_eq!(Some("check box".to_owned()), text(&check_box, UiaPropertyId::LocalizedControlType));
@@ -737,8 +763,18 @@ fn a_node_whose_peer_is_forgotten_answers_that_its_element_is_not_available() {
     assert_eq!(Err(ELEMENT_NOT_AVAILABLE), button.cast::<IInvokeProvider>().unwrap().invoke());
     assert_eq!(0, ui.clicks.get());
     // What does not ask the peer still answers.
-    assert_eq!(ProviderOptions::ServerSideProvider, button.get_provider_options().unwrap());
-    assert!(matches!(value(&button, UiaPropertyId::RuntimeId), Some(VariantValue::Array(VariantArray::I4(_)))));
+    assert_eq!(
+        ProviderOptions::ServerSideProvider | ProviderOptions::UseComThreading,
+        button.get_provider_options().unwrap()
+    );
+    let array = button.cast::<IRawElementProviderFragment>().unwrap().get_runtime_id().unwrap();
+    // SAFETY: an array of integers the node made, which this test owns.
+    let rid = unsafe {
+        let rid = SafeArrayMarshaller::<i32>::convert_to_managed(array).unwrap().unwrap();
+        SafeArrayMarshaller::<i32>::free(array);
+        rid
+    };
+    assert_eq!(3, rid[0]);
     // The peer gets a new node, with a number of its own.
     let again = ui.node_of(&ui.button);
     assert_ne!(button.as_ptr(), again.as_ptr());
@@ -769,7 +805,43 @@ fn the_node_of_a_peer_whose_control_is_gone_answers_that_its_element_is_not_avai
     assert_eq!(Err(ELEMENT_NOT_AVAILABLE), node.get_property_value(UiaPropertyId::Name.0).map(|_| ()));
     assert_eq!(Err(ELEMENT_NOT_AVAILABLE), node.get_pattern_provider(UiaPatternId::Invoke.0).map(|_| ()));
     // What does not ask the peer still answers.
-    assert_eq!(ProviderOptions::ServerSideProvider, node.get_provider_options().unwrap());
+    assert_eq!(
+        ProviderOptions::ServerSideProvider | ProviderOptions::UseComThreading,
+        node.get_provider_options().unwrap()
+    );
+}
+
+#[test]
+fn selection_provider_omits_detached_peers_without_a_fragment_root() {
+    use super::interop::ISelectionProvider;
+    use ferroui_controls::automation::peers::NavigationViewAutomationPeer;
+    use ferroui_controls::{NavigationView, NavigationViewItem};
+
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let window = Window::new();
+    let nav = NavigationView::new();
+    let detached_item = NavigationViewItem::new();
+    detached_item.set_content(Some(Rc::new(String::from("Detached")) as ferroui_base::BoxedValue));
+    nav.menu_items().add(Some(ferroui_controls::Control::boxed(detached_item.clone())));
+    nav.set_selected_item(Some(ferroui_controls::Control::boxed(detached_item.clone())));
+    window.set_content(Some(ferroui_controls::Control::boxed(nav.clone())));
+    // Explicitly keep `detached_item` outside the visual tree (no template/layout pass).
+    assert!(detached_item.visual_root().is_none());
+
+    let peer: Ref<AutomationPeer> = NavigationViewAutomationPeer::new(&nav).upcast();
+    let node = AutomationNode::get_or_create(Some(&peer)).expect("nav node");
+    let selection = node.cast::<ISelectionProvider>().unwrap();
+    let array = selection.get_selection().unwrap();
+    // SAFETY: SafeArray allocated by `get_selection` and owned by this test.
+    let items: Vec<ComPtr<IRawElementProviderSimple>> = unsafe {
+        let items = SafeArrayMarshaller::convert_to_managed(array).unwrap().unwrap_or_default();
+        SafeArrayMarshaller::<ComPtr<IRawElementProviderSimple>>::free(array);
+        items
+    };
+    assert!(
+        items.is_empty(),
+        "detached selection items with NULL fragment root must not be returned to UIA clients"
+    );
 }
 
 #[test]
