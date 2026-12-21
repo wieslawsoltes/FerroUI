@@ -26211,9 +26211,9 @@ fn build_controls_winuicontrols_xaml_unit_103(
     rt::add_deferred_resource(&resource_dictionary_0, "AutoSuggestBoxTextBoxStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_608, 104, 4)?;
     // Controls/WinUIControls.xaml(246,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "DefaultAutoSuggestBoxStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_610, 246, 4)?;
-    // Controls/WinUIControls.xaml(316,4) Content (resource)
-    let deferred_332 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_612, 316, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::AutoCompleteBox as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_332) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 316, 4)?;
+    // Controls/WinUIControls.xaml(317,4) Content (resource)
+    let deferred_332 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_612, 317, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::AutoCompleteBox as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_332) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 317, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -26358,26 +26358,31 @@ fn build_controls_winuicontrols_xaml_property_4() -> &'static ::ferroui_base::Fe
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_5() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::TopLevel::system_bar_color_property())
+    rt::property(::ferroui_controls::TopLevel::transparency_background_fallback_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_6() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::primitives::TemplatedControl::font_size_property())
+    rt::property(::ferroui_controls::TopLevel::system_bar_color_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_7() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::primitives::TemplatedControl::font_family_property())
+    rt::property(::ferroui_controls::primitives::TemplatedControl::font_size_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_8() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::TextBlock::layout_rounding_placement_property())
+    rt::property(::ferroui_controls::primitives::TemplatedControl::font_family_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_9() -> &'static ::ferroui_base::FerroProperty {
+    rt::property(::ferroui_controls::TextBlock::layout_rounding_placement_property())
+}
+
+/// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
+fn build_controls_winuicontrols_xaml_property_10() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::template_property())
 }
 
@@ -26389,10 +26394,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_2_THEME: rt::ControlThemeTable
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorPrimaryBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_5, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_2_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_3, parent: false, line: 22, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_2_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_3, parent: false, line: 23, position: 10 }) }),
     ],
 };
 
@@ -26402,38 +26408,38 @@ fn build_controls_winuicontrols_xaml_deferred_2_value_0() -> ::ferroui_base::met
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_10() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_11() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::background_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_11() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_12() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::presenters::ContentPresenter::content_template_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_12() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_13() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::ContentControl::content_template_property())
 }
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_2: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 25, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 26, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 25, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 26, position: 31 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_13() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_14() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::font_weight_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_14() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_15() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::font_style_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_15() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_16() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::documents::Inline::text_decorations_property())
 }
 
@@ -26443,13 +26449,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_4_THEME: rt::ControlThemeTable
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::OverlayPopupHost as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorPrimaryBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_4_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_4_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_4_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_15, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_5, parent: false, line: 22, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_4_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_4_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_15, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_4_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_5, parent: false, line: 22, position: 10 }) }),
     ],
 };
 
@@ -26473,18 +26479,13 @@ fn build_controls_winuicontrols_xaml_deferred_4_value_2() -> ::ferroui_base::met
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_3: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 32, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 33, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 32, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 33, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_16() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::TopLevel::transparency_level_hint_property())
-}
-
-/// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_17() -> &'static ::ferroui_base::FerroProperty {
-    rt::property(::ferroui_controls::TopLevel::transparency_background_fallback_property())
+    rt::property(::ferroui_controls::TopLevel::transparency_level_hint_property())
 }
 
 /// The control theme built by `build_controls_winuicontrols_xaml_deferred_6`, interpreted by `rt::build_control_theme` (#568).
@@ -26493,16 +26494,16 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_6_THEME: rt::ControlThemeTable
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::PopupRoot as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_6_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_17, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_17, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_6_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_5, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorPrimaryBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_6_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_6_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_6_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_15, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_7, parent: false, line: 27, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_6_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_6_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_15, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_6_value_3) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Plain, value: rt::ThemeValue::Absent }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_7, parent: false, line: 27, position: 10 }) }),
     ],
 };
 
@@ -26592,13 +26593,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_9_THEME: rt::ControlThemeTable
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Window as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_17, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_5, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorPrimaryBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_9_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_10, parent: false, line: 26, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_9_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_10, parent: false, line: 26, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_0),
@@ -26716,7 +26717,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_11_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ThumbBorderBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_12, parent: true, line: 22, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_12, parent: true, line: 22, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -26799,7 +26800,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_13_THEME: rt::ControlThemeTabl
         rt::StyleMember::TargetType(<::ferroui_controls::Separator as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutSeparatorBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "MenuFlyoutSeparatorThemePadding", line: 31, position: 32 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_14, parent: true, line: 34, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_14, parent: true, line: 34, position: 10 }) }),
     ],
 };
 
@@ -26808,9 +26809,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_15_THEME: rt::ControlThemeTabl
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::FontIcon as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_16, parent: false, line: 34, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_16, parent: false, line: 34, position: 10 }) }),
     ],
 };
 
@@ -26819,7 +26820,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_17_THEME: rt::ControlThemeTabl
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::SymbolIcon as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_18, parent: true, line: 29, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_18, parent: true, line: 29, position: 10 }) }),
     ],
 };
 
@@ -26850,7 +26851,7 @@ fn build_controls_winuicontrols_xaml_property_37() -> &'static ::ferroui_base::F
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_12: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 44, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 44, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 45, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 46, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 47, position: 27 },
@@ -26864,7 +26865,7 @@ fn build_controls_winuicontrols_xaml_property_38() -> &'static ::ferroui_base::F
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_13: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 50, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 50, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 51, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 52, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 53, position: 27 },
@@ -26877,7 +26878,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_19_THEME: rt::ControlThemeTabl
         rt::StyleMember::TargetType(<::ferroui_controls::Label as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_19_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_19_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_20, parent: false, line: 43, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_20, parent: false, line: 43, position: 10 }) }),
     ],
 };
 
@@ -26914,7 +26915,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_21_THEME: rt::ControlThemeTabl
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ItemsControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_22, parent: false, line: 27, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_22, parent: false, line: 27, position: 10 }) }),
     ],
 };
 
@@ -26941,7 +26942,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_17: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_18: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 59, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 59, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 60, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 61, position: 31 },
 ];
@@ -26965,7 +26966,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_23_THEME: rt::ControlThemeTabl
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::HeaderedContentControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_24, parent: true, line: 35, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_24, parent: true, line: 35, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_6),
@@ -26999,7 +27000,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_21: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_22: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 91, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 91, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 92, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 93, position: 31 },
 ];
@@ -27031,7 +27032,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_25_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ExpanderContentBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ExpanderContentPadding", line: 58, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_26, parent: true, line: 62, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_26, parent: true, line: 62, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
@@ -27123,12 +27124,12 @@ fn build_controls_winuicontrols_xaml_deferred_27_value_0(
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_24: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 37, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 37, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 38, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 39, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 40, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 41, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 42, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 42, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 43, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 44, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 45, position: 29 },
@@ -27136,12 +27137,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_24: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_25: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 47, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 47, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 48, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 49, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 50, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 51, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 52, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 52, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 53, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 54, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 55, position: 29 },
@@ -27152,7 +27153,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_28_THEME: rt::ControlThemeTabl
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TransitioningContentControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_29, parent: false, line: 35, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_29, parent: false, line: 35, position: 10 }) }),
     ],
 };
 
@@ -27178,7 +27179,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_30_THEME: rt::ControlThemeTabl
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::TextSelectionHandle as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_30_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_31, parent: true, line: 34, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_31, parent: true, line: 34, position: 10 }) }),
     ],
 };
 
@@ -27224,7 +27225,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_32_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlStrongFillColorDefaultBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_51, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_32_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_34, parent: false, line: 36, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_34, parent: false, line: 36, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
@@ -27263,7 +27264,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_30: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_31: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 90, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 90, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 91, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 92, position: 31 },
 ];
@@ -27288,7 +27289,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_34: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_35: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 148, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 148, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 149, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 150, position: 33 },
 ];
@@ -27398,22 +27399,22 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_35_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewCalendarItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewCalendarItemBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_35_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewDayItemFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_35_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_35_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewDayItemFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_35_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::CornerRadius([20.0_f64, 20.0_f64, 20.0_f64, 20.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_35_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_35_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_53, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_36, parent: true, line: 74, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_36, parent: true, line: 74, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_11),
             line: 129,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_37, parent: true, line: 132, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_37, parent: true, line: 132, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -27905,7 +27906,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_38: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_39: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 72, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 72, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 73, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 74, position: 31 },
 ];
@@ -27944,9 +27945,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_38_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewCalendarItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewCalendarItemBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_38_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewMonthYearItemFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_38_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_38_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewMonthYearItemFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_38_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::CornerRadius([36.75_f64, 36.75_f64, 36.75_f64, 36.75_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_38_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_38_value_4) }),
@@ -27954,7 +27955,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_38_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_38_value_6) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_53, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_39, parent: true, line: 61, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_39, parent: true, line: 61, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_31),
@@ -28352,7 +28353,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_40_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("InfoBarBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("InfoBarBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_41, parent: true, line: 53, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_41, parent: true, line: 53, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_35),
@@ -28599,7 +28600,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_42_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(32.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(32.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_68, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(100.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_43, parent: false, line: 54, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_43, parent: false, line: 54, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_53),
@@ -28653,7 +28654,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_44_THEME: rt::ControlThemeTabl
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::WindowNotificationManager as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_45, parent: true, line: 30, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_45, parent: true, line: 30, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_54),
@@ -28803,7 +28804,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_47: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_48: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 39, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 39, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 40, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 41, position: 29 },
 ];
@@ -28830,11 +28831,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_48_THEME: rt::ControlThemeTabl
         rt::StyleMember::TargetType(<::ferroui_controls::TableViewCell as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewCellPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewRowMinHeight") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewCellFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewCellFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_48_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceGridLineBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 1.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_49, parent: false, line: 31, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_49, parent: false, line: 31, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_61),
@@ -28974,7 +28975,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_50_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceRowBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceGridLineBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 1.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_51, parent: true, line: 42, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_51, parent: true, line: 42, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_66),
@@ -29179,8 +29180,8 @@ fn build_controls_winuicontrols_xaml_property_70() -> &'static ::ferroui_base::F
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_53: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_70, line: 167, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 168, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_70, line: 167, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 168, position: 35 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
@@ -29220,13 +29221,13 @@ fn build_controls_winuicontrols_xaml_property_72() -> &'static ::ferroui_base::F
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_58: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_72, line: 302, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_72, line: 302, position: 39 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 303, position: 39 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_59: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_70, line: 323, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_70, line: 323, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 324, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 325, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 326, position: 35 },
@@ -29248,13 +29249,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_61: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_62: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_72, line: 431, position: 39 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_72, line: 431, position: 39 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 432, position: 39 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_63: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_70, line: 452, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_70, line: 452, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 453, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 454, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 455, position: 35 },
@@ -29349,7 +29350,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_52_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemBorderBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_53, parent: true, line: 78, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_53, parent: true, line: 78, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -29559,12 +29560,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_52_THEME: rt::ControlThemeTabl
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackground") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "NavigationViewItemBorderThickness", line: 263, position: 42 } }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_52_value_4) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_52_value_4) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_52_value_5) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_54, parent: true, line: 271, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_54, parent: true, line: 271, position: 12 }) }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -29725,12 +29726,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_52_THEME: rt::ControlThemeTabl
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackground") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "NavigationViewItemBorderThickness", line: 392, position: 42 } }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_52_value_6) }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_52_value_6) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_52_value_7) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_55, parent: true, line: 400, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_55, parent: true, line: 400, position: 12 }) }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -29950,7 +29951,7 @@ fn build_controls_winuicontrols_xaml_property_77() -> &'static ::ferroui_base::F
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_65: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_76, line: 39, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_77, line: 40, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 41, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 41, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 42, position: 29 },
 ];
 
@@ -29961,7 +29962,7 @@ fn build_controls_winuicontrols_xaml_property_78() -> &'static ::ferroui_base::F
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_66: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_78, line: 46, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_78, line: 46, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 47, position: 29 },
 ];
 
@@ -29972,17 +29973,17 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_56_THEME: rt::ControlThemeTabl
         rt::StyleMember::TargetType(<::ferroui_controls::ContentPage as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ApplicationPageBackgroundThemeBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorPrimaryBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_57, parent: false, line: 27, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_57, parent: false, line: 27, position: 10 }) }),
     ],
 };
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_67: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 35, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 35, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 36, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 37, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 38, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 39, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 39, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 40, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 41, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 42, position: 27 },
@@ -29996,7 +29997,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_58_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_58_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_58_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_59, parent: false, line: 33, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_59, parent: false, line: 33, position: 10 }) }),
     ],
 };
 
@@ -30054,7 +30055,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_60_THEME: rt::ControlThemeTabl
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::CarouselPage as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ApplicationPageBackgroundThemeBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_61, parent: false, line: 33, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_61, parent: false, line: 33, position: 10 }) }),
     ],
 };
 
@@ -30063,7 +30064,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_62_THEME: rt::ControlThemeTabl
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_media_camera_controls::CameraCaptureUI as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_63, parent: false, line: 15, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_63, parent: false, line: 15, position: 10 }) }),
     ],
 };
 
@@ -30083,7 +30084,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_70: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_71: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 92, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 92, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 93, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 94, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 95, position: 33 },
@@ -30119,8 +30120,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemeMinHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemeMinWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
@@ -30128,7 +30129,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_64_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_64_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_65, parent: true, line: 52, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_65, parent: true, line: 52, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_96),
@@ -30250,9 +30251,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_66_THEME: rt::ControlThemeTabl
         rt::StyleMember::TargetType(<::ferroui_controls::RatingControl as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(32.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RatingControlCaptionForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_66_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_68, parent: true, line: 78, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_68, parent: true, line: 78, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_101),
@@ -30353,7 +30354,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_69_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_69_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_87, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_70, parent: true, line: 37, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_70, parent: true, line: 37, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_107),
@@ -30393,7 +30394,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_71_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(100.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_88, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_71_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_73, parent: false, line: 84, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_73, parent: false, line: 84, position: 10 }) }),
     ],
 };
 
@@ -30484,7 +30485,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_75_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ThemeShadowFlyoutMargin", line: 57, position: 31 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_92, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_76, parent: true, line: 63, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_76, parent: true, line: 63, position: 10 }) }),
     ],
 };
 
@@ -30738,7 +30739,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_78: &[rt::DynamicResourceRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_79: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 64, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 64, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 65, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 66, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 67, position: 27 },
@@ -30747,7 +30748,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_79: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_80: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 70, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 70, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 71, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 72, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 73, position: 27 },
@@ -30781,19 +30782,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 42, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_89_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_89_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_89_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_89_value_5) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_89_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_91, parent: false, line: 63, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_91, parent: false, line: 63, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 86,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonForegroundPointerOver") }),
             ],
@@ -30804,7 +30805,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
             line: 92,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBorderBrushPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonForegroundPressed") }),
             ],
@@ -30815,7 +30816,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
             line: 98,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBorderBrushDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonForegroundDisabled") }),
             ],
@@ -30833,7 +30834,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
                     line: 108,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackground") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackground") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrush") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForeground") }),
                     ],
@@ -30844,7 +30845,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
                     line: 113,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForegroundPointerOver") }),
                     ],
@@ -30855,7 +30856,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
                     line: 118,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrushPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForegroundPressed") }),
                     ],
@@ -30866,7 +30867,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_89_THEME: rt::ControlThemeTabl
                     line: 123,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundDisabled") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrushDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForegroundDisabled") }),
                     ],
@@ -30928,7 +30929,7 @@ fn build_controls_winuicontrols_xaml_deferred_89_value_7() -> ::ferroui_base::me
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_81: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 142, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 142, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 143, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 144, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 145, position: 27 },
@@ -30937,7 +30938,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_81: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_82: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 148, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 148, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 149, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 150, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 151, position: 27 },
@@ -30955,14 +30956,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_92_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_92_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_93, parent: false, line: 141, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_93, parent: false, line: 141, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 164,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForegroundPointerOver") }),
             ],
@@ -30973,7 +30974,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_92_THEME: rt::ControlThemeTabl
             line: 170,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrushPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForegroundPressed") }),
             ],
@@ -30984,7 +30985,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_92_THEME: rt::ControlThemeTabl
             line: 176,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonBorderBrushDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AccentButtonForegroundDisabled") }),
             ],
@@ -31011,9 +31012,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_94_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 189, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_94_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_94_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_94_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_94_value_3) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Style {
             parent: true,
@@ -31021,7 +31022,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_94_THEME: rt::ControlThemeTabl
             line: 200,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonForegroundPointerOver") }),
             ],
@@ -31032,7 +31033,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_94_THEME: rt::ControlThemeTabl
             line: 206,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBorderBrushPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonForegroundPressed") }),
             ],
@@ -31043,7 +31044,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_94_THEME: rt::ControlThemeTabl
             line: 212,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonBorderBrushDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SubtleButtonForegroundDisabled") }),
             ],
@@ -31087,7 +31088,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_83: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_84: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 230, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 230, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 231, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 232, position: 29 },
 ];
@@ -31102,7 +31103,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_95_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_96, parent: false, line: 227, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_96, parent: false, line: 227, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
@@ -31110,7 +31111,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_95_THEME: rt::ControlThemeTabl
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForegroundPointerOver") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBorderBrushPointerOver") }),
             ],
         },
@@ -31121,7 +31122,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_95_THEME: rt::ControlThemeTabl
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForegroundPressed") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBorderBrushPressed") }),
             ],
         },
@@ -31132,7 +31133,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_95_THEME: rt::ControlThemeTabl
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForegroundDisabled") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBorderBrushDisabled") }),
             ],
         },
@@ -31162,7 +31163,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_86: &[rt::DynamicResourceRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_87: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 54, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 54, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 55, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 56, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 57, position: 27 },
@@ -31171,7 +31172,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_87: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_88: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 60, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 60, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 61, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 62, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 63, position: 27 },
@@ -31193,19 +31194,19 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_98_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 32, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_98_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_98_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_98_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_98_value_5) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_98_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_100, parent: false, line: 53, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_100, parent: false, line: 53, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 76,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonForegroundPointerOver") }),
             ],
@@ -31216,7 +31217,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_98_THEME: rt::ControlThemeTabl
             line: 82,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBorderBrushPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonForegroundPressed") }),
             ],
@@ -31227,7 +31228,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_98_THEME: rt::ControlThemeTabl
             line: 88,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBorderBrushDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonForegroundDisabled") }),
             ],
@@ -31303,7 +31304,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_90: &[rt::DynamicResourceRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_91: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 59, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 59, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 60, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 61, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 62, position: 27 },
@@ -31312,7 +31313,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_91: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_92: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 65, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 65, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 66, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 67, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 68, position: 27 },
@@ -31358,12 +31359,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 37, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_102_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_102_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_102_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_102_value_5) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_102_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_104, parent: false, line: 58, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_104, parent: false, line: 58, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -31376,7 +31377,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 82,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundPointerOver") }),
                     ],
@@ -31395,7 +31396,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 90,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundPressed") }),
                     ],
@@ -31414,7 +31415,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 98,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundDisabled") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushDisabled") }),
                     ],
@@ -31433,7 +31434,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 106,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundChecked") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundChecked") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundChecked") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushChecked") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonCheckedStateBackgroundSizing") }),
@@ -31453,7 +31454,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 115,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundCheckedPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundCheckedPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushCheckedPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundCheckedPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonCheckedStateBackgroundSizing") }),
@@ -31473,7 +31474,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 124,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundCheckedPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundCheckedPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundCheckedPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushCheckedPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_33, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonCheckedStateBackgroundSizing") }),
@@ -31493,7 +31494,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 133,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundCheckedDisabled") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundCheckedDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundCheckedDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushCheckedDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_33, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_102_value_7) }),
@@ -31513,7 +31514,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 143,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminate") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminate") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundIndeterminate") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushIndeterminate") }),
                     ],
@@ -31532,7 +31533,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 151,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminatePointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminatePointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushIndeterminatePointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundIndeterminatePointerOver") }),
                     ],
@@ -31551,7 +31552,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 159,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminatePressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminatePressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushIndeterminatePressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundIndeterminatePressed") }),
                     ],
@@ -31570,7 +31571,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_102_THEME: rt::ControlThemeTab
                     line: 167,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminateDisabled") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBackgroundIndeterminateDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonForegroundIndeterminateDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToggleButtonBorderBrushIndeterminateDisabled") }),
                     ],
@@ -31670,7 +31671,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_96: &[rt::TemplateBindingRow] 
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_97: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 71, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 71, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 72, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 73, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 74, position: 29 },
@@ -31705,12 +31706,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_106_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 42, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_106_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_106_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_106_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_106_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_106_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_108, parent: false, line: 63, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_108, parent: false, line: 63, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_120),
@@ -31850,7 +31851,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_101: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_102: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 142, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 142, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 143, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 144, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 145, position: 29 },
@@ -31871,12 +31872,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_109_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 113, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_109_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_109_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_109_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_109_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_109_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_111, parent: false, line: 134, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_111, parent: false, line: 134, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_120),
@@ -32016,7 +32017,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_106: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_107: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 213, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 213, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 214, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 215, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 216, position: 29 },
@@ -32085,12 +32086,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_112_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 184, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_112_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_112_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_112_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_112_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_112_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_114, parent: false, line: 205, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_114, parent: false, line: 205, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_120),
@@ -32393,7 +32394,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_109: &[rt::DynamicResourceRow
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_110: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 56, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 56, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 57, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 58, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 59, position: 27 },
@@ -32401,7 +32402,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_110: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_111: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 61, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 61, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 62, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 63, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 64, position: 27 },
@@ -32424,11 +32425,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_115_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_115_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_115_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_115_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_117, parent: false, line: 55, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_117, parent: false, line: 55, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
@@ -32436,7 +32437,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_115_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForegroundPointerOver") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBorderBrushPointerOver") }),
             ],
         },
@@ -32447,7 +32448,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_115_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForegroundPressed") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBorderBrushPressed") }),
             ],
         },
@@ -32458,7 +32459,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_115_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonForegroundDisabled") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HyperlinkButtonBorderBrushDisabled") }),
             ],
         },
@@ -32587,13 +32588,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_119_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_119_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_119_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_119_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "CheckBoxMinWidth", line: 44, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "CheckBoxHeight", line: 45, position: 34 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_119_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_121, parent: true, line: 62, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_121, parent: true, line: 62, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_139),
@@ -33195,7 +33196,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_121: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_122: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 120, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 120, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 121, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 122, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 123, position: 31 },
@@ -33257,12 +33258,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_123_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_123_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_123_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_123_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(120.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ControlCornerRadius", line: 45, position: 37 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_123_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_125, parent: true, line: 61, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_125, parent: true, line: 61, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -33546,7 +33547,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_128_THEME: rt::ControlThemeTab
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_129, parent: false, line: 61, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_129, parent: false, line: 61, position: 10 }) }),
     ],
 };
 
@@ -33570,7 +33571,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_130_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_131, parent: true, line: 70, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_131, parent: true, line: 70, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_148),
@@ -33621,7 +33622,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_132_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_133, parent: true, line: 102, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_133, parent: true, line: 102, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_148),
@@ -33672,7 +33673,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_134_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_135, parent: true, line: 134, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_135, parent: true, line: 134, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_148),
@@ -33723,7 +33724,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_136_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_137, parent: true, line: 166, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_137, parent: true, line: 166, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_148),
@@ -33777,7 +33778,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_138_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::Thumb as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_139, parent: true, line: 198, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_139, parent: true, line: 198, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_151),
@@ -33802,7 +33803,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_140_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::Thumb as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_141, parent: true, line: 223, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_141, parent: true, line: 223, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_151),
@@ -33989,7 +33990,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_142_THEME: rt::ControlThemeTab
             line: 255,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_143, parent: true, line: 258, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_143, parent: true, line: 258, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -33998,7 +33999,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_142_THEME: rt::ControlThemeTab
             line: 355,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_144, parent: true, line: 358, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_144, parent: true, line: 358, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -34188,7 +34189,7 @@ fn build_controls_winuicontrols_xaml_property_123() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_144: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 87, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 87, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 88, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_115, source: build_controls_winuicontrols_xaml_property_116, line: 89, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_117, source: build_controls_winuicontrols_xaml_property_118, line: 90, position: 37 },
@@ -34223,7 +34224,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_146_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_146_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_146_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_147, parent: true, line: 76, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_147, parent: true, line: 76, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_160),
@@ -34285,7 +34286,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_148_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_145: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 167, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 167, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 168, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_115, source: build_controls_winuicontrols_xaml_property_116, line: 169, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_117, source: build_controls_winuicontrols_xaml_property_118, line: 170, position: 31 },
@@ -34320,7 +34321,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_151_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_152, parent: true, line: 72, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_152, parent: true, line: 72, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -34398,7 +34399,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_153_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_154, parent: true, line: 122, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_154, parent: true, line: 122, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -34744,8 +34745,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_159_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_150, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlForegroundFocused") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_153, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_89, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_159_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_159_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -34756,7 +34757,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_159_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_159_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_157, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_159_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_160, parent: true, line: 296, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_160, parent: true, line: 296, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_166),
@@ -35006,7 +35007,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_162_THEME: rt::ControlThemeTab
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_155: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 61, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 62, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 62, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 63, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 64, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_60, source: build_controls_winuicontrols_xaml_property_60, line: 65, position: 29 },
@@ -35014,7 +35015,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_155: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_156: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 67, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 67, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 68, position: 29 },
 ];
 
@@ -35045,14 +35046,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_163_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_163_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToolTipBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToolTipBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToolTipContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ToolTipContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ToolTipBorderPadding", line: 46, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_60, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ToolTipMaxWidth", line: 47, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_31, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_160, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_163_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_164, parent: false, line: 59, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_164, parent: false, line: 59, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_173),
@@ -35167,20 +35168,20 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_172_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::PathIcon as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_173, parent: false, line: 52, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_173, parent: false, line: 52, position: 10 }) }),
     ],
 };
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_164: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 38, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 39, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 39, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 40, position: 29 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_165: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 44, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 44, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 45, position: 29 },
 ];
 
@@ -35194,7 +35195,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_174_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::Some(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE), content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_175, parent: true, line: 29, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::Some(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE), content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_175, parent: true, line: 29, position: 10 }) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_163, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_174_value_0) }),
     ],
 };
@@ -35214,13 +35215,13 @@ fn build_controls_winuicontrols_xaml_deferred_174_value_0(
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_166: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 75, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 76, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 76, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 77, position: 29 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_167: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 81, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 81, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 82, position: 29 },
 ];
 
@@ -35229,7 +35230,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_177_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::Some(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE), content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_178, parent: true, line: 67, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::Some(<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE), content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_178, parent: true, line: 67, position: 10 }) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_163, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_177_value_0) }),
     ],
 };
@@ -35260,13 +35261,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_169: &[rt::DynamicResourceRow
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_170: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 93, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 93, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 94, position: 29 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_171: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 98, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 98, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 99, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 100, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 101, position: 29 },
@@ -35289,11 +35290,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_180_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_180_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_180_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_182, parent: true, line: 91, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_182, parent: true, line: 91, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -35307,7 +35308,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_180_THEME: rt::ControlThemeTab
                     line: 110,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPointerOver") }),
                     ],
@@ -35327,7 +35328,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_180_THEME: rt::ControlThemeTab
                     line: 119,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonBorderBrushPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimePickerFlyoutButtonForegroundPressed") }),
                     ],
@@ -35372,7 +35373,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_173: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_174: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 145, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 145, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 146, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 147, position: 31 },
 ];
@@ -35388,9 +35389,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_183_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_183_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_183_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorUpDownButtonForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_184, parent: false, line: 138, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_184, parent: false, line: 138, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -35573,7 +35574,7 @@ fn build_controls_winuicontrols_xaml_deferred_187_value_4(
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_175: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 253, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 253, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 254, position: 29 },
 ];
 
@@ -35597,13 +35598,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_189_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("LoopingSelectorItemForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_189_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerFlyoutPresenterItemPadding", line: 241, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_190, parent: true, line: 246, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_190, parent: true, line: 246, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_176),
@@ -35773,13 +35774,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_178: &[rt::DynamicResourceRow
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_179: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 100, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 101, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 101, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 102, position: 27 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_180: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 106, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 106, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 107, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 108, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 109, position: 27 },
@@ -35795,9 +35796,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_192_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_192_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_192_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_192_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationButtonFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationFontWeight") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationButtonFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationFontWeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonBorderThemeThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationButtonMargin") }),
@@ -35805,14 +35806,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_192_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_192_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_192_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_194, parent: true, line: 99, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_194, parent: true, line: 99, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 115,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationButtonForegroundPointerOver") }),
             ],
@@ -35823,7 +35824,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_192_THEME: rt::ControlThemeTab
             line: 121,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewHeaderNavigationButtonForegroundPressed") }),
             ],
         },
@@ -35890,13 +35891,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_182: &[rt::DynamicResourceRow
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_183: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 161, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 161, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 162, position: 27 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_184: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 166, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 166, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 167, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 168, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 169, position: 27 },
@@ -35919,7 +35920,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_195_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_197, parent: true, line: 160, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_197, parent: true, line: 160, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -35933,7 +35934,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTab
                     line: 180,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonForegroundPointerOver") }),
                     ],
@@ -35953,7 +35954,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_195_THEME: rt::ControlThemeTab
                     line: 189,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("CalendarViewNavigationButtonForegroundPressed") }),
                     ],
                 },
@@ -36050,7 +36051,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_198_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::CalendarItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_164, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_198_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_200, parent: true, line: 212, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_200, parent: true, line: 212, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_178),
@@ -36075,7 +36076,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_198_THEME: rt::ControlThemeTab
             line: 337,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "CaptionTextBlockFontSize", line: 338, position: 35 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "CaptionTextBlockFontSize", line: 338, position: 35 } }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorSecondaryBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([8.0_f64, 0.0_f64, 8.0_f64, 0.0_f64]) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_198_value_1) }),
@@ -36140,7 +36141,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_201_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_201_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_202, parent: false, line: 48, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_202, parent: false, line: 48, position: 10 }) }),
     ],
 };
 
@@ -36224,12 +36225,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_204_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_146, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlSelectionHighlightColor") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_150, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlForegroundFocused") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_89, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_204_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_204_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_205, parent: true, line: 74, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_205, parent: true, line: 74, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_181),
@@ -36269,7 +36270,7 @@ fn build_controls_winuicontrols_xaml_deferred_204_value_4() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_192: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 151, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 151, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 152, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 153, position: 27 },
 ];
@@ -36286,7 +36287,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_206_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_206_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_207, parent: false, line: 148, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_207, parent: false, line: 148, position: 10 }) }),
     ],
 };
 
@@ -36490,7 +36491,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_208_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([12.0_f64, 0.0_f64, 0.0_f64, 2.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_208_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_210, parent: true, line: 188, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_210, parent: true, line: 188, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -36657,7 +36658,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_211_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_201: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 78, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 78, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 79, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 80, position: 29 },
 ];
@@ -36667,14 +36668,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_212_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_213, parent: false, line: 76, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_213, parent: false, line: 76, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 92,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonForegroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBorderBrushPointerOver") }),
             ],
@@ -36685,7 +36686,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_212_THEME: rt::ControlThemeTab
             line: 98,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonForegroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBorderBrushPressed") }),
             ],
@@ -36696,7 +36697,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_212_THEME: rt::ControlThemeTab
             line: 104,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonForegroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBorderBrushDisabled") }),
             ],
@@ -36729,23 +36730,23 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_204: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_205: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 164, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 165, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 166, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 164, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 165, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 166, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_206: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 172, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 173, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 174, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 172, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 173, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 174, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_207: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 179, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 180, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 181, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 179, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 180, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 181, position: 28 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -36774,8 +36775,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_214_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DatePicker as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_187, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_214_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBorderBrush") }),
@@ -36786,7 +36787,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_214_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_60, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DatePickerThemeMaxWidth", line: 125, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_214_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_216, parent: true, line: 143, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_216, parent: true, line: 143, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_185),
@@ -36915,14 +36916,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_218_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(296.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_61, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(398.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_218_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_218_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerFlyoutPresenterBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerFlyoutPresenterBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimeFlyoutBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_219, parent: true, line: 248, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_219, parent: true, line: 248, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_190),
@@ -36972,7 +36973,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_220_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_209: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 72, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 72, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 73, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 74, position: 29 },
 ];
@@ -36982,14 +36983,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_221_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_222, parent: false, line: 70, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_222, parent: false, line: 70, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 86,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonForegroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBorderBrushPointerOver") }),
             ],
@@ -37000,7 +37001,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_221_THEME: rt::ControlThemeTab
             line: 92,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonForegroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBorderBrushPressed") }),
             ],
@@ -37011,7 +37012,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_221_THEME: rt::ControlThemeTab
             line: 98,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonForegroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonBorderBrushDisabled") }),
             ],
@@ -37044,30 +37045,30 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_212: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_213: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 157, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 158, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 159, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 157, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 158, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 159, position: 30 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_214: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 171, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 172, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 173, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 171, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 172, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 173, position: 30 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_215: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 185, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 186, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 187, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 185, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 186, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 187, position: 30 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_216: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 198, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 199, position: 30 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_6, line: 200, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 198, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 199, position: 30 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_93, source: build_controls_winuicontrols_xaml_property_7, line: 200, position: 30 },
 ];
 
 /// A selector chain of `Controls/WinUIControls.xaml`, built by `rt::build_selector` (#568).
@@ -37087,8 +37088,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_223_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TimePicker as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DatePickerButtonBorderBrush") }),
@@ -37099,7 +37100,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_223_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_60, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TimePickerThemeMaxWidth", line: 116, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_223_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_225, parent: true, line: 134, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_225, parent: true, line: 134, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_185),
@@ -37225,14 +37226,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_226_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(242.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(242.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_61, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(398.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_226_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_226_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerFlyoutPresenterBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TimePickerFlyoutPresenterBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("DateTimeFlyoutBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_227, parent: true, line: 258, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_227, parent: true, line: 258, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_197),
@@ -37291,7 +37292,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_218: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_219: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 73, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 73, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 74, position: 29 },
 ];
 
@@ -37320,7 +37321,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_228_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(28.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_188, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_228_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_229, parent: true, line: 64, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_229, parent: true, line: 64, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -37459,7 +37460,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_231_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_231_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_232, parent: true, line: 131, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_232, parent: true, line: 131, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_120),
@@ -37558,7 +37559,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_233_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_233_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_234, parent: true, line: 182, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_234, parent: true, line: 182, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_120),
@@ -37633,7 +37634,7 @@ fn build_controls_winuicontrols_xaml_deferred_233_value_2() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_224: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 227, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 227, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 228, position: 27 },
 ];
 
@@ -37642,7 +37643,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_235_THEME: rt::ControlThemeTab
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ContentControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_236, parent: false, line: 225, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_236, parent: false, line: 225, position: 10 }) }),
     ],
 };
 
@@ -37980,7 +37981,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_240_THEME: rt::ControlThemeTab
                     line: 70,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonForegroundPointerOver") }),
                     ],
@@ -38000,7 +38001,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_240_THEME: rt::ControlThemeTab
                     line: 79,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrushPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonForegroundPressed") }),
                     ],
@@ -38020,7 +38021,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_240_THEME: rt::ControlThemeTab
                     line: 88,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundDisabled") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrushDisabled") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonForegroundDisabled") }),
                     ],
@@ -38049,7 +38050,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_227: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_228: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 150, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 150, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 151, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 152, position: 33 },
 ];
@@ -38177,7 +38178,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_243_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentDialogBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_244, parent: true, line: 28, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_244, parent: true, line: 28, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_224),
@@ -38408,7 +38409,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_246_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("InfoBadgeForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("InfoBadgePadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_247, parent: true, line: 45, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_247, parent: true, line: 45, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_245),
@@ -38679,7 +38680,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_268_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "NextTemplate", line: 92, position: 33 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "NextTemplate", line: 92, position: 33 } }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_248),
@@ -38726,7 +38727,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_269_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PreviousTemplate", line: 112, position: 33 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PreviousTemplate", line: 112, position: 33 } }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_248),
@@ -38770,7 +38771,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_269_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_235: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 136, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 136, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 137, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 138, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 139, position: 27 },
@@ -38781,10 +38782,10 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_270_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ContentControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotTitleFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotTitleThemeFontWeight") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotTitleFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_271, parent: false, line: 135, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotTitleFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotTitleThemeFontWeight") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotTitleFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_271, parent: false, line: 135, position: 10 }) }),
     ],
 };
 
@@ -38793,8 +38794,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_272_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ContentControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_272_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextStyleLargeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_272_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextStyleLargeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotPortraitThemePadding") }),
     ],
 };
@@ -38830,7 +38831,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_273_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_273_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_275, parent: true, line: 164, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_275, parent: true, line: 164, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_252),
@@ -38884,7 +38885,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_237: &[rt::TemplateBindingRow]
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_238: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 278, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 279, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 280, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 280, position: 29 },
 ];
 
 /// The control theme built by `build_controls_winuicontrols_xaml_deferred_277`, interpreted by `rt::build_control_theme` (#568).
@@ -38898,7 +38899,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_277_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_277_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_277_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_278, parent: false, line: 275, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_278, parent: false, line: 275, position: 10 }) }),
     ],
 };
 
@@ -38923,10 +38924,10 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_279_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_239: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 307, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 308, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 309, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 310, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 307, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 308, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 309, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 310, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 311, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 312, position: 29 },
 ];
@@ -38942,9 +38943,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_280_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::PivotHeaderItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemThemeFontWeight") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemThemeFontWeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemBackgroundUnselected") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemForegroundUnselected") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemMargin") }),
@@ -38952,7 +38953,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_280_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_280_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PivotHeaderItemSelectedPipeCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_281, parent: true, line: 303, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_281, parent: true, line: 303, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -39094,12 +39095,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_283_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::CommandBarButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_283_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_283_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_283_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_283_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(68.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(::core::primitive::f64::NAN) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_284, parent: false, line: 48, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_284, parent: false, line: 48, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_250),
@@ -39132,7 +39133,7 @@ fn build_controls_winuicontrols_xaml_deferred_283_value_2(
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_242: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 95, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 95, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 96, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 97, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 98, position: 31 },
@@ -39148,7 +39149,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_285_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_285_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(88.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_286, parent: false, line: 89, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_286, parent: false, line: 89, position: 10 }) }),
     ],
 };
 
@@ -39371,7 +39372,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_288_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_230, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_232, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_289, parent: true, line: 54, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_289, parent: true, line: 54, position: 10 }) }),
     ],
 };
 
@@ -39441,7 +39442,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_245: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 44, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 44, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 45, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 46, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 47, position: 27 },
@@ -39450,7 +39451,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_245: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_246: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 50, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 50, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 51, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 52, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 53, position: 27 },
@@ -39470,9 +39471,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_291_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollButtonBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollButtonStyleBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(8.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_292, parent: false, line: 43, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(8.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_292, parent: false, line: 43, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -39516,7 +39517,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_293_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "LabelsGridMinWidth", line: 70, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_233, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_293_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_295, parent: true, line: 87, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_295, parent: true, line: 87, position: 10 }) }),
     ],
 };
 
@@ -39544,7 +39545,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_297_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_247: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 71, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 71, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 72, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 73, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 74, position: 29 },
@@ -39561,11 +39562,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_298_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_298_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_298_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_298_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_298_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_299, parent: false, line: 67, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_299, parent: false, line: 67, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
@@ -39573,7 +39574,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_298_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarHoverForegroundBrush") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBorderBrush") }),
             ],
         },
@@ -39584,7 +39585,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_298_THEME: rt::ControlThemeTab
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarPressedForegroundBrush") }),
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBorderBrush") }),
             ],
         },
@@ -39641,20 +39642,20 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_250: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_251: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 143, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 144, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 145, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 146, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 143, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 144, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 145, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 146, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 147, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 148, position: 35 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_252: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 166, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 167, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 168, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 169, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 166, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 167, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 168, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 169, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -39665,7 +39666,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_253: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_254: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 181, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 181, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 182, position: 31 },
 ];
 
@@ -39737,9 +39738,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_300_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::BreadcrumbBarItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarBorderBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemFontWeight") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarItemFontWeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("BreadcrumbBarForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_300_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_300_value_1) }),
@@ -39748,7 +39749,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_300_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_300_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_300_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_302, parent: true, line: 126, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_302, parent: true, line: 126, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_256),
@@ -40025,7 +40026,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_303_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::BreadcrumbBar as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_234, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_303_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_304, parent: false, line: 313, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_304, parent: false, line: 313, position: 10 }) }),
     ],
 };
 
@@ -40136,7 +40137,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_305_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_305_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TitleBarForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_305_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_306, parent: true, line: 47, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_306, parent: true, line: 47, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_271),
@@ -40363,7 +40364,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_262: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_263: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 77, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 77, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 78, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_115, source: build_controls_winuicontrols_xaml_property_116, line: 79, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_117, source: build_controls_winuicontrols_xaml_property_118, line: 80, position: 37 },
@@ -40384,7 +40385,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_308_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultScrollViewerStyle"), line: 54, position: 78 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_309, parent: true, line: 57, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_309, parent: true, line: 57, position: 10 }) }),
     ],
 };
 
@@ -40459,7 +40460,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_310_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_235, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_123, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_95, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_310_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_311, parent: true, line: 156, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_311, parent: true, line: 156, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_292),
@@ -40500,7 +40501,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_269: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_270: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 226, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 226, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 227, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 228, position: 31 },
 ];
@@ -40522,10 +40523,10 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_312_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceGroupHeaderBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([4.0_f64, 6.0_f64, 12.0_f64, 6.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(32.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_312_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_312_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_312_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_312_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_313, parent: false, line: 208, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_313, parent: false, line: 208, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_293),
@@ -40595,7 +40596,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_314_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::Thumb as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_314_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ResizeGripperSeparatorBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_315, parent: true, line: 48, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_315, parent: true, line: 48, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_295),
@@ -40624,7 +40625,7 @@ fn build_controls_winuicontrols_xaml_deferred_314_value_0() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_271: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 91, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 91, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 92, position: 29 },
 ];
 
@@ -40636,7 +40637,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_272: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_273: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 97, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 97, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 98, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 99, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 100, position: 29 },
@@ -40667,11 +40668,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_316_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 1.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewHeaderCellPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewRowMinHeight") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewHeaderFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewHeaderFontWeight") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewHeaderFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TableViewHeaderFontWeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_316_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_316_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_317, parent: true, line: 87, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_317, parent: true, line: 87, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_297),
@@ -40707,7 +40708,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_316_THEME: rt::ControlThemeTab
             line: 138,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceHeaderBackgroundPointerOverBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceHeaderBackgroundPointerOverBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceHeaderForegroundPointerOverBrush") }),
             ],
         },
@@ -40717,7 +40718,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_316_THEME: rt::ControlThemeTab
             line: 142,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceHeaderBackgroundPressedBrush") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceHeaderBackgroundPressedBrush") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabularSurfaceHeaderForegroundPressedBrush") }),
             ],
         },
@@ -40841,7 +40842,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_319_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_319_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_235, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_123, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_320, parent: false, line: 80, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_320, parent: false, line: 80, position: 10 }) }),
     ],
 };
 
@@ -40886,7 +40887,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_281: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_282: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 146, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 146, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 147, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 148, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 149, position: 29 },
@@ -40934,8 +40935,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_321_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ListBoxItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([16.0_f64, 0.0_f64, 12.0_f64, 0.0_f64]) }),
@@ -40945,7 +40946,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_321_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemMinHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_321_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_323, parent: true, line: 136, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_323, parent: true, line: 136, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -41136,7 +41137,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_324_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_dialogs::ManagedFileChooser as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SolidBackgroundFillColorBaseBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextFillColorPrimaryBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_325, parent: true, line: 228, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_325, parent: true, line: 228, position: 10 }) }),
     ],
 };
 
@@ -41201,7 +41202,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_332_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_332_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SelectorBarPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_332_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_334, parent: false, line: 48, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_334, parent: false, line: 48, position: 10 }) }),
     ],
 };
 
@@ -41259,11 +41260,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_294: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_295: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 94, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 94, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 95, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 96, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 97, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 98, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 96, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 97, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 98, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 99, position: 31 },
 ];
 
@@ -41301,11 +41302,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_336_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_336_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_336_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_336_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_336_value_5) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_336_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_338, parent: true, line: 87, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_338, parent: true, line: 87, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -41566,7 +41567,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_339_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_298: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 100, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 100, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 101, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 102, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 103, position: 27 },
@@ -41575,11 +41576,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_298: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_299: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 106, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 106, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 107, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 108, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 109, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 110, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 108, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 109, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 110, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 111, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 112, position: 27 },
 ];
@@ -41593,8 +41594,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemScrollButonFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemScrollButonFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemScrollButtonWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemScrollButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBorderThickness") }),
@@ -41602,7 +41603,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_340_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_340_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_341, parent: false, line: 99, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_341, parent: false, line: 99, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -41636,7 +41637,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
             line: 127,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonForegroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBorderBrushPointerOver") }),
             ],
@@ -41647,7 +41648,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
             line: 133,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonForegroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBorderBrushPressed") }),
             ],
@@ -41658,7 +41659,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTab
             line: 139,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonForegroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewScrollButtonBorderBrushDisabled") }),
             ],
@@ -41678,7 +41679,7 @@ fn build_controls_winuicontrols_xaml_deferred_340_value_1() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_300: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 164, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 164, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 165, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 166, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 167, position: 27 },
@@ -41687,11 +41688,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_300: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_301: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 170, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 170, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 171, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 172, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 173, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 174, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 172, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 173, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 174, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 175, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 176, position: 27 },
 ];
@@ -41705,8 +41706,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_342_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemAddButtonFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemAddButtonFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemAddButtonWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemAddButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBorderThickness") }),
@@ -41714,14 +41715,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_342_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_342_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_342_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_343, parent: false, line: 163, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_343, parent: false, line: 163, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 180,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonForegroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBorderBrushPointerOver") }),
             ],
@@ -41732,7 +41733,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_342_THEME: rt::ControlThemeTab
             line: 186,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonForegroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBorderBrushPressed") }),
             ],
@@ -41743,7 +41744,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_342_THEME: rt::ControlThemeTab
             line: 192,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonForegroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewButtonBorderBrushDisabled") }),
             ],
@@ -41764,11 +41765,11 @@ fn build_controls_winuicontrols_xaml_deferred_342_value_1() -> ::ferroui_base::m
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_302: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 217, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 218, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 218, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 219, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 220, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 221, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 222, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 222, position: 27 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -41786,8 +41787,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_344_THEME: rt::ControlThemeTab
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultButtonStyle"), line: 200, position: 69 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_344_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_344_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonHeight") }),
@@ -41796,14 +41797,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_344_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_345, parent: false, line: 216, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_345, parent: false, line: 216, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 230,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonForegroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBorderBrushPointerOver") }),
             ],
@@ -41814,7 +41815,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_344_THEME: rt::ControlThemeTab
             line: 236,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonForegroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemHeaderCloseButtonBorderBrushPressed") }),
             ],
@@ -41825,7 +41826,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_344_THEME: rt::ControlThemeTab
             line: 242,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_344_value_2) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_344_value_2) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_344_value_3) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_344_value_4) }),
             ],
@@ -41882,7 +41883,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_346_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_347, parent: true, line: 252, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_347, parent: true, line: 252, position: 10 }) }),
     ],
 };
 
@@ -41996,7 +41997,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_348_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_348_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_350, parent: true, line: 372, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_350, parent: true, line: 372, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_314),
@@ -42240,7 +42241,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_311: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_312: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 101, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 101, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 102, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 103, position: 31 },
 ];
@@ -42259,7 +42260,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_314: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_315: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 171, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 171, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 172, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 173, position: 33 },
 ];
@@ -42278,7 +42279,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_317: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_318: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 236, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 236, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 237, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 238, position: 33 },
 ];
@@ -42297,7 +42298,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_320: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_321: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 302, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 302, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 303, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 304, position: 33 },
 ];
@@ -42403,7 +42404,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_354_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_247, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitViewCompactPaneThemeLength") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_245, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemControlPageBackgroundChromeLowBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitViewPaneRootCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_355, parent: true, line: 65, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_355, parent: true, line: 65, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_322),
@@ -42464,7 +42465,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_354_THEME: rt::ControlThemeTab
             line: 133,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_356, parent: true, line: 136, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_356, parent: true, line: 136, position: 12 }) }),
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_323),
@@ -42519,7 +42520,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_354_THEME: rt::ControlThemeTab
             line: 199,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_357, parent: true, line: 202, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_357, parent: true, line: 202, position: 12 }) }),
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_323),
@@ -42574,7 +42575,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_354_THEME: rt::ControlThemeTab
             line: 264,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_358, parent: true, line: 267, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_358, parent: true, line: 267, position: 12 }) }),
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_323),
@@ -42977,7 +42978,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_360_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_360_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_360_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_362, parent: true, line: 73, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_362, parent: true, line: 73, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_343),
@@ -43071,13 +43072,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_325: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_326: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_72, line: 173, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_72, line: 173, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 174, position: 37 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_327: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_70, line: 194, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_70, line: 194, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 195, position: 33 },
 ];
 
@@ -43103,12 +43104,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_363_THEME: rt::ControlThemeTab
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Type(<::ferroui_controls::TabItem as ::ferroui_base::StaticType>::TYPE), line: 140, position: 69 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TopNavigationViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_363_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_363_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_251, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_363_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_365, parent: true, line: 158, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_365, parent: true, line: 158, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -43301,7 +43302,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_366_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TabbedPage as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ApplicationPageBackgroundThemeBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_367, parent: true, line: 275, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_367, parent: true, line: 275, position: 10 }) }),
     ],
 };
 
@@ -43331,7 +43332,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_331: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_332: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 93, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 93, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 94, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 95, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 96, position: 31 },
@@ -43348,8 +43349,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_368_THEME: rt::ControlThemeTab
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultButtonStyle"), line: 51, position: 77 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewBackButtonBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationBackButtonHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationBackButtonWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_0) }),
@@ -43359,7 +43360,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_368_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_368_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_370, parent: true, line: 78, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_370, parent: true, line: 78, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -43392,7 +43393,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_368_THEME: rt::ControlThemeTab
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewButtonForegroundPointerOver") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_3) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_3) }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_4) }),
                     ],
                 },
@@ -43430,7 +43431,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_368_THEME: rt::ControlThemeTab
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewButtonForegroundPressed") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_5) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_5) }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_6) }),
                     ],
                 },
@@ -43468,7 +43469,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_368_THEME: rt::ControlThemeTab
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewButtonForegroundDisabled") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_8) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_8) }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_368_value_9) }),
                     ],
                 },
@@ -43580,7 +43581,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_372_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_372_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_252, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_372_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_253, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_372_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_373, parent: true, line: 185, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_373, parent: true, line: 185, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_350),
@@ -43699,9 +43700,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_375_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ContentControl as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_375_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(28.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_375_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_375_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(28.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_375_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewHeaderMargin") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_375_value_2) }),
     ],
@@ -43736,9 +43737,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_333: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_334: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 136, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 136, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 137, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 138, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 138, position: 31 },
 ];
 
 /// A selector chain of `Controls/WinUIControls.xaml`, built by `rt::build_selector` (#568).
@@ -43750,8 +43751,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_376_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultButtonStyle"), line: 99, position: 67 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SymbolThemeFontFamily", line: 101, position: 35 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "SymbolThemeFontFamily", line: 101, position: 35 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PaneToggleButtonHeight", line: 102, position: 34 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PaneToggleButtonWidth", line: 103, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_0) }),
@@ -43763,7 +43764,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_376_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewToggleBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemButtonMargin") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_377, parent: true, line: 115, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_377, parent: true, line: 115, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -43786,7 +43787,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_376_THEME: rt::ControlThemeTab
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewButtonForegroundPointerOver") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_4) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_4) }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_5) }),
                     ],
                 },
@@ -43823,7 +43824,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_376_THEME: rt::ControlThemeTab
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewButtonForegroundPressed") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_6) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_6) }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_7) }),
                     ],
                 },
@@ -43860,7 +43861,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_376_THEME: rt::ControlThemeTab
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewButtonForegroundDisabled") }),
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_8) }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_8) }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_376_value_9) }),
                     ],
                 },
@@ -43928,7 +43929,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_335: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_336: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 213, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 213, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 214, position: 33 },
 ];
 
@@ -43938,7 +43939,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_378_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("PaneToggleButtonStyle"), line: 189, position: 78 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_379, parent: true, line: 192, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_379, parent: true, line: 192, position: 10 }) }),
     ],
 };
 
@@ -43950,7 +43951,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_337: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_338: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 267, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 267, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 268, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 269, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 270, position: 33 },
@@ -43973,14 +43974,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_380_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "NavigationViewItemBorderThickness", line: 233, position: 40 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_380_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_380_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_380_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_380_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_380_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_381, parent: true, line: 243, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_381, parent: true, line: 243, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -44191,11 +44192,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_382_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_89, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_382_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_382_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_382_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_255, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DrawerPageNavigationViewItem", line: 348, position: 43 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_382_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_384, parent: false, line: 356, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_384, parent: false, line: 356, position: 10 }) }),
     ],
 };
 
@@ -44268,8 +44269,8 @@ fn build_controls_winuicontrols_xaml_property_261() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_344: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_260, line: 407, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_261, line: 408, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_260, line: 407, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_261, line: 408, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -44284,8 +44285,8 @@ fn build_controls_winuicontrols_xaml_property_263() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_345: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_262, line: 417, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_263, line: 418, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_262, line: 417, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_263, line: 418, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -44302,7 +44303,7 @@ fn build_controls_winuicontrols_xaml_property_265() -> &'static ::ferroui_base::
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_346: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_264, line: 489, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_265, line: 490, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 491, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 491, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 492, position: 35 },
 ];
 
@@ -44431,7 +44432,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_385_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::DrawerPage as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_386, parent: true, line: 378, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_386, parent: true, line: 378, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_354),
@@ -44665,7 +44666,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_387_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::PathIcon as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PathIconUnscaledTemplate", line: 113, position: 33 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PathIconUnscaledTemplate", line: 113, position: 33 } }),
     ],
 };
 
@@ -44687,7 +44688,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_388_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultButtonStyle"), line: 118, position: 81 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SymbolThemeFontFamily") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewToggleBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemForeground") }),
@@ -44702,7 +44703,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_388_THEME: rt::ControlThemeTab
             line: 140,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemForegroundPointerOver") }),
             ],
@@ -44713,7 +44714,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_388_THEME: rt::ControlThemeTab
             line: 145,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrushPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemForegroundPressed") }),
             ],
@@ -44724,7 +44725,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_388_THEME: rt::ControlThemeTab
             line: 150,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrushDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemForegroundDisabled") }),
             ],
@@ -44768,7 +44769,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_390_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TopNavigationViewOverflowButtonWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_390_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_390_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_391, parent: true, line: 172, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_391, parent: true, line: 172, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -44981,7 +44982,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_392_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_270, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewCompactPaneLength") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_393, parent: true, line: 213, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_393, parent: true, line: 213, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_378),
@@ -45463,14 +45464,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_394_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "NavigationViewItemBorderThickness", line: 592, position: 40 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_394_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_394_value_1) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NavigationViewItemMargin") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_394_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_394_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_395, parent: true, line: 602, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_395, parent: true, line: 602, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_405),
@@ -46357,7 +46358,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_396_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_396_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_275, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_396_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_397, parent: true, line: 1023, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_397, parent: true, line: 1023, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_430),
@@ -46428,7 +46429,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_398_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_275, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_398_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_399, parent: true, line: 1065, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_399, parent: true, line: 1065, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_434),
@@ -46469,7 +46470,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_400_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::presenters::ContentPresenter as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FlipViewItemBackground") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("FlipViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_21, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_400_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_400_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_400_value_2) }),
@@ -46528,7 +46529,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_401_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_401_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_255, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DefaultFlipViewItemStyle", line: 60, position: 43 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_402, parent: false, line: 63, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_402, parent: false, line: 63, position: 10 }) }),
     ],
 };
 
@@ -46669,13 +46670,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_404_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_404_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_404_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_404_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_404_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(68.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_404_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_404_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_406, parent: true, line: 131, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_406, parent: true, line: 131, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_436),
@@ -47140,13 +47141,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_409_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarToggleButtonBorderThemeThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_409_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_409_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_409_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_409_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(68.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_409_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_409_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_411, parent: true, line: 339, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_411, parent: true, line: 339, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_449),
@@ -48104,7 +48105,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_414_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarSeparatorForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarSeparatorMargin") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_415, parent: true, line: 722, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_415, parent: true, line: 722, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_457),
@@ -48166,7 +48167,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_416_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_379: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 775, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 775, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 776, position: 29 },
 ];
 
@@ -48178,7 +48179,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_380: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_381: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 781, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 781, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 782, position: 29 },
 ];
 
@@ -48203,12 +48204,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_417_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_417_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_417_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_417_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_417_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_417_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarExpandButtonThemeWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_418, parent: true, line: 773, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_418, parent: true, line: 773, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -48242,7 +48243,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_417_THEME: rt::ControlThemeTab
             line: 802,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonForegroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrushPointerOver") }),
             ],
@@ -48253,7 +48254,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_417_THEME: rt::ControlThemeTab
             line: 808,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonForegroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrushPressed") }),
             ],
@@ -48264,7 +48265,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_417_THEME: rt::ControlThemeTab
             line: 814,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonForegroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarButtonBorderBrushDisabled") }),
             ],
@@ -48325,7 +48326,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_419_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_419_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_419_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_420, parent: true, line: 833, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_420, parent: true, line: 833, position: 10 }) }),
     ],
 };
 
@@ -48394,7 +48395,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_421_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_285, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(68.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_286, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(68.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_422, parent: true, line: 865, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_422, parent: true, line: 865, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_460),
@@ -48538,7 +48539,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_388: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_389: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 78, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 78, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 79, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 80, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 81, position: 31 },
@@ -48561,13 +48562,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_427_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ButtonPadding", line: 41, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_427_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_427_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_427_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_427_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_427_value_5) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_427_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_429, parent: true, line: 63, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_429, parent: true, line: 63, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -48754,7 +48755,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_392: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_393: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 96, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 96, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 97, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 98, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 99, position: 29 },
@@ -48772,11 +48773,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_431_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBorderThemeThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_431_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_431_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_431_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_431_value_5) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_431_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_433, parent: false, line: 90, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_433, parent: false, line: 90, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
@@ -48887,15 +48888,15 @@ fn build_controls_winuicontrols_xaml_property_290() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_397: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_12, line: 180, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 180, position: 21 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_289, source: build_controls_winuicontrols_xaml_property_290, line: 181, position: 21 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_398: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 183, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_6, source: build_controls_winuicontrols_xaml_property_6, line: 184, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 185, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_8, source: build_controls_winuicontrols_xaml_property_8, line: 183, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 184, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_14, source: build_controls_winuicontrols_xaml_property_14, line: 185, position: 21 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -48957,15 +48958,15 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_434_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBorderThemeThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_434_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_434_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_434_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_434_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_434_value_5) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_436, parent: true, line: 150, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_436, parent: true, line: 150, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -49371,7 +49372,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_402: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_403: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 412, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 412, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 413, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 414, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 415, position: 29 },
@@ -49387,11 +49388,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_438_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_438_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_438_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_438_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_438_value_3) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_438_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_440, parent: false, line: 406, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_440, parent: false, line: 406, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
@@ -49485,15 +49486,15 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_407: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_408: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_12, line: 495, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 495, position: 21 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_289, source: build_controls_winuicontrols_xaml_property_290, line: 496, position: 21 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_409: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 498, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_6, source: build_controls_winuicontrols_xaml_property_6, line: 499, position: 21 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 500, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_8, source: build_controls_winuicontrols_xaml_property_8, line: 498, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 499, position: 21 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_14, source: build_controls_winuicontrols_xaml_property_14, line: 500, position: 21 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -49525,16 +49526,16 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_441_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_441_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_441_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_441_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_441_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(12.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_441_value_4) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(12.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_441_value_5) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([12.0_f64, 8.0_f64, 4.0_f64, 8.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AppBarThemeCompactHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_443, parent: true, line: 469, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_443, parent: true, line: 469, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -49957,7 +49958,7 @@ fn build_controls_winuicontrols_xaml_property_291() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_416: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_291, line: 130, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_291, line: 130, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 131, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 132, position: 33 },
 ];
@@ -49969,7 +49970,7 @@ fn build_controls_winuicontrols_xaml_property_292() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_417: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_292, line: 140, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_292, line: 140, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 141, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 142, position: 33 },
 ];
@@ -50036,13 +50037,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_444_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_444_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_444_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_444_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_444_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ToggleSwitchThemeMinWidth", line: 70, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ControlCornerRadius", line: 71, position: 37 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_293, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_444_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_446, parent: true, line: 80, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_446, parent: true, line: 80, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_480),
@@ -50421,7 +50422,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::Thumb as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBackground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_449, parent: true, line: 64, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_449, parent: true, line: 64, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_489),
@@ -50481,7 +50482,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_450_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_451, parent: true, line: 105, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_451, parent: true, line: 105, position: 10 }) }),
     ],
 };
 
@@ -50490,7 +50491,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_452_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_453, parent: true, line: 121, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_453, parent: true, line: 121, position: 10 }) }),
     ],
 };
 
@@ -50499,7 +50500,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_454_THEME: rt::ControlThemeTab
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_455, parent: false, line: 138, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_455, parent: false, line: 138, position: 10 }) }),
     ],
 };
 
@@ -50732,8 +50733,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderBorderThemeThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackValueFill") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_456_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackCornerRadius") }),
         rt::StyleMember::Style {
@@ -50742,7 +50743,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
             line: 165,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_458, parent: true, line: 169, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_458, parent: true, line: 169, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -50751,7 +50752,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
             line: 262,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_459, parent: true, line: 266, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_459, parent: true, line: 266, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -51117,7 +51118,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_464_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_60, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MediaTransportControlsMaxWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MediaTransportControlsMinWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_465, parent: true, line: 82, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_465, parent: true, line: 82, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_503),
@@ -51331,7 +51332,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_467_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_467_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NumberBoxSpinButtonBorderThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(12.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(12.0_f64) }),
     ],
 };
 
@@ -51352,7 +51353,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_468_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(36.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("NumberBoxPopupSpinButtonBorderThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
     ],
 };
@@ -51379,7 +51380,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_469_THEME: rt::ControlThemeTab
                     line: 102,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonForegroundPointerOver") }),
                     ],
@@ -51399,7 +51400,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_469_THEME: rt::ControlThemeTab
                     line: 110,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBorderBrushPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonForegroundPressed") }),
                     ],
@@ -51533,7 +51534,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_470_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultTextBoxStyle"), line: 124, position: 68 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_471, parent: true, line: 129, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_471, parent: true, line: 129, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_521),
@@ -51566,7 +51567,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_470_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_447: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 261, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 261, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 262, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 263, position: 29 },
 ];
@@ -51578,7 +51579,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_472_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::ButtonSpinner as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_473, parent: true, line: 258, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_473, parent: true, line: 258, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_96),
@@ -51676,9 +51677,9 @@ fn build_controls_winuicontrols_xaml_property_321() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_449: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_6, source: build_controls_winuicontrols_xaml_property_6, line: 326, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 327, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 328, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 326, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_14, source: build_controls_winuicontrols_xaml_property_14, line: 327, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_8, source: build_controls_winuicontrols_xaml_property_8, line: 328, position: 22 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_4, source: build_controls_winuicontrols_xaml_property_4, line: 329, position: 22 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_28, line: 330, position: 22 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_26, line: 331, position: 22 },
@@ -51721,7 +51722,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_474_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemePadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_316, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_475, parent: true, line: 315, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_475, parent: true, line: 315, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_524),
@@ -51775,7 +51776,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_476_THEME: rt::ControlThemeTab
                     line: 74,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPointerOver") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBorderBrushPointerOver") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonForegroundPointerOver") }),
                     ],
@@ -51795,7 +51796,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_476_THEME: rt::ControlThemeTab
                     line: 82,
                     position: 8,
                     members: &[
-                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPressed") }),
+                        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBorderBrushPressed") }),
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonForegroundPressed") }),
                     ],
@@ -51825,8 +51826,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_476_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_450: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 117, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 118, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 117, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 118, position: 29 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -51842,9 +51843,9 @@ fn build_controls_winuicontrols_xaml_property_323() -> &'static ::ferroui_base::
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_451: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_155, source: build_controls_winuicontrols_xaml_property_322, line: 126, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_6, source: build_controls_winuicontrols_xaml_property_6, line: 127, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 128, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 129, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 127, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_14, source: build_controls_winuicontrols_xaml_property_14, line: 128, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_8, source: build_controls_winuicontrols_xaml_property_8, line: 129, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_4, source: build_controls_winuicontrols_xaml_property_4, line: 130, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_28, line: 131, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_26, line: 132, position: 20 },
@@ -51929,7 +51930,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_477_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemePadding") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_478, parent: true, line: 107, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_478, parent: true, line: 107, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_527),
@@ -52079,7 +52080,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_458: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_459: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 104, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 104, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 105, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 106, position: 31 },
 ];
@@ -52115,14 +52116,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_479_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_479_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_479_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_479_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_479_value_2) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_479_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ExpanderHeaderPadding", line: 85, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_479_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_479_value_5) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_481, parent: true, line: 90, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_481, parent: true, line: 90, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -52337,7 +52338,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_463: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_464: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 215, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 215, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 216, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 217, position: 31 },
 ];
@@ -52366,7 +52367,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_482_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ExpanderHeaderPadding", line: 194, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_482_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_34, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_482_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_483, parent: true, line: 201, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_483, parent: true, line: 201, position: 10 }) }),
     ],
 };
 
@@ -52493,7 +52494,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_469: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_470: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 324, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 324, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 325, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 326, position: 33 },
 ];
@@ -52543,7 +52544,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_486_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_486_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_486_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_487, parent: true, line: 291, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_487, parent: true, line: 291, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_541),
@@ -52852,7 +52853,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_475: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_476: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_6, line: 97, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_7, line: 97, position: 19 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 98, position: 19 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 99, position: 19 },
 ];
@@ -52870,7 +52871,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_489_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerNavigationButtonForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerNavigationButtonBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerNavigationButtonBorderThickness", line: 64, position: 40 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerNavigationButtonFontSize", line: 65, position: 33 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerNavigationButtonFontSize", line: 65, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_489_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_489_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_489_value_2) }),
@@ -52878,7 +52879,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_489_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerNavigationButtonWidth", line: 81, position: 30 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerNavigationButtonHeight", line: 82, position: 31 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ControlCornerRadius", line: 83, position: 37 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_491, parent: false, line: 86, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_491, parent: false, line: 86, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -53063,8 +53064,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_479: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_480: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_6, line: 191, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_67, source: build_controls_winuicontrols_xaml_property_6, line: 192, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_7, line: 191, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_67, source: build_controls_winuicontrols_xaml_property_7, line: 192, position: 17 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 193, position: 17 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 194, position: 17 },
 ];
@@ -53082,9 +53083,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_494_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_494_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_494_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_494_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ControlCornerRadius", line: 175, position: 37 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_496, parent: true, line: 178, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_496, parent: true, line: 178, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -53201,7 +53202,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_497_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("PipsPagerButtonBaseStyle"), line: 235, position: 77 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(6.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(6.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerSelectionIndicatorBackgroundSelected") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerSelectionIndicatorBorderBrushSelected") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerSelectionIndicatorForegroundSelected") }),
@@ -53214,7 +53215,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_498_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("PipsPagerButtonBaseStyle"), line: 243, position: 75 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
     ],
 };
 
@@ -53244,8 +53245,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_484: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_485: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_6, line: 291, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_67, source: build_controls_winuicontrols_xaml_property_6, line: 292, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_7, line: 291, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_67, source: build_controls_winuicontrols_xaml_property_7, line: 292, position: 17 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 293, position: 17 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 294, position: 17 },
 ];
@@ -53262,21 +53263,21 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_499_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_499_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_499_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_499_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(4.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ControlCornerRadius", line: 273, position: 37 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerHorizontalOrientationButtonWidth", line: 274, position: 30 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerHorizontalOrientationButtonHeight", line: 275, position: 31 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(0.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_501, parent: true, line: 281, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_501, parent: true, line: 281, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_17),
             line: 300,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(6.0_f64) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(6.0_f64) }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerSelectionIndicatorBackgroundSelected") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerSelectionIndicatorBorderBrushSelected") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PipsPagerSelectionIndicatorForegroundSelected") }),
@@ -53400,7 +53401,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_502_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_502_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_503, parent: false, line: 349, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_503, parent: false, line: 349, position: 10 }) }),
     ],
 };
 
@@ -53478,7 +53479,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_504_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_328, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerPreviousPageButtonStyle", line: 364, position: 44 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_330, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PipsPagerNextPageButtonStyle", line: 365, position: 40 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_505, parent: true, line: 368, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_505, parent: true, line: 368, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_549),
@@ -53579,7 +53580,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_490: &[rt::TemplateBindingRow]
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_491: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_58, source: build_controls_winuicontrols_xaml_property_3, line: 60, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 61, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 61, position: 22 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -53590,8 +53591,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_492: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_493: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_7, line: 82, position: 24 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_13, line: 83, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_59, source: build_controls_winuicontrols_xaml_property_8, line: 82, position: 24 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_94, source: build_controls_winuicontrols_xaml_property_14, line: 83, position: 24 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
@@ -53605,7 +53606,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_494: &[rt::DynamicResourceRow
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_495: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_3, key: "PersonPictureEllipseBadgeForegroundThemeBrush", line: 89, position: 23 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_7, key: "SymbolThemeFontFamily", line: 90, position: 23 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_8, key: "SymbolThemeFontFamily", line: 90, position: 23 },
 ];
 
 /// A selector chain of `Controls/WinUIControls.xaml`, built by `rt::build_selector` (#568).
@@ -53642,10 +53643,10 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_507_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PersonPictureEllipseFillStrokeBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_66, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(96.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(96.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_13, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_507_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_14, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_507_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_275, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_507_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_508, parent: true, line: 52, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_508, parent: true, line: 52, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_554),
@@ -53818,8 +53819,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_498: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_499: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_6, line: 75, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_7, line: 76, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_71, source: build_controls_winuicontrols_xaml_property_7, line: 75, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_196, source: build_controls_winuicontrols_xaml_property_8, line: 76, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 77, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 78, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 79, position: 29 },
@@ -53838,7 +53839,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_510_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_510_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ControlCornerRadius", line: 56, position: 37 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_510_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_512, parent: false, line: 70, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_512, parent: false, line: 70, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -53949,7 +53950,7 @@ fn build_controls_winuicontrols_xaml_deferred_510_value_3(
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_500: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_4, line: 120, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_4, line: 120, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_33, source: build_controls_winuicontrols_xaml_property_34, line: 121, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 122, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_36, source: build_controls_winuicontrols_xaml_property_28, line: 123, position: 27 },
@@ -53957,7 +53958,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_500: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_501: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 125, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 125, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 126, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 127, position: 27 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 128, position: 27 },
@@ -53982,14 +53983,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_513_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PagerControlNumberPanelButtonWidth", line: 114, position: 33 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_513_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_514, parent: false, line: 119, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_514, parent: false, line: 119, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_562),
             line: 134,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonForegroundPointerOver") }),
             ],
         },
@@ -53999,7 +54000,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_513_THEME: rt::ControlThemeTab
             line: 139,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonForegroundPressed") }),
             ],
         },
@@ -54009,7 +54010,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_513_THEME: rt::ControlThemeTab
             line: 144,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonBackgroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonBackgroundDisabled") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("PagerControlPageNavigationButtonForegroundDisabled") }),
             ],
         },
@@ -54123,7 +54124,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_515_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_333, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PagerControlPageNavigationButtonStyle", line: 154, position: 44 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_334, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PagerControlPageNavigationButtonStyle", line: 155, position: 40 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_335, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "PagerControlPageNavigationButtonStyle", line: 156, position: 40 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_516, parent: true, line: 159, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_516, parent: true, line: 159, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_565),
@@ -54369,7 +54370,7 @@ fn build_controls_winuicontrols_xaml_deferred_515_value_0() -> ::ferroui_base::m
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_502: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 27, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 27, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_38, source: build_controls_winuicontrols_xaml_property_20, line: 28, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_35, source: build_controls_winuicontrols_xaml_property_26, line: 29, position: 29 },
 ];
@@ -54390,7 +54391,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_518_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RefreshContainerForegroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RefreshContainerBackgroundBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_519, parent: false, line: 24, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_519, parent: false, line: 24, position: 10 }) }),
     ],
 };
 
@@ -54419,7 +54420,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_505: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_506: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 75, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 75, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 76, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 77, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 78, position: 33 },
@@ -54446,7 +54447,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_521_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_521_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ThemeShadowFlyoutMargin", line: 58, position: 31 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_522, parent: true, line: 62, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_522, parent: true, line: 62, position: 10 }) }),
     ],
 };
 
@@ -54516,7 +54517,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_524_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "MenuFlyoutThemeMinHeight", line: 56, position: 34 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ThemeShadowFlyoutMargin", line: 59, position: 31 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_525, parent: true, line: 63, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_525, parent: true, line: 63, position: 10 }) }),
     ],
 };
 
@@ -54576,7 +54577,7 @@ fn build_controls_winuicontrols_xaml_property_337() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_510: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_337, line: 141, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_337, line: 141, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 142, position: 33 },
 ];
 
@@ -54701,9 +54702,9 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_530_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "MenuFlyoutItemThemePaddingNarrow", line: 89, position: 32 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_531, parent: true, line: 94, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_531, parent: true, line: 94, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_17),
@@ -55215,7 +55216,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_530_THEME: rt::ControlThemeTab
             line: 394,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_532, parent: true, line: 397, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_532, parent: true, line: 397, position: 12 }) }),
             ],
         },
     ],
@@ -55393,10 +55394,10 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_538_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_538_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemForeground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([14.0_f64, 10.0_f64, 14.0_f64, 10.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(40.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_539, parent: true, line: 466, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_539, parent: true, line: 466, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_627),
@@ -55451,7 +55452,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_515: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_516: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_337, line: 97, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_337, line: 97, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 98, position: 33 },
 ];
 
@@ -55499,7 +55500,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_540_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_540_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_542, parent: true, line: 82, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_542, parent: true, line: 82, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_628),
@@ -55603,7 +55604,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_543_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "MenuBarHeight", line: 177, position: 34 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_543_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_255, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "DefaultMenuBarItemStyle", line: 179, position: 43 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_544, parent: false, line: 182, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_544, parent: false, line: 182, position: 10 }) }),
     ],
 };
 
@@ -55653,7 +55654,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_546_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_546_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ListBoxItemPadding", line: 75, position: 32 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_546_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_547, parent: true, line: 79, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_547, parent: true, line: 79, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -55849,7 +55850,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_526: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_527: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 224, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 224, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 225, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 226, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 227, position: 29 },
@@ -55876,8 +55877,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_549_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ListBoxItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultListBoxItemStyle"), line: 162, position: 75 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_549_value_0) }),
@@ -55887,7 +55888,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_549_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemMinWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemMinHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_549_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_551, parent: true, line: 187, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_551, parent: true, line: 187, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -56133,7 +56134,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_530: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_531: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 333, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 333, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 334, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 335, position: 33 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 336, position: 33 },
@@ -56151,8 +56152,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_552_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ListBoxItem as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultListBoxItemStyle"), line: 302, position: 71 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_552_value_0) }),
@@ -56163,7 +56164,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_552_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_552_value_3) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemMinWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemMinHeight") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_553, parent: true, line: 317, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_553, parent: true, line: 317, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -56371,10 +56372,10 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_554_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_237, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_554_value_2) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_554_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_556, parent: false, line: 51, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_556, parent: false, line: 51, position: 10 }) }),
     ],
 };
 
@@ -56447,7 +56448,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_558_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_237, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_558_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_560, parent: false, line: 57, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_560, parent: false, line: 57, position: 10 }) }),
     ],
 };
 
@@ -56493,7 +56494,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_537: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_538: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 134, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 134, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 135, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 136, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 137, position: 31 },
@@ -56547,7 +56548,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_562_THEME: rt::ControlThemeTab
             line: 94,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_563, parent: true, line: 97, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_563, parent: true, line: 97, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -56673,7 +56674,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_562_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_540: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 202, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 202, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 203, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 204, position: 29 },
 ];
@@ -56683,15 +56684,15 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_564_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ListViewHeaderItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemControlTransparentBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 4.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([12.0_f64, 8.0_f64, 12.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_564_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_564_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(44.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_565, parent: true, line: 198, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_565, parent: true, line: 198, position: 10 }) }),
     ],
 };
 
@@ -56717,7 +56718,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_566_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_567, parent: true, line: 75, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_567, parent: true, line: 75, position: 10 }) }),
     ],
 };
 
@@ -56743,7 +56744,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_568_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewHeaderPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewBackground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_569, parent: true, line: 165, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_569, parent: true, line: 165, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_649),
@@ -56806,7 +56807,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_570_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_237, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_570_value_4) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_572, parent: true, line: 250, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_572, parent: true, line: 250, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_651),
@@ -56874,8 +56875,8 @@ fn build_controls_winuicontrols_xaml_property_340() -> &'static ::ferroui_base::
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_546: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 370, position: 35 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 371, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_340, line: 372, position: 35 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_13, line: 373, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_340, line: 372, position: 35 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_56, source: build_controls_winuicontrols_xaml_property_14, line: 373, position: 35 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
@@ -56936,7 +56937,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_573_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("OverlayCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemBorderThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TabViewItemBorderBrush") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_574, parent: true, line: 306, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_574, parent: true, line: 306, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -57334,7 +57335,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_575_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_237, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_339, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_575_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_577, parent: false, line: 68, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_577, parent: false, line: 68, position: 10 }) }),
     ],
 };
 
@@ -57386,7 +57387,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_553: &[rt::DynamicResourceRow
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_554: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 128, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 128, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 129, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 130, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 131, position: 29 },
@@ -57408,8 +57409,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_579_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::GridViewItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("GridViewItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("GridViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_579_value_0) }),
@@ -57419,7 +57420,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_579_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("GridViewItemMinWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("GridViewItemMinHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_579_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_581, parent: true, line: 120, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_581, parent: true, line: 120, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -57553,7 +57554,7 @@ fn build_controls_winuicontrols_xaml_deferred_579_value_3(
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_556: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 201, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 201, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 202, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 203, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 204, position: 31 },
@@ -57585,7 +57586,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_582_THEME: rt::ControlThemeTab
             line: 190,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_583, parent: true, line: 193, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_583, parent: true, line: 193, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
@@ -57711,7 +57712,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_582_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_559: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 299, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 299, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_21, source: build_controls_winuicontrols_xaml_property_22, line: 300, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_23, source: build_controls_winuicontrols_xaml_property_24, line: 301, position: 29 },
 ];
@@ -57721,15 +57722,15 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_584_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::GridViewHeaderItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(20.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemControlTransparentBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_19, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 4.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([12.0_f64, 8.0_f64, 12.0_f64, 0.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_584_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_24, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_584_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(44.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_585, parent: true, line: 295, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_585, parent: true, line: 295, position: 10 }) }),
     ],
 };
 
@@ -57792,7 +57793,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_562: &[rt::TemplateBindingRow]
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_563: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 94, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 94, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 95, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_48, source: build_controls_winuicontrols_xaml_property_22, line: 96, position: 31 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_57, source: build_controls_winuicontrols_xaml_property_24, line: 97, position: 31 },
@@ -57815,7 +57816,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_587_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_587_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "ComboBoxItemCornerRadius", line: 58, position: 37 } }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_587_value_3) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_589, parent: true, line: 73, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_589, parent: true, line: 73, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -58109,7 +58110,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_591_THEME: rt::ControlThemeTab
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultTextBoxStyle"), line: 82, position: 67 },
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_592, parent: true, line: 85, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_592, parent: true, line: 85, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
@@ -58227,7 +58228,7 @@ fn build_controls_winuicontrols_xaml_property_344() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_571: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_342, line: 234, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_342, line: 234, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_3, source: build_controls_winuicontrols_xaml_property_3, line: 235, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_20, line: 236, position: 29 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_22, source: build_controls_winuicontrols_xaml_property_343, line: 237, position: 29 },
@@ -58359,11 +58360,11 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_593_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_343, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_593_value_4) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_48, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_593_value_5) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_593_value_6) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_594, parent: true, line: 204, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_594, parent: true, line: 204, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -58667,7 +58668,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_597_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_49, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_597_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_598, parent: true, line: 71, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_598, parent: true, line: 71, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_112),
@@ -58738,7 +58739,7 @@ fn build_controls_winuicontrols_xaml_property_349() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_584: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_349, line: 171, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_349, line: 171, position: 37 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_3, line: 172, position: 37 },
 ];
 
@@ -58800,8 +58801,8 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_599_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::TreeViewItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_599_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_50, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ListViewItemMinWidth") }),
@@ -58812,7 +58813,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_599_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_42, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemMinHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_599_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_601, parent: true, line: 136, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_601, parent: true, line: 136, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_677),
@@ -59150,7 +59151,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_603_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_603_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_237, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_604, parent: false, line: 47, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_604, parent: false, line: 47, position: 10 }) }),
     ],
 };
 
@@ -59183,7 +59184,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_606_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_607, parent: true, line: 56, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_607, parent: true, line: 56, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
@@ -59320,13 +59321,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_608_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_146, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlSelectionHighlightColor") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_89, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_608_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_608_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemePadding") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_609, parent: true, line: 120, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_609, parent: true, line: 120, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
@@ -59437,6 +59438,11 @@ fn build_controls_winuicontrols_xaml_property_352() -> &'static ::ferroui_base::
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
 fn build_controls_winuicontrols_xaml_property_353() -> &'static ::ferroui_base::FerroProperty {
+    rt::property(::ferroui_controls::AutoCompleteBox::use_floating_placeholder_property())
+}
+
+/// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
+fn build_controls_winuicontrols_xaml_property_354() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::TemplatedControl::font_stretch_property())
 }
 
@@ -59444,66 +59450,67 @@ fn build_controls_winuicontrols_xaml_property_353() -> &'static ::ferroui_base::
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_597: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_155, source: build_controls_winuicontrols_xaml_property_351, line: 265, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_153, source: build_controls_winuicontrols_xaml_property_352, line: 266, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_66, line: 267, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_3, source: build_controls_winuicontrols_xaml_property_3, line: 268, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_4, source: build_controls_winuicontrols_xaml_property_4, line: 269, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_26, line: 270, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_28, line: 271, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_6, source: build_controls_winuicontrols_xaml_property_6, line: 272, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_167, source: build_controls_winuicontrols_xaml_property_353, line: 267, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_66, line: 268, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_3, source: build_controls_winuicontrols_xaml_property_3, line: 269, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_4, source: build_controls_winuicontrols_xaml_property_4, line: 270, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_26, line: 271, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_28, line: 272, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 273, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 274, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_353, source: build_controls_winuicontrols_xaml_property_353, line: 275, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_8, source: build_controls_winuicontrols_xaml_property_8, line: 274, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_14, source: build_controls_winuicontrols_xaml_property_14, line: 275, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_354, source: build_controls_winuicontrols_xaml_property_354, line: 276, position: 20 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_598: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_29, source: build_controls_winuicontrols_xaml_property_29, line: 280, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_20, source: build_controls_winuicontrols_xaml_property_20, line: 281, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_29, source: build_controls_winuicontrols_xaml_property_29, line: 281, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_20, source: build_controls_winuicontrols_xaml_property_20, line: 282, position: 20 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_354() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_355() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::clear_selection_on_lost_focus_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_355() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_356() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::AutoCompleteBox::clear_selection_on_lost_focus_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_356() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_357() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::TextBox::max_length_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_357() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_358() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::AutoCompleteBox::max_length_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_358() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_359() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::DataValidationErrors::errors_property())
 }
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_599: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_354, source: build_controls_winuicontrols_xaml_property_355, line: 283, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_356, source: build_controls_winuicontrols_xaml_property_357, line: 284, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_358, source: build_controls_winuicontrols_xaml_property_358, line: 285, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_355, source: build_controls_winuicontrols_xaml_property_356, line: 284, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_357, source: build_controls_winuicontrols_xaml_property_358, line: 285, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_359, source: build_controls_winuicontrols_xaml_property_359, line: 286, position: 20 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_600: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_39, key: "AutoSuggestListMargin", line: 297, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_27, key: "AutoSuggestListBorderThemeThickness", line: 298, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "AutoSuggestBoxSuggestionsListBorderBrush", line: 299, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_25, key: "AutoSuggestBoxSuggestionsListBackground", line: 300, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_1, key: "OverlayCornerRadius", line: 301, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_39, key: "AutoSuggestListMargin", line: 298, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_27, key: "AutoSuggestListBorderThemeThickness", line: 299, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "AutoSuggestBoxSuggestionsListBorderBrush", line: 300, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_25, key: "AutoSuggestBoxSuggestionsListBackground", line: 301, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_1, key: "OverlayCornerRadius", line: 302, position: 21 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_359() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_360() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::AutoCompleteBox::max_drop_down_height_property())
 }
 
@@ -59518,14 +59525,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_610_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_352, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemePadding") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_359, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AutoSuggestListMaxHeight") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_360, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("AutoSuggestListMaxHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_611, parent: true, line: 262, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_611, parent: true, line: 262, position: 10 }) }),
     ],
 };
 
@@ -59539,14 +59546,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_612_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::AutoCompleteBox as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultAutoSuggestBoxStyle"), line: 316, position: 79 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultAutoSuggestBoxStyle"), line: 317, position: 79 },
     ],
 };
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_601: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_37, source: build_controls_winuicontrols_xaml_property_29, line: 76, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_11, source: build_controls_winuicontrols_xaml_property_12, line: 77, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_12, source: build_controls_winuicontrols_xaml_property_13, line: 77, position: 27 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -59568,14 +59575,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_613_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_614, parent: true, line: 70, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_614, parent: true, line: 70, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_108),
             line: 88,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBorderBrushPointerOver") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonForegroundPointerOver") }),
             ],
@@ -59586,7 +59593,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_613_THEME: rt::ControlThemeTab
             line: 94,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPressed") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBackgroundPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonBorderBrushPressed") }),
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_41, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlButtonForegroundPressed") }),
             ],
@@ -59610,22 +59617,22 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_604: &[rt::DynamicResourceRow
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_360() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_361() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::AutoSuggestBox::placeholder_text_property())
 }
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_605: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_155, source: build_controls_winuicontrols_xaml_property_360, line: 150, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_155, source: build_controls_winuicontrols_xaml_property_361, line: 150, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_66, source: build_controls_winuicontrols_xaml_property_66, line: 151, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_3, source: build_controls_winuicontrols_xaml_property_3, line: 152, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_4, source: build_controls_winuicontrols_xaml_property_4, line: 153, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_26, source: build_controls_winuicontrols_xaml_property_26, line: 154, position: 20 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_28, line: 155, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_6, source: build_controls_winuicontrols_xaml_property_6, line: 156, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 157, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_13, source: build_controls_winuicontrols_xaml_property_13, line: 158, position: 20 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_353, source: build_controls_winuicontrols_xaml_property_353, line: 159, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_7, source: build_controls_winuicontrols_xaml_property_7, line: 156, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_8, source: build_controls_winuicontrols_xaml_property_8, line: 157, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_14, source: build_controls_winuicontrols_xaml_property_14, line: 158, position: 20 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_354, source: build_controls_winuicontrols_xaml_property_354, line: 159, position: 20 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
@@ -59669,18 +59676,18 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_617_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_618, parent: true, line: 137, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_618, parent: true, line: 137, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_687),
             line: 215,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "AutoSuggestBoxQuerySymbolIconTemplate", line: 216, position: 35 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "AutoSuggestBoxQuerySymbolIconTemplate", line: 216, position: 35 } }),
             ],
         },
     ],
@@ -59692,19 +59699,19 @@ fn build_controls_winuicontrols_xaml_deferred_617_value_0() -> ::ferroui_base::m
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_361() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_362() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::RadioButtonsPanel::column_spacing_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_362() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_363() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::RadioButtonsPanel::row_spacing_property())
 }
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_610: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_361, key: "RadioButtonsColumnSpacing", line: 52, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_362, key: "RadioButtonsRowSpacing", line: 53, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_362, key: "RadioButtonsColumnSpacing", line: 52, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_363, key: "RadioButtonsRowSpacing", line: 53, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
@@ -59721,7 +59728,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_619_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_30, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_86, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_619_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_83, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_619_value_1) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_621, parent: true, line: 58, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_621, parent: true, line: 58, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_6),
@@ -59780,22 +59787,22 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_613: &[rt::TemplateBindingRow]
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_363() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_364() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::RichEditBox::placeholder_foreground_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_364() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_365() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::RichEditBox::placeholder_text_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_365() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_366() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::RichEditBox::text_alignment_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_366() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_367() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::RichEditBox::text_wrapping_property())
 }
 
@@ -59803,10 +59810,10 @@ fn build_controls_winuicontrols_xaml_property_366() -> &'static ::ferroui_base::
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_614: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_19, source: build_controls_winuicontrols_xaml_property_28, line: 108, position: 22 },
     rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_154, source: build_controls_winuicontrols_xaml_property_20, line: 109, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_58, source: build_controls_winuicontrols_xaml_property_363, line: 110, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_63, source: build_controls_winuicontrols_xaml_property_364, line: 111, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_156, source: build_controls_winuicontrols_xaml_property_365, line: 112, position: 22 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_96, source: build_controls_winuicontrols_xaml_property_366, line: 113, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_58, source: build_controls_winuicontrols_xaml_property_364, line: 110, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_63, source: build_controls_winuicontrols_xaml_property_365, line: 111, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_156, source: build_controls_winuicontrols_xaml_property_366, line: 112, position: 22 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_96, source: build_controls_winuicontrols_xaml_property_367, line: 113, position: 22 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
@@ -59816,12 +59823,12 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_615: &[rt::DynamicResourceRow
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_367() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_368() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::RichEditBox::caret_brush_property())
 }
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
-fn build_controls_winuicontrols_xaml_property_368() -> &'static ::ferroui_base::FerroProperty {
+fn build_controls_winuicontrols_xaml_property_369() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::RichEditBox::selection_highlight_color_property())
 }
 
@@ -59843,28 +59850,28 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_624_THEME: rt::ControlThemeTab
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_4, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_26, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_28, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlBorderThemeThickness") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_367, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlForegroundFocused") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_368, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlSelectionHighlightColor") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_363, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForeground") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_368, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlForegroundFocused") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_369, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlSelectionHighlightColor") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_364, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_20, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlThemePadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_6, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_366, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_624_value_0) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_8, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ContentControlThemeFontFamily") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlContentThemeFontSize") }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_367, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_624_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_89, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_624_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_90, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_winuicontrols_xaml_deferred_624_value_2) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_235, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Null }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_157, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "WinUIRichEditBoxContextFlyout", line: 68, position: 38 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_625, parent: true, line: 71, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_625, parent: true, line: 71, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
             line: 124,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_363, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForegroundPointerOver") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_364, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForegroundPointerOver") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_99),
@@ -59892,7 +59899,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_624_THEME: rt::ControlThemeTab
             line: 134,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_363, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForegroundFocused") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_364, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForegroundFocused") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_99),
@@ -59921,7 +59928,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_624_THEME: rt::ControlThemeTab
             line: 145,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_363, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForegroundDisabled") }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_364, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlPlaceholderForegroundDisabled") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_99),
@@ -60026,68 +60033,68 @@ fn build_controls_winuicontrols_xaml_deferred_2(
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_2_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(22,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(23,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(22,10) Panel
+    // Controls/WinUIControls.xaml(23,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     rt::set_intermediate_root(&context, &panel_0);
     panel_0.begin_init();
-    // Controls/WinUIControls.xaml(23,12) Children
+    // Controls/WinUIControls.xaml(24,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/WinUIControls.xaml(23,12) Border
+    // Controls/WinUIControls.xaml(24,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(23,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_TransparencyFallback", 23, 19)?;
-    // Controls/WinUIControls.xaml(23,12) IsHitTestVisible
+    // Controls/WinUIControls.xaml(24,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_TransparencyFallback", 24, 19)?;
+    // Controls/WinUIControls.xaml(24,12) IsHitTestVisible
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::input::InputElement::is_hit_test_visible_property(), ::core::clone::Clone::clone(&false), priority_0);
-    rt::end_init(&border_0, 23, 12)?;
-    // Controls/WinUIControls.xaml(24,12) Children
+    rt::end_init(&border_0, 24, 12)?;
+    // Controls/WinUIControls.xaml(25,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/WinUIControls.xaml(24,12) Border
+    // Controls/WinUIControls.xaml(25,12) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(24,19) Background
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 24, 19)?;
-    // Controls/WinUIControls.xaml(25,14) Child
-    // Controls/WinUIControls.xaml(25,14) VisualLayerManager
+    // Controls/WinUIControls.xaml(25,19) Background
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 25, 19)?;
+    // Controls/WinUIControls.xaml(26,14) Child
+    // Controls/WinUIControls.xaml(26,14) VisualLayerManager
     let visual_layer_manager_0 = ::ferroui_controls::primitives::VisualLayerManager::new();
     visual_layer_manager_0.begin_init();
     border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&visual_layer_manager_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/WinUIControls.xaml(25,33) Name
-    rt::name_element(name_scope.as_ref(), &visual_layer_manager_0, &visual_layer_manager_0, "PART_VisualLayerManager", 25, 33)?;
-    // Controls/WinUIControls.xaml(26,16) Child
-    // Controls/WinUIControls.xaml(26,16) ContentPresenter
+    // Controls/WinUIControls.xaml(26,33) Name
+    rt::name_element(name_scope.as_ref(), &visual_layer_manager_0, &visual_layer_manager_0, "PART_VisualLayerManager", 26, 33)?;
+    // Controls/WinUIControls.xaml(27,16) Child
+    // Controls/WinUIControls.xaml(27,16) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     visual_layer_manager_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/WinUIControls.xaml(26,33) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 26, 33)?;
-    // Controls/WinUIControls.xaml(27,33) ContentTemplate
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 27, 33)?;
-    // Controls/WinUIControls.xaml(28,33) Content (setter chosen at run time)
+    // Controls/WinUIControls.xaml(27,33) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 27, 33)?;
+    // Controls/WinUIControls.xaml(28,33) ContentTemplate
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 28, 33)?;
+    // Controls/WinUIControls.xaml(29,33) Content (setter chosen at run time)
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_2 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 28, 33)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 29, 33)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 28, 33)?, priority_1);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 29, 33)?, priority_1);
     }
-    // Controls/WinUIControls.xaml(29,33) Margin
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 29, 33)?;
-    rt::end_init(&content_presenter_0, 26, 16)?;
-    rt::end_init(&visual_layer_manager_0, 25, 14)?;
-    rt::end_init(&border_1, 24, 12)?;
-    rt::end_init(&panel_0, 22, 10)?;
+    // Controls/WinUIControls.xaml(30,33) Margin
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 30, 33)?;
+    rt::end_init(&content_presenter_0, 27, 16)?;
+    rt::end_init(&visual_layer_manager_0, 26, 14)?;
+    rt::end_init(&border_1, 25, 12)?;
+    rt::end_init(&panel_0, 23, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
@@ -99709,76 +99716,76 @@ fn build_controls_winuicontrols_xaml_deferred_611(
     // Controls/WinUIControls.xaml(263,12) Margin
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     text_box_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_4);
-    // Controls/WinUIControls.xaml(280,20) CornerRadius
+    // Controls/WinUIControls.xaml(281,20) CornerRadius
     rt::bind_template_bindings(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_598)?;
-    // Controls/WinUIControls.xaml(282,20) CaretIndex
-    let template_binding_13 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::caret_index_property()));
-    // Controls/WinUIControls.xaml(282,20) Mode
-    ::ferroui_base::data::TemplateBinding::__markup_set_Mode(&template_binding_13, ::ferroui_base::data::BindingMode::TwoWay);
-    let provided_14 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_13);
-    rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::caret_index_property(), provided_14, 282, 20)?;
-    // Controls/WinUIControls.xaml(283,20) ClearSelectionOnLostFocus
+    // Controls/WinUIControls.xaml(283,20) CaretIndex
+    let template_binding_14 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::caret_index_property()));
+    // Controls/WinUIControls.xaml(283,20) Mode
+    ::ferroui_base::data::TemplateBinding::__markup_set_Mode(&template_binding_14, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_15 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_14);
+    rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::caret_index_property(), provided_15, 283, 20)?;
+    // Controls/WinUIControls.xaml(284,20) ClearSelectionOnLostFocus
     rt::bind_template_bindings(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_599)?;
-    // Controls/WinUIControls.xaml(286,20) InnerLeftContent (setter chosen at run time)
+    // Controls/WinUIControls.xaml(287,20) InnerLeftContent (setter chosen at run time)
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_17 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_left_content_property()));
-    let provided_18 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_17);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_18);
-    if value_1.is_some() {
-        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_left_content_property(), value_1.clone(), 286, 20)?;
-    } else {
-        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_left_content_property(), rt::exact(value_1.clone(), "TextBox.InnerLeftContent", 1, 286, 20)?, priority_5);
-    }
-    // Controls/WinUIControls.xaml(287,20) InnerRightContent (setter chosen at run time)
-    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_right_content_property()));
+    let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_left_content_property()));
     let provided_19 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_18);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_19);
-    if value_2.is_some() {
-        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_right_content_property(), value_2.clone(), 287, 20)?;
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_19);
+    if value_1.is_some() {
+        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_left_content_property(), value_1.clone(), 287, 20)?;
     } else {
-        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_right_content_property(), rt::exact(value_2.clone(), "TextBox.InnerRightContent", 1, 287, 20)?, priority_6);
+        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_left_content_property(), rt::exact(value_1.clone(), "TextBox.InnerLeftContent", 1, 287, 20)?, priority_5);
+    }
+    // Controls/WinUIControls.xaml(288,20) InnerRightContent (setter chosen at run time)
+    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
+    let template_binding_19 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::AutoCompleteBox::inner_right_content_property()));
+    let provided_20 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_19);
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_20);
+    if value_2.is_some() {
+        rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_right_content_property(), value_2.clone(), 288, 20)?;
+    } else {
+        text_box_0.set_value_with_priority(::ferroui_controls::TextBox::inner_right_content_property(), rt::exact(value_2.clone(), "TextBox.InnerRightContent", 1, 288, 20)?, priority_6);
     }
     rt::pop_parent_end_init(&context, &text_box_0, 263, 12)?;
-    // Controls/WinUIControls.xaml(288,12) Children
+    // Controls/WinUIControls.xaml(289,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(288,12) Popup
+    // Controls/WinUIControls.xaml(289,12) Popup
     let popup_0 = ::ferroui_controls::primitives::Popup::new();
     popup_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&popup_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &popup_0);
-    // Controls/WinUIControls.xaml(288,18) Name
-    rt::name_element(name_scope.as_ref(), &popup_0, &popup_0, "PART_Popup", 288, 18)?;
-    // Controls/WinUIControls.xaml(288,12) WindowManagerAddShadowHint
+    // Controls/WinUIControls.xaml(289,18) Name
+    rt::name_element(name_scope.as_ref(), &popup_0, &popup_0, "PART_Popup", 289, 18)?;
+    // Controls/WinUIControls.xaml(289,12) WindowManagerAddShadowHint
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     popup_0.set_value_with_priority(::ferroui_controls::primitives::Popup::window_manager_add_shadow_hint_property(), ::core::clone::Clone::clone(&false), priority_7);
-    // Controls/WinUIControls.xaml(288,12) IsLightDismissEnabled
+    // Controls/WinUIControls.xaml(289,12) IsLightDismissEnabled
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     popup_0.set_value_with_priority(::ferroui_controls::primitives::Popup::is_light_dismiss_enabled_property(), ::core::clone::Clone::clone(&true), priority_8);
-    // Controls/WinUIControls.xaml(291,18) PlacementTarget
-    let template_binding_19 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    let provided_20 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_19);
-    rt::bind(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::placement_target_property(), provided_20, 291, 18)?;
-    // Controls/WinUIControls.xaml(292,14) Child
-    // Controls/WinUIControls.xaml(292,14) Border
+    // Controls/WinUIControls.xaml(292,18) PlacementTarget
+    let template_binding_20 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
+    let provided_21 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_20);
+    rt::bind(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::placement_target_property(), provided_21, 292, 18)?;
+    // Controls/WinUIControls.xaml(293,14) Child
+    // Controls/WinUIControls.xaml(293,14) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     popup_0.set_value(::ferroui_controls::primitives::Popup::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(292,21) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "SuggestionsContainer", 292, 21)?;
-    // Controls/WinUIControls.xaml(292,14) Translation
-    let value_3 = rt::invoked(::ferroui_base::Vector3D::__markup_parse(::std::string::String::from("0,0,32")), 293, 21)?;
+    // Controls/WinUIControls.xaml(293,21) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "SuggestionsContainer", 293, 21)?;
+    // Controls/WinUIControls.xaml(293,14) Translation
+    let value_3 = rt::invoked(::ferroui_base::Vector3D::__markup_parse(::std::string::String::from("0,0,32")), 294, 21)?;
     border_0.set_direct_value(::ferroui_base::Visual::translation_property(), ::core::clone::Clone::clone(&value_3));
-    // Controls/WinUIControls.xaml(293,42) Shadow (setter chosen at run time)
+    // Controls/WinUIControls.xaml(294,42) Shadow (setter chosen at run time)
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::Visual::shadow_property(), "WinUIThemeShadow", 293, 42)?;
-    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::shadow_property(), value_4, &rt::ResourceChoice { name: "Shadow", member: "Visual.Shadow", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Shadow as ::ferroui_base::StaticType>::TYPE), null: true, line: 293, position: 42 }, ::core::option::Option::Some(priority_9))?;
-    // Controls/WinUIControls.xaml(294,21) Margin (setter chosen at run time)
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::Visual::shadow_property(), "WinUIThemeShadow", 294, 42)?;
+    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::shadow_property(), value_4, &rt::ResourceChoice { name: "Shadow", member: "Visual.Shadow", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Shadow as ::ferroui_base::StaticType>::TYPE), null: true, line: 294, position: 42 }, ::core::option::Option::Some(priority_9))?;
+    // Controls/WinUIControls.xaml(295,21) Margin (setter chosen at run time)
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "ThemeShadowFlyoutMargin", 294, 21)?;
-    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_5, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 294, position: 21 }, ::core::option::Option::Some(priority_10))?;
-    // Controls/WinUIControls.xaml(295,21) MinWidth
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "ThemeShadowFlyoutMargin", 295, 21)?;
+    rt::assign_resource_value(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_5, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 295, position: 21 }, ::core::option::Option::Some(priority_10))?;
+    // Controls/WinUIControls.xaml(296,21) MinWidth
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -99786,49 +99793,49 @@ fn build_controls_winuicontrols_xaml_deferred_611(
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    rt::bind_compiled_binding(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 295, 21)?;
-    // Controls/WinUIControls.xaml(296,21) MaxHeight
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::max_height_property(), rt::property(::ferroui_controls::AutoCompleteBox::max_drop_down_height_property()), 296, 21)?;
-    // Controls/WinUIControls.xaml(297,21) Padding
+    rt::bind_compiled_binding(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 296, 21)?;
+    // Controls/WinUIControls.xaml(297,21) MaxHeight
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::max_height_property(), rt::property(::ferroui_controls::AutoCompleteBox::max_drop_down_height_property()), 297, 21)?;
+    // Controls/WinUIControls.xaml(298,21) Padding
     rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_600)?;
-    // Controls/WinUIControls.xaml(302,16) Child
-    // Controls/WinUIControls.xaml(302,16) ListBox
+    // Controls/WinUIControls.xaml(303,16) Child
+    // Controls/WinUIControls.xaml(303,16) ListBox
     let list_box_0 = ::ferroui_controls::ListBox::new();
     list_box_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&list_box_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &list_box_0);
-    // Controls/WinUIControls.xaml(302,24) Name
-    rt::name_element(name_scope.as_ref(), &list_box_0, &list_box_0, "PART_SelectingItemsControl", 302, 24)?;
-    // Controls/WinUIControls.xaml(303,24) ItemTemplate
-    rt::bind_template_binding(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::item_template_property(), rt::property(::ferroui_controls::AutoCompleteBox::item_template_property()), 303, 24)?;
-    // Controls/WinUIControls.xaml(304,24) ItemContainerTheme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(303,24) Name
+    rt::name_element(name_scope.as_ref(), &list_box_0, &list_box_0, "PART_SelectingItemsControl", 303, 24)?;
+    // Controls/WinUIControls.xaml(304,24) ItemTemplate
+    rt::bind_template_binding(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::item_template_property(), rt::property(::ferroui_controls::AutoCompleteBox::item_template_property()), 304, 24)?;
+    // Controls/WinUIControls.xaml(305,24) ItemContainerTheme (setter chosen at run time)
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::ItemsControl::item_container_theme_property(), "DefaultListViewItemStyle", 304, 24)?;
-    rt::assign_resource_value(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::item_container_theme_property(), value_6, &rt::ResourceChoice { name: "ItemContainerTheme", member: "ItemsControl.ItemContainerTheme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 304, position: 24 }, ::core::option::Option::Some(priority_11))?;
-    // Controls/WinUIControls.xaml(305,24) Margin
-    rt::bind_dynamic_resource(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "AutoSuggestListPadding", 305, 24)?;
-    // Controls/WinUIControls.xaml(302,16) Background
+    let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::ItemsControl::item_container_theme_property(), "DefaultListViewItemStyle", 305, 24)?;
+    rt::assign_resource_value(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::item_container_theme_property(), value_6, &rt::ResourceChoice { name: "ItemContainerTheme", member: "ItemsControl.ItemContainerTheme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 305, position: 24 }, ::core::option::Option::Some(priority_11))?;
+    // Controls/WinUIControls.xaml(306,24) Margin
+    rt::bind_dynamic_resource(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "AutoSuggestListPadding", 306, 24)?;
+    // Controls/WinUIControls.xaml(303,16) Background
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_12);
-    // Controls/WinUIControls.xaml(302,16) BorderThickness
+    // Controls/WinUIControls.xaml(303,16) BorderThickness
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_13);
-    // Controls/WinUIControls.xaml(302,16) IsScrollChainingEnabled
+    // Controls/WinUIControls.xaml(303,16) IsScrollChainingEnabled
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::ScrollViewer::is_scroll_chaining_enabled_property(), ::core::clone::Clone::clone(&false), priority_14);
-    rt::pop_parent_end_init(&context, &list_box_0, 302, 16)?;
-    rt::pop_parent_end_init(&context, &border_0, 292, 14)?;
-    rt::pop_parent_end_init(&context, &popup_0, 288, 12)?;
+    rt::pop_parent_end_init(&context, &list_box_0, 303, 16)?;
+    rt::pop_parent_end_init(&context, &border_0, 293, 14)?;
+    rt::pop_parent_end_init(&context, &popup_0, 289, 12)?;
     rt::pop_parent_end_init(&context, &grid_0, 262, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(316,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(317,4)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_612(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(316,4) ControlTheme
+    // Controls/WinUIControls.xaml(317,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_612_THEME)
 }
 

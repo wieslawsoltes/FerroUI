@@ -78,7 +78,7 @@ static bool IsText(NSPasteboardType type)
       commands:(int)commands
   selectedText:(NSString*)selectedText
       editable:(bool)editable
-        events:(IFrnTextMenuEvents*)events
+        events:(const ComPtr<IFrnTextMenuEvents>&)events
 {
     FrnView* view = _view;
     if (view == nil || [view window] == nil)

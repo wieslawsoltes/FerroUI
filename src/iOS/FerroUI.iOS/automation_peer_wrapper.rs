@@ -219,6 +219,7 @@ pub(crate) trait IWrapperView {
 /// An accessibility element of a container: the wrapper of a peer, or the view of a native
 /// control, which is listed in place of its interop peer.
 #[derive(Clone)]
+#[cfg(any(target_os = "ios", test))]
 pub(crate) enum AccessibilityChild {
     Wrapper(Rc<AutomationPeerWrapper>),
     /// The view, by its address.

@@ -37,7 +37,7 @@
     [_items addObject:item];
 }
 
-- (BOOL)showAt:(FrnRect)anchor hasAnchor:(bool)hasAnchor events:(IFrnShareEvents*)events
+- (BOOL)showAt:(FrnRect)anchor hasAnchor:(bool)hasAnchor events:(const ComPtr<IFrnShareEvents>&)events
 {
     FrnView* view = _view;
     if (view == nil || [view window] == nil || [_items count] == 0)

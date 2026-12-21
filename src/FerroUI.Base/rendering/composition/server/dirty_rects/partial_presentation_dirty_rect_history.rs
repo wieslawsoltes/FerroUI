@@ -46,6 +46,7 @@ impl PartialPresentationDirtyRectHistory {
 
     /// The finalized scene changes since the previous frame, in the coordinates of the output
     /// (rotated), once [`before_target_draw`](Self::before_target_draw) ran.
+    #[cfg(test)]
     pub(crate) fn frame_dirty_rects(&self) -> &[PixelRect] {
         &self.frame_dirty_rects
     }

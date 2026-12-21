@@ -396,8 +396,6 @@ void TopLevelImpl::DismissAlert() {
 // The haptic feedback of the trackpad of the `haptics` feature (FRN_HAPTICS).
 #if FRN_HAPTICS
 HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
-    START_COM_CALL;
-
     @autoreleasepool {
         NSHapticFeedbackPattern nsPattern;
         switch (pattern)
@@ -425,8 +423,6 @@ HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
 // The sharing service picker of the `share` feature (FRN_SHARE).
 #if FRN_SHARE
 HRESULT TopLevelImpl::BeginShare(const char* subject) {
-    START_COM_CALL;
-
     @autoreleasepool {
         if (View == nullptr)
             return E_FAIL;
@@ -438,8 +434,6 @@ HRESULT TopLevelImpl::BeginShare(const char* subject) {
 }
 
 HRESULT TopLevelImpl::AddShareText(const char* text) {
-    START_COM_CALL;
-
     @autoreleasepool {
         NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
         if (SharePicker == nil || string == nil)
@@ -450,8 +444,6 @@ HRESULT TopLevelImpl::AddShareText(const char* text) {
 }
 
 HRESULT TopLevelImpl::AddShareUrl(const char* url) {
-    START_COM_CALL;
-
     @autoreleasepool {
         NSString* string = url != nullptr ? [NSString stringWithUTF8String:url] : nil;
         NSURL* value = string != nil ? [NSURL URLWithString:string] : nil;
@@ -463,8 +455,6 @@ HRESULT TopLevelImpl::AddShareUrl(const char* url) {
 }
 
 HRESULT TopLevelImpl::AddShareFile(const char* path) {
-    START_COM_CALL;
-
     @autoreleasepool {
         NSString* string = path != nullptr ? [NSString stringWithUTF8String:path] : nil;
         if (SharePicker == nil || [string length] == 0)
@@ -475,8 +465,6 @@ HRESULT TopLevelImpl::AddShareFile(const char* path) {
 }
 
 HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
-    START_COM_CALL;
-
     @autoreleasepool {
         if (SharePicker == nil || data == nullptr || length <= 0)
             return E_INVALIDARG;
@@ -488,9 +476,7 @@ HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
     }
 }
 
-HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, const ComPtr<IFrnShareEvents>& events) {
     @autoreleasepool {
         if (events == nullptr)
             return E_POINTER;
@@ -503,9 +489,7 @@ HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareE
 
 // The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
 #if FRN_SYSTEM_PICKERS
-HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, const ComPtr<IFrnPickerPanelEvents>& events) {
     @autoreleasepool {
         if (events == nullptr)
             return E_POINTER;
@@ -518,9 +502,7 @@ HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPic
     }
 }
 
-HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) {
-    START_COM_CALL;
-
+HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, const ComPtr<IFrnPickerPanelEvents>& events) {
     @autoreleasepool {
         if (events == nullptr)
             return E_POINTER;
@@ -531,8 +513,6 @@ HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPic
 }
 
 void TopLevelImpl::ClosePickerPanel() {
-    START_COM_CALL;
-
     @autoreleasepool {
         [[FrnPickerPanels shared] close];
     }
@@ -541,9 +521,7 @@ void TopLevelImpl::ClosePickerPanel() {
 
 #if FRN_TEXT_MENU
 HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
-                                   IFrnTextMenuEvents* events) {
-    START_COM_CALL;
-
+                                   const ComPtr<IFrnTextMenuEvents>& events) {
     @autoreleasepool {
         if (events == nullptr)
             return E_POINTER;
@@ -558,12 +536,10 @@ HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* sel
 }
 
 void TopLevelImpl::MoveTextMenu(FrnRect anchor) {
-    START_COM_CALL;
     [TextMenu moveTo:anchor];
 }
 
 void TopLevelImpl::HideTextMenu() {
-    START_COM_CALL;
     [TextMenu hide];
 }
 #endif // FRN_TEXT_MENU

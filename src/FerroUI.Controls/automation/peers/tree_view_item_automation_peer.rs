@@ -30,11 +30,13 @@ impl FerroObjectImpl for TreeViewItemAutomationPeer {
         Self::parent_constructed(this);
 
         let weak = this.to_ref().downgrade();
-        ControlAutomationPeer::owner(this).property_changed(move |e| {
-            if let Some(this) = weak.upgrade() {
-                this.owner_property_changed(e);
-            }
-        });
+        ControlAutomationPeer::owner(this)
+            .property_changed(move |e| {
+                if let Some(this) = weak.upgrade() {
+                    this.owner_property_changed(e);
+                }
+            })
+            .detach();
     }
 }
 impl ControlAutomationPeerImpl for TreeViewItemAutomationPeer {}
