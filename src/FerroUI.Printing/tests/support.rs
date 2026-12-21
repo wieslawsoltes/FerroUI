@@ -115,3 +115,83 @@ impl IPrintProvider for FakePrintProvider {
         Box::pin(std::future::ready(job.complete(result)))
     }
 }
+
+/// A file in memory that a print job writes to.
+pub(crate) struct MemoryFile {
+    pub name: String,
+    pub bytes: Rc<RefCell<Vec<u8>>>,
+}
+
+impl MemoryFile {
+    pub(crate) fn new(name: &str) -> Rc<Self> {
+        Rc::new(Self { name: name.to_string(), bytes: Rc::new(RefCell::new(Vec::new())) })
+    }
+}
+
+/// Writes into the bytes of a [`MemoryFile`], replacing them.
+struct MemoryWriter(Rc<RefCell<Vec<u8>>>);
+
+impl std::io::Write for MemoryWriter {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        self.0.borrow_mut().extend_from_slice(data);
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl ferroui_base::reactive::IDisposable for MemoryFile {
+    fn dispose(&self) {}
+}
+
+impl ferroui_base::platform::storage::IStorageItem for MemoryFile {
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn path(&self) -> ferroui_base::utilities::UriRef {
+        ferroui_base::utilities::UriRef::parse(&format!("file:///{}", self.name)).expect("a file URI")
+    }
+
+    fn get_basic_properties_async(&self) -> LocalBoxFuture<ferroui_base::platform::storage::StorageItemProperties> {
+        Box::pin(std::future::ready(ferroui_base::platform::storage::StorageItemProperties::default()))
+    }
+
+    fn can_bookmark(&self) -> bool {
+        false
+    }
+
+    fn save_bookmark_async(&self) -> LocalBoxFuture<Option<String>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn get_parent_async(&self) -> LocalBoxFuture<Option<Rc<dyn ferroui_base::platform::storage::IStorageFolder>>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn delete_async(&self) -> LocalBoxFuture<std::io::Result<()>> {
+        Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn move_async(
+        &self,
+        _destination: Rc<dyn ferroui_base::platform::storage::IStorageFolder>,
+    ) -> LocalBoxFuture<std::io::Result<Option<Rc<dyn ferroui_base::platform::storage::IStorageItem>>>> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+}
+
+impl ferroui_base::platform::storage::IStorageFile for MemoryFile {
+    fn open_read_async(&self) -> LocalBoxFuture<std::io::Result<Box<dyn std::io::Read>>> {
+        let bytes = self.bytes.borrow().clone();
+        Box::pin(std::future::ready(Ok(Box::new(std::io::Cursor::new(bytes)) as Box<dyn std::io::Read>)))
+    }
+
+    fn open_write_async(&self) -> LocalBoxFuture<std::io::Result<Box<dyn std::io::Write>>> {
+        self.bytes.borrow_mut().clear();
+        let writer: Box<dyn std::io::Write> = Box::new(MemoryWriter(self.bytes.clone()));
+        Box::pin(std::future::ready(Ok(writer)))
+    }
+}
