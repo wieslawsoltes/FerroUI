@@ -1613,33 +1613,42 @@ impl ScrollContentPresenter {
             let mut previous_snap_point = 0.0;
             let mut next_snap_point = 0.0;
             let mut mid_point = 0.0;
+            let mut has_snap = false;
 
             if self.state.are_vertical_snap_points_regular.get() {
                 let snap_point = self.state.vertical_snap_point.get();
-                previous_snap_point = ((estimated_offset.y / snap_point) as i32) as f64 * snap_point
-                    + self.state.vertical_snap_point_offset.get();
-                next_snap_point = previous_snap_point + snap_point;
-                mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                if snap_point.is_finite() && snap_point > 0.0 {
+                    let offset = self.state.vertical_snap_point_offset.get();
+                    // FerroLean: regularSnap_fixed_brackets
+                    previous_snap_point =
+                        ((estimated_offset.y - offset) / snap_point).floor() * snap_point + offset;
+                    next_snap_point = previous_snap_point + snap_point;
+                    mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                    has_snap = true;
+                }
             } else if has_vertical_points {
                 if let Some(points) = self.state.vertical_snap_points.borrow().as_ref() {
                     (previous_snap_point, next_snap_point) = Self::find_nearest_snap_point(points, estimated_offset.y);
                 }
                 mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                has_snap = true;
             }
 
-            let nearest_snap_point = if snap_to_next {
-                if direction.y > 0.0 {
+            if has_snap {
+                let nearest_snap_point = if snap_to_next {
+                    if direction.y > 0.0 {
+                        previous_snap_point
+                    } else {
+                        next_snap_point
+                    }
+                } else if estimated_offset.y < mid_point {
                     previous_snap_point
                 } else {
                     next_snap_point
-                }
-            } else if estimated_offset.y < mid_point {
-                previous_snap_point
-            } else {
-                next_snap_point
-            };
+                };
 
-            offset = Vector::new(offset.x, nearest_snap_point - diff.y);
+                offset = Vector::new(offset.x, nearest_snap_point - diff.y);
+            }
         }
 
         let has_horizontal_points = self
@@ -1655,33 +1664,42 @@ impl ScrollContentPresenter {
             let mut previous_snap_point = 0.0;
             let mut next_snap_point = 0.0;
             let mut mid_point = 0.0;
+            let mut has_snap = false;
 
             if self.state.are_horizontal_snap_points_regular.get() {
                 let snap_point = self.state.horizontal_snap_point.get();
-                previous_snap_point = ((estimated_offset.x / snap_point) as i32) as f64 * snap_point
-                    + self.state.horizontal_snap_point_offset.get();
-                next_snap_point = previous_snap_point + snap_point;
-                mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                if snap_point.is_finite() && snap_point > 0.0 {
+                    let offset = self.state.horizontal_snap_point_offset.get();
+                    // FerroLean: regularSnap_fixed_brackets
+                    previous_snap_point =
+                        ((estimated_offset.x - offset) / snap_point).floor() * snap_point + offset;
+                    next_snap_point = previous_snap_point + snap_point;
+                    mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                    has_snap = true;
+                }
             } else if has_horizontal_points {
                 if let Some(points) = self.state.horizontal_snap_points.borrow().as_ref() {
                     (previous_snap_point, next_snap_point) = Self::find_nearest_snap_point(points, estimated_offset.x);
                 }
                 mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                has_snap = true;
             }
 
-            let nearest_snap_point = if snap_to_next {
-                if direction.x > 0.0 {
+            if has_snap {
+                let nearest_snap_point = if snap_to_next {
+                    if direction.x > 0.0 {
+                        previous_snap_point
+                    } else {
+                        next_snap_point
+                    }
+                } else if estimated_offset.x < mid_point {
                     previous_snap_point
                 } else {
                     next_snap_point
-                }
-            } else if estimated_offset.x < mid_point {
-                previous_snap_point
-            } else {
-                next_snap_point
-            };
+                };
 
-            offset = Vector::new(nearest_snap_point - diff.x, offset.y);
+                offset = Vector::new(nearest_snap_point - diff.x, offset.y);
+            }
         }
 
         offset

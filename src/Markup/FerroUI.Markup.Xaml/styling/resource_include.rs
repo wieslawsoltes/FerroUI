@@ -151,6 +151,29 @@ impl IResourceNode for ResourceInclude {
 
         None
     }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        if self.is_loading.get() {
+            return (true, true);
+        }
+        let loaded = self.loaded.borrow().clone();
+        match loaded {
+            Some(loaded) => loaded.resource_key_variance(key),
+            None => (true, true),
+        }
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if !self.is_loading.get() {
+            return self.loaded_or_reported()?.try_get_resource_with_variance(key, theme);
+        }
+
+        None
+    }
 }
 
 impl IResourceProvider for ResourceInclude {

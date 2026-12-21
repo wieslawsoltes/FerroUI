@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia</AssemblyName>
+    <RootNamespace>Avalonia</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../Avalonia.Markup/Avalonia.Markup.csproj" />
+    <ProjectReference Include="../Avalonia.Markup.Xaml/Avalonia.Markup.Xaml.csproj" />
+    <ProjectReference Include="../Avalonia.Dialogs/Avalonia.Dialogs.csproj" />
+    <ProjectReference Include="../Avalonia.DesignerSupport/Avalonia.DesignerSupport.csproj" />
+    <ProjectReference Include="../Avalonia.Metal/Avalonia.Metal.csproj" />
+    <ProjectReference Include="../Avalonia.MicroCom/Avalonia.MicroCom.csproj" />
+    <ProjectReference Include="../Avalonia.OpenGL/Avalonia.OpenGL.csproj" />
+    <ProjectReference Include="../Avalonia.Vulkan/Avalonia.Vulkan.csproj" />
+    <ProjectReference Include="../Avalonia.Remote.Protocol/Avalonia.Remote.Protocol.csproj" />
+  </ItemGroup>
+</Project>

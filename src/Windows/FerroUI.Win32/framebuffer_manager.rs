@@ -72,9 +72,10 @@ mod imp {
         draw_bitmap_to_window, get_client_rect, get_dpi_for_monitor, monitor_from_window, MONITOR, MONITOR_DPI_TYPE,
     };
     use ferroui_base::platform::surfaces::{
-        FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
+        FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface,
+        IFramebufferRenderTarget, IPlatformRenderSurface,
     };
-    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
+    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
     use ferroui_base::Vector;
     use std::any::Any;
     use std::cell::Cell;
@@ -223,36 +224,59 @@ mod imp {
             }
         }
 
-        fn lock_shared(shared: &Arc<Shared>) -> Rc<dyn ILockedFramebuffer> {
+        fn lock_shared(
+            shared: &Arc<Shared>,
+            scene_info: Option<&RenderTargetSceneInfo>,
+        ) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
             shared.enter();
 
-            let rc = get_client_rect(shared.hwnd);
-            let (width, height) = framebuffer_size(rc.right - rc.left, rc.bottom - rc.top);
+            let (width, height) = if let Some(scene) = scene_info.filter(|s| s.size.width > 0 && s.size.height > 0) {
+                framebuffer_size(scene.size.width, scene.size.height)
+            } else {
+                let rc = get_client_rect(shared.hwnd);
+                framebuffer_size(rc.right - rc.left, rc.bottom - rc.top)
+            };
 
-            let (address, size, row_bytes) = {
+            let (address, size, row_bytes, retained) = {
                 let mut slot = lock(&shared.framebuffer_data);
-                if slot.as_ref().is_none_or(|data| data.size().width != width || data.size().height != height) {
+                let retained =
+                    slot.as_ref().is_some_and(|data| data.size().width == width && data.size().height == height);
+                if !retained {
                     *slot = Some(FramebufferData::new(width, height));
                 }
                 let framebuffer_data = slot.as_mut().expect("the framebuffer was just allocated");
-                (framebuffer_data.data_mut().as_mut_ptr(), framebuffer_data.size(), framebuffer_data.row_bytes())
+                (
+                    framebuffer_data.data_mut().as_mut_ptr(),
+                    framebuffer_data.size(),
+                    framebuffer_data.row_bytes(),
+                    retained,
+                )
             };
 
-            Rc::new(LockedFramebuffer {
-                shared: shared.clone(),
-                address,
-                size,
-                row_bytes,
-                dpi: shared.current_dpi(),
-                disposed: Cell::new(false),
-            })
+            let dpi = if let Some(scene) = scene_info.filter(|s| s.scaling > 0.0) {
+                Vector::new(96.0 * scene.scaling, 96.0 * scene.scaling)
+            } else {
+                shared.current_dpi()
+            };
+
+            (
+                Rc::new(LockedFramebuffer {
+                    shared: shared.clone(),
+                    address,
+                    size,
+                    row_bytes,
+                    dpi,
+                    disposed: Cell::new(false),
+                }),
+                FramebufferLockProperties { previous_frame_is_retained: retained },
+            )
         }
 
         /// Locks the framebuffer of the window for a frame: the memory has
         /// the size of the client area, and disposing the framebuffer
         /// copies it to the window.
         pub fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
-            Self::lock_shared(&self.shared)
+            Self::lock_shared(&self.shared, None).0
         }
 
         /// Frees the pixel memory. A frame that is being drawn finishes
@@ -282,7 +306,10 @@ mod imp {
     impl IFramebufferPlatformSurface for FramebufferManager {
         fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
             let shared = self.shared.clone();
-            Rc::new(FuncFramebufferRenderTarget::new(move || Self::lock_shared(&shared)))
+            Rc::new(FuncFramebufferRenderTarget::with_scene_info(
+                move |scene_info: &RenderTargetSceneInfo| Self::lock_shared(&shared, Some(scene_info)),
+                true,
+            ))
         }
     }
 }

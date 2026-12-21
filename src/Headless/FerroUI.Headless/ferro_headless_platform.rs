@@ -151,6 +151,26 @@ impl FerroHeadlessPlatform {
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor));
     }
 
+    /// Uses the manual clock (not from upstream, #2042): the render timer ticks only when a tick
+    /// is forced ([`force_render_timer_tick`](Self::force_render_timer_tick)), and the time of
+    /// its ticks (which drives the animations) and of input events is the time advanced with
+    /// [`advance_time`](Self::advance_time), from zero. Called before the application is set up;
+    /// it holds for the process.
+    pub fn use_manual_time() {
+        crate::headless_clock::use_manual();
+    }
+
+    /// Advances the manual clock by `by` (not from upstream, #2042). Nothing renders until a tick
+    /// is forced.
+    pub fn advance_time(by: std::time::Duration) {
+        crate::headless_clock::advance(by);
+    }
+
+    /// The time of the manual clock, `None` when it is not in use (not from upstream, #2042).
+    pub fn manual_time() -> Option<std::time::Duration> {
+        crate::headless_clock::manual_time()
+    }
+
     /// Forces renderer to process a rendering timer tick.
     /// Use this method before calling
     /// [`get_last_rendered_frame`](crate::HeadlessWindowExtensions::get_last_rendered_frame).
